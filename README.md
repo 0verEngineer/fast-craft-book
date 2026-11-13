@@ -1,0 +1,89 @@
+# Fast Craft Book
+
+A fast, client-only recipe book for Minecraft 1.21.1 (NeoForge), built as a JEI addon.
+It answers one question: **what can I craft right now, at this station?**
+It works in every container screen for which JEI knows how to move ingredients: crafting
+table, inventory, furnaces, brewing stand, smithing table, AE2 terminals and other mod GUIs.
+
+It replaces Better Recipe Book / Better Recipe Book Extended. Instead of asking for each of
+tens of thousands of recipe collections whether it is craftable, it asks which recipes are
+touched by the few dozen item types you are carrying. Opening the book costs O(inventory),
+not O(recipes).
+
+## Requirements
+
+- Minecraft 1.21.1, NeoForge 21.1.x
+- JEI 19.52 or newer (developed against 19.64.0.455)
+- Client only. Nothing needs to be installed on the server. JEI on the server enables JEI's
+  own transfer handlers; without it the vanilla recipe-book packet is used where possible.
+
+## Using the book
+
+| | |
+|---|---|
+| Toggle the side panel | book button at the top left, or **F6** |
+| Fullscreen mode | button in the panel header, or **Shift+F6**; a click transfers and closes |
+| Transfer a recipe | left click, **Shift** + click for as many as possible |
+| Pin / unpin | **A** over an entry (pinned recipes are listed first) |
+| Show recipe / usages in JEI | **R** / **U** over an entry |
+| Stop rotating alternatives | hold **Left Alt**; the mouse wheel then steps through them |
+| Search | name, `@mod`, `#tag`; Ctrl+F focuses the field, right click clears it |
+| Flip pages | mouse wheel over the panel or the arrows |
+
+Entries are sorted craftable first. A light slot means craftable, a red one not; an amber
+corner means you have some of the ingredients, a red cross that the recipe cannot be made at
+this station. The switch at the bottom right toggles **instant craft**: a click then crafts
+the recipe and moves the result into your inventory.
+
+All keys can be rebound in the controls menu. All options are in the mod's config screen
+(Mods list or the gear in the panel header), see `config/fastcraftbook-client.toml`.
+
+`/fastcraftbook set pagesound <sound id>` changes the page flip sound (`default` restores it).
+
+## Performance and diagnostics
+
+Normal operation writes exactly one log line when the recipe index is built or loaded:
+
+```
+Index built: recipes=... ingredients=... idx.build=...ms ... idx.memory=...MB path1=... path3=... path4=...
+Index loaded from cache: recipes=... idx.cacheload=...ms ...
+```
+
+Start the game with `-Dfastcraftbook.diag=true` for aggregated timings every 30 seconds
+(`open`, `page`, `search`, `exact.page`, `casc.delta`, candidate count). Nothing is ever
+logged per recipe.
+
+The index is cached in `fastcraftbook/cache/` and rebuilt automatically when recipes, mods,
+items or the language change.
+
+## Building and testing
+
+```
+./gradlew build            # mod jar in build/libs
+./gradlew test             # headless engine tests incl. 100k-recipe benchmarks
+./gradlew runTestClient    # automated in-game scenario, writes run-test/fcb-devtest.log
+./gradlew runTestClient -Psynthetic=100000   # same with 100k extra JEI recipes
+```
+
+`runTestClient` creates a flat test world, opens a crafting table, the inventory, a furnace,
+a brewing stand and a smithing table, clicks recipes through NeoForge's event path, checks
+the results, takes screenshots (`run-test/screenshots/`) and quits. The test harness lives in
+the `devtest` source set and is not part of the release jar.
+
+## Layout
+
+```
+index/     immutable inverted index (CSR int arrays), builder, disk cache format   - headless
+state/     craftability state, inventory cascade, exact matcher                     - headless
+query/     book list (partition, groups, pins), search, station resolution
+jei/       recipe extraction from JEI, component variants, cache store
+transfer/  JEI transfer handlers with our own context, brewing stand fallback
+feature/   instant craft, ghost recipe, pins, rotation lock, JEI lookup, mod names
+ui/        overlay panel and the screen event glue
+```
+
+`index/` and `state/` do not import Minecraft classes and are tested without a game.
+
+## License
+
+MIT
