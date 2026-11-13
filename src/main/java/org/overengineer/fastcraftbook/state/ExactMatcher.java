@@ -28,6 +28,10 @@ public final class ExactMatcher {
     private final int[] cacheStamp;
     private int stamp = 1;
     private long cacheVersion = Long.MIN_VALUE;
+    /** Number of uncached checks so far (diagnostics). */
+    public long checks;
+    /** Time spent in uncached checks (diagnostics). */
+    public long checkNanos;
 
     // scratch
     private int[] groupIng = new int[16];
@@ -56,7 +60,10 @@ public final class ExactMatcher {
         if (cacheStamp[recipe] == stamp) {
             return cache[recipe] == 2;
         }
+        checks++;
+        long t0 = System.nanoTime();
         boolean result = state.isCandidate(recipe) && check(recipe);
+        checkNanos += System.nanoTime() - t0;
         cacheStamp[recipe] = stamp;
         cache[recipe] = (byte) (result ? 2 : 1);
         return result;

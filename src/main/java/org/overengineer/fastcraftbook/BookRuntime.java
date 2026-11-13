@@ -70,10 +70,16 @@ public final class BookRuntime {
 
     public static void onJeiRuntimeAvailable(IJeiRuntime runtime) {
         jei = runtime;
+        if (Diagnostics.ENABLED) {
+            Diagnostics.LOG.info("[diag] JEI runtime available, starting index build");
+        }
         scheduleRebuild();
     }
 
     public static void onJeiRuntimeUnavailable() {
+        if (Diagnostics.ENABLED) {
+            Diagnostics.LOG.info("[diag] JEI runtime unavailable (JEI restarting or leaving), index dropped");
+        }
         jei = null;
         reset();
     }
@@ -102,7 +108,12 @@ public final class BookRuntime {
         JeiRecipeExtractor extractor = new JeiRecipeExtractor(runtime.getRecipeManager(),
                 runtime.getJeiHelpers().getFocusFactory().getEmptyFocusGroup(), access,
                 FastCraftBookConfig.includeHiddenRecipes());
+        long c0 = System.nanoTime();
         List<JeiRecipeExtractor.CategoryRecipes> snapshot = extractor.collect();
+        if (Diagnostics.ENABLED) {
+            Diagnostics.LOG.info("[diag] recipe snapshot taken on the client thread in {}ms, building in the background",
+                    Diagnostics.ms(System.nanoTime() - c0));
+        }
         String language = mc.options.languageCode;
         boolean hidden = FastCraftBookConfig.includeHiddenRecipes();
         Thread thread = new Thread(() -> build(gen, extractor, snapshot, access, language, hidden), "FastCraftBook-Index");
@@ -121,6 +132,7 @@ public final class BookRuntime {
             if (cached != null) {
                 long t1 = System.nanoTime();
                 if (generation.get() != gen) {
+                    superseded();
                     return;
                 }
                 RecipeIndex index = cached.index();
@@ -135,7 +147,8 @@ public final class BookRuntime {
             RecipeIndex index = extractor.build(snapshot);
             long total = System.nanoTime() - t0 + extractor.stats.collectNanos;
             if (generation.get() != gen) {
-                return; // superseded or disconnected meanwhile
+                superseded(); // JEI restarted or disconnected meanwhile
+                return;
             }
             JeiRecipeExtractor.Stats s = extractor.stats;
             int recipes = index.recipeCount;
@@ -151,6 +164,12 @@ public final class BookRuntime {
             IndexCacheStore.save(key, index, extractor.sourcePositions, extractor.variants, access);
         } catch (Throwable t) {
             Diagnostics.LOG.error("Index build failed", t);
+        }
+    }
+
+    private static void superseded() {
+        if (Diagnostics.ENABLED) {
+            Diagnostics.LOG.info("[diag] index build finished after JEI restarted or the connection closed, result discarded");
         }
     }
 

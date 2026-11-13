@@ -99,7 +99,16 @@ public final class BookPanel {
     private @Nullable CreativeModeTab selectedTab;
     private int tabScroll;
     private int page;
-    private long openNanos;
+    // open measurement: own work (constructor, list build, our render calls) until the first
+    // complete frame, wall clock from "index ready" to that frame, and the wait for the index
+    private final long createdNanos;
+    private long frameStart;
+    private final boolean indexAtCreate;
+    private boolean wasActive;
+    private int renderedFrames;
+    private long readyNanos;
+    private long openWork;
+    private long openList;
     private boolean firstFrame = true;
 
     // layout
@@ -123,7 +132,9 @@ public final class BookPanel {
     BookPanel(AbstractContainerScreen<?> screen) {
         this.screen = screen;
         this.positionKey = screen.getMenu().getClass().getName();
-        this.openNanos = System.nanoTime();
+        this.createdNanos = System.nanoTime();
+        this.readyNanos = createdNanos;
+        this.indexAtCreate = BookRuntime.index() != null;
         this.search = new EditBox(font, 0, 0, 80, 14, Component.translatable("fastcraftbook.search"));
         this.search.setMaxLength(64);
         this.search.setHint(Component.translatable("fastcraftbook.search.hint").withStyle(ChatFormatting.ITALIC, ChatFormatting.GRAY));
@@ -149,6 +160,7 @@ public final class BookPanel {
             }
         }
         layout();
+        openWork = System.nanoTime() - createdNanos;
     }
 
     // ------------------------------------------------------------------ state
@@ -215,10 +227,17 @@ public final class BookPanel {
                 SEARCH.invalidate();
                 PinyinSearch.install(SEARCH, idx);
                 layout();
+                if (firstFrame && !indexAtCreate && isActive()) {
+                    // the index arrived while the screen was open: measure the open from here
+                    readyNanos = System.nanoTime();
+                    Diagnostics.openWait(readyNanos - createdNanos);
+                    openWork = 0;
+                    openList = 0;
+                }
             }
         }
-        if (index == null) {
-            return;
+        if (index == null || !isActive()) {
+            return; // a closed book costs nothing beyond the station lookup
         }
         if (list == null || list.isStale() || builtPins != PinManager.version()) {
             rebuild(true);
@@ -391,7 +410,21 @@ public final class BookPanel {
         if (!hasStation() && index != null) {
             return;
         }
+        frameStart = System.nanoTime();
+        boolean active = isActive();
+        if (active && !wasActive && renderedFrames > 0) {
+            // opened later (toggle key, fullscreen): measure that as an open of its own
+            firstFrame = true;
+            readyNanos = frameStart;
+            openWork = 0;
+            openList = 0;
+        }
+        wasActive = active;
+        renderedFrames++;
         ensureList();
+        if (firstFrame) {
+            openList += System.nanoTime() - frameStart;
+        }
         tooltip.clear();
         tooltipStack = ItemStack.EMPTY;
         hoveredEntry = -1;
@@ -436,8 +469,13 @@ public final class BookPanel {
             renderTabs(g, mx, my);
         }
         long t0 = System.nanoTime();
+        long exact0 = BookRuntime.matcher() == null ? 0 : BookRuntime.matcher().checkNanos;
+        long checks0 = BookRuntime.matcher() == null ? 0 : BookRuntime.matcher().checks;
         renderGrid(g, mx, my, step);
-        Diagnostics.exactPage(System.nanoTime() - t0);
+        Diagnostics.grid(System.nanoTime() - t0);
+        if (BookRuntime.matcher() != null && BookRuntime.matcher().checks != checks0) {
+            Diagnostics.exactPage(BookRuntime.matcher().checkNanos - exact0);
+        }
         renderFooter(g, mx, my);
         if (popupEntry >= 0) {
             renderPopup(g, mx, my, step);
@@ -457,9 +495,15 @@ public final class BookPanel {
     }
 
     private void finishFrame() {
-        if (firstFrame && list != null) {
+        if (!firstFrame || !isActive()) {
+            return;
+        }
+        long now = System.nanoTime();
+        if (list != null) {
             firstFrame = false;
-            Diagnostics.open(System.nanoTime() - openNanos);
+            Diagnostics.open(openWork + now - frameStart, openList, now - readyNanos);
+        } else {
+            openWork += now - frameStart;
         }
     }
 
