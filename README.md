@@ -26,13 +26,16 @@ not O(recipes).
 | Transfer a recipe | left click, **Shift** + click for as many as possible |
 | Pin / unpin | **A** over an entry (pinned recipes are listed first) |
 | Show recipe / usages in JEI | **R** / **U** over an entry |
-| Stop rotating alternatives | hold **Left Alt**; the mouse wheel then steps through them |
+| Choose another alternative | hold **Left Alt**; the mouse wheel then steps through them |
 | Search | name, `@mod`, `#tag`; Ctrl+F focuses the field, right click clears it |
 | Flip pages | mouse wheel over the panel or the arrows |
 
 Entries are sorted craftable first. While a screen is open, craftable entries keep their place:
 what becomes craftable later (e.g. sticks and slabs after crafting planks) is added at the end of
-the craftable entries instead of pushing the others away. A light slot means craftable, a red one not; an amber
+the craftable entries instead of pushing the others away. A craftable group of alternatives
+always shows and crafts the same one: the item's own recipe (e.g. sticks from planks) before
+extra recipes a modpack adds (e.g. sticks from logs), otherwise the first craftable one;
+uncraftable groups rotate through their alternatives. A light slot means craftable, a red one not; an amber
 corner means you have some of the ingredients, a red cross that the recipe cannot be made at
 this station. The switch at the bottom right toggles **instant craft**: a click then crafts
 the recipe and moves the result into your inventory. The checkbox next to it shows

@@ -120,6 +120,22 @@ public final class DevTest {
     }
 
     /** Sends a click through NeoForge's screen event path, exactly like a real mouse click. */
+    /** Puts the game's idea of the mouse at a GUI position (the real cursor is not moved). */
+    static void hover(Minecraft mc, double guiX, double guiY) {
+        var w = mc.getWindow();
+        try {
+            for (String name : new String[]{"xpos", "ypos"}) {
+                java.lang.reflect.Field f = net.minecraft.client.MouseHandler.class.getDeclaredField(name);
+                f.setAccessible(true);
+                double v = name.equals("xpos") ? guiX * w.getScreenWidth() / w.getGuiScaledWidth()
+                        : guiY * w.getScreenHeight() / w.getGuiScaledHeight();
+                f.setDouble(mc.mouseHandler, v);
+            }
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
     static void click(Minecraft mc, int x, int y, int button) {
         net.neoforged.neoforge.client.ClientHooks.onScreenMouseClickedPre(mc.screen, x, y, button);
     }

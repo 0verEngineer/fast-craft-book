@@ -4,6 +4,17 @@
 
 First version.
 
+### Alternatives
+
+- **Hover popup flickered:** while it was open the entry under the mouse no longer counted as
+  hovered, so the popup closed and reopened every frame. The entry of an open popup now stays
+  hovered (without its tooltip, which would cover the popup).
+- **A click could craft the wrong alternative:** craftable groups rotated through their
+  craftable recipes every 1.5 s and a click took whichever was shown, e.g. a pack's
+  "2 logs -> 16 sticks" instead of sticks from planks. A craftable group now always shows and
+  crafts one alternative: the item's own recipe (recipe namespace = item namespace) first,
+  otherwise the first craftable one. Left Alt + mouse wheel still picks another one.
+
 ### Stable order while crafting
 
 - Crafting one item often makes dozens of recipes craftable at once (planks: sticks, buttons,

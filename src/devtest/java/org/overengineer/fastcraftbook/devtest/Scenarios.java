@@ -129,6 +129,7 @@ final class Scenarios {
             cmd(mc, "clear @p minecraft:iron_nugget");
         });
         s.sleep(5);
+        alternatives(s);
         int[] clicked = {-1};
         s.run("click first craftable", mc -> {
             BookPanel p = panel();
@@ -361,6 +362,68 @@ final class Scenarios {
             mc.player.closeContainer();
         });
         s.sleep(5);
+    }
+
+    /**
+     * Groups of alternatives, with a pack-style extra recipe (devtest data: 2 oak logs -> 16
+     * sticks) next to vanilla's planks -> 4 sticks; the test inventory has both.
+     */
+    static void alternatives(Scenario s) {
+        int[] pos = {-1};
+        int[] shown = {-1};
+        int[] open = {0};
+        s.run("search sticks", mc -> panel().debugSearch("stick"));
+        s.sleep(2);
+        s.run("hover stick group", mc -> {
+            BookPanel p = panel();
+            RecipeIndex idx = BookRuntime.index();
+            for (int i = 0; i < Math.min(p.debugListSize(), 20); i++) {
+                if (idx.recipeResultItem[p.debugEntryRecipe(i)] == id(Items.STICK) && p.debugEntryLength(i) > 1
+                        && p.debugEntryCraftable(i)) {
+                    pos[0] = i;
+                    break;
+                }
+            }
+            s.check(pos[0] >= 0, "a craftable stick entry with alternatives is listed");
+            if (pos[0] < 0) return;
+            shown[0] = p.debugDisplayedRecipe(pos[0]);
+            String key = idx.recipeKey[shown[0]];
+            s.check(key != null && key.endsWith("|minecraft:stick"),
+                    "stick entry shows the item's own recipe, not the pack's extra one (" + key + ")");
+            int[] c = p.debugCellCenter(pos[0]);
+            DevTest.hover(mc, c[0], c[1]);
+        });
+        for (int k = 0; k < 8; k++) {
+            s.sleep(1);
+            s.run("sample popup", mc -> {
+                if (pos[0] >= 0 && panel().debugPopupOpenFor(pos[0])) open[0]++;
+            });
+        }
+        s.sleep(35); // longer than one rotation period
+        s.run("popup and alternative checks", mc -> {
+            BookPanel p = panel();
+            s.check(open[0] == 8, "hover popup stays open while the entry is hovered (" + open[0] + "/8 ticks)");
+            if (pos[0] < 0) return;
+            s.check(p.debugDisplayedRecipe(pos[0]) == shown[0], "craftable entry keeps showing the same alternative");
+            s.screenshot(mc, "crafting-alternatives-popup");
+            int[] c = p.debugCellCenter(pos[0]);
+            DevTest.click(mc, c[0], c[1], 0);
+        });
+        s.sleep(10);
+        s.run("stick transfer", mc -> {
+            AbstractContainerMenu menu = mc.player.containerMenu;
+            boolean logs = false;
+            boolean planks = false;
+            for (int i = 1; i <= 9; i++) {
+                Item it = menu.getSlot(i).getItem().getItem();
+                logs |= it == Items.OAK_LOG;
+                planks |= menu.getSlot(i).getItem().is(net.minecraft.tags.ItemTags.PLANKS);
+            }
+            s.check(planks && !logs, "clicking the stick entry puts planks into the grid, not logs");
+            DevTest.hover(mc, -100, -100);
+            panel().debugSearch("");
+        });
+        s.sleep(3);
     }
 
     static BookPanel panel() {

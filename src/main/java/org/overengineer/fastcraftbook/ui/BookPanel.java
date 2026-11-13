@@ -781,7 +781,8 @@ public final class BookPanel {
             boolean craftable = l.isEntryCraftable(e);
             int recipe = displayedMember(l, e, craftable, step);
             boolean many = l.entryLength(e) > 1;
-            boolean hover = popupEntry < 0 && in(mx, my, cx, cy, CELL, CELL) && offset == 0;
+            // the entry of an open popup stays hovered, otherwise the popup closes and reopens every frame
+            boolean hover = (popupEntry < 0 || popupEntry == e) && in(mx, my, cx, cy, CELL, CELL) && offset == 0;
 
             int bob = 0;
             RecipeHolder<?> holder = idx.recipeHandle[recipe] instanceof RecipeHolder<?> rh ? rh : null;
@@ -826,7 +827,9 @@ public final class BookPanel {
                 if (isNew && mc.player != null) {
                     mc.player.removeRecipeHighlight(holder);
                 }
-                buildTooltip(idx, st, l, e, recipe, stack, craftable, partial, incompatible);
+                if (popupEntry != e) { // the popup has its own tooltips; this one would cover it
+                    buildTooltip(idx, st, l, e, recipe, stack, craftable, partial, incompatible);
+                }
                 if (bool(AUTO_FILL_GHOST_RECIPE)) {
                     GhostRecipeFiller.show(screen.getMenu(), idx.recipeHandle[recipe], false);
                 }
@@ -845,8 +848,11 @@ public final class BookPanel {
         if (len == 1) {
             return l.member(e, 0);
         }
+        if (craftable && !CycleLock.isLocked()) {
+            return preferredCraftable(l, e);
+        }
         if (craftable) {
-            // rotate among craftable members only
+            // cycle lock held: the mouse wheel steps through the craftable members
             int craftableCount = 0;
             for (int k = 0; k < len; k++) {
                 if (l.isRecipeCraftable(l.member(e, k))) craftableCount++;
@@ -859,6 +865,53 @@ public final class BookPanel {
             }
         }
         return l.member(e, CycleLock.pick(step, len));
+    }
+
+    /**
+     * The alternative a craftable entry shows and crafts: always the same one, so a click never
+     * depends on when it happens. The item's own recipe (recipe id namespace = item namespace,
+     * e.g. minecraft:stick from planks) wins over extra recipes a pack adds for the same result
+     * (e.g. 16 sticks from logs); otherwise the first craftable one in base order.
+     */
+    private int preferredCraftable(BookList l, int e) {
+        int first = -1;
+        for (int k = 0; k < l.entryLength(e); k++) {
+            int r = l.member(e, k);
+            if (!l.isRecipeCraftable(r)) {
+                continue;
+            }
+            if (isOwnRecipe(index, r)) {
+                return r;
+            }
+            if (first < 0) {
+                first = r;
+            }
+        }
+        return first >= 0 ? first : l.member(e, 0);
+    }
+
+    private static RecipeIndex ownIndex;
+    private static byte[] own; // per recipe: 0 unknown, 1 own recipe, 2 not
+
+    static boolean isOwnRecipe(RecipeIndex idx, int r) {
+        if (ownIndex != idx) {
+            ownIndex = idx;
+            own = new byte[idx.recipeCount];
+        }
+        if (own[r] == 0) {
+            own[r] = (byte) (recipeNamespace(idx.recipeKey[r]).equals(idx.recipeModId[r]) ? 1 : 2);
+        }
+        return own[r] == 1;
+    }
+
+    /** Namespace of the recipe id in a key "category uid|namespace:path", or "" without one. */
+    static String recipeNamespace(String key) {
+        if (key == null) {
+            return "";
+        }
+        int bar = key.lastIndexOf('|');
+        int colon = key.indexOf(':', bar + 1);
+        return colon < 0 ? "" : key.substring(bar + 1, colon);
     }
 
     private static boolean usesItem(RecipeIndex idx, int recipe, int item) {
@@ -1360,6 +1413,22 @@ public final class BookPanel {
         if (list == null || position >= list.size()) return -1;
         int e = list.entryAt(position);
         return list.member(e, 0);
+    }
+
+    public int debugEntryLength(int position) {
+        return list == null || position >= list.size() ? 0 : list.entryLength(list.entryAt(position));
+    }
+
+    /** The alternative the entry shows right now, i.e. the one a click would craft. */
+    public int debugDisplayedRecipe(int position) {
+        if (list == null || position >= list.size()) return -1;
+        int e = list.entryAt(position);
+        return displayedMember(list, e, list.isEntryCraftable(e), CycleLock.step());
+    }
+
+    /** True if the hover popup belongs to the entry at this position. */
+    public boolean debugPopupOpenFor(int position) {
+        return list != null && popupEntry >= 0 && position < list.size() && list.entryAt(position) == popupEntry;
     }
 
     public boolean debugEntryCraftable(int position) {
