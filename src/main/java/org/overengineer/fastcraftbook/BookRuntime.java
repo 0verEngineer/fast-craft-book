@@ -1,0 +1,138 @@
+package org.overengineer.fastcraftbook;
+
+import mezz.jei.api.runtime.IJeiRuntime;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.RegistryAccess;
+import org.jetbrains.annotations.Nullable;
+import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.jei.JeiRecipeExtractor;
+import org.overengineer.fastcraftbook.state.CraftabilityState;
+import org.overengineer.fastcraftbook.state.ExactMatcher;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Owns the world-scoped book state: the published index (volatile, swapped atomically), the
+ * craftability state derived from it and the JEI runtime.
+ *
+ * <p>Index builds run on a background thread. The client thread only ever picks up a finished
+ * index (plan 11.4/11.5): it never waits and never sees a half-built index.
+ */
+public final class BookRuntime {
+    private static volatile @Nullable IJeiRuntime jei;
+    private static volatile @Nullable RecipeIndex published;
+    private static final AtomicInteger generation = new AtomicInteger();
+
+    // client thread only
+    private static @Nullable CraftabilityState state;
+    private static @Nullable ExactMatcher matcher;
+    private static final InventoryWatcher watcher = new InventoryWatcher();
+    private static final List<Runnable> indexListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    private BookRuntime() {
+    }
+
+    public static @Nullable IJeiRuntime jei() {
+        return jei;
+    }
+
+    /** Current index, or null while none is built yet. */
+    public static @Nullable RecipeIndex index() {
+        CraftabilityState s = state;
+        return s == null ? null : s.index;
+    }
+
+    public static @Nullable CraftabilityState state() {
+        return state;
+    }
+
+    public static @Nullable ExactMatcher matcher() {
+        return matcher;
+    }
+
+    /** Called (client thread) whenever a new index became active. */
+    public static void addIndexListener(Runnable r) {
+        indexListeners.add(r);
+    }
+
+    public static void onJeiRuntimeAvailable(IJeiRuntime runtime) {
+        jei = runtime;
+        scheduleRebuild();
+    }
+
+    public static void onJeiRuntimeUnavailable() {
+        jei = null;
+        reset();
+    }
+
+    /** Drops all world-scoped state (disconnect). */
+    public static void reset() {
+        generation.incrementAndGet();
+        published = null;
+        state = null;
+        matcher = null;
+        watcher.reset();
+        indexListeners.forEach(Runnable::run);
+    }
+
+    /** Client thread: snapshot JEI's recipe lists and build the index in the background. */
+    public static void scheduleRebuild() {
+        IJeiRuntime runtime = jei;
+        Minecraft mc = Minecraft.getInstance();
+        if (runtime == null) {
+            return;
+        }
+        RegistryAccess access = mc.level != null ? mc.level.registryAccess()
+                : mc.getConnection() != null ? mc.getConnection().registryAccess() : RegistryAccess.EMPTY;
+        int gen = generation.incrementAndGet();
+        JeiRecipeExtractor extractor = new JeiRecipeExtractor(runtime.getRecipeManager(),
+                runtime.getJeiHelpers().getFocusFactory().getEmptyFocusGroup(), access,
+                FastCraftBookConfig.includeHiddenRecipes());
+        List<JeiRecipeExtractor.CategoryRecipes> snapshot = extractor.collect();
+        Thread thread = new Thread(() -> build(gen, extractor, snapshot), "FastCraftBook-Index");
+        thread.setDaemon(true);
+        thread.setPriority(Thread.NORM_PRIORITY - 1);
+        thread.start();
+    }
+
+    private static void build(int gen, JeiRecipeExtractor extractor, List<JeiRecipeExtractor.CategoryRecipes> snapshot) {
+        try {
+            long t0 = System.nanoTime();
+            RecipeIndex index = extractor.build(snapshot);
+            long total = System.nanoTime() - t0 + extractor.stats.collectNanos;
+            if (generation.get() != gen) {
+                return; // superseded or disconnected meanwhile
+            }
+            JeiRecipeExtractor.Stats s = extractor.stats;
+            int recipes = index.recipeCount;
+            Diagnostics.LOG.info("Index built: recipes={} ingredients={} categories={} idx.build={}ms "
+                            + "(collect={} extract={} assemble={}) idx.memory={}MB path1={} path3={} path4={} ({}%) skipped={}",
+                    recipes, index.ingredientCount, index.categoryCount(), Diagnostics.ms(total),
+                    Diagnostics.ms(s.collectNanos), Diagnostics.ms(s.extractNanos), Diagnostics.ms(s.buildNanos),
+                    String.format(java.util.Locale.ROOT, "%.1f", index.estimateBytes() / 1048576.0),
+                    s.path1, s.path3, s.path4,
+                    recipes == 0 ? "0" : String.format(java.util.Locale.ROOT, "%.2f", 100.0 * s.path4 / recipes),
+                    s.skipped);
+            published = index;
+        } catch (Throwable t) {
+            Diagnostics.LOG.error("Index build failed", t);
+        }
+    }
+
+    /** Client tick: adopt a freshly published index and feed inventory changes into the state. */
+    public static void tick(Minecraft mc) {
+        RecipeIndex idx = published;
+        if (idx != null && (state == null || state.index != idx)) {
+            state = new CraftabilityState(idx);
+            matcher = new ExactMatcher(state);
+            watcher.reset();
+            indexListeners.forEach(Runnable::run);
+        }
+        CraftabilityState st = state;
+        if (st != null && mc.player != null) {
+            watcher.tick(mc.player, st);
+            Diagnostics.tick(st.candidateCount());
+        }
+    }
+}

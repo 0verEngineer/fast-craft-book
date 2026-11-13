@@ -1,0 +1,217 @@
+package org.overengineer.fastcraftbook;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * Client config. Field names follow brbe's {@code BrbeConfig} 1:1 where a counterpart exists
+ * (plan section 7), grouped like brbe. Defaults are brbe's defaults.
+ *
+ * <p>Deliberately not carried over (see CHANGELOG):
+ * <ul>
+ *   <li>{@code keepCentered} - the host screen is never moved, so there is nothing to keep centered.</li>
+ *   <li>{@code expandedRecipeBook} - dead in brbe (forced to false on load); replaced by the
+ *       working fullscreen mode.</li>
+ *   <li>{@code recipeViewerEnabled}, {@code queryScope}, {@code pageFlipDirection},
+ *       {@code recipeViewerRowLimit}, {@code recipeViewerColumnLimit} - the built-in viewer is
+ *       replaced by JEI (plan 7.7).</li>
+ *   <li>{@code hideConfigTips}, {@code hideConfigTitleBand}, {@code hideConfigSideText} - cosmetics
+ *       of brbe's own config screen; we use NeoForge's config screen.</li>
+ * </ul>
+ */
+public final class FastCraftBookConfig {
+    public static final ModConfigSpec SPEC;
+
+    public static final ModConfigSpec.BooleanValue ENABLE_BOOK;
+    public static final ModConfigSpec.BooleanValue SETTINGS_BUTTON;
+    public static final ModConfigSpec.BooleanValue SHOW_ALL_RECIPES_IN_SURVIVAL;
+    public static final ModConfigSpec.BooleanValue PARTIAL_CRAFTING_ENABLED;
+    public static final ModConfigSpec.BooleanValue PARTIAL_MARKING_ENABLED;
+    public static final ModConfigSpec.BooleanValue PARTIAL_ONLY_WHEN_CARRYING;
+    public static final ModConfigSpec.BooleanValue HIDE_INCOMPATIBLE_MARK;
+    public static final ModConfigSpec.BooleanValue SHOW_MOD_NAME;
+    public static final ModConfigSpec.BooleanValue SAVE_RECIPE_BOOK_POSITION;
+    public static final ModConfigSpec.BooleanValue AUTO_FILL_GHOST_RECIPE;
+    public static final ModConfigSpec.BooleanValue PINYIN_SEARCH;
+    public static final ModConfigSpec.BooleanValue INCLUDE_HIDDEN_RECIPES;
+
+    public static final ModConfigSpec.EnumValue<PanelSide> PANEL_SIDE;
+    public static final ModConfigSpec.IntValue PANEL_OFFSET_X;
+    public static final ModConfigSpec.IntValue PANEL_OFFSET_Y;
+    public static final ModConfigSpec.IntValue PANEL_COLUMNS;
+
+    public static final ModConfigSpec.BooleanValue NEW_RECIPES_UNLOCK_ALL;
+    public static final ModConfigSpec.BooleanValue NEW_RECIPES_ENABLE_BOUNCE;
+
+    public static final ModConfigSpec.BooleanValue INSTANT_CRAFT_ENABLED;
+    public static final ModConfigSpec.BooleanValue INSTANT_CRAFT_SHOW_BUTTON;
+
+    public static final ModConfigSpec.EnumValue<SplitMode> ALTERNATIVE_SPLIT_MODE;
+    public static final ModConfigSpec.BooleanValue ALTERNATIVE_ON_HOVER;
+    public static final ModConfigSpec.BooleanValue ALTERNATIVE_MERGE_SAME_RESULT;
+
+    public static final ModConfigSpec.BooleanValue SCROLL_AROUND;
+
+    public static final ModConfigSpec.BooleanValue PAGE_ANIMATION_ENABLED;
+    public static final ModConfigSpec.DoubleValue PAGE_ANIMATION_DURATION;
+    public static final ModConfigSpec.BooleanValue SCROLL_PAGE_SOUND;
+    public static final ModConfigSpec.ConfigValue<String> PAGE_FLIP_SOUND;
+    public static final ModConfigSpec.DoubleValue PAGE_FLIP_VOLUME;
+
+    public static final ModConfigSpec.BooleanValue RBIP_ENABLE;
+    public static final ModConfigSpec.BooleanValue RBIP_ENABLE_TAB_PAGE;
+    public static final ModConfigSpec.BooleanValue RBIP_HIDE_TAB_PAGE_BUTTONS;
+
+    public static final String DEFAULT_PAGE_FLIP_SOUND = "minecraft:item.book.page_turn";
+
+    static {
+        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+
+        ENABLE_BOOK = b.comment("Master switch. When false the book is never shown.")
+                .define("enableBook", true);
+        SETTINGS_BUTTON = b.comment("Show a settings button in the book header.")
+                .define("settingsButton", true);
+        SHOW_ALL_RECIPES_IN_SURVIVAL = b.comment("In the player inventory also list recipes that need a 3x3 grid or",
+                        "another station. They are marked as incompatible.")
+                .define("showAllRecipesInSurvival", false);
+        PARTIAL_CRAFTING_ENABLED = b.comment("Sort craftable recipes to the front (there is no 'craftable only' toggle).")
+                .define("partialCraftingEnabled", true);
+        PARTIAL_MARKING_ENABLED = b.comment("Mark recipes for which you have some but not all ingredients.")
+                .define("partialMarkingEnabled", true);
+        PARTIAL_ONLY_WHEN_CARRYING = b.comment("Only show the partial marking while you carry an item on the cursor,",
+                        "and then only for recipes that use the carried item.")
+                .define("partialOnlyWhenCarrying", false);
+        HIDE_INCOMPATIBLE_MARK = b.comment("Hide the marking of recipes that cannot be crafted at the current station.")
+                .define("hideIncompatibleMark", false);
+        SHOW_MOD_NAME = b.comment("Show the name of the mod a recipe comes from in its tooltip.",
+                        "Mod names can be translated with the key 'jade.modName.<namespace>'.")
+                .define("showModName", false);
+        SAVE_RECIPE_BOOK_POSITION = b.comment("Remember the last tab and page and restore them when the book opens.")
+                .define("saveRecipeBookPosition", true);
+        AUTO_FILL_GHOST_RECIPE = b.comment("Show a ghost recipe in the crafting grid while hovering a recipe.")
+                .define("autoFillGhostRecipe", true);
+        PINYIN_SEARCH = b.comment("Match Chinese item names by pinyin. Only offered for zh_* languages.")
+                .define("pinyinSearch", false);
+        INCLUDE_HIDDEN_RECIPES = b.comment("Include recipes that are hidden in JEI.")
+                .define("includeHiddenRecipes", true);
+
+        b.push("panel");
+        PANEL_SIDE = b.comment("Screen edge the book panel is attached to (JEI usually sits on the right).")
+                .defineEnum("side", PanelSide.LEFT);
+        PANEL_OFFSET_X = b.comment("Horizontal offset from the screen edge in GUI pixels.")
+                .defineInRange("offsetX", 2, 0, 1000);
+        PANEL_OFFSET_Y = b.comment("Vertical offset from the top of the screen in GUI pixels.")
+                .defineInRange("offsetY", 2, 0, 1000);
+        PANEL_COLUMNS = b.comment("Number of recipe columns in the side panel.")
+                .defineInRange("columns", 5, 2, 12);
+        b.pop();
+
+        b.push("newRecipes");
+        NEW_RECIPES_UNLOCK_ALL = b.comment("Show recipes that are not unlocked yet (client side only).")
+                .define("unlockAll", true);
+        NEW_RECIPES_ENABLE_BOUNCE = b.comment("Let newly unlocked recipes bounce until they have been seen.")
+                .define("enableBounce", false);
+        b.pop();
+
+        b.push("instantCraft");
+        INSTANT_CRAFT_ENABLED = b.comment("State of the instant craft switch at the bottom of the book.",
+                        "When on, clicking a recipe crafts it immediately and moves the result into your inventory.")
+                .define("enabled", false);
+        INSTANT_CRAFT_SHOW_BUTTON = b.comment("Show the instant craft switch at all.")
+                .define("showButton", true);
+        b.pop();
+
+        b.push("alternativeRecipes");
+        ALTERNATIVE_SPLIT_MODE = b.comment("FULL: every recipe gets its own button.",
+                        "SELECTIVE: recipes with the same result are grouped, craftable ones are split out of mixed groups.",
+                        "OFF: recipes with the same result are always grouped.")
+                .defineEnum("splitMode", SplitMode.SELECTIVE);
+        ALTERNATIVE_ON_HOVER = b.comment("Expand a group when hovering it instead of on click.")
+                .define("onHover", true);
+        ALTERNATIVE_MERGE_SAME_RESULT = b.comment("Merge recipes with the same result (item + components) across categories.",
+                        "FULL split mode takes precedence.")
+                .define("mergeSameResult", false);
+        b.pop();
+
+        b.push("scrolling");
+        SCROLL_AROUND = b.comment("Wrap around from the last page to the first and vice versa.")
+                .define("scrollAround", false);
+        b.pop();
+
+        b.push("pageAnimation");
+        PAGE_ANIMATION_ENABLED = b.define("pageAnimationEnabled", true);
+        PAGE_ANIMATION_DURATION = b.comment("Duration in seconds.")
+                .defineInRange("pageAnimationDuration", 0.5, 0.0, 5.0);
+        SCROLL_PAGE_SOUND = b.comment("Play a sound when flipping pages with the mouse wheel.")
+                .define("scrollPageSound", true);
+        PAGE_FLIP_SOUND = b.comment("Sound event id, see '/fastcraftbook set pagesound <id>'.")
+                .define("pageFlipSound", DEFAULT_PAGE_FLIP_SOUND);
+        PAGE_FLIP_VOLUME = b.comment("1.0 = native volume.")
+                .defineInRange("pageFlipVolume", 1.0, 0.0, 4.0);
+        b.pop();
+
+        b.push("rbip");
+        RBIP_ENABLE = b.comment("'Recipe Book Is Pain': filter the book by creative inventory tabs.")
+                .define("enableRecipeBookIsPain", true);
+        RBIP_ENABLE_TAB_PAGE = b.comment("Show the creative tabs as a paged strip above the book.")
+                .define("enableTabPage", true);
+        RBIP_HIDE_TAB_PAGE_BUTTONS = b.comment("Hide the arrow buttons of the tab strip.")
+                .define("hideTabPageButtons", false);
+        b.pop();
+
+        SPEC = b.build();
+    }
+
+    private FastCraftBookConfig() {
+    }
+
+    private static boolean get(ModConfigSpec.BooleanValue v) {
+        return SPEC.isLoaded() ? v.get() : v.getDefault();
+    }
+
+    public static boolean includeHiddenRecipes() {
+        return get(INCLUDE_HIDDEN_RECIPES);
+    }
+
+    public static boolean bool(ModConfigSpec.BooleanValue v) {
+        return get(v);
+    }
+
+    public static <E extends Enum<E>> E enumValue(ModConfigSpec.EnumValue<E> v) {
+        return SPEC.isLoaded() ? v.get() : v.getDefault();
+    }
+
+    public static int intValue(ModConfigSpec.IntValue v) {
+        return SPEC.isLoaded() ? v.get() : v.getDefault();
+    }
+
+    public static double doubleValue(ModConfigSpec.DoubleValue v) {
+        return SPEC.isLoaded() ? v.get() : v.getDefault();
+    }
+
+    public static String string(ModConfigSpec.ConfigValue<String> v) {
+        return SPEC.isLoaded() ? v.get() : v.getDefault();
+    }
+
+    /** Persists a boolean toggled from the UI (instant craft switch). */
+    public static void set(ModConfigSpec.BooleanValue v, boolean value) {
+        if (SPEC.isLoaded()) {
+            v.set(value);
+            SPEC.save();
+        }
+    }
+
+    public static void setString(ModConfigSpec.ConfigValue<String> v, String value) {
+        if (SPEC.isLoaded()) {
+            v.set(value);
+            SPEC.save();
+        }
+    }
+
+    public enum PanelSide {
+        LEFT, RIGHT
+    }
+
+    public enum SplitMode {
+        FULL, SELECTIVE, OFF
+    }
+}
