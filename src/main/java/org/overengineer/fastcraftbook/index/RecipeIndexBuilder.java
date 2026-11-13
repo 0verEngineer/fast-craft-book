@@ -1,0 +1,236 @@
+package org.overengineer.fastcraftbook.index;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Assembles a {@link RecipeIndex} from recipes that are already reduced to item ids.
+ *
+ * <p>Headless: knows nothing about JEI or Minecraft. The JEI-facing extraction lives in
+ * {@code org.overengineer.fastcraftbook.jei}. Intended to run once on a background thread.
+ */
+public final class RecipeIndexBuilder {
+    private final IngredientInterner interner = new IngredientInterner();
+    private final Map<String, Integer> categoryIds = new HashMap<>();
+    private final List<String> categoryUids = new ArrayList<>();
+    private final List<IntList> categoryRecipes = new ArrayList<>();
+
+    private final IntList recipeCategory = new IntList();
+    private final IntList recipeResultItem = new IntList();
+    private final IntList recipeResultCount = new IntList();
+    private final IntList recipeResultKey = new IntList();
+    private final List<String> recipeSearchName = new ArrayList<>();
+    private final List<String> recipeModId = new ArrayList<>();
+    private final List<String> recipeKey = new ArrayList<>();
+    private final List<Object> recipeHandle = new ArrayList<>();
+    private final IntList slotOffsets = new IntList();
+    private final IntList slotIng = new IntList();
+    private final IntList slotAmount = new IntList();
+    private final List<Boolean> fits2 = new ArrayList<>();
+    private final List<Boolean> fits3 = new ArrayList<>();
+    private final List<Boolean> approx = new ArrayList<>();
+    private final Map<String, String> modIdPool = new HashMap<>();
+    private int maxItem = -1;
+
+    public RecipeIndexBuilder() {
+        slotOffsets.add(0);
+    }
+
+    /** Returns the id of the category, registering it on first use. Order of registration is kept. */
+    public int category(String uid) {
+        Integer id = categoryIds.get(uid);
+        if (id != null) {
+            return id;
+        }
+        int newId = categoryUids.size();
+        categoryIds.put(uid, newId);
+        categoryUids.add(uid);
+        categoryRecipes.add(new IntList());
+        return newId;
+    }
+
+    public int recipeCount() {
+        return recipeCategory.size();
+    }
+
+    public int ingredientCount() {
+        return interner.size();
+    }
+
+    /** Adds a recipe and returns its id. */
+    public int add(RecipeInput in) {
+        int id = recipeCategory.size();
+        int[][] slots = in.slotItems();
+        for (int s = 0; s < slots.length; s++) {
+            int[] items = slots[s];
+            boolean sat = in.slotAlwaysSat() != null && in.slotAlwaysSat()[s];
+            int ing = interner.intern(items, sat);
+            slotIng.add(ing);
+            int amount = in.slotAmounts() == null ? 1 : Math.max(1, in.slotAmounts()[s]);
+            slotAmount.add(amount);
+            if (items != null) {
+                for (int item : items) {
+                    if (item > maxItem) {
+                        maxItem = item;
+                    }
+                }
+            }
+        }
+        slotOffsets.add(slotIng.size());
+        recipeCategory.add(in.category());
+        categoryRecipes.get(in.category()).add(id);
+        recipeResultItem.add(in.resultItem());
+        recipeResultCount.add(in.resultCount());
+        recipeResultKey.add(in.resultKey());
+        if (in.resultItem() > maxItem) {
+            maxItem = in.resultItem();
+        }
+        recipeSearchName.add(in.searchName() == null ? "" : in.searchName());
+        String mod = in.modId() == null ? "" : in.modId();
+        recipeModId.add(modIdPool.computeIfAbsent(mod, m -> m));
+        recipeKey.add(in.key());
+        recipeHandle.add(in.handle());
+        fits2.add(in.fits2x2());
+        fits3.add(in.fits3x3());
+        approx.add(in.approximated());
+        return id;
+    }
+
+    /**
+     * @param itemCount size of the item id space (registry size). Item ids seen during
+     *                  {@link #add} beyond this extend it automatically.
+     */
+    public RecipeIndex build(int itemCount) {
+        int items = Math.max(itemCount, maxItem + 1);
+        int ings = interner.size();
+        int recipes = recipeCategory.size();
+
+        boolean[] alwaysSat = new boolean[ings];
+        int[] ingItemOffsets = new int[ings + 1];
+        for (int i = 0; i < ings; i++) {
+            alwaysSat[i] = interner.isAlwaysSat(i);
+            ingItemOffsets[i + 1] = ingItemOffsets[i] + interner.itemsOf(i).length;
+        }
+        int[] ingItemValues = new int[ingItemOffsets[ings]];
+        for (int i = 0; i < ings; i++) {
+            int[] arr = interner.itemsOf(i);
+            System.arraycopy(arr, 0, ingItemValues, ingItemOffsets[i], arr.length);
+        }
+
+        // item -> cascading ingredients (inverse of ingItems, alwaysSat excluded)
+        int[] itemIngOffsets = new int[items + 1];
+        for (int i = 0; i < ings; i++) {
+            if (alwaysSat[i]) {
+                continue;
+            }
+            for (int k = ingItemOffsets[i]; k < ingItemOffsets[i + 1]; k++) {
+                itemIngOffsets[ingItemValues[k] + 1]++;
+            }
+        }
+        prefixSum(itemIngOffsets);
+        int[] itemIngValues = new int[itemIngOffsets[items]];
+        int[] cursor = Arrays.copyOf(itemIngOffsets, items);
+        for (int i = 0; i < ings; i++) {
+            if (alwaysSat[i]) {
+                continue;
+            }
+            for (int k = ingItemOffsets[i]; k < ingItemOffsets[i + 1]; k++) {
+                itemIngValues[cursor[ingItemValues[k]]++] = i; // ascending i -> sorted
+            }
+        }
+
+        // recipe -> distinct cascading ingredients; ingredient -> recipes
+        int[] sOff = slotOffsets.toArray();
+        int[] sIng = slotIng.toArray();
+        short[] recipeIngCount = new short[recipes];
+        int[] ingRecipeOffsets = new int[ings + 1];
+        int[] seen = new int[ings];
+        Arrays.fill(seen, -1);
+        for (int r = 0; r < recipes; r++) {
+            int distinct = 0;
+            for (int s = sOff[r]; s < sOff[r + 1]; s++) {
+                int ing = sIng[s];
+                if (alwaysSat[ing] || seen[ing] == r) {
+                    continue;
+                }
+                seen[ing] = r;
+                distinct++;
+                ingRecipeOffsets[ing + 1]++;
+            }
+            recipeIngCount[r] = (short) Math.min(distinct, Short.MAX_VALUE);
+        }
+        prefixSum(ingRecipeOffsets);
+        int[] ingRecipeValues = new int[ingRecipeOffsets[ings]];
+        int[] ingCursor = Arrays.copyOf(ingRecipeOffsets, ings);
+        Arrays.fill(seen, -1);
+        for (int r = 0; r < recipes; r++) {
+            for (int s = sOff[r]; s < sOff[r + 1]; s++) {
+                int ing = sIng[s];
+                if (alwaysSat[ing] || seen[ing] == r) {
+                    continue;
+                }
+                seen[ing] = r;
+                ingRecipeValues[ingCursor[ing]++] = r;
+            }
+        }
+
+        long[] fits2x2 = RecipeIndex.newBitmap(recipes);
+        long[] fits3x3 = RecipeIndex.newBitmap(recipes);
+        long[] approximated = RecipeIndex.newBitmap(recipes);
+        for (int r = 0; r < recipes; r++) {
+            if (fits2.get(r)) RecipeIndex.setBit(fits2x2, r);
+            if (fits3.get(r)) RecipeIndex.setBit(fits3x3, r);
+            if (approx.get(r)) RecipeIndex.setBit(approximated, r);
+        }
+
+        int[][] categoryOrder = new int[categoryUids.size()][];
+        for (int c = 0; c < categoryOrder.length; c++) {
+            categoryOrder[c] = categoryRecipes.get(c).toArray();
+        }
+
+        return new RecipeIndex(
+                items,
+                itemIngOffsets, itemIngValues,
+                ingRecipeOffsets, ingRecipeValues,
+                ingItemOffsets, ingItemValues,
+                alwaysSat,
+                recipeIngCount,
+                sOff, sIng, slotAmount.toArray(),
+                recipeCategory.toArray(), recipeResultItem.toArray(), recipeResultCount.toArray(), recipeResultKey.toArray(),
+                recipeSearchName.toArray(new String[0]), recipeModId.toArray(new String[0]),
+                recipeKey.toArray(new String[0]), recipeHandle.toArray(),
+                fits2x2, fits3x3, approximated,
+                categoryUids.toArray(new String[0]), categoryOrder
+        );
+    }
+
+    private static void prefixSum(int[] a) {
+        for (int i = 1; i < a.length; i++) {
+            a[i] += a[i - 1];
+        }
+    }
+
+    /** Minimal growable int array to avoid boxing during the build. */
+    static final class IntList {
+        private int[] data = new int[16];
+        private int size;
+
+        void add(int v) {
+            if (size == data.length) {
+                data = Arrays.copyOf(data, size * 2);
+            }
+            data[size++] = v;
+        }
+
+        int size() {
+            return size;
+        }
+
+        int[] toArray() {
+            return Arrays.copyOf(data, size);
+        }
+    }
+}
