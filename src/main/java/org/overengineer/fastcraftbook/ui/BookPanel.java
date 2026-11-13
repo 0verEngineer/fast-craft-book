@@ -223,8 +223,7 @@ public final class BookPanel {
                 if (selectedCategory >= station.categories().length) {
                     selectedCategory = -1;
                 }
-                universe = BookList.universe(idx, activeCategories());
-                SEARCH.invalidate();
+                universe = universeOf(idx, activeCategories());
                 PinyinSearch.install(SEARCH, idx);
                 layout();
                 if (firstFrame && !indexAtCreate && isActive()) {
@@ -242,6 +241,19 @@ public final class BookPanel {
         if (list == null || list.isStale() || builtPins != PinManager.version()) {
             rebuild(true);
         }
+    }
+
+    // Universes are shared between panels of the same station: the search engine reuses its last
+    // result by universe identity, so reopening a screen with a search text does not search again.
+    private static RecipeIndex universeIndex;
+    private static final java.util.Map<String, int[]> UNIVERSES = new java.util.HashMap<>();
+
+    private static int[] universeOf(RecipeIndex idx, int[] categories) {
+        if (universeIndex != idx) {
+            universeIndex = idx;
+            UNIVERSES.clear();
+        }
+        return UNIVERSES.computeIfAbsent(java.util.Arrays.toString(categories), k -> BookList.universe(idx, categories));
     }
 
     private int[] activeCategories() {
@@ -953,7 +965,7 @@ public final class BookPanel {
             int i = (int) ((mx - gridX) / 20) - 1;
             if (mx >= gridX && i < station.categories().length) {
                 selectedCategory = i;
-                universe = BookList.universe(index, activeCategories());
+                universe = universeOf(index, activeCategories());
                 rebuild(false);
             }
             return true;

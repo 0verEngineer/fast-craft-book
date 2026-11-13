@@ -53,8 +53,19 @@ public final class PinyinSearch {
 
     public static void install(SearchEngine engine, RecipeIndex index) {
         PinyinTable t = isActive() ? table() : null;
+        RecipeIndex forIndex = t == null ? null : index;
+        if (installed && installedIndex == forIndex && installedEngine == engine) {
+            return; // unchanged: keep the engine's cached results
+        }
+        installed = true;
+        installedIndex = forIndex;
+        installedEngine = engine;
         engine.setExtraNameMatcher(t == null ? null : new Matcher(t, index));
     }
+
+    private static boolean installed;
+    private static @Nullable RecipeIndex installedIndex;
+    private static @Nullable SearchEngine installedEngine;
 
     private static @Nullable PinyinTable table() {
         if (table == null && !tableFailed) {

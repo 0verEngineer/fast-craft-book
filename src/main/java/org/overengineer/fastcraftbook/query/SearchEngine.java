@@ -36,6 +36,7 @@ public final class SearchEngine {
     private String lastQuery = "";
     private int[] lastResult;
     private int lastResultSize;
+    private long[] lastBits;
 
     public SearchEngine(TagLookup tags) {
         this.tags = tags;
@@ -49,6 +50,7 @@ public final class SearchEngine {
     public void invalidate() {
         lastUniverse = null;
         lastResult = null;
+        lastBits = null;
     }
 
     public static String normalize(String query) {
@@ -57,12 +59,16 @@ public final class SearchEngine {
 
     /**
      * @param universe recipe ids to search in (identity is used for prefix reuse)
-     * @return bitmap over recipe ids of matches, or null if the query is empty (= everything)
+     * @return bitmap over recipe ids of matches, or null if the query is empty (= everything);
+     *         callers must not modify it (the same bitmap is returned for a repeated query)
      */
     public long[] search(RecipeIndex index, int[] universe, String rawQuery) {
         String query = normalize(rawQuery);
         if (query.isEmpty()) {
             return null;
+        }
+        if (lastBits != null && lastUniverse == universe && lastIndex == index && query.equals(lastQuery)) {
+            return lastBits; // same query again (reopened screen, list rebuilt after an inventory change)
         }
         int[] source;
         int sourceSize;
@@ -101,6 +107,7 @@ public final class SearchEngine {
         for (int i = 0; i < n; i++) {
             RecipeIndex.setBit(bits, out[i]);
         }
+        lastBits = bits;
         return bits;
     }
 
