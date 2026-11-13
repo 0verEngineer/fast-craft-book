@@ -60,8 +60,25 @@ public final class RecipeIndex {
     public final long[] approximated;
 
     public final String[] categoryUid;
+    /** Opaque per-category handle (the JEI category object), may contain nulls. */
+    public final Object[] categoryHandle;
     /** Per category: recipe ids in display base order. */
     public final int[][] categoryOrder;
+
+    /**
+     * Static alternative groups per category: recipes of one category with the same result
+     * (item + components). Per category the groups are listed in base order (by first member);
+     * members of group g are {@code groupMembers[groupOffsets[g] .. groupOffsets[g+1])}.
+     */
+    public final int[] categoryGroupOffsets;
+    public final int[] categoryGroups;
+    public final int[] groupOffsets;
+    public final int[] groupMembers;
+    /** recipe -> its group id within its category. */
+    public final int[] recipeGroup;
+    /** recipe -> group id across all categories (same result), for mergeSameResult. */
+    public final int[] recipeMergeGroup;
+    public final int mergeGroupCount;
 
     RecipeIndex(
             int itemCount,
@@ -74,7 +91,9 @@ public final class RecipeIndex {
             int[] recipeCategoryId, int[] recipeResultItem, int[] recipeResultCount, int[] recipeResultKey,
             String[] recipeSearchName, String[] recipeModId, String[] recipeKey, Object[] recipeHandle,
             long[] fits2x2, long[] fits3x3, long[] approximated,
-            String[] categoryUid, int[][] categoryOrder
+            String[] categoryUid, Object[] categoryHandle, int[][] categoryOrder,
+            int[] categoryGroupOffsets, int[] categoryGroups, int[] groupOffsets, int[] groupMembers,
+            int[] recipeGroup, int[] recipeMergeGroup, int mergeGroupCount
     ) {
         this.recipeCount = recipeCategoryId.length;
         this.ingredientCount = ingAlwaysSat.length;
@@ -102,11 +121,33 @@ public final class RecipeIndex {
         this.fits3x3 = fits3x3;
         this.approximated = approximated;
         this.categoryUid = categoryUid;
+        this.categoryHandle = categoryHandle;
         this.categoryOrder = categoryOrder;
+        this.categoryGroupOffsets = categoryGroupOffsets;
+        this.categoryGroups = categoryGroups;
+        this.groupOffsets = groupOffsets;
+        this.groupMembers = groupMembers;
+        this.recipeGroup = recipeGroup;
+        this.recipeMergeGroup = recipeMergeGroup;
+        this.mergeGroupCount = mergeGroupCount;
     }
 
     public int categoryCount() {
         return categoryUid.length;
+    }
+
+    public int groupCount() {
+        return groupOffsets.length - 1;
+    }
+
+    /** Finds a category id by uid, or -1. */
+    public int categoryId(String uid) {
+        for (int i = 0; i < categoryUid.length; i++) {
+            if (categoryUid[i].equals(uid)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     public boolean ingredientContainsItem(int ingredient, int item) {
@@ -147,6 +188,8 @@ public final class RecipeIndex {
         }
         // modid strings are shared per mod; handles are owned by JEI, count only the reference
         b += 3L * 4 * recipeCount;
+        b += 4L * (categoryGroupOffsets.length + categoryGroups.length + groupOffsets.length + groupMembers.length
+                + recipeGroup.length + recipeMergeGroup.length);
         return b;
     }
 

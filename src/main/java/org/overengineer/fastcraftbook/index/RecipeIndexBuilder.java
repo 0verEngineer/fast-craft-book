@@ -17,6 +17,7 @@ public final class RecipeIndexBuilder {
     private final Map<String, Integer> categoryIds = new HashMap<>();
     private final List<String> categoryUids = new ArrayList<>();
     private final List<IntList> categoryRecipes = new ArrayList<>();
+    private final List<Object> categoryHandles = new ArrayList<>();
 
     private final IntList recipeCategory = new IntList();
     private final IntList recipeResultItem = new IntList();
@@ -41,6 +42,11 @@ public final class RecipeIndexBuilder {
 
     /** Returns the id of the category, registering it on first use. Order of registration is kept. */
     public int category(String uid) {
+        return category(uid, null);
+    }
+
+    /** Same as {@link #category(String)} and attaches an opaque handle (e.g. the JEI category). */
+    public int category(String uid, Object handle) {
         Integer id = categoryIds.get(uid);
         if (id != null) {
             return id;
@@ -49,6 +55,7 @@ public final class RecipeIndexBuilder {
         categoryIds.put(uid, newId);
         categoryUids.add(uid);
         categoryRecipes.add(new IntList());
+        categoryHandles.add(handle);
         return newId;
     }
 
@@ -191,6 +198,61 @@ public final class RecipeIndexBuilder {
             categoryOrder[c] = categoryRecipes.get(c).toArray();
         }
 
+        // Static alternative groups: same category + same result key. Recipes without a result
+        // form singleton groups.
+        int[] resultItems = recipeResultItem.toArray();
+        int[] resultKeys = recipeResultKey.toArray();
+        int[] recipeGroup = new int[recipes];
+        IntList groupFirst = new IntList();
+        int[] groupSize = new int[recipes + 1];
+        int[] categoryGroupOffsets = new int[categoryOrder.length + 1];
+        IntList categoryGroups = new IntList();
+        for (int c = 0; c < categoryOrder.length; c++) {
+            Map<Integer, Integer> byKey = new HashMap<>();
+            for (int r : categoryOrder[c]) {
+                Integer g = resultItems[r] == RecipeIndex.NO_ITEM ? null : byKey.get(resultKeys[r]);
+                if (g == null) {
+                    g = groupFirst.size();
+                    groupFirst.add(r);
+                    categoryGroups.add(g);
+                    if (resultItems[r] != RecipeIndex.NO_ITEM) {
+                        byKey.put(resultKeys[r], g);
+                    }
+                }
+                recipeGroup[r] = g;
+                groupSize[g]++;
+            }
+            categoryGroupOffsets[c + 1] = categoryGroups.size();
+        }
+        int groups = groupFirst.size();
+        int[] groupOffsets = new int[groups + 1];
+        for (int g = 0; g < groups; g++) {
+            groupOffsets[g + 1] = groupOffsets[g] + groupSize[g];
+        }
+        int[] groupMembers = new int[recipes];
+        int[] gCursor = Arrays.copyOf(groupOffsets, groups);
+        for (int[] order : categoryOrder) {
+            for (int r : order) {
+                groupMembers[gCursor[recipeGroup[r]]++] = r;
+            }
+        }
+        // Global merge groups by result key only.
+        int[] recipeMergeGroup = new int[recipes];
+        Map<Integer, Integer> mergeByKey = new HashMap<>();
+        int mergeGroups = 0;
+        for (int r = 0; r < recipes; r++) {
+            if (resultItems[r] == RecipeIndex.NO_ITEM) {
+                recipeMergeGroup[r] = mergeGroups++;
+            } else {
+                Integer g = mergeByKey.get(resultKeys[r]);
+                if (g == null) {
+                    g = mergeGroups++;
+                    mergeByKey.put(resultKeys[r], g);
+                }
+                recipeMergeGroup[r] = g;
+            }
+        }
+
         return new RecipeIndex(
                 items,
                 itemIngOffsets, itemIngValues,
@@ -203,7 +265,9 @@ public final class RecipeIndexBuilder {
                 recipeSearchName.toArray(new String[0]), recipeModId.toArray(new String[0]),
                 recipeKey.toArray(new String[0]), recipeHandle.toArray(),
                 fits2x2, fits3x3, approximated,
-                categoryUids.toArray(new String[0]), categoryOrder
+                categoryUids.toArray(new String[0]), categoryHandles.toArray(), categoryOrder,
+                categoryGroupOffsets, categoryGroups.toArray(), groupOffsets, groupMembers,
+                recipeGroup, recipeMergeGroup, mergeGroups
         );
     }
 

@@ -1,0 +1,190 @@
+package org.overengineer.fastcraftbook.query;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.index.RecipeIndexBuilder;
+import org.overengineer.fastcraftbook.index.RecipeInput;
+import org.overengineer.fastcraftbook.state.CraftabilityState;
+import org.overengineer.fastcraftbook.state.ExactMatcher;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class BookListTest {
+    static final int IRON = 1, GOLD = 2, STICK = 3, COAL = 4;
+    RecipeIndex idx;
+    CraftabilityState st;
+    ExactMatcher m;
+    int crafting;
+    int smelting;
+
+    static RecipeInput r(int cat, int result, String name, String mod, int[][] slots, int[] amounts) {
+        return new RecipeInput(cat, slots, null, amounts, result, 1, result, name, mod, null, null, result != 12, true, false);
+    }
+
+    @BeforeEach
+    void setUp() {
+        RecipeIndexBuilder b = new RecipeIndexBuilder();
+        crafting = b.category("crafting");
+        smelting = b.category("smelting");
+        b.add(r(crafting, 10, "iron sword", "minecraft", new int[][]{{IRON}, {IRON}, {STICK}}, null)); // 0
+        b.add(r(crafting, 11, "gold sword", "minecraft", new int[][]{{GOLD}, {GOLD}, {STICK}}, null)); // 1
+        b.add(r(crafting, 12, "torch", "minecraft", new int[][]{{COAL}, {STICK}}, null));             // 2 (not 2x2)
+        b.add(r(crafting, 10, "iron sword", "minecraft", new int[][]{{IRON}, {STICK}}, new int[]{3, 1})); // 3 alt of 0
+        b.add(r(crafting, 13, "machine", "othermod", new int[][]{{GOLD}}, null));                       // 4
+        b.add(r(smelting, 14, "iron nugget", "minecraft", new int[][]{{IRON}}, null));                  // 5
+        idx = b.build(20);
+        st = new CraftabilityState(idx);
+        m = new ExactMatcher(st);
+    }
+
+    void inv(int... pairs) {
+        int n = pairs.length / 2;
+        int[] ids = new int[n];
+        int[] am = new int[n];
+        for (int i = 0; i < n; i++) {
+            ids[i] = pairs[2 * i];
+            am[i] = pairs[2 * i + 1];
+        }
+        st.update(ids, am, n);
+    }
+
+    List<List<Integer>> entries(BookList list) {
+        List<List<Integer>> out = new ArrayList<>();
+        for (int i = 0; i < list.size(); i++) {
+            int e = list.entryAt(i);
+            List<Integer> mem = new ArrayList<>();
+            for (int k = 0; k < list.entryLength(e); k++) mem.add(list.member(e, k));
+            out.add(mem);
+        }
+        return out;
+    }
+
+    BookList build(BookList.Split split, boolean merge, long[] search) {
+        BookList.Request req = new BookList.Request();
+        req.categories = new int[]{crafting};
+        req.split = split;
+        req.merge = merge;
+        req.search = search;
+        BookList list = new BookList(idx, st, m);
+        list.build(req, BookList.universe(idx, req.categories));
+        return list;
+    }
+
+    @Test
+    void craftableFirstAsPartitionKeepingBaseOrder() {
+        inv(GOLD, 2, STICK, 1, COAL, 1);
+        BookList list = build(BookList.Split.FULL, false, null);
+        // craftable: 1 (gold sword), 2 (torch), 4 (machine); rest in base order
+        assertEquals(List.of(List.of(1), List.of(2), List.of(4), List.of(0), List.of(3)), entries(list));
+    }
+
+    @Test
+    void falseCandidatesAreDemotedBeforeTheyAreShown() {
+        inv(IRON, 1, STICK, 1); // candidates 0 and 3 by type, but 0 needs 2 iron, 3 needs 3 iron
+        BookList list = build(BookList.Split.FULL, false, null);
+        List<List<Integer>> e = entries(list);
+        // nothing is exactly craftable: demoted candidates first (base order), then the rest
+        assertEquals(List.of(List.of(0), List.of(3), List.of(1), List.of(2), List.of(4)), e);
+        inv(IRON, 2, STICK, 1); // count change only: recipe 0 becomes craftable without rebuild
+        assertFalse(list.isStale());
+        assertEquals(List.of(0), entries(list).get(0));
+        assertTrue(list.isEntryCraftable(list.entryAt(0)));
+    }
+
+    @Test
+    void groupsAlternativesAndSelectiveCopiesCraftableMembers() {
+        inv(IRON, 3, STICK, 1);
+        // both iron sword recipes craftable -> one group in front
+        assertEquals(List.of(0, 3), entries(build(BookList.Split.OFF, false, null)).get(0));
+
+        inv(IRON, 2, STICK, 1);
+        // recipe 3 needs 3 iron but is still a type-candidate -> group stays together in OFF
+        BookList off = build(BookList.Split.OFF, false, null);
+        assertEquals(List.of(0, 3), entries(off).get(0));
+
+        inv(GOLD, 1, IRON, 1, STICK, 1);
+        // only "machine" is craftable; iron sword group: both candidates by type but not exactly
+        BookList sel = build(BookList.Split.SELECTIVE, false, null);
+        assertEquals(List.of(4), entries(sel).get(0));
+    }
+
+    @Test
+    void selectiveSplitsMixedGroups() {
+        RecipeIndexBuilder b = new RecipeIndexBuilder();
+        int c = b.category("c");
+        b.add(r(c, 10, "a", "m", new int[][]{{IRON}}, null));
+        b.add(r(c, 10, "a", "m", new int[][]{{GOLD}}, null));
+        idx = b.build(20);
+        st = new CraftabilityState(idx);
+        m = new ExactMatcher(st);
+        crafting = c;
+        inv(IRON, 1);
+        BookList list = build(BookList.Split.SELECTIVE, false, null);
+        assertEquals(List.of(List.of(0), List.of(0, 1)), entries(list), "craftable member copied, full group kept");
+    }
+
+    @Test
+    void mergeSameResultAcrossCategories() {
+        RecipeIndexBuilder b = new RecipeIndexBuilder();
+        int c1 = b.category("c1");
+        int c2 = b.category("c2");
+        b.add(r(c1, 10, "a", "m", new int[][]{{IRON}}, null));
+        b.add(r(c2, 10, "a", "m", new int[][]{{GOLD}}, null));
+        idx = b.build(20);
+        st = new CraftabilityState(idx);
+        m = new ExactMatcher(st);
+        BookList.Request req = new BookList.Request();
+        req.categories = new int[]{c1, c2};
+        req.split = BookList.Split.OFF;
+        BookList list = new BookList(idx, st, m);
+        list.build(req, BookList.universe(idx, req.categories));
+        assertEquals(2, list.size());
+        req.merge = true;
+        list.build(req, BookList.universe(idx, req.categories));
+        assertEquals(1, list.size());
+    }
+
+    @Test
+    void pinnedComeFirstAndFitsFilterApplies() {
+        BookList.Request req = new BookList.Request();
+        req.categories = new int[]{crafting};
+        req.split = BookList.Split.FULL;
+        req.pinned = new int[]{4, 5};      // 5 is smelting -> not at this station
+        req.fits = idx.fits2x2;            // excludes torch (recipe 2)
+        BookList list = new BookList(idx, st, m);
+        list.build(req, BookList.universe(idx, req.categories));
+        List<List<Integer>> e = entries(list);
+        assertEquals(List.of(4), e.get(0));
+        assertEquals(BookList.FLAG_PINNED, list.flags(list.entryAt(0)) & BookList.FLAG_PINNED);
+        assertFalse(e.contains(List.of(2)));
+        assertEquals(5, e.size()); // pinned 4 + 0,1,3,4
+    }
+
+    @Test
+    void searchByNameModAndTagWithPrefixReuse() {
+        long[] ironTag = RecipeIndex.newBitmap(20);
+        RecipeIndex.setBit(ironTag, 10);
+        SearchEngine search = new SearchEngine(tok -> tok.equals("swords") ? ironTag : RecipeIndex.newBitmap(20));
+        int[] universe = BookList.universe(idx, new int[]{crafting});
+
+        assertNull(search.search(idx, universe, "  "));
+        long[] sw = search.search(idx, universe, "sw");
+        assertTrue(RecipeIndex.bit(sw, 0) && RecipeIndex.bit(sw, 1) && RecipeIndex.bit(sw, 3));
+        long[] gold = search.search(idx, universe, "sw gold"); // reuses previous result
+        assertTrue(RecipeIndex.bit(gold, 1));
+        assertFalse(RecipeIndex.bit(gold, 0));
+        long[] mod = search.search(idx, universe, "@other");
+        assertTrue(RecipeIndex.bit(mod, 4));
+        assertFalse(RecipeIndex.bit(mod, 1));
+        long[] tag = search.search(idx, universe, "#swords");
+        assertTrue(RecipeIndex.bit(tag, 0) && RecipeIndex.bit(tag, 3));
+        assertFalse(RecipeIndex.bit(tag, 1));
+        // shorter query after a longer one must not reuse the narrower result
+        long[] back = search.search(idx, universe, "s");
+        assertTrue(RecipeIndex.bit(back, 2) || RecipeIndex.bit(back, 1));
+    }
+}

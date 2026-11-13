@@ -95,7 +95,7 @@ public final class JeiRecipeExtractor {
         long t0 = System.nanoTime();
         RecipeIndexBuilder builder = new RecipeIndexBuilder();
         for (CategoryRecipes cr : categories) {
-            int catId = builder.category(cr.category().getRecipeType().getUid().toString());
+            int catId = builder.category(cr.category().getRecipeType().getUid().toString(), cr.category());
             for (Object recipe : cr.recipes()) {
                 RecipeInput in = extract(cr.category(), recipe, catId);
                 if (in != null) {
