@@ -31,6 +31,8 @@ public final class PersistentState {
         public boolean open = true;
         public Map<String, Position> positions = new HashMap<>();
         public Set<String> pins = new LinkedHashSet<>();
+        /** brbe behaviour: pinyin search is switched on the first time a zh_* language is used. */
+        public boolean pinyinDefaulted;
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
