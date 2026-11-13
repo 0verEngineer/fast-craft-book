@@ -56,7 +56,7 @@ categories (path 3), still has to be measured with `-Dfastcraftbook.diag=true`.
   for every language but only has an effect for zh_* languages.
 - **Index not built yet:** the panel shows "Building recipe index..." instead of an unsorted
   list. With the disk cache this window is a fraction of a second after the first session.
-- **Keys:** F6 / Shift+F6 are free in the pack's GUIs. A, R and U are shared with JEI but only
+- **Keys:** F8 / Shift+F8 are unbound in the pack (F6 is taken by Ars Nouveau). A, R and U are shared with JEI but only
   taken while hovering a book entry.
 
 ### Not verified here

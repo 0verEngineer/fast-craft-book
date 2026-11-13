@@ -21,8 +21,8 @@ not O(recipes).
 
 | | |
 |---|---|
-| Toggle the side panel | book button at the top left, or **F6** |
-| Fullscreen mode | button in the panel header, or **Shift+F6**; a click transfers and closes |
+| Toggle the side panel | book button at the top left, or **F8** |
+| Fullscreen mode | button in the panel header, or **Shift+F8**; a click transfers and closes |
 | Transfer a recipe | left click, **Shift** + click for as many as possible |
 | Pin / unpin | **A** over an entry (pinned recipes are listed first) |
 | Show recipe / usages in JEI | **R** / **U** over an entry |
