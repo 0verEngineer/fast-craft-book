@@ -69,7 +69,8 @@ public final class BookController {
         AbstractContainerScreen<?> acs = (AbstractContainerScreen<?>) screen;
         BookPanel p = panel;
         if (p != null && p.screen() == acs) {
-            p.layout(); // resize
+            // resize, or back from JEI / the settings screen where options may have changed
+            p.invalidate();
             return;
         }
         panel = new BookPanel(acs);
@@ -157,7 +158,7 @@ public final class BookController {
     public static void invalidate() {
         BookPanel p = panel;
         if (p != null) {
-            p.layout();
+            p.invalidate();
         }
     }
 }

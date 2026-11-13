@@ -288,6 +288,12 @@ public final class BookPanel {
         return bits;
     }
 
+    /** Re-layout and rebuild the list on the next frame (config change, resize). */
+    void invalidate() {
+        list = null;
+        layout();
+    }
+
     // ------------------------------------------------------------------ layout
 
     void layout() {
