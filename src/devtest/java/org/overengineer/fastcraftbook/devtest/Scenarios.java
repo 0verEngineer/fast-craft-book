@@ -1,7 +1,26 @@
 package org.overengineer.fastcraftbook.devtest;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
+import net.minecraft.client.gui.screens.inventory.CraftingScreen;
+import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.SmithingScreen;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import org.overengineer.fastcraftbook.BookRuntime;
+import org.overengineer.fastcraftbook.FastCraftBookConfig;
+import org.overengineer.fastcraftbook.feature.PinManager;
+import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.state.CraftabilityState;
+import org.overengineer.fastcraftbook.ui.BookController;
+import org.overengineer.fastcraftbook.ui.BookPanel;
+
+import java.util.HashSet;
+import java.util.Set;
 
 import static org.overengineer.fastcraftbook.devtest.DevTest.cmd;
 
@@ -15,10 +34,14 @@ final class Scenarios {
         s.log("scenario=" + name);
         s.step("wait for index", 20 * 180, mc -> BookRuntime.state() != null);
         s.sleep(40);
-        s.run("clear", mc -> cmd(mc, "clear @p"));
+        s.run("reset", mc -> {
+            cmd(mc, "clear @p");
+            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+        });
         s.sleep(5);
         s.run("empty inventory", mc -> DevTest.logCandidates(s, "V3 empty inventory"));
         phase0(s);
+        ui(s);
         return s;
     }
 
@@ -30,8 +53,8 @@ final class Scenarios {
                     "redstone 30", "string 10", "gold_ingot 8", "diamond 3", "glass 16", "sand 32", "leather 6",
                     "wheat 12", "white_wool 8", "copper_ingot 14", "stone 64", "quartz 9", "slime_ball 4",
                     "torch 32", "bread 10", "flint 5", "feather 7", "gunpowder 6", "paper 12", "sugar_cane 9",
-                    "bone_meal 20", "clay_ball 16", "spruce_planks 20", "birch_log 10", "iron_nugget 30",
-                    "gold_nugget 12", "lapis_lazuli 18"};
+                    "bone_meal 20", "clay_ball 16", "spruce_planks 20", "raw_iron 10", "nether_wart 4",
+                    "potion[potion_contents={potion:\"minecraft:water\"}] 1"};
             for (String it : items) {
                 cmd(mc, "give @p minecraft:" + it);
             }
@@ -43,9 +66,200 @@ final class Scenarios {
         s.sleep(5);
         s.run("V3 delta", mc -> {
             CraftabilityState st = BookRuntime.state();
-            s.check(st != null && st.count(net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(
-                    net.minecraft.world.item.Items.BLAZE_ROD)) == 1, "watcher picked up delta");
+            s.check(st != null && st.count(id(Items.BLAZE_ROD)) == 1, "watcher picked up delta");
             DevTest.logCandidates(s, "V3 after delta");
         });
+    }
+
+    static void ui(Scenario s) {
+        // ---- crafting table
+        s.run("open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
+        s.step("crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && panel() != null && panel().debugListSize() > 0);
+        s.sleep(10);
+        s.run("crafting checks", mc -> {
+            BookPanel p = panel();
+            s.check(p.debugIsActive(), "side panel active next to crafting table");
+            s.check(categories(p).contains("minecraft:crafting"), "crafting table shows crafting category");
+            s.check(!categories(p).contains("minecraft:smelting"), "crafting table shows no smelting");
+            s.check(p.debugEntryCraftable(0), "first entry is craftable");
+            s.log("crafting list size=" + p.debugListSize());
+            s.screenshot(mc, "crafting");
+        });
+        int[] clicked = {-1};
+        s.run("click first craftable", mc -> {
+            BookPanel p = panel();
+            clicked[0] = p.debugEntryRecipe(0);
+            int[] c = p.debugCellCenter(0);
+            DevTest.click(mc, c[0], c[1], 0);
+        });
+        s.sleep(10);
+        s.run("transfer filled grid", mc -> {
+            AbstractContainerMenu menu = mc.player.containerMenu;
+            boolean any = false;
+            for (int i = 1; i <= 9; i++) any |= menu.getSlot(i).hasItem();
+            RecipeIndex idx = BookRuntime.index();
+            int expected = idx.recipeResultItem[clicked[0]];
+            s.check(any, "transfer put ingredients into the crafting grid");
+            s.check(menu.getSlot(0).hasItem() && id(menu.getSlot(0).getItem().getItem()) == expected,
+                    "result slot shows the clicked recipe's result");
+            s.screenshot(mc, "crafting-transfer");
+        });
+        int[] before = {0};
+        s.run("instant craft on", mc -> {
+            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, true);
+            mc.player.closeContainer();
+        });
+        s.run("reopen crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
+        s.step("crafting screen again", 100, mc -> mc.screen instanceof CraftingScreen && panel() != null && panel().debugListSize() > 0);
+        s.sleep(5);
+        s.run("instant craft click", mc -> {
+            BookPanel p = panel();
+            clicked[0] = p.debugEntryRecipe(0);
+            before[0] = countInInventory(mc, BookRuntime.index().recipeResultItem[clicked[0]]);
+            int[] c = p.debugCellCenter(0);
+            DevTest.click(mc, c[0], c[1], 0);
+        });
+        s.sleep(20);
+        s.run("instant craft result", mc -> {
+            int after = countInInventory(mc, BookRuntime.index().recipeResultItem[clicked[0]]);
+            s.log("instant craft: result count " + before[0] + " -> " + after);
+            s.check(after > before[0], "instant craft moved the result into the inventory");
+            s.check(!mc.player.containerMenu.getSlot(0).hasItem(), "result slot empty after instant craft");
+            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+        });
+        s.run("search", mc -> {
+            BookPanel p = panel();
+            p.debugSearch("torch");
+            RecipeIndex idx = BookRuntime.index();
+            boolean allTorch = p.debugListSize() > 0;
+            for (int i = 0; i < p.debugListSize(); i++) {
+                allTorch &= idx.recipeSearchName[p.debugEntryRecipe(i)].contains("torch");
+            }
+            s.check(allTorch, "search 'torch' lists only torch recipes (" + p.debugListSize() + ")");
+            p.debugSearch("@minecraft #planks");
+            s.check(p.debugListSize() > 0, "search '@minecraft #planks' finds plank recipes (" + p.debugListSize() + ")");
+            p.debugSearch("");
+        });
+        s.run("pin", mc -> {
+            BookPanel p = panel();
+            RecipeIndex idx = BookRuntime.index();
+            int last = p.debugEntryRecipe(p.debugListSize() - 1);
+            PinManager.toggle(idx, last);
+        });
+        s.sleep(2);
+        s.run("pin checks", mc -> {
+            BookPanel p = panel();
+            RecipeIndex idx = BookRuntime.index();
+            s.check(PinManager.pinned(idx).length == 1, "one recipe pinned");
+            s.check((p.debugEntryFlags(0) & 1) != 0, "pinned recipe is listed first");
+            PinManager.toggle(idx, PinManager.pinned(idx)[0]);
+        });
+        s.run("fullscreen", mc -> panel().debugSetFullscreen(true));
+        s.sleep(5);
+        s.run("fullscreen shot", mc -> s.screenshot(mc, "crafting-fullscreen"));
+        s.run("fullscreen click", mc -> {
+            BookPanel p = panel();
+            int[] c = p.debugCellCenter(0);
+            DevTest.click(mc, c[0], c[1], 0);
+        });
+        s.sleep(5);
+        s.run("fullscreen closes after transfer", mc -> {
+            s.check(!panel().isFullscreenForTest(), "fullscreen closed after a transfer");
+            mc.player.closeContainer();
+        });
+
+        // ---- player inventory (2x2)
+        s.run("open inventory", mc -> mc.setScreen(new InventoryScreen(mc.player)));
+        s.step("inventory screen", 100, mc -> mc.screen instanceof InventoryScreen && panel() != null && panel().debugListSize() > 0);
+        s.sleep(5);
+        s.run("inventory checks", mc -> {
+            BookPanel p = panel();
+            RecipeIndex idx = BookRuntime.index();
+            boolean all2x2 = true;
+            for (int i = 0; i < p.debugListSize(); i++) {
+                all2x2 &= RecipeIndex.bit(idx.fits2x2, p.debugEntryRecipe(i));
+            }
+            s.check(all2x2, "inventory lists only 2x2 recipes (" + p.debugListSize() + ")");
+            s.log("inventory panel active=" + p.debugIsActive());
+            s.screenshot(mc, "inventory");
+            mc.player.closeContainer();
+        });
+
+        // ---- furnace
+        s.run("open furnace", mc -> DevTest.openBlock(mc, Blocks.FURNACE, -2));
+        s.step("furnace screen", 100, mc -> mc.screen instanceof FurnaceScreen && panel() != null && panel().debugListSize() > 0);
+        s.sleep(5);
+        s.run("furnace checks", mc -> {
+            BookPanel p = panel();
+            Set<String> cats = categories(p);
+            s.check(cats.contains("minecraft:smelting") && !cats.contains("minecraft:crafting"),
+                    "furnace shows smelting, not crafting " + cats);
+            s.check(p.debugEntryCraftable(0), "something smeltable is listed first");
+            s.screenshot(mc, "furnace");
+            int[] c = p.debugCellCenter(0);
+            DevTest.click(mc, c[0], c[1], 0);
+        });
+        s.sleep(10);
+        s.run("furnace transfer", mc -> {
+            s.check(mc.player.containerMenu.getSlot(0).hasItem(), "furnace input slot filled by transfer");
+            mc.player.closeContainer();
+        });
+
+        // ---- brewing stand
+        s.run("open brewing stand", mc -> DevTest.openBlock(mc, Blocks.BREWING_STAND, 4));
+        s.step("brewing screen", 100, mc -> mc.screen instanceof BrewingStandScreen && panel() != null && panel().debugListSize() > 0);
+        s.sleep(5);
+        s.run("brewing checks", mc -> {
+            BookPanel p = panel();
+            s.check(categories(p).contains("minecraft:brewing"), "brewing stand shows brewing " + categories(p));
+            s.check(p.debugEntryCraftable(0), "awkward potion (water + wart) craftable");
+            s.screenshot(mc, "brewing");
+            int[] c = p.debugCellCenter(0);
+            DevTest.click(mc, c[0], c[1], 0);
+        });
+        s.sleep(10);
+        s.run("brewing transfer", mc -> {
+            AbstractContainerMenu m = mc.player.containerMenu;
+            s.check(m.getSlot(3).hasItem() || m.getSlot(0).hasItem(), "brewing stand slots filled by transfer");
+            mc.player.closeContainer();
+        });
+
+        // ---- smithing table
+        s.run("open smithing", mc -> DevTest.openBlock(mc, Blocks.SMITHING_TABLE, -4));
+        s.step("smithing screen", 100, mc -> mc.screen instanceof SmithingScreen && panel() != null);
+        s.sleep(5);
+        s.run("smithing checks", mc -> {
+            BookPanel p = panel();
+            s.check(categories(p).contains("minecraft:smithing"), "smithing table shows smithing " + categories(p));
+            s.log("smithing list size=" + p.debugListSize());
+            s.screenshot(mc, "smithing");
+            mc.player.closeContainer();
+        });
+        s.sleep(5);
+    }
+
+    static BookPanel panel() {
+        return BookController.panel();
+    }
+
+    static Set<String> categories(BookPanel p) {
+        RecipeIndex idx = BookRuntime.index();
+        Set<String> out = new HashSet<>();
+        for (int c : p.debugStationCategories()) {
+            out.add(idx.categoryUid[c]);
+        }
+        return out;
+    }
+
+    static int id(Item item) {
+        return BuiltInRegistries.ITEM.getId(item);
+    }
+
+    static int countInInventory(Minecraft mc, int item) {
+        int n = 0;
+        for (var stack : mc.player.getInventory().items) {
+            if (!stack.isEmpty() && id(stack.getItem()) == item) n += stack.getCount();
+        }
+        return n;
     }
 }

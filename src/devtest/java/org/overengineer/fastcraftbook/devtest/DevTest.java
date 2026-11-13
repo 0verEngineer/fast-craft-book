@@ -98,6 +98,32 @@ public final class DevTest {
                 server.createCommandSourceStack().withSuppressedOutput(), command));
     }
 
+    /** Places a block next to the player on the server and opens its menu. */
+    static void openBlock(Minecraft mc, net.minecraft.world.level.block.Block block, int dx) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null) {
+            throw new IllegalStateException("no integrated server");
+        }
+        server.execute(() -> {
+            net.minecraft.server.level.ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+            net.minecraft.server.level.ServerLevel level = p.serverLevel();
+            net.minecraft.core.BlockPos pos = p.blockPosition().offset(dx, 0, 2);
+            level.setBlockAndUpdate(pos, block.defaultBlockState());
+            net.minecraft.world.MenuProvider provider = level.getBlockState(pos).getMenuProvider(level, pos);
+            if (provider == null && level.getBlockEntity(pos) instanceof net.minecraft.world.MenuProvider mp) {
+                provider = mp;
+            }
+            if (provider != null) {
+                p.openMenu(provider);
+            }
+        });
+    }
+
+    /** Sends a click through NeoForge's screen event path, exactly like a real mouse click. */
+    static void click(Minecraft mc, int x, int y, int button) {
+        net.neoforged.neoforge.client.ClientHooks.onScreenMouseClickedPre(mc.screen, x, y, button);
+    }
+
     /** Phase 0, V1: cost of createRecipeLayoutDrawable and consistency with the index' slots. */
     static void measureLayoutDrawables(Scenario s, int sample) {
         IJeiRuntime jei = BookRuntime.jei();
@@ -134,6 +160,12 @@ public final class DevTest {
                 long nonEmpty = layout.get().getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT).stream()
                         .filter(v -> !v.isEmpty()).count();
                 int ours = idx.recipeSlotOffsets[r + 1] - idx.recipeSlotOffsets[r];
+                if (idx.categoryUid[idx.recipeCategoryId[r]].equals("minecraft:brewing")) {
+                    // the three bottle slots are deliberately folded into one
+                    nonEmpty = layout.get().getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT).stream()
+                            .filter(v -> !v.isEmpty()).map(v -> v.getItemStacks().map(net.minecraft.world.item.ItemStack::hashItemAndComponents).toList())
+                            .distinct().count();
+                }
                 if (nonEmpty != ours && !RecipeIndex.bit(idx.approximated, r)) {
                     mismatched++;
                     String c = idx.categoryUid[idx.recipeCategoryId[r]];
