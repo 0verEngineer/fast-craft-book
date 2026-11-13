@@ -30,7 +30,9 @@ not O(recipes).
 | Search | name, `@mod`, `#tag`; Ctrl+F focuses the field, right click clears it |
 | Flip pages | mouse wheel over the panel or the arrows |
 
-Entries are sorted craftable first. A light slot means craftable, a red one not; an amber
+Entries are sorted craftable first. While a screen is open, craftable entries keep their place:
+what becomes craftable later (e.g. sticks and slabs after crafting planks) is added at the end of
+the craftable entries instead of pushing the others away. A light slot means craftable, a red one not; an amber
 corner means you have some of the ingredients, a red cross that the recipe cannot be made at
 this station. The switch at the bottom right toggles **instant craft**: a click then crafts
 the recipe and moves the result into your inventory. The checkbox next to it shows

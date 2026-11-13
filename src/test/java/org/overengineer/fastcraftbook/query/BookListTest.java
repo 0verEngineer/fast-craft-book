@@ -186,6 +186,36 @@ class BookListTest {
     }
 
     @Test
+    void stickyOrderAppendsNewlyCraftableInsteadOfInsertingInFront() {
+        BookList.Request req = new BookList.Request();
+        req.categories = new int[]{crafting};
+        req.split = BookList.Split.FULL;
+        req.sticky = new BookList.StickyOrder();
+        int[] universe = BookList.universe(idx, req.categories);
+        BookList list = new BookList(idx, st, m);
+
+        inv(GOLD, 1); // only the machine (recipe 4) is craftable
+        list.build(req, universe);
+        assertEquals(List.of(4), entries(list).get(0));
+
+        inv(GOLD, 1, IRON, 2, STICK, 1); // new types: iron sword (0, earlier in base order) becomes craftable
+        assertTrue(list.isStale());
+        list.build(req, universe);
+        List<List<Integer>> e = entries(list);
+        assertEquals(List.of(List.of(4), List.of(0)), e.subList(0, 2), "machine stays first, iron sword appended");
+
+        // a new screen (new sticky order) sorts by base order again
+        req.sticky = new BookList.StickyOrder();
+        list.build(req, universe);
+        assertEquals(List.of(List.of(0), List.of(4)), entries(list).subList(0, 2));
+
+        // without sticky order: plain base order
+        req.sticky = null;
+        list.build(req, universe);
+        assertEquals(List.of(List.of(0), List.of(4)), entries(list).subList(0, 2));
+    }
+
+    @Test
     void emptyStateHelpersIgnoreCraftability() {
         BookList.Request req = new BookList.Request();
         req.categories = new int[]{crafting};

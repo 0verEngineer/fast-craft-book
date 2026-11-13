@@ -110,6 +110,25 @@ final class Scenarios {
         });
         s.sleep(3);
         s.run("craftable only off", mc -> s.check(panel().debugListSize() == fullSize[0], "switch off restores the full list"));
+        int[] shown = new int[20];
+        s.run("new item types", mc -> {
+            BookPanel p = panel();
+            for (int i = 0; i < shown.length; i++) shown[i] = p.debugEntryRecipe(i);
+            // the inventory has only two free slots
+            cmd(mc, "give @p minecraft:bamboo 32");
+            cmd(mc, "give @p minecraft:iron_nugget 9");
+        });
+        s.sleep(10);
+        s.run("craftable order stays", mc -> {
+            BookPanel p = panel();
+            int same = 0;
+            for (int i = 0; i < shown.length; i++) if (p.debugEntryRecipe(i) == shown[i]) same++;
+            s.check(same == shown.length, "entries shown before keep their positions when new items make more craftable ("
+                    + same + "/" + shown.length + ", list " + fullSize[0] + " -> " + p.debugListSize() + ")");
+            cmd(mc, "clear @p minecraft:bamboo");
+            cmd(mc, "clear @p minecraft:iron_nugget");
+        });
+        s.sleep(5);
         int[] clicked = {-1};
         s.run("click first craftable", mc -> {
             BookPanel p = panel();
@@ -147,7 +166,8 @@ final class Scenarios {
         s.sleep(20);
         s.run("instant craft result", mc -> {
             int after = countInInventory(mc, BookRuntime.index().recipeResultItem[clicked[0]]);
-            s.log("instant craft: result count " + before[0] + " -> " + after);
+            s.log("instant craft: result count " + before[0] + " -> " + after + " recipe=" + clicked[0] + " '"
+                    + BookRuntime.index().recipeSearchName[clicked[0]] + "' slot0=" + mc.player.containerMenu.getSlot(0).getItem());
             s.checkReal(after > before[0], "instant craft moved the result into the inventory");
             s.checkReal(!mc.player.containerMenu.getSlot(0).hasItem(), "result slot empty after instant craft");
             FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);

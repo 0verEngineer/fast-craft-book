@@ -51,6 +51,8 @@ public final class BookList {
          */
         public boolean craftableOnly;
         public int[] pinned = new int[0];
+        /** Keeps craftable entries where they were first shown (one per open screen), null = base order. */
+        public StickyOrder sticky;
 
         public Request copy() {
             Request r = new Request();
@@ -65,7 +67,33 @@ public final class BookList {
             r.partition = partition;
             r.craftableOnly = craftableOnly;
             r.pinned = pinned;
+            r.sticky = sticky;
             return r;
+        }
+    }
+
+    /**
+     * The order in which recipes were first shown as craftable. Crafting one item often makes
+     * dozens of recipes craftable at once (planks: sticks, buttons, slabs...); sorted in base
+     * order they would be inserted in front of what the player is looking at and push it pages
+     * away. With this, entries already shown keep their order and new ones are appended to the
+     * craftable section. Ranks are only given to verified entries, i.e. ones actually looked at.
+     */
+    public static final class StickyOrder {
+        private int[] rank = new int[0]; // per recipe, 0 = not shown as craftable yet
+        private int next = 1;
+
+        int of(int recipe) {
+            return recipe < rank.length ? rank[recipe] : 0;
+        }
+
+        void assign(int recipe, int recipeCount) {
+            if (rank.length < recipeCount) {
+                rank = Arrays.copyOf(rank, recipeCount);
+            }
+            if (rank[recipe] == 0) {
+                rank[recipe] = next++;
+            }
         }
     }
 
@@ -78,6 +106,7 @@ public final class BookList {
 
     private long[] craftableMask;
     private boolean craftableOnly;
+    private StickyOrder sticky;
 
     // universe (base order of the station, before search) for prefix-reusing search
     private int[] universe = new int[0];
@@ -139,6 +168,7 @@ public final class BookList {
         this.universe = universe;
         this.craftableMask = req.craftableMask;
         this.craftableOnly = req.craftableOnly && req.partition;
+        this.sticky = req.sticky;
         builtAtTypes = state.typesVersion();
         memberCount = 0;
         entryCount = 0;
@@ -175,7 +205,52 @@ public final class BookList {
         } else {
             groupInto(pass, passSize, req);
         }
+        if (sticky != null) {
+            applySticky();
+        }
         resetVerification();
+    }
+
+    /** Front half: entries already shown as craftable first (by rank), then the rest in base order. */
+    private void applySticky() {
+        long[] ranked = new long[frontSize];
+        int n = 0;
+        for (int i = 0; i < frontSize; i++) {
+            int r = entryRank(front[i]);
+            if (r > 0) {
+                ranked[n++] = ((long) r << 32) | i;
+            }
+        }
+        if (n == 0) {
+            return;
+        }
+        Arrays.sort(ranked, 0, n);
+        int[] out = new int[front.length];
+        boolean[] taken = new boolean[frontSize];
+        for (int k = 0; k < n; k++) {
+            int i = (int) ranked[k];
+            out[k] = front[i];
+            taken[i] = true;
+        }
+        int m = n;
+        for (int i = 0; i < frontSize; i++) {
+            if (!taken[i]) {
+                out[m++] = front[i];
+            }
+        }
+        front = out;
+    }
+
+    private int entryRank(int entry) {
+        int best = 0;
+        int s = entryStart[entry];
+        for (int k = 0; k < entryLen[entry]; k++) {
+            int r = sticky.of(members[s + k]);
+            if (r > 0 && (best == 0 || r < best)) {
+                best = r;
+            }
+        }
+        return best;
     }
 
     private void groupInto(int[] pass, int passSize, Request req) {
@@ -352,6 +427,12 @@ public final class BookList {
             int e = front[frontPointer++];
             if (isEntryCraftable(e)) {
                 verified[verifiedSize++] = e;
+                if (sticky != null) {
+                    int s = entryStart[e];
+                    for (int k = 0; k < entryLen[e]; k++) {
+                        sticky.assign(members[s + k], index.recipeCount);
+                    }
+                }
             } else {
                 demoted[demotedSize++] = e;
             }

@@ -112,6 +112,8 @@ public final class BookPanel {
     // empty states
     // why the page is empty, computed on first use after a rebuild (filters only, no inventory)
     private BookList.Request lastRequest;
+    // while this screen is open, craftable entries stay where they were first shown
+    private BookList.StickyOrder sticky = new BookList.StickyOrder();
     private Boolean emptyCraftable;
     private Boolean emptyFits;
     private boolean emptyButtonShowsAll;
@@ -232,6 +234,7 @@ public final class BookPanel {
         if (idx != index) {
             index = idx;
             list = null;
+            sticky = new BookList.StickyOrder(); // recipe ids of the old index mean nothing now
             if (idx != null) {
                 station = StationResolver.resolve(screen.getMenu(), idx);
                 if (selectedCategory >= station.categories().length) {
@@ -310,6 +313,7 @@ public final class BookPanel {
         req.craftableOnly = bool(CRAFTABLE_ONLY_ENABLED);
         req.partition = bool(PARTIAL_CRAFTING_ENABLED) || req.craftableOnly;
         req.pinned = PinManager.pinned(idx);
+        req.sticky = sticky;
         builtPins = PinManager.version();
         if (list == null) {
             list = new BookList(idx, st, BookRuntime.matcher());

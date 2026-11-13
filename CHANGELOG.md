@@ -4,6 +4,15 @@
 
 First version.
 
+### Stable order while crafting
+
+- Crafting one item often makes dozens of recipes craftable at once (planks: sticks, buttons,
+  slabs, ...). They were sorted in base order in front of what you were looking at, so the
+  recipe you just used could jump pages away. While a screen is open, entries now keep the
+  position where they were first shown as craftable; new ones are appended to the craftable
+  part. Reopening the screen sorts by base order again. In the dev client two new item types
+  moved 9 of the first 20 entries before, none now.
+
 ### Craftable only
 
 - A checkbox next to the instant craft switch lists only recipes that are craftable right now
