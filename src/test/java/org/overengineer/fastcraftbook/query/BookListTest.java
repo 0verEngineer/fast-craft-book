@@ -165,6 +165,25 @@ class BookListTest {
     }
 
     @Test
+    void emptyStateHelpersIgnoreCraftability() {
+        BookList.Request req = new BookList.Request();
+        req.categories = new int[]{crafting};
+        req.fits = RecipeIndex.newBitmap(idx.recipeCount); // nothing fits
+        BookList list = new BookList(idx, st, m);
+        int[] universe = BookList.universe(idx, req.categories);
+        list.build(req, universe);
+        assertEquals(0, list.size());
+        assertFalse(list.anyAccepted(req, universe));
+        BookList.Request wide = req.copy();
+        wide.fits = null;
+        assertTrue(list.anyAccepted(wide, universe), "something would be listed without the grid filter");
+
+        long[] results = list.acceptedResults(wide, universe);
+        assertTrue(RecipeIndex.bit(results, 10) && RecipeIndex.bit(results, 13));
+        assertFalse(RecipeIndex.bit(results, 14), "smelting result is not at this station");
+    }
+
+    @Test
     void craftableMaskKeepsRecipesListedButNotCraftable() {
         inv(COAL, 1, STICK, 1); // torch (recipe 2) is craftable but does not fit 2x2
         BookList.Request req = new BookList.Request();

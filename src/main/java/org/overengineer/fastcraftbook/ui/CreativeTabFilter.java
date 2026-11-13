@@ -42,7 +42,7 @@ public final class CreativeTabFilter {
         }
     }
 
-    /** Bitmap over item ids of the tab's display items. */
+    /** Bitmap over item ids of the tab's display items; builds the tab contents if needed. */
     public static long[] items(CreativeModeTab tab) {
         long[] cached = ITEMS.get(tab);
         if (cached != null) {
@@ -54,6 +54,22 @@ public final class CreativeTabFilter {
                     mc.options.operatorItemsTab().get() && mc.player.canUseGameMasterBlocks(),
                     mc.level.registryAccess());
         }
+        return bitmap(tab);
+    }
+
+    /**
+     * Like {@link #items} but never builds tab contents (slow in large packs); null while the
+     * contents are not known yet.
+     */
+    public static long[] itemsIfBuilt(CreativeModeTab tab) {
+        long[] cached = ITEMS.get(tab);
+        if (cached != null) {
+            return cached;
+        }
+        return tab.getDisplayItems().isEmpty() ? null : bitmap(tab);
+    }
+
+    private static long[] bitmap(CreativeModeTab tab) {
         long[] bits = RecipeIndex.newBitmap(BuiltInRegistries.ITEM.size());
         for (ItemStack stack : tab.getDisplayItems()) {
             RecipeIndex.setBit(bits, BuiltInRegistries.ITEM.getId(stack.getItem()));

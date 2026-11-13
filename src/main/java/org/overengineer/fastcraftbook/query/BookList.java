@@ -46,6 +46,21 @@ public final class BookList {
         public boolean merge;
         public boolean partition = true;
         public int[] pinned = new int[0];
+
+        public Request copy() {
+            Request r = new Request();
+            r.categories = categories;
+            r.fits = fits;
+            r.craftableMask = craftableMask;
+            r.allowed = allowed;
+            r.search = search;
+            r.tabItems = tabItems;
+            r.split = split;
+            r.merge = merge;
+            r.partition = partition;
+            r.pinned = pinned;
+            return r;
+        }
     }
 
     public static final int FLAG_PINNED = 1;
@@ -218,6 +233,28 @@ public final class BookList {
                 place(addEntry(sorted, from, len, 0), false);
             }
         }
+    }
+
+    /** True if any recipe of the universe passes the request's filters (craftability ignored). */
+    public boolean anyAccepted(Request req, int[] universe) {
+        for (int r : universe) {
+            if (accepts(req, r)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Bitmap over the result item ids of all recipes passing the request's filters. */
+    public long[] acceptedResults(Request req, int[] universe) {
+        long[] bits = RecipeIndex.newBitmap(index.itemCount);
+        for (int r : universe) {
+            int item = index.recipeResultItem[r];
+            if (item >= 0 && item < index.itemCount && accepts(req, r)) {
+                RecipeIndex.setBit(bits, item);
+            }
+        }
+        return bits;
     }
 
     private boolean isCandidate(int r) {

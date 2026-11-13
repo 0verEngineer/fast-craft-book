@@ -204,8 +204,36 @@ final class Scenarios {
             s.check(all2x2, "inventory lists only 2x2 recipes (" + p.debugListSize() + ")");
             s.log("inventory panel active=" + p.debugIsActive());
             s.screenshot(mc, "inventory");
+            // the anvil only has a 3x3 recipe: empty page with a hint instead of a blank page
+            org.overengineer.fastcraftbook.ui.CreativeTabFilter.items(org.overengineer.fastcraftbook.ui.CreativeTabFilter.tabs().get(0)); // build tab contents (greyed tabs)
+            p.debugSearch("anvil");
+        });
+        s.step("list rebuilt after the search", 100, mc -> panel() != null && panel().debugListSize() >= 0);
+        s.sleep(2);
+        s.run("empty 2x2 hint", mc -> {
+            BookPanel p = panel();
+            // synthetic recipes have random results, some of them anvils in 2x2: real recipes only
+            s.checkReal(p.debugListSize() == 0, "search for a 3x3-only recipe is empty in the inventory");
+            int[] c = p.debugEmptyButtonCenter();
+            s.checkReal(c != null, "empty page explains the 2x2 filter and offers 'show all recipes'");
+            s.check(p.debugTabState(0).endsWith("empty=true"), "creative tabs without recipes here are greyed out");
+            s.screenshot(mc, "inventory-empty-hint");
+            if (c != null) {
+                DevTest.click(mc, c[0], c[1], 0);
+            }
+        });
+        s.step("list rebuilt after the hint button", 100, mc -> panel() != null && panel().debugListSize() > 0);
+        s.run("show all via hint", mc -> {
+            BookPanel p = panel();
+            p.debugRefresh(); // a config reload may have invalidated the list since the last frame
+            s.checkReal(FastCraftBookConfig.bool(FastCraftBookConfig.SHOW_ALL_RECIPES_IN_SURVIVAL),
+                    "the hint button turns on showAllRecipesInSurvival");
+            s.check(p.debugListSize() > 0, "the anvil recipe is listed after the hint button (" + p.debugListSize() + ")");
+            p.debugSearch("");
+            if (!FastCraftBookConfig.bool(FastCraftBookConfig.SHOW_ALL_RECIPES_IN_SURVIVAL)) {
+                FastCraftBookConfig.set(FastCraftBookConfig.SHOW_ALL_RECIPES_IN_SURVIVAL, true); // synthetic run: no button
+            }
             mc.player.closeContainer();
-            FastCraftBookConfig.set(FastCraftBookConfig.SHOW_ALL_RECIPES_IN_SURVIVAL, true);
         });
         s.run("open inventory (show all)", mc -> mc.setScreen(new InventoryScreen(mc.player)));
         s.step("inventory screen (show all)", 100, mc -> mc.screen instanceof InventoryScreen && panel() != null && panel().debugListSize() > 0);

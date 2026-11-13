@@ -105,6 +105,12 @@ public final class BookPanel {
     private long frameStart;
     private final boolean indexAtCreate;
     private boolean wasActive;
+    // empty states
+    private boolean emptyFits;
+    private int[] emptyButton;
+    private long[] tabResults;
+    private BookList.Request tabRequest;
+    private final java.util.Map<CreativeModeTab, Boolean> tabEmpty = new java.util.IdentityHashMap<>();
     private int renderedFrames;
     private long readyNanos;
     private long openWork;
@@ -300,6 +306,21 @@ public final class BookPanel {
             list = new BookList(idx, st, BookRuntime.matcher());
         }
         list.build(req, universe);
+        // why a list is empty / which tabs are empty here (filters only, independent of the inventory)
+        emptyFits = false;
+        if (list.size() == 0 && req.fits != null) {
+            BookList.Request wide = req.copy();
+            wide.fits = null;
+            emptyFits = list.anyAccepted(wide, universe);
+        }
+        tabEmpty.clear();
+        tabResults = null;
+        tabRequest = null;
+        if (bool(RBIP_ENABLE)) {
+            // computed on first use only (see isTabEmpty): a second pass over the station's recipes
+            tabRequest = req.copy();
+            tabRequest.tabItems = null;
+        }
         if (!keepPage) {
             page = 0;
         }
@@ -609,7 +630,17 @@ public final class BookPanel {
                 if (hover) tooltip.add(Component.translatable("fastcraftbook.tab.all"));
             } else {
                 g.renderItem(CreativeTabFilter.icon(tab), pos[0] + 1, pos[1] + 1);
-                if (hover) tooltip.add(tab.getDisplayName());
+                boolean empty = isTabEmpty(tab);
+                if (empty) {
+                    // overlay render type: drawn over the item regardless of the item's depth
+                    g.fill(net.minecraft.client.renderer.RenderType.guiOverlay(), pos[0], pos[1], pos[0] + 18, pos[1] + 18, 0xC0303030);
+                }
+                if (hover) {
+                    tooltip.add(tab.getDisplayName());
+                    if (empty) {
+                        tooltip.add(Component.translatable("fastcraftbook.tab.empty").withStyle(ChatFormatting.GRAY));
+                    }
+                }
             }
         }
         if (arrows) {
@@ -617,6 +648,30 @@ public final class BookPanel {
             g.drawString(font, "<", x + PAD + 1, ay, tabScroll > 0 ? 0xFFFFFF : 0x606060);
             g.drawString(font, ">", x + w - PAD - 6, ay, tabScroll + visible < tabs.size() + 1 ? 0xFFFFFF : 0x606060);
         }
+    }
+
+    /** True if no listed recipe here has a result in this tab; false while that is unknown. */
+    private boolean isTabEmpty(CreativeModeTab tab) {
+        if (tabRequest == null || list == null) {
+            return false;
+        }
+        Boolean known = tabEmpty.get(tab);
+        if (known != null) {
+            return known;
+        }
+        long[] items = CreativeTabFilter.itemsIfBuilt(tab);
+        if (items == null) {
+            return false; // tab contents not built yet: never build them just for this
+        }
+        if (tabResults == null) {
+            tabResults = list.acceptedResults(tabRequest, universe);
+        }
+        boolean empty = true;
+        for (int i = 0, n = Math.min(items.length, tabResults.length); i < n && empty; i++) {
+            empty = (items[i] & tabResults[i]) == 0;
+        }
+        tabEmpty.put(tab, empty);
+        return empty;
     }
 
     private int tabsVisible(boolean arrows) {
@@ -634,6 +689,35 @@ public final class BookPanel {
         return new int[]{x + PAD + (arrows ? 10 : 0) + v * 20, tabRowY};
     }
 
+    /**
+     * Empty page. If only the 2x2 grid filter of the inventory hides everything, say so and offer
+     * to list all recipes here instead of leaving a blank page that looks like missing recipes.
+     */
+    private void renderEmpty(GuiGraphics g, int mx, int my) {
+        int width = cols * CELL;
+        int cx = gridX + width / 2;
+        if (!emptyFits) {
+            g.drawCenteredString(font, Component.translatable("fastcraftbook.empty"), cx, gridY + 20, 0xA0A0A0);
+            return;
+        }
+        int ty = gridY + 6;
+        for (var line : font.split(Component.translatable("fastcraftbook.empty.fits2x2"), width - 6)) {
+            g.drawString(font, line, cx - font.width(line) / 2, ty, 0xC0C0C0);
+            ty += 10;
+        }
+        Component label = Component.translatable("fastcraftbook.empty.showAll");
+        int bw = Math.min(width - 4, font.width(label) + 10);
+        int bx = cx - bw / 2;
+        int by = ty + 4;
+        boolean hover = in(mx, my, bx, by, bw, 14);
+        g.blitSprite(hover ? BUTTON_HL : BUTTON, bx, by, bw, 14);
+        g.drawCenteredString(font, label, cx, by + 3, 0xFFFFFF);
+        if (hover) {
+            tooltip.add(Component.translatable("fastcraftbook.empty.showAll.tooltip").withStyle(ChatFormatting.GRAY));
+        }
+        emptyButton = new int[]{bx, by, bw, 14};
+    }
+
     private void renderGrid(GuiGraphics g, int mx, int my, int step) {
         BookList l = list;
         RecipeIndex idx = index;
@@ -641,8 +725,9 @@ public final class BookPanel {
         if (l == null || idx == null || st == null) {
             return;
         }
+        emptyButton = null;
         if (l.size() == 0) {
-            g.drawCenteredString(font, Component.translatable("fastcraftbook.empty"), gridX + cols * CELL / 2, gridY + 20, 0xA0A0A0);
+            renderEmpty(g, mx, my);
             return;
         }
         int offset = animation.offset(cols * CELL);
@@ -932,6 +1017,12 @@ public final class BookPanel {
             setFullscreen(false);
             return true;
         }
+        if (emptyButton != null && in(mx, my, emptyButton[0], emptyButton[1], emptyButton[2], emptyButton[3])) {
+            FastCraftBookConfig.set(SHOW_ALL_RECIPES_IN_SURVIVAL, true);
+            emptyButton = null;
+            invalidate();
+            return true;
+        }
         // popup first: it is drawn on top
         if (popupEntry >= 0) {
             int[] r = popupRect();
@@ -1169,6 +1260,23 @@ public final class BookPanel {
     // test hooks (devtest)
     public int debugListSize() {
         return list == null ? -1 : list.size();
+    }
+
+    /** Whether the i-th creative tab is shown as empty (devtest). */
+    public String debugTabState(int i) {
+        CreativeModeTab tab = CreativeTabFilter.tabs().get(i);
+        return "request=" + (tabRequest != null) + " built=" + (CreativeTabFilter.itemsIfBuilt(tab) != null) + " empty=" + isTabEmpty(tab);
+    }
+
+    /** Brings the list up to date like the next frame would (devtest). */
+    public void debugRefresh() {
+        ensureList();
+    }
+
+    /** Centre of the "show all recipes" button of an empty inventory page, or null. */
+    public int[] debugEmptyButtonCenter() {
+        int[] b = emptyButton;
+        return b == null ? null : new int[]{b[0] + b[2] / 2, b[1] + b[3] / 2};
     }
 
     public int debugPage() {
