@@ -34,6 +34,11 @@ public final class BookList {
     public static final class Request {
         public int[] categories = new int[0];
         public long[] fits;
+        /**
+         * Recipes that can be crafted at this station at all; others are listed but never count as
+         * craftable (e.g. 3x3 recipes shown in the 2x2 inventory). Null = all.
+         */
+        public long[] craftableMask;
         public long[] allowed;
         public long[] search;
         public long[] tabItems;
@@ -49,6 +54,8 @@ public final class BookList {
     private final RecipeIndex index;
     private final CraftabilityState state;
     private final ExactMatcher matcher;
+
+    private long[] craftableMask;
 
     // universe (base order of the station, before search) for prefix-reusing search
     private int[] universe = new int[0];
@@ -107,6 +114,7 @@ public final class BookList {
     /** Rebuilds the list. O(universe) with one bitmap test per recipe. */
     public void build(Request req, int[] universe) {
         this.universe = universe;
+        this.craftableMask = req.craftableMask;
         builtAtTypes = state.typesVersion();
         memberCount = 0;
         entryCount = 0;
@@ -137,7 +145,7 @@ public final class BookList {
         if (req.split == Split.FULL) {
             for (int i = 0; i < passSize; i++) {
                 int r = pass[i];
-                boolean cand = req.partition && state.isCandidate(r);
+                boolean cand = req.partition && isCandidate(r);
                 place(addEntry(pass, i, 1, cand ? FLAG_FRONT : 0), cand);
             }
         } else {
@@ -197,7 +205,7 @@ public final class BookList {
             }
             int c = 0;
             for (int k = from; k < to; k++) {
-                if (req.partition && state.isCandidate(sorted[k])) {
+                if (req.partition && isCandidate(sorted[k])) {
                     cand[c++] = sorted[k];
                 }
             }
@@ -210,6 +218,15 @@ public final class BookList {
                 place(addEntry(sorted, from, len, 0), false);
             }
         }
+    }
+
+    private boolean isCandidate(int r) {
+        return state.isCandidate(r) && (craftableMask == null || RecipeIndex.bit(craftableMask, r));
+    }
+
+    /** Exact check of a single recipe, respecting the station's craftable mask. */
+    public boolean isRecipeCraftable(int recipe) {
+        return (craftableMask == null || RecipeIndex.bit(craftableMask, recipe)) && matcher.canCraft(recipe);
     }
 
     private boolean accepts(Request req, int r) {
@@ -319,7 +336,7 @@ public final class BookList {
     public boolean isEntryCraftable(int entry) {
         int s = entryStart[entry];
         for (int k = 0; k < entryLen[entry]; k++) {
-            if (matcher.canCraft(members[s + k])) {
+            if (isRecipeCraftable(members[s + k])) {
                 return true;
             }
         }

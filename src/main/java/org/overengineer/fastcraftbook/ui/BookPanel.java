@@ -242,8 +242,12 @@ public final class BookPanel {
         BookList.Request req = new BookList.Request();
         req.categories = activeCategories();
         boolean showAll = bool(SHOW_ALL_RECIPES_IN_SURVIVAL) && screen.getMenu() instanceof InventoryMenu;
-        if (station.grid() == StationResolver.Grid.SMALL && !showAll) {
-            req.fits = idx.fits2x2;
+        if (station.grid() == StationResolver.Grid.SMALL) {
+            if (showAll) {
+                req.craftableMask = idx.fits2x2; // listed, but marked and sorted as not craftable here
+            } else {
+                req.fits = idx.fits2x2;
+            }
         }
         req.search = SEARCH.search(idx, universe, search.getValue());
         if (selectedTab != null && bool(RBIP_ENABLE)) {
@@ -663,11 +667,11 @@ public final class BookPanel {
             // rotate among craftable members only
             int craftableCount = 0;
             for (int k = 0; k < len; k++) {
-                if (BookRuntime.matcher().canCraft(l.member(e, k))) craftableCount++;
+                if (l.isRecipeCraftable(l.member(e, k))) craftableCount++;
             }
             int pick = CycleLock.pick(step, craftableCount);
             for (int k = 0; k < len; k++) {
-                if (BookRuntime.matcher().canCraft(l.member(e, k)) && pick-- == 0) {
+                if (l.isRecipeCraftable(l.member(e, k)) && pick-- == 0) {
                     return l.member(e, k);
                 }
             }
@@ -774,7 +778,7 @@ public final class BookPanel {
             int recipe = l.member(popupEntry, k);
             int cx = r[0] + 4 + (k % popupCols) * CELL;
             int cy = r[1] + 4 + (k / popupCols) * CELL;
-            boolean ok = BookRuntime.matcher().canCraft(recipe);
+            boolean ok = l.isRecipeCraftable(recipe);
             g.blitSprite(ok ? SLOT_OK : SLOT_NO, cx, cy, CELL, CELL);
             ItemStack stack = ResultStacks.get(idx, recipe);
             g.renderItem(stack, cx + 4, cy + 4);

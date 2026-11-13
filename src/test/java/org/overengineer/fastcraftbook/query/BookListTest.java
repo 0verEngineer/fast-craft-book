@@ -165,6 +165,21 @@ class BookListTest {
     }
 
     @Test
+    void craftableMaskKeepsRecipesListedButNotCraftable() {
+        inv(COAL, 1, STICK, 1); // torch (recipe 2) is craftable but does not fit 2x2
+        BookList.Request req = new BookList.Request();
+        req.categories = new int[]{crafting};
+        req.split = BookList.Split.FULL;
+        req.craftableMask = idx.fits2x2;
+        BookList list = new BookList(idx, st, m);
+        list.build(req, BookList.universe(idx, req.categories));
+        List<List<Integer>> e = entries(list);
+        assertTrue(e.contains(List.of(2)), "still listed");
+        assertFalse(list.isRecipeCraftable(2));
+        assertNotEquals(List.of(2), e.get(0), "not sorted to the front");
+    }
+
+    @Test
     void searchByNameModAndTagWithPrefixReuse() {
         long[] ironTag = RecipeIndex.newBitmap(20);
         RecipeIndex.setBit(ironTag, 10);
