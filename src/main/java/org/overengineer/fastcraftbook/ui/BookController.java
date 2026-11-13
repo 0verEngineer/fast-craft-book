@@ -148,6 +148,11 @@ public final class BookController {
                 Minecraft.getInstance().setScreen(new ConfigurationScreen(container, parent)));
     }
 
+    /** Disconnect: drop the panel and with it the reference to the last screen. */
+    public static void reset() {
+        panel = null;
+    }
+
     /** Called when the index changed or config was reloaded. */
     public static void invalidate() {
         BookPanel p = panel;

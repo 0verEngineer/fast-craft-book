@@ -39,6 +39,7 @@ public final class FastCraftBook {
             BookRuntime.reset();
             InstantCraftManager.disarm();
             CreativeTabFilter.clear();
+            BookController.reset();
         });
         NeoForge.EVENT_BUS.addListener(PageSoundCommand::register);
         BookController.register();
