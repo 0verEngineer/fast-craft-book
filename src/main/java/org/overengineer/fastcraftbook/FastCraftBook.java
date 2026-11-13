@@ -12,6 +12,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
+import org.overengineer.fastcraftbook.command.PageSoundCommand;
 import org.overengineer.fastcraftbook.feature.InstantCraftManager;
 import org.overengineer.fastcraftbook.feature.PinManager;
 import org.overengineer.fastcraftbook.query.StationResolver;
@@ -39,6 +40,7 @@ public final class FastCraftBook {
             InstantCraftManager.disarm();
             CreativeTabFilter.clear();
         });
+        NeoForge.EVENT_BUS.addListener(PageSoundCommand::register);
         BookController.register();
         BookRuntime.addIndexListener(() -> {
             StationResolver.clear();
