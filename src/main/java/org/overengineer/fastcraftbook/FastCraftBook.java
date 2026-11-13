@@ -28,7 +28,8 @@ public final class FastCraftBook {
         container.registerConfig(ModConfig.Type.CLIENT, FastCraftBookConfig.SPEC);
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         modBus.addListener(Keys::register);
-        modBus.addListener((ModConfigEvent.Reloading e) -> BookController.invalidate());
+        // fired on NeoForge's config watcher thread: touch the UI on the client thread only
+        modBus.addListener((ModConfigEvent.Reloading e) -> Minecraft.getInstance().execute(BookController::invalidate));
 
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
             Minecraft mc = Minecraft.getInstance();
