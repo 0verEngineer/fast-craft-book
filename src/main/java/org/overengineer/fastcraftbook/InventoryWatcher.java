@@ -84,16 +84,24 @@ public final class InventoryWatcher {
                 return;
             }
             int id = BuiltInRegistries.ITEM.getId(s.getItem());
-            hash = (hash * 31 + id) * 31 + s.getCount();
+            int variant = BookRuntime.variants().variantOf(s);
+            hash = ((hash * 31 + id) * 31 + variant) * 31 + s.getCount();
             if (collect) {
-                if (n == ids.length) {
-                    ids = java.util.Arrays.copyOf(ids, n * 2);
-                    amounts = java.util.Arrays.copyOf(amounts, n * 2);
+                put(id, s.getCount());
+                if (variant >= 0) {
+                    put(variant, s.getCount());
                 }
-                ids[n] = id;
-                amounts[n] = s.getCount();
-                n++;
             }
+        }
+
+        private void put(int id, int count) {
+            if (n == ids.length) {
+                ids = java.util.Arrays.copyOf(ids, n * 2);
+                amounts = java.util.Arrays.copyOf(amounts, n * 2);
+            }
+            ids[n] = id;
+            amounts[n] = count;
+            n++;
         }
     }
 }

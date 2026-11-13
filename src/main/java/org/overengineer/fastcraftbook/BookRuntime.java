@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.RegistryAccess;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.jei.ItemVariants;
 import org.overengineer.fastcraftbook.jei.JeiRecipeExtractor;
 import org.overengineer.fastcraftbook.state.CraftabilityState;
 import org.overengineer.fastcraftbook.state.ExactMatcher;
@@ -21,7 +22,12 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class BookRuntime {
     private static volatile @Nullable IJeiRuntime jei;
-    private static volatile @Nullable RecipeIndex published;
+    /** Index plus the variant table it was built with, published as one unit. */
+    private record Published(RecipeIndex index, ItemVariants variants) {
+    }
+
+    private static volatile @Nullable Published published;
+    private static ItemVariants variants = new ItemVariants();
     private static final AtomicInteger generation = new AtomicInteger();
 
     // client thread only
@@ -51,6 +57,11 @@ public final class BookRuntime {
         return matcher;
     }
 
+    /** Variant table of the active index (client thread). */
+    public static ItemVariants variants() {
+        return variants;
+    }
+
     /** Called (client thread) whenever a new index became active. */
     public static void addIndexListener(Runnable r) {
         indexListeners.add(r);
@@ -70,6 +81,7 @@ public final class BookRuntime {
     public static void reset() {
         generation.incrementAndGet();
         published = null;
+        variants = new ItemVariants();
         state = null;
         matcher = null;
         watcher.reset();
@@ -107,14 +119,14 @@ public final class BookRuntime {
             JeiRecipeExtractor.Stats s = extractor.stats;
             int recipes = index.recipeCount;
             Diagnostics.LOG.info("Index built: recipes={} ingredients={} categories={} idx.build={}ms "
-                            + "(collect={} extract={} assemble={}) idx.memory={}MB path1={} path3={} path4={} ({}%) skipped={}",
+                            + "(collect={} extract={} assemble={}) idx.memory={}MB path1={} path3={} path4={} ({}%) skipped={} variants={}",
                     recipes, index.ingredientCount, index.categoryCount(), Diagnostics.ms(total),
                     Diagnostics.ms(s.collectNanos), Diagnostics.ms(s.extractNanos), Diagnostics.ms(s.buildNanos),
                     String.format(java.util.Locale.ROOT, "%.1f", index.estimateBytes() / 1048576.0),
                     s.path1, s.path3, s.path4,
                     recipes == 0 ? "0" : String.format(java.util.Locale.ROOT, "%.2f", 100.0 * s.path4 / recipes),
-                    s.skipped);
-            published = index;
+                    s.skipped, extractor.variants.size());
+            published = new Published(index, extractor.variants);
         } catch (Throwable t) {
             Diagnostics.LOG.error("Index build failed", t);
         }
@@ -122,8 +134,10 @@ public final class BookRuntime {
 
     /** Client tick: adopt a freshly published index and feed inventory changes into the state. */
     public static void tick(Minecraft mc) {
-        RecipeIndex idx = published;
+        Published pub = published;
+        RecipeIndex idx = pub == null ? null : pub.index();
         if (idx != null && (state == null || state.index != idx)) {
+            variants = pub.variants();
             state = new CraftabilityState(idx);
             matcher = new ExactMatcher(state);
             watcher.reset();

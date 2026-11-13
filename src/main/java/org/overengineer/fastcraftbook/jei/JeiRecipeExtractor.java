@@ -51,6 +51,7 @@ public final class JeiRecipeExtractor {
     private final RegistryAccess registryAccess;
     private final boolean includeHidden;
     public final Stats stats = new Stats();
+    public final ItemVariants variants = new ItemVariants();
 
     public JeiRecipeExtractor(IRecipeManager recipeManager, IFocusGroup emptyFocus, RegistryAccess registryAccess,
                               boolean includeHidden) {
@@ -153,7 +154,8 @@ public final class JeiRecipeExtractor {
             }
             SlotCapture capture = new SlotCapture();
             category.setRecipe(capture.builder(), recipe, emptyFocus);
-            RecipeInput in = fromCapture(capture, catId, key, rawRecipe, fits2, fits3);
+            boolean optionalRepeats = BREWING.equals(category.getRecipeType().getUid());
+            RecipeInput in = fromCapture(capture, catId, key, rawRecipe, fits2, fits3, optionalRepeats);
             if (in != null) {
                 stats.path3++;
                 return in;
@@ -166,6 +168,17 @@ public final class JeiRecipeExtractor {
         stats.path4++;
         ItemStack result = vanilla != null ? safeResult(vanilla) : ItemStack.EMPTY;
         return input(catId, new int[][]{null}, new boolean[]{true}, null, result, key, rawRecipe, fits2, fits3, true);
+    }
+
+    private static final ResourceLocation BREWING = ResourceLocation.withDefaultNamespace("brewing");
+
+    private static boolean containsSlot(List<int[]> slots, int[] ids) {
+        for (int[] s : slots) {
+            if (java.util.Arrays.equals(s, ids)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isPlainVanilla(Recipe<?> recipe) {
@@ -202,7 +215,12 @@ public final class JeiRecipeExtractor {
         return input(catId, slots.toArray(new int[0][]), al, null, result, key, handle, fits2, fits3, false);
     }
 
-    private RecipeInput fromCapture(SlotCapture capture, int catId, String key, Object handle, boolean fits2, boolean fits3) {
+    /**
+     * @param optionalRepeats identical input slots are alternatives, not additional requirements
+     *                        (the brewing stand shows three bottle slots but brews with one)
+     */
+    private RecipeInput fromCapture(SlotCapture capture, int catId, String key, Object handle, boolean fits2, boolean fits3,
+                                    boolean optionalRepeats) {
         List<int[]> slots = new ArrayList<>();
         List<Boolean> always = new ArrayList<>();
         List<Integer> amounts = new ArrayList<>();
@@ -224,7 +242,10 @@ public final class JeiRecipeExtractor {
             }
             int[] ids = new int[slot.stacks.size()];
             for (int i = 0; i < ids.length; i++) {
-                ids[i] = itemId(slot.stacks.get(i));
+                ids[i] = variants.idForRecipe(slot.stacks.get(i));
+            }
+            if (optionalRepeats && containsSlot(slots, ids)) {
+                continue;
             }
             slots.add(ids);
             always.add(slot.nonItem || ids.length == 0);
