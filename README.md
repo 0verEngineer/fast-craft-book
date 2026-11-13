@@ -50,8 +50,19 @@ Index loaded from cache: recipes=... idx.cacheload=...ms ...
 ```
 
 Start the game with `-Dfastcraftbook.diag=true` for aggregated timings every 30 seconds
-(`open`, `page`, `search`, `exact.page`, `casc.delta`, candidate count). Nothing is ever
-logged per recipe.
+(average/maximum and count per field) and a few lifecycle lines (JEI runtime available or
+restarting, index build discarded). Nothing is ever logged per recipe.
+
+| field | meaning |
+|---|---|
+| `open` | the book's own work from opening a screen (or the book) to its first complete frame |
+| `open.list` | part of `open` spent on station lookup and list building |
+| `open.wall` | wall clock to that frame: includes the host screen, JEI's overlay and other mods |
+| `open.wait` | screen opened before the index was ready: time until it arrived |
+| `page`, `search` | page flip, search query |
+| `exact.page` | exact craftability checks of one page (only frames that checked anything) |
+| `grid` | drawing the recipe grid of one frame, item rendering included |
+| `casc.delta` | inventory change applied to the craftability state |
 
 The index is cached in `fastcraftbook/cache/` and rebuilt automatically when recipes, mods,
 items or the language change.

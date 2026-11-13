@@ -4,6 +4,43 @@
 
 First version.
 
+### After the first measurement in the real pack (283,342 recipes, 646 categories)
+
+- **Index cache was never written:** a mod builds an enchanted book with a direct
+  (unregistered) enchantment holder, which cannot be serialized by name, and one such stack
+  aborted the whole cache write. Variants that cannot be written are now stored as placeholders:
+  their id stays reserved, no inventory stack maps to them (a stack from the server always
+  carries registry references, so it could not match such a variant before either). The case is
+  reproduced in the dev client. With `-Dfastcraftbook.diag=true` one summary warning names the
+  count and the first stack; the vanilla `Error saving` line is gone.
+- **`open` measured the wrong thing:** it was wall clock from screen init to the first frame,
+  including the wait for the index (46.5 s on the first join) and everything JEI and other
+  mods do in that frame. It is now split into `open` (own work), `open.list`, `open.wall` and
+  `open.wait`; `exact.page` measures only exact checks, the full grid draw is `grid`. Lifecycle
+  lines show JEI restarts: an index build that finishes after JEI restarted is discarded, which
+  fits the ~40 s gap before the build in the first measurement.
+- **Closed book:** with the panel closed, no list is built at all.
+- **Search reuse across screens:** reopening a screen with a search text reuses the last result.
+- **Config reloads** are applied on the client thread (NeoForge fires them on its file watcher).
+- **Empty pages:** if only the 2x2 grid filter of the inventory empties a page, the page says
+  so and offers a "show all recipes" button (turns on `showAllRecipesInSurvival`). Creative tabs
+  without any recipe here are greyed out once the tab contents are known (they are never built
+  just for this). `showAllRecipesInSurvival` stays `false` by default as in the plan.
+- **Memory:** search names are shared between recipes with the same result
+  (66.5 -> 51.8 MB at 282k synthetic recipes). The cache key hashes string hash codes instead of
+  every character.
+
+Dev client, 282,458 synthetic recipes (all in one crafting category): `idx.build` 1310 ms,
+`idx.cacheload` 238-250 ms (key 86-95 ms, read 152-155 ms), `idx.memory` 51.8 MB, list build at
+open 2-5 ms warm and 27 ms for the first open of a session (cold JIT). In a vanilla-sized dev
+client the book's own `open` is 4-5 ms on average, almost all of it drawing the first frame;
+`open.wall` is 13-16 ms.
+
+The plan's absolute targets assume ~98,700 recipes. The real pack has 283,342 in the index;
+`idx.build` (5.9 s) and `idx.memory` (61 MB) scale with that count and are within factor 1.25 of
+the targets. The warm `open` of 30-38 ms in the real pack was wall clock and has to be measured
+again with the new fields before it can be judged.
+
 ### Measured in the dev client
 
 Vanilla 1.21.1 plus 100,000 synthetic JEI crafting recipes (102,457 in total), Windows,
