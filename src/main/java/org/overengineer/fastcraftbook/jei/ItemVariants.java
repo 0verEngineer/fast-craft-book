@@ -19,6 +19,7 @@ import java.util.Map;
 public final class ItemVariants {
     private final int base = BuiltInRegistries.ITEM.size();
     private final Map<Key, Integer> ids = new HashMap<>();
+    private int restoredSize;
 
     /** Id to use for a recipe slot stack: variant id if it carries components, else the item id. */
     int idForRecipe(ItemStack stack) {
@@ -38,7 +39,7 @@ public final class ItemVariants {
     }
 
     public int size() {
-        return ids.size();
+        return Math.max(ids.size(), restoredSize);
     }
 
     /** Variant stacks in id order (id = item registry size + position), for the disk cache. */
@@ -48,12 +49,19 @@ public final class ItemVariants {
         return java.util.List.of(out);
     }
 
-    /** Restores a table written by {@link #stacksInOrder()}. */
+    /**
+     * Restores a table written by {@link #stacksInOrder()}. An empty stack stands for a variant
+     * that could not be saved: its id stays reserved, but no inventory stack maps to it.
+     */
     public static ItemVariants restore(java.util.List<ItemStack> stacks) {
         ItemVariants v = new ItemVariants();
-        for (ItemStack s : stacks) {
-            v.ids.put(new Key(s), v.base + v.ids.size());
+        for (int i = 0; i < stacks.size(); i++) {
+            ItemStack s = stacks.get(i);
+            if (!s.isEmpty()) {
+                v.ids.put(new Key(s), v.base + i);
+            }
         }
+        v.restoredSize = stacks.size();
         return v;
     }
 

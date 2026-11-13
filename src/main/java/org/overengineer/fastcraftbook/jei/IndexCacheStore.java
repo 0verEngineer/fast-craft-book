@@ -8,6 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -43,6 +44,8 @@ import java.util.stream.Stream;
  */
 public final class IndexCacheStore {
     private static final int KEEP_FILES = 4;
+    /** Marks a variant that could not be serialized. */
+    private static final String UNSAVED = "fcb:unsaved";
 
     private IndexCacheStore() {
     }
@@ -55,7 +58,7 @@ public final class IndexCacheStore {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static String key(List<JeiRecipeExtractor.CategoryRecipes> snapshot, String language, boolean includeHidden) {
         Hasher md = new Hasher();
-        update(md, "fcb-cache-1|" + SharedConstants.getCurrentVersion().getName() + "|" + language + "|" + includeHidden);
+        update(md, "fcb-cache-2|" + SharedConstants.getCurrentVersion().getName() + "|" + language + "|" + includeHidden);
         // numeric item ids are part of the cached data: hash the registry in id order
         int items = BuiltInRegistries.ITEM.size();
         update(md, "items:" + items);
@@ -99,24 +102,22 @@ public final class IndexCacheStore {
     }
 
     /**
-     * Fast 128-bit string hash (two independent 64-bit multiplicative lanes). Good enough for a
-     * cache key: a collision would at worst load a stale index once.
+     * Order-dependent 128-bit hash over a sequence of strings. Each string contributes its
+     * {@link String#hashCode()} (cached by the JVM, recipe ids are hashed anyway by JEI and the
+     * registries) and its length, so a key costs a few nanoseconds per recipe instead of a pass
+     * over every character. A stale key needs a rename to an equally long id with the same 32-bit
+     * hash at the same position; even then the result is one wrong cache load until the next
+     * change, and recipes are still mapped by category and position.
      */
     private static final class Hasher {
         private long a = 0xcbf29ce484222325L;
         private long b = 0x84222325cbf29ce4L;
 
         void add(String s) {
-            long x = a;
-            long y = b;
-            for (int i = 0, n = s.length(); i < n; i++) {
-                char c = s.charAt(i);
-                x = (x ^ c) * 0x100000001b3L;
-                y = (y ^ c) * 0x9E3779B97F4A7C15L + 0x632BE59BD9B4E019L;
-            }
-            // separator so that ("ab","c") and ("a","bc") differ
-            a = (x ^ 0xFF) * 0x100000001b3L;
-            b = Long.rotateLeft(y, 17) ^ (s.length() * 0xC2B2AE3D27D4EB4FL);
+            long v = (s.hashCode() & 0xFFFFFFFFL) | ((long) s.length() << 32);
+            a = (a ^ v) * 0x9E3779B97F4A7C15L;
+            a ^= a >>> 29;
+            b = Long.rotateLeft(b ^ (v * 0xC2B2AE3D27D4EB4FL), 23) * 0x165667B19E3779F9L + 0x632BE59BD9B4E019L;
         }
 
         String hex() {
@@ -151,7 +152,12 @@ public final class IndexCacheStore {
                     CompoundTag tag = NbtIo.read(data, NbtAccounter.unlimitedHeap());
                     ListTag list = tag.getList("variants", Tag.TAG_COMPOUND);
                     for (int i = 0; i < list.size(); i++) {
-                        ItemStack stack = ItemStack.parseOptional(registries, list.getCompound(i));
+                        CompoundTag entry = list.getCompound(i);
+                        if (entry.contains(UNSAVED)) {
+                            variantStacks.add(ItemStack.EMPTY);
+                            continue;
+                        }
+                        ItemStack stack = ItemStack.parseOptional(registries, entry);
                         if (stack.isEmpty()) {
                             return false; // an item vanished
                         }
@@ -199,8 +205,33 @@ public final class IndexCacheStore {
                 extra.writeInt(p);
             }
             ListTag list = new ListTag();
+            var ops = registries.createSerializationContext(NbtOps.INSTANCE);
+            int unsaved = 0;
+            String firstUnsaved = null;
             for (ItemStack s : variants.stacksInOrder()) {
-                list.add(s.save(registries));
+                Tag encoded;
+                try {
+                    // encodeStart instead of ItemStack.save: no error log, no exception
+                    encoded = ItemStack.CODEC.encodeStart(ops, s).result().orElse(null);
+                } catch (RuntimeException e) {
+                    encoded = null;
+                }
+                if (encoded == null) {
+                    // e.g. an enchanted book built by a mod with a direct (unregistered) enchantment
+                    // holder: it cannot be written by name. Keep its id reserved; such a variant can
+                    // never match a stack from the server anyway, whose holders are registry references.
+                    CompoundTag placeholder = new CompoundTag();
+                    placeholder.putString(UNSAVED, BuiltInRegistries.ITEM.getKey(s.getItem()).toString());
+                    encoded = placeholder;
+                    if (unsaved++ == 0) {
+                        firstUnsaved = s.toString() + " " + s.getComponentsPatch();
+                    }
+                }
+                list.add(encoded);
+            }
+            if (unsaved > 0 && Diagnostics.ENABLED) {
+                Diagnostics.LOG.warn("[diag] index cache: {} item variant(s) not serializable, kept as placeholders "
+                        + "(first: {})", unsaved, firstUnsaved);
             }
             CompoundTag tag = new CompoundTag();
             tag.put("variants", list);

@@ -4,7 +4,14 @@ import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.registration.IRecipeRegistration;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
@@ -38,6 +45,7 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
+        addDirectHolderRecipe(registration);
         if (COUNT <= 0) {
             return;
         }
@@ -63,5 +71,29 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
             recipes.add(new RecipeHolder<>(ResourceLocation.fromNamespaceAndPath("fcbtest", "synthetic_" + i), recipe));
         }
         registration.addRecipes(RecipeTypes.CRAFTING, recipes);
+    }
+
+    /**
+     * Reproduces a mod seen in the real pack: an enchanted book whose enchantment is a direct
+     * (unregistered) holder. Such a stack cannot be written to NBT by name; the index cache must
+     * still be written and loaded.
+     */
+    private static void addDirectHolderRecipe(IRecipeRegistration registration) {
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection == null) {
+            return;
+        }
+        var enchantments = connection.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        Enchantment sharpness = enchantments.get(Enchantments.SHARPNESS);
+        if (sharpness == null) {
+            return;
+        }
+        ItemEnchantments.Mutable m = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+        m.set(Holder.direct(sharpness), 3);
+        ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
+        book.set(DataComponents.STORED_ENCHANTMENTS, m.toImmutable());
+        registration.addRecipes(RecipeTypes.ANVIL, List.of(registration.getVanillaRecipeFactory()
+                .createAnvilRecipe(new ItemStack(Items.IRON_SWORD), List.of(book), List.of(new ItemStack(Items.IRON_SWORD)),
+                        ResourceLocation.fromNamespaceAndPath("fcbtest", "direct_holder_book"))));
     }
 }
