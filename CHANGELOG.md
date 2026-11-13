@@ -4,6 +4,14 @@
 
 First version.
 
+### Craftable only
+
+- A checkbox next to the instant craft switch lists only recipes that are craftable right now
+  (pinned ones included) and follows inventory changes. It verifies all type candidates of the
+  station when the list is built, the same work as paging to the end of "craftable first".
+  An empty page says that nothing is craftable and offers to show all recipes again. Config:
+  `craftableOnly.enabled`, `craftableOnly.showButton`.
+
 ### After the first measurement in the real pack (283,342 recipes, 646 categories)
 
 - **Index cache was never written:** a mod builds an enchanted book with a direct

@@ -165,6 +165,27 @@ class BookListTest {
     }
 
     @Test
+    void craftableOnlyListsExactlyCraftableEntriesAndFollowsCounts() {
+        inv(IRON, 1, STICK, 1, GOLD, 1); // candidates by type: 0, 3 (not exact), 4 (exact)
+        BookList.Request req = new BookList.Request();
+        req.categories = new int[]{crafting};
+        req.split = BookList.Split.FULL;
+        req.craftableOnly = true;
+        req.pinned = new int[]{1, 4}; // gold sword is not craftable, machine is
+        BookList list = new BookList(idx, st, m);
+        list.build(req, BookList.universe(idx, req.categories));
+        assertEquals(List.of(List.of(4), List.of(4)), entries(list), "pinned machine, then machine");
+
+        inv(IRON, 2, STICK, 1, GOLD, 2); // counts only: iron and gold sword become craftable
+        assertFalse(list.isStale());
+        assertEquals(List.of(List.of(1), List.of(4), List.of(0), List.of(1), List.of(4)), entries(list));
+
+        req.partition = false; // craftable only needs the partition; without it nothing is filtered
+        list.build(req, BookList.universe(idx, req.categories));
+        assertEquals(7, list.size());
+    }
+
+    @Test
     void emptyStateHelpersIgnoreCraftability() {
         BookList.Request req = new BookList.Request();
         req.categories = new int[]{crafting};

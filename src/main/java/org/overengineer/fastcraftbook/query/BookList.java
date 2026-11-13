@@ -45,6 +45,11 @@ public final class BookList {
         public Split split = Split.SELECTIVE;
         public boolean merge;
         public boolean partition = true;
+        /**
+         * List only entries that pass the exact check (pinned ones included). Needs
+         * {@link #partition}: the whole front half is verified, the back half is never shown.
+         */
+        public boolean craftableOnly;
         public int[] pinned = new int[0];
 
         public Request copy() {
@@ -58,6 +63,7 @@ public final class BookList {
             r.split = split;
             r.merge = merge;
             r.partition = partition;
+            r.craftableOnly = craftableOnly;
             r.pinned = pinned;
             return r;
         }
@@ -71,6 +77,7 @@ public final class BookList {
     private final ExactMatcher matcher;
 
     private long[] craftableMask;
+    private boolean craftableOnly;
 
     // universe (base order of the station, before search) for prefix-reusing search
     private int[] universe = new int[0];
@@ -84,7 +91,8 @@ public final class BookList {
     private int entryCount;
 
     // ordered lists of entry ids
-    private int[] pinnedList = new int[0];
+    private int[] pinnedAll = new int[0];
+    private int[] pinnedList = new int[0]; // shown: all pinned, or only craftable ones
     private int[] front = new int[0];
     private int frontSize;
     private int[] back = new int[0];
@@ -130,6 +138,7 @@ public final class BookList {
     public void build(Request req, int[] universe) {
         this.universe = universe;
         this.craftableMask = req.craftableMask;
+        this.craftableOnly = req.craftableOnly && req.partition;
         builtAtTypes = state.typesVersion();
         memberCount = 0;
         entryCount = 0;
@@ -146,15 +155,15 @@ public final class BookList {
         }
 
         // 2) pinned entries
-        pinnedList = new int[req.pinned.length];
+        pinnedAll = new int[req.pinned.length];
         int pinnedSize = 0;
         for (int r : req.pinned) {
             if (r >= 0 && r < index.recipeCount && inCategories(req.categories, index.recipeCategoryId[r])
                     && (req.fits == null || RecipeIndex.bit(req.fits, r))) {
-                pinnedList[pinnedSize++] = addEntry(new int[]{r}, 0, 1, FLAG_PINNED);
+                pinnedAll[pinnedSize++] = addEntry(new int[]{r}, 0, 1, FLAG_PINNED);
             }
         }
-        pinnedList = Arrays.copyOf(pinnedList, pinnedSize);
+        pinnedAll = Arrays.copyOf(pinnedAll, pinnedSize);
 
         // 3) group and partition
         if (req.split == Split.FULL) {
@@ -321,6 +330,38 @@ public final class BookList {
         verifiedSize = 0;
         demotedSize = 0;
         frontPointer = 0;
+        if (!craftableOnly) {
+            pinnedList = pinnedAll;
+            return;
+        }
+        // craftable only: the size must be exact, so verify the whole front half now. Bounded by
+        // the type candidates, which is what "craftable first" verifies when paging to the end.
+        verifyUpTo(frontSize);
+        int n = 0;
+        int[] shown = new int[pinnedAll.length];
+        for (int e : pinnedAll) {
+            if (isEntryCraftable(e)) {
+                shown[n++] = e;
+            }
+        }
+        pinnedList = Arrays.copyOf(shown, n);
+    }
+
+    private void verifyUpTo(int count) {
+        while (verifiedSize < count && frontPointer < frontSize) {
+            int e = front[frontPointer++];
+            if (isEntryCraftable(e)) {
+                verified[verifiedSize++] = e;
+            } else {
+                demoted[demotedSize++] = e;
+            }
+        }
+    }
+
+    private void sync() {
+        if (verifiedAtCounts != state.countsVersion()) {
+            resetVerification();
+        }
     }
 
     /** True if the item types changed since the last build (the caller should rebuild). */
@@ -329,6 +370,10 @@ public final class BookList {
     }
 
     public int size() {
+        if (craftableOnly) {
+            sync();
+            return pinnedList.length + verifiedSize;
+        }
         return pinnedList.length + frontSize + backSize;
     }
 
@@ -338,21 +383,12 @@ public final class BookList {
 
     /** Returns the entry at display position i, verifying the front half up to i on demand. */
     public int entryAt(int i) {
-        if (verifiedAtCounts != state.countsVersion()) {
-            resetVerification();
-        }
+        sync();
         if (i < pinnedList.length) {
             return pinnedList[i];
         }
         i -= pinnedList.length;
-        while (verifiedSize <= i && frontPointer < frontSize) {
-            int e = front[frontPointer++];
-            if (isEntryCraftable(e)) {
-                verified[verifiedSize++] = e;
-            } else {
-                demoted[demotedSize++] = e;
-            }
-        }
+        verifyUpTo(i + 1);
         if (i < verifiedSize) {
             return verified[i];
         }

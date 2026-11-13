@@ -45,6 +45,8 @@ public final class FastCraftBookConfig {
 
     public static final ModConfigSpec.BooleanValue INSTANT_CRAFT_ENABLED;
     public static final ModConfigSpec.BooleanValue INSTANT_CRAFT_SHOW_BUTTON;
+    public static final ModConfigSpec.BooleanValue CRAFTABLE_ONLY_ENABLED;
+    public static final ModConfigSpec.BooleanValue CRAFTABLE_ONLY_SHOW_BUTTON;
 
     public static final ModConfigSpec.EnumValue<SplitMode> ALTERNATIVE_SPLIT_MODE;
     public static final ModConfigSpec.BooleanValue ALTERNATIVE_ON_HOVER;
@@ -74,7 +76,7 @@ public final class FastCraftBookConfig {
         SHOW_ALL_RECIPES_IN_SURVIVAL = b.comment("In the player inventory also list recipes that need a 3x3 grid or",
                         "another station. They are marked as incompatible.")
                 .define("showAllRecipesInSurvival", false);
-        PARTIAL_CRAFTING_ENABLED = b.comment("Sort craftable recipes to the front (there is no 'craftable only' toggle).")
+        PARTIAL_CRAFTING_ENABLED = b.comment("Sort craftable recipes to the front. The 'craftable only' switch works regardless.")
                 .define("partialCraftingEnabled", true);
         PARTIAL_MARKING_ENABLED = b.comment("Mark recipes for which you have some but not all ingredients.")
                 .define("partialMarkingEnabled", true);
@@ -120,6 +122,14 @@ public final class FastCraftBookConfig {
                         "When on, clicking a recipe crafts it immediately and moves the result into your inventory.")
                 .define("enabled", false);
         INSTANT_CRAFT_SHOW_BUTTON = b.comment("Show the instant craft switch at all.")
+                .define("showButton", true);
+        b.pop();
+
+        b.push("craftableOnly");
+        CRAFTABLE_ONLY_ENABLED = b.comment("State of the 'craftable only' switch next to the instant craft switch.",
+                        "When on, the book lists only recipes you can craft right now at this station.")
+                .define("enabled", false);
+        CRAFTABLE_ONLY_SHOW_BUTTON = b.comment("Show the 'craftable only' switch at all.")
                 .define("showButton", true);
         b.pop();
 
@@ -195,7 +205,7 @@ public final class FastCraftBookConfig {
         return SPEC.isLoaded() ? v.get() : v.getDefault();
     }
 
-    /** Persists a boolean toggled from the UI (instant craft switch). */
+    /** Persists a boolean toggled from the UI (instant craft and craftable only switches). */
     public static void set(ModConfigSpec.BooleanValue v, boolean value) {
         if (SPEC.isLoaded()) {
             v.set(value);

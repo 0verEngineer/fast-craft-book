@@ -37,6 +37,7 @@ final class Scenarios {
         s.run("reset", mc -> {
             cmd(mc, "clear @p");
             FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            FastCraftBookConfig.set(FastCraftBookConfig.CRAFTABLE_ONLY_ENABLED, false);
             // the 854x480 test window leaves no room for a side panel at the default side offset
             FastCraftBookConfig.PANEL_OFFSET_SIDE.set(2);
             FastCraftBookConfig.SPEC.save();
@@ -88,6 +89,27 @@ final class Scenarios {
             s.log("crafting list size=" + p.debugListSize());
             s.screenshot(mc, "crafting");
         });
+        int[] fullSize = {-1};
+        s.run("craftable only on", mc -> {
+            BookPanel p = panel();
+            fullSize[0] = p.debugListSize();
+            int[] c = p.debugCraftableOnlyButtonCenter();
+            DevTest.click(mc, c[0], c[1], 0);
+        });
+        s.sleep(3);
+        s.run("craftable only checks", mc -> {
+            BookPanel p = panel();
+            int n = p.debugListSize();
+            boolean all = n > 0;
+            for (int i = 0; i < n; i++) all &= p.debugEntryCraftable(i);
+            s.check(FastCraftBookConfig.bool(FastCraftBookConfig.CRAFTABLE_ONLY_ENABLED), "craftable only switch turned on by click");
+            s.check(all && n < fullSize[0], "craftable only lists only craftable entries (" + n + " of " + fullSize[0] + ")");
+            s.screenshot(mc, "crafting-craftable-only");
+            int[] c = p.debugCraftableOnlyButtonCenter();
+            DevTest.click(mc, c[0], c[1], 0);
+        });
+        s.sleep(3);
+        s.run("craftable only off", mc -> s.check(panel().debugListSize() == fullSize[0], "switch off restores the full list"));
         int[] clicked = {-1};
         s.run("click first craftable", mc -> {
             BookPanel p = panel();

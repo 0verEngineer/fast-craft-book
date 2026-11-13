@@ -33,7 +33,8 @@ not O(recipes).
 Entries are sorted craftable first. A light slot means craftable, a red one not; an amber
 corner means you have some of the ingredients, a red cross that the recipe cannot be made at
 this station. The switch at the bottom right toggles **instant craft**: a click then crafts
-the recipe and moves the result into your inventory.
+the recipe and moves the result into your inventory. The checkbox next to it shows
+**craftable only**: just the recipes you can make right now with your inventory.
 
 All keys can be rebound in the controls menu. All options are in the mod's config screen
 (Mods list or the gear in the panel header), see `config/fastcraftbook-client.toml`.

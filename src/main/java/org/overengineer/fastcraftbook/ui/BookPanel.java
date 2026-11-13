@@ -76,6 +76,10 @@ public final class BookPanel {
     private static final ResourceLocation SWITCH_OFF_HL = sprite("recipe_book/filter_disabled_highlighted");
     private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
     private static final ResourceLocation BUTTON_HL = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
+    private static final ResourceLocation CHECKBOX_ON = ResourceLocation.withDefaultNamespace("widget/checkbox_selected");
+    private static final ResourceLocation CHECKBOX_ON_HL = ResourceLocation.withDefaultNamespace("widget/checkbox_selected_highlighted");
+    private static final ResourceLocation CHECKBOX_OFF = ResourceLocation.withDefaultNamespace("widget/checkbox");
+    private static final ResourceLocation CHECKBOX_OFF_HL = ResourceLocation.withDefaultNamespace("widget/checkbox_highlighted");
 
     private static final TagQuery TAGS = new TagQuery();
     private static final SearchEngine SEARCH = new SearchEngine(TAGS);
@@ -106,7 +110,11 @@ public final class BookPanel {
     private final boolean indexAtCreate;
     private boolean wasActive;
     // empty states
-    private boolean emptyFits;
+    // why the page is empty, computed on first use after a rebuild (filters only, no inventory)
+    private BookList.Request lastRequest;
+    private Boolean emptyCraftable;
+    private Boolean emptyFits;
+    private boolean emptyButtonShowsAll;
     private int[] emptyButton;
     private long[] tabResults;
     private BookList.Request tabRequest;
@@ -299,7 +307,8 @@ public final class BookPanel {
             case OFF -> BookList.Split.OFF;
         };
         req.merge = bool(ALTERNATIVE_MERGE_SAME_RESULT) && req.split != BookList.Split.FULL;
-        req.partition = bool(PARTIAL_CRAFTING_ENABLED);
+        req.craftableOnly = bool(CRAFTABLE_ONLY_ENABLED);
+        req.partition = bool(PARTIAL_CRAFTING_ENABLED) || req.craftableOnly;
         req.pinned = PinManager.pinned(idx);
         builtPins = PinManager.version();
         if (list == null) {
@@ -307,12 +316,9 @@ public final class BookPanel {
         }
         list.build(req, universe);
         // why a list is empty / which tabs are empty here (filters only, independent of the inventory)
-        emptyFits = false;
-        if (list.size() == 0 && req.fits != null) {
-            BookList.Request wide = req.copy();
-            wide.fits = null;
-            emptyFits = list.anyAccepted(wide, universe);
-        }
+        lastRequest = req;
+        emptyCraftable = null;
+        emptyFits = null;
         tabEmpty.clear();
         tabResults = null;
         tabRequest = null;
@@ -696,16 +702,38 @@ public final class BookPanel {
     private void renderEmpty(GuiGraphics g, int mx, int my) {
         int width = cols * CELL;
         int cx = gridX + width / 2;
-        if (!emptyFits) {
+        BookList.Request req = lastRequest;
+        if (req == null) {
+            return;
+        }
+        if (emptyCraftable == null) {
+            // does only the craftable-only switch hide everything?
+            emptyCraftable = req.craftableOnly && list.anyAccepted(req, universe);
+        }
+        if (emptyFits == null) {
+            BookList.Request wide = req.copy();
+            wide.fits = null;
+            emptyFits = req.fits != null && list.anyAccepted(wide, universe);
+        }
+        String text;
+        String button;
+        if (emptyCraftable) {
+            text = "fastcraftbook.empty.craftable";
+            button = "fastcraftbook.empty.showUncraftable";
+        } else if (emptyFits) {
+            text = "fastcraftbook.empty.fits2x2";
+            button = "fastcraftbook.empty.showAll";
+        } else {
             g.drawCenteredString(font, Component.translatable("fastcraftbook.empty"), cx, gridY + 20, 0xA0A0A0);
             return;
         }
+        emptyButtonShowsAll = !emptyCraftable;
         int ty = gridY + 6;
-        for (var line : font.split(Component.translatable("fastcraftbook.empty.fits2x2"), width - 6)) {
+        for (var line : font.split(Component.translatable(text), width - 6)) {
             g.drawString(font, line, cx - font.width(line) / 2, ty, 0xC0C0C0);
             ty += 10;
         }
-        Component label = Component.translatable("fastcraftbook.empty.showAll");
+        Component label = Component.translatable(button);
         int bw = Math.min(width - 4, font.width(label) + 10);
         int bx = cx - bw / 2;
         int by = ty + 4;
@@ -713,7 +741,7 @@ public final class BookPanel {
         g.blitSprite(hover ? BUTTON_HL : BUTTON, bx, by, bw, 14);
         g.drawCenteredString(font, label, cx, by + 3, 0xFFFFFF);
         if (hover) {
-            tooltip.add(Component.translatable("fastcraftbook.empty.showAll.tooltip").withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable(button + ".tooltip").withStyle(ChatFormatting.GRAY));
         }
         emptyButton = new int[]{bx, by, bw, 14};
     }
@@ -963,10 +991,20 @@ public final class BookPanel {
             boolean canBack = wrap || page > 0;
             boolean canFwd = wrap || page < pages - 1;
             if (canBack) g.blitSprite(in(mx, my, bx, fy, 12, 17) ? PAGE_BACK_HL : PAGE_BACK, bx, fy, 12, 17);
-            int fx = x + PAD + 16 + font.width("999/999") + 4;
+            int fx = x + PAD + 16 + pagerTextWidth() + 4;
             if (canFwd) g.blitSprite(in(mx, my, fx, fy, 12, 17) ? PAGE_FWD_HL : PAGE_FWD, fx, fy, 12, 17);
             String text = (page + 1) + "/" + pages;
-            g.drawCenteredString(font, text, x + PAD + 16 + font.width("999/999") / 2, fy + 5, 0xFFFFFF);
+            g.drawCenteredString(font, text, x + PAD + 16 + pagerTextWidth() / 2, fy + 5, 0xFFFFFF);
+        }
+        if (bool(CRAFTABLE_ONLY_SHOW_BUTTON)) {
+            int cx = craftableOnlyButtonX();
+            boolean on = bool(CRAFTABLE_ONLY_ENABLED);
+            boolean hover = in(mx, my, cx, fy, 16, 16);
+            g.blitSprite(on ? (hover ? CHECKBOX_ON_HL : CHECKBOX_ON) : (hover ? CHECKBOX_OFF_HL : CHECKBOX_OFF), cx, fy, 16, 16);
+            if (hover) {
+                tooltip.add(Component.translatable(on ? "fastcraftbook.craftableOnly.on" : "fastcraftbook.craftableOnly.off"));
+                tooltip.add(Component.translatable("fastcraftbook.craftableOnly.explain").withStyle(ChatFormatting.GRAY));
+            }
         }
         if (bool(INSTANT_CRAFT_SHOW_BUTTON)) {
             int sx = x + w - PAD - 26;
@@ -978,6 +1016,25 @@ public final class BookPanel {
                 tooltip.add(Component.translatable("fastcraftbook.instant.explain").withStyle(ChatFormatting.GRAY));
             }
         }
+    }
+
+    /** Room for the page text; narrower than "999/999" when the footer switches leave less space. */
+    private int pagerTextWidth() {
+        int wide = font.width("999/999");
+        int right = bool(CRAFTABLE_ONLY_SHOW_BUTTON) ? craftableOnlyButtonX()
+                : bool(INSTANT_CRAFT_SHOW_BUTTON) ? x + w - PAD - 26 : x + w - PAD;
+        int room = right - 2 - (x + PAD + 16 + 4 + 12);
+        return Math.max(font.width("9/9"), Math.min(wide, room));
+    }
+
+    /** Left of the instant craft switch (or in its place when that one is hidden). */
+    private int craftableOnlyButtonX() {
+        return x + w - PAD - 16 - (bool(INSTANT_CRAFT_SHOW_BUTTON) ? 26 + 3 : 0);
+    }
+
+    void toggleCraftableOnly() {
+        FastCraftBookConfig.set(CRAFTABLE_ONLY_ENABLED, !bool(CRAFTABLE_ONLY_ENABLED));
+        rebuild(false);
     }
 
     // ------------------------------------------------------------------ input
@@ -1018,9 +1075,13 @@ public final class BookPanel {
             return true;
         }
         if (emptyButton != null && in(mx, my, emptyButton[0], emptyButton[1], emptyButton[2], emptyButton[3])) {
-            FastCraftBookConfig.set(SHOW_ALL_RECIPES_IN_SURVIVAL, true);
             emptyButton = null;
-            invalidate();
+            if (emptyButtonShowsAll) {
+                FastCraftBookConfig.set(SHOW_ALL_RECIPES_IN_SURVIVAL, true);
+                invalidate();
+            } else {
+                toggleCraftableOnly();
+            }
             return true;
         }
         // popup first: it is drawn on top
@@ -1065,6 +1126,10 @@ public final class BookPanel {
             return true;
         }
         int fy = footerY + 2;
+        if (bool(CRAFTABLE_ONLY_SHOW_BUTTON) && in(mx, my, craftableOnlyButtonX(), fy, 16, 16)) {
+            toggleCraftableOnly();
+            return true;
+        }
         if (bool(INSTANT_CRAFT_SHOW_BUTTON) && in(mx, my, x + w - PAD - 26, fy, 26, 16)) {
             FastCraftBookConfig.set(INSTANT_CRAFT_ENABLED, !bool(INSTANT_CRAFT_ENABLED));
             return true;
@@ -1073,7 +1138,7 @@ public final class BookPanel {
             flip(-1, false);
             return true;
         }
-        if (in(mx, my, x + PAD + 16 + font.width("999/999") + 4, fy, 12, 17)) {
+        if (in(mx, my, x + PAD + 16 + pagerTextWidth() + 4, fy, 12, 17)) {
             flip(1, false);
             return true;
         }
@@ -1258,6 +1323,10 @@ public final class BookPanel {
     }
 
     // test hooks (devtest)
+    public int[] debugCraftableOnlyButtonCenter() {
+        return new int[]{craftableOnlyButtonX() + 8, footerY + 2 + 8};
+    }
+
     public int debugListSize() {
         return list == null ? -1 : list.size();
     }
