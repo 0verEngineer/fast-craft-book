@@ -1,0 +1,52 @@
+package org.overengineer.fastcraftbook.feature;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.Minecraft;
+import org.overengineer.fastcraftbook.ui.Keys;
+
+/**
+ * Rotation of folded alternatives (plan 7.4, cycleLockKey). While the key is held the automatic
+ * rotation freezes and the mouse wheel steps through the alternatives instead; releasing the
+ * key resumes the rotation from there.
+ */
+public final class CycleLock {
+    private static final int PERIOD_TICKS = 30;
+    private static boolean wasLocked;
+    private static long frozenTick;
+    private static int manualOffset;
+
+    private CycleLock() {
+    }
+
+    public static boolean isLocked() {
+        Minecraft mc = Minecraft.getInstance();
+        InputConstants.Key key = Keys.CYCLE_LOCK.getKey();
+        if (key.getType() != InputConstants.Type.KEYSYM || key.getValue() == InputConstants.UNKNOWN.getValue()) {
+            return false;
+        }
+        return InputConstants.isKeyDown(mc.getWindow().getWindow(), key.getValue());
+    }
+
+    /** Current rotation step, used as index modulo the number of alternatives. */
+    public static int step() {
+        Minecraft mc = Minecraft.getInstance();
+        long ticks = mc.level != null ? mc.level.getGameTime() : System.currentTimeMillis() / 50;
+        boolean locked = isLocked();
+        if (locked && !wasLocked) {
+            frozenTick = ticks;
+            manualOffset = 0;
+        }
+        wasLocked = locked;
+        long base = locked ? frozenTick : ticks;
+        return (int) (base / PERIOD_TICKS) + manualOffset;
+    }
+
+    /** Mouse wheel while locked. */
+    public static void scroll(int delta) {
+        manualOffset += delta;
+    }
+
+    public static int pick(int step, int size) {
+        return size <= 0 ? 0 : Math.floorMod(step, size);
+    }
+}

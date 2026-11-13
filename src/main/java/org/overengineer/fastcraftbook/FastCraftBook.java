@@ -6,11 +6,18 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
+import org.overengineer.fastcraftbook.feature.InstantCraftManager;
+import org.overengineer.fastcraftbook.feature.PinManager;
+import org.overengineer.fastcraftbook.query.StationResolver;
+import org.overengineer.fastcraftbook.ui.BookController;
+import org.overengineer.fastcraftbook.ui.CreativeTabFilter;
+import org.overengineer.fastcraftbook.ui.Keys;
 
 @Mod(value = FastCraftBook.MOD_ID, dist = Dist.CLIENT)
 public final class FastCraftBook {
@@ -19,8 +26,24 @@ public final class FastCraftBook {
     public FastCraftBook(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, FastCraftBookConfig.SPEC);
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        modBus.addListener(Keys::register);
+        modBus.addListener((ModConfigEvent.Reloading e) -> BookController.invalidate());
 
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> BookRuntime.tick(Minecraft.getInstance()));
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> BookRuntime.reset());
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
+            Minecraft mc = Minecraft.getInstance();
+            BookRuntime.tick(mc);
+            InstantCraftManager.tick(mc);
+        });
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
+            BookRuntime.reset();
+            InstantCraftManager.disarm();
+            CreativeTabFilter.clear();
+        });
+        BookController.register();
+        BookRuntime.addIndexListener(() -> {
+            StationResolver.clear();
+            PinManager.onIndexChanged();
+            BookController.invalidate();
+        });
     }
 }

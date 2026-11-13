@@ -1,0 +1,1148 @@
+package org.overengineer.fastcraftbook.ui;
+
+import mezz.jei.api.recipe.category.IRecipeCategory;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
+import org.overengineer.fastcraftbook.BookRuntime;
+import org.overengineer.fastcraftbook.Diagnostics;
+import org.overengineer.fastcraftbook.FastCraftBookConfig;
+import org.overengineer.fastcraftbook.PersistentState;
+import org.overengineer.fastcraftbook.feature.CycleLock;
+import org.overengineer.fastcraftbook.feature.GhostRecipeFiller;
+import org.overengineer.fastcraftbook.feature.InstantCraftManager;
+import org.overengineer.fastcraftbook.feature.JeiLookup;
+import org.overengineer.fastcraftbook.feature.ModNameProvider;
+import org.overengineer.fastcraftbook.feature.PinManager;
+import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.query.BookList;
+import org.overengineer.fastcraftbook.query.SearchEngine;
+import org.overengineer.fastcraftbook.query.StationResolver;
+import org.overengineer.fastcraftbook.search.PinyinSearch;
+import org.overengineer.fastcraftbook.search.TagQuery;
+import org.overengineer.fastcraftbook.state.CraftabilityState;
+import org.overengineer.fastcraftbook.transfer.TransferService;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.overengineer.fastcraftbook.FastCraftBookConfig.*;
+
+/**
+ * The book as a screen overlay (plan 6.2). It is drawn on top of the host screen at a screen
+ * edge and never moves the host GUI. A side column is used when there is room next to the host
+ * GUI; otherwise (and on request) the fullscreen mode covers everything, transfers on click and
+ * closes again.
+ *
+ * <p>Everything here is O(visible page): the list itself is built by {@link BookList} with a
+ * single bitmap pass, and exact checks happen only for drawn entries.
+ */
+public final class BookPanel {
+    static final int CELL = 25;
+    static final int PAD = 5;
+    static final int HEADER_H = 18;
+    static final int ROW_H = 20;
+    static final int FOOTER_H = 20;
+    static final int TOGGLE_W = 20;
+
+    private static final ResourceLocation BG = sprite("recipe_book/overlay_recipe");
+    private static final ResourceLocation BOOK_BUTTON = sprite("recipe_book/button");
+    private static final ResourceLocation BOOK_BUTTON_HL = sprite("recipe_book/button_highlighted");
+    private static final ResourceLocation SLOT_OK = sprite("recipe_book/slot_craftable");
+    private static final ResourceLocation SLOT_NO = sprite("recipe_book/slot_uncraftable");
+    private static final ResourceLocation SLOT_MANY_OK = sprite("recipe_book/slot_many_craftable");
+    private static final ResourceLocation SLOT_MANY_NO = sprite("recipe_book/slot_many_uncraftable");
+    private static final ResourceLocation PAGE_BACK = sprite("recipe_book/page_backward");
+    private static final ResourceLocation PAGE_BACK_HL = sprite("recipe_book/page_backward_highlighted");
+    private static final ResourceLocation PAGE_FWD = sprite("recipe_book/page_forward");
+    private static final ResourceLocation PAGE_FWD_HL = sprite("recipe_book/page_forward_highlighted");
+    private static final ResourceLocation SWITCH_ON = sprite("recipe_book/filter_enabled");
+    private static final ResourceLocation SWITCH_ON_HL = sprite("recipe_book/filter_enabled_highlighted");
+    private static final ResourceLocation SWITCH_OFF = sprite("recipe_book/filter_disabled");
+    private static final ResourceLocation SWITCH_OFF_HL = sprite("recipe_book/filter_disabled_highlighted");
+    private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
+    private static final ResourceLocation BUTTON_HL = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
+
+    private static final TagQuery TAGS = new TagQuery();
+    private static final SearchEngine SEARCH = new SearchEngine(TAGS);
+    /** Search text survives screen changes like the vanilla book. */
+    private static String lastSearch = "";
+
+    private final AbstractContainerScreen<?> screen;
+    private final Minecraft mc = Minecraft.getInstance();
+    private final Font font = mc.font;
+    private final String positionKey;
+    private final EditBox search;
+    private final PageAnimation animation = new PageAnimation();
+
+    // data
+    private @Nullable RecipeIndex index;
+    private StationResolver.Station station = new StationResolver.Station(new int[0], StationResolver.Grid.ANY);
+    private int[] universe = new int[0];
+    private @Nullable BookList list;
+    private long builtPins = -1;
+    private int selectedCategory = -1; // index into station.categories, -1 = all
+    private @Nullable CreativeModeTab selectedTab;
+    private int tabScroll;
+    private int page;
+    private long openNanos;
+    private boolean firstFrame = true;
+
+    // layout
+    private boolean fullscreen;
+    private boolean sideAvailable;
+    private int x, y, w, h;
+    private int gridX, gridY, cols, rows;
+    private int categoryRowY = -1;
+    private int tabRowY = -1;
+    private boolean verticalTabs;
+    private int footerY;
+
+    // interaction
+    private int hoveredEntry = -1;
+    private int hoveredRecipe = -1;
+    private int popupEntry = -1;
+    private int popupX, popupY, popupCols;
+    private final List<Component> tooltip = new ArrayList<>();
+    private ItemStack tooltipStack = ItemStack.EMPTY;
+
+    BookPanel(AbstractContainerScreen<?> screen) {
+        this.screen = screen;
+        this.positionKey = screen.getMenu().getClass().getName();
+        this.openNanos = System.nanoTime();
+        this.search = new EditBox(font, 0, 0, 80, 14, Component.translatable("fastcraftbook.search"));
+        this.search.setMaxLength(64);
+        this.search.setHint(Component.translatable("fastcraftbook.search.hint").withStyle(ChatFormatting.ITALIC, ChatFormatting.GRAY));
+        this.search.setValue(lastSearch);
+        this.search.setResponder(text -> {
+            lastSearch = text;
+            long t0 = System.nanoTime();
+            rebuild(false);
+            Diagnostics.search(System.nanoTime() - t0);
+        });
+        if (bool(SAVE_RECIPE_BOOK_POSITION)) {
+            PersistentState.Position p = PersistentState.get().positions.get(positionKey);
+            if (p != null) {
+                page = p.page;
+                selectedCategory = p.category;
+                if (!p.tab.isEmpty()) {
+                    for (CreativeModeTab tab : CreativeTabFilter.tabs()) {
+                        if (tabId(tab).equals(p.tab)) {
+                            selectedTab = tab;
+                        }
+                    }
+                }
+            }
+        }
+        layout();
+    }
+
+    // ------------------------------------------------------------------ state
+
+    static boolean isOpen() {
+        return PersistentState.get().open;
+    }
+
+    static void setOpen(boolean open) {
+        PersistentState.get().open = open;
+        PersistentState.save();
+    }
+
+    AbstractContainerScreen<?> screen() {
+        return screen;
+    }
+
+    boolean isFullscreen() {
+        return fullscreen;
+    }
+
+    void setFullscreen(boolean fs) {
+        fullscreen = fs;
+        layout();
+    }
+
+    boolean isActive() {
+        return fullscreen || (isOpen() && sideAvailable);
+    }
+
+    boolean hasStation() {
+        return !station.isEmpty() || index == null;
+    }
+
+    void savePosition() {
+        if (!bool(SAVE_RECIPE_BOOK_POSITION)) {
+            return;
+        }
+        PersistentState.Position p = new PersistentState.Position();
+        p.page = page;
+        p.category = selectedCategory;
+        p.tab = selectedTab == null ? "" : tabId(selectedTab);
+        PersistentState.get().positions.put(positionKey, p);
+        PersistentState.save();
+    }
+
+    private static String tabId(CreativeModeTab tab) {
+        ResourceLocation key = BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab);
+        return key == null ? "" : key.toString();
+    }
+
+    /** Makes sure the list matches the current index, inventory types, pins and filters. */
+    private void ensureList() {
+        RecipeIndex idx = BookRuntime.index();
+        if (idx != index) {
+            index = idx;
+            list = null;
+            if (idx != null) {
+                station = StationResolver.resolve(screen.getMenu(), idx);
+                if (selectedCategory >= station.categories().length) {
+                    selectedCategory = -1;
+                }
+                universe = BookList.universe(idx, activeCategories());
+                SEARCH.invalidate();
+                PinyinSearch.install(SEARCH, idx);
+                layout();
+            }
+        }
+        if (index == null) {
+            return;
+        }
+        if (list == null || list.isStale() || builtPins != PinManager.version()) {
+            rebuild(true);
+        }
+    }
+
+    private int[] activeCategories() {
+        if (selectedCategory >= 0 && selectedCategory < station.categories().length) {
+            return new int[]{station.categories()[selectedCategory]};
+        }
+        return station.categories();
+    }
+
+    /** Rebuilds the list. O(station recipes) with one bitmap test each. */
+    void rebuild(boolean keepPage) {
+        RecipeIndex idx = index;
+        CraftabilityState st = BookRuntime.state();
+        if (idx == null || st == null || BookRuntime.matcher() == null) {
+            return;
+        }
+        BookList.Request req = new BookList.Request();
+        req.categories = activeCategories();
+        boolean showAll = bool(SHOW_ALL_RECIPES_IN_SURVIVAL) && screen.getMenu() instanceof InventoryMenu;
+        if (station.grid() == StationResolver.Grid.SMALL && !showAll) {
+            req.fits = idx.fits2x2;
+        }
+        req.search = SEARCH.search(idx, universe, search.getValue());
+        if (selectedTab != null && bool(RBIP_ENABLE)) {
+            req.tabItems = CreativeTabFilter.items(selectedTab);
+        }
+        if (!bool(NEW_RECIPES_UNLOCK_ALL)) {
+            req.allowed = unlockedBitmap(idx);
+        }
+        req.split = switch (enumValue(ALTERNATIVE_SPLIT_MODE)) {
+            case FULL -> BookList.Split.FULL;
+            case SELECTIVE -> BookList.Split.SELECTIVE;
+            case OFF -> BookList.Split.OFF;
+        };
+        req.merge = bool(ALTERNATIVE_MERGE_SAME_RESULT) && req.split != BookList.Split.FULL;
+        req.partition = bool(PARTIAL_CRAFTING_ENABLED);
+        req.pinned = PinManager.pinned(idx);
+        builtPins = PinManager.version();
+        if (list == null) {
+            list = new BookList(idx, st, BookRuntime.matcher());
+        }
+        list.build(req, universe);
+        if (!keepPage) {
+            page = 0;
+        }
+        page = Math.max(0, Math.min(page, pageCount() - 1));
+        popupEntry = -1;
+    }
+
+    private long[] unlockedBitmap(RecipeIndex idx) {
+        long[] bits = RecipeIndex.newBitmap(idx.recipeCount);
+        var book = mc.player == null ? null : mc.player.getRecipeBook();
+        for (int r : universe) {
+            Object handle = idx.recipeHandle[r];
+            if (!(handle instanceof RecipeHolder<?> holder) || book == null || book.contains(holder)) {
+                RecipeIndex.setBit(bits, r);
+            }
+        }
+        return bits;
+    }
+
+    // ------------------------------------------------------------------ layout
+
+    void layout() {
+        int sw = screen.width;
+        int sh = screen.height;
+        int offX = intValue(PANEL_OFFSET_X);
+        int offY = intValue(PANEL_OFFSET_Y);
+        boolean left = enumValue(PANEL_SIDE) == PanelSide.LEFT;
+        boolean rbip = bool(RBIP_ENABLE);
+        verticalTabs = rbip && !bool(RBIP_ENABLE_TAB_PAGE);
+        int tabColumn = verticalTabs ? 22 : 0;
+
+        if (fullscreen) {
+            x = 12;
+            y = 12;
+            w = sw - 24;
+            h = sh - 24;
+        } else {
+            int hostLeft = screen.getGuiLeft();
+            int hostRight = hostLeft + screen.getXSize();
+            int avail = left ? hostLeft - offX - 2 : sw - hostRight - offX - 2;
+            int maxCols = (avail - 2 * PAD - tabColumn) / CELL;
+            int c = Math.min(intValue(PANEL_COLUMNS), maxCols);
+            sideAvailable = c >= 2;
+            c = Math.max(c, 2);
+            w = c * CELL + 2 * PAD + tabColumn;
+            x = left ? offX : sw - offX - w;
+            y = offY;
+            h = sh - offY - 2;
+        }
+        int cy = y + PAD + HEADER_H + 3;
+        categoryRowY = -1;
+        if (station.categories().length > 1) {
+            categoryRowY = cy;
+            cy += ROW_H + 2;
+        }
+        tabRowY = -1;
+        if (rbip && !verticalTabs) {
+            tabRowY = cy;
+            cy += ROW_H + 2;
+        }
+        footerY = y + h - PAD - FOOTER_H;
+        gridX = x + PAD + tabColumn;
+        gridY = cy;
+        cols = Math.max(1, (x + w - PAD - gridX) / CELL);
+        rows = Math.max(1, (footerY - 2 - gridY) / CELL);
+        int searchX = x + PAD + (fullscreen ? 0 : TOGGLE_W + 3);
+        int buttons = 2 * 14;
+        search.setX(searchX);
+        search.setY(y + PAD + 2);
+        search.setWidth(Math.max(20, x + w - PAD - buttons - 2 - searchX));
+        if (list != null) {
+            page = Math.max(0, Math.min(page, pageCount() - 1));
+        }
+    }
+
+    int pageSize() {
+        return cols * rows;
+    }
+
+    int pageCount() {
+        return list == null ? 1 : Math.max(1, (list.size() + pageSize() - 1) / pageSize());
+    }
+
+    List<Rect2i> exclusionAreas() {
+        List<Rect2i> out = new ArrayList<>();
+        if (fullscreen) {
+            out.add(new Rect2i(0, 0, screen.width, screen.height));
+        } else if (isActive()) {
+            out.add(new Rect2i(x, y, w, h));
+        } else if (hasStation()) {
+            out.add(new Rect2i(toggleX(), toggleY(), TOGGLE_W, 18));
+        }
+        return out;
+    }
+
+    private int toggleX() {
+        boolean left = enumValue(PANEL_SIDE) == PanelSide.LEFT;
+        if (isActive()) {
+            return x + PAD;
+        }
+        return left ? intValue(PANEL_OFFSET_X) : screen.width - intValue(PANEL_OFFSET_X) - TOGGLE_W;
+    }
+
+    private int toggleY() {
+        return isActive() ? y + PAD : intValue(PANEL_OFFSET_Y);
+    }
+
+    // ------------------------------------------------------------------ rendering
+
+    void render(GuiGraphics g, int mx, int my) {
+        if (!hasStation() && index != null) {
+            return;
+        }
+        ensureList();
+        tooltip.clear();
+        tooltipStack = ItemStack.EMPTY;
+        hoveredEntry = -1;
+        hoveredRecipe = -1;
+        int step = CycleLock.step();
+
+        // ghost recipe of the hovered entry is set below; draw last frame's ghost into the host grid
+        GhostRecipeFiller.render(g, screen, step);
+
+        g.pose().pushPose();
+        g.pose().translate(0, 0, fullscreen ? 400 : 300);
+        if (!isActive()) {
+            if (!fullscreen && index != null && !station.isEmpty()) {
+                renderToggle(g, mx, my);
+            }
+            g.pose().popPose();
+            finishFrame();
+            return;
+        }
+        if (fullscreen) {
+            g.fill(0, 0, screen.width, screen.height, 0xC0101010);
+        }
+        g.blitSprite(BG, x, y, w, h);
+        if (!fullscreen) {
+            renderToggle(g, mx, my);
+        }
+        search.render(g, mx, my, 0);
+        if (search.isMouseOver(mx, my) && !search.isFocused()) {
+            tooltip.add(Component.translatable("fastcraftbook.search.syntax"));
+        }
+        renderHeaderButtons(g, mx, my);
+
+        if (index == null || list == null) {
+            g.drawCenteredString(font, Component.translatable("fastcraftbook.indexing"), x + w / 2, gridY + 20, 0xFFFFFF);
+            g.pose().popPose();
+            return;
+        }
+        if (categoryRowY >= 0) {
+            renderCategoryRow(g, mx, my);
+        }
+        if (bool(RBIP_ENABLE)) {
+            renderTabs(g, mx, my);
+        }
+        long t0 = System.nanoTime();
+        renderGrid(g, mx, my, step);
+        Diagnostics.exactPage(System.nanoTime() - t0);
+        renderFooter(g, mx, my);
+        if (popupEntry >= 0) {
+            renderPopup(g, mx, my, step);
+        }
+        g.pose().popPose();
+
+        if (hoveredRecipe < 0) {
+            GhostRecipeFiller.clearHover();
+        }
+        if (!tooltip.isEmpty()) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, fullscreen ? 400 : 300);
+            g.renderComponentTooltip(font, tooltip, mx, my);
+            g.pose().popPose();
+        }
+        finishFrame();
+    }
+
+    private void finishFrame() {
+        if (firstFrame && list != null) {
+            firstFrame = false;
+            Diagnostics.open(System.nanoTime() - openNanos);
+        }
+    }
+
+    private void renderToggle(GuiGraphics g, int mx, int my) {
+        int tx = toggleX();
+        int ty = toggleY();
+        boolean hover = in(mx, my, tx, ty, TOGGLE_W, 18);
+        g.blitSprite(hover ? BOOK_BUTTON_HL : BOOK_BUTTON, tx, ty, TOGGLE_W, 18);
+        if (hover) {
+            tooltip.add(Component.translatable(isActive() ? "fastcraftbook.toggle.hide" : "fastcraftbook.toggle.show"));
+            tooltip.add(Component.translatable("fastcraftbook.toggle.keys", Keys.TOGGLE_BOOK.getTranslatedKeyMessage(),
+                    Keys.FULLSCREEN.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    private void renderHeaderButtons(GuiGraphics g, int mx, int my) {
+        int bx = x + w - PAD - 12;
+        int by = y + PAD + 3;
+        // fullscreen / close
+        smallButton(g, mx, my, bx, by, fullscreen ? "✕" : "⤢");
+        if (in(mx, my, bx, by, 12, 12)) {
+            tooltip.add(Component.translatable(fullscreen ? "fastcraftbook.fullscreen.close" : "fastcraftbook.fullscreen.open"));
+        }
+        if (bool(SETTINGS_BUTTON)) {
+            bx -= 14;
+            smallButton(g, mx, my, bx, by, "⚙");
+            if (in(mx, my, bx, by, 12, 12)) {
+                tooltip.add(Component.translatable("fastcraftbook.settings"));
+            }
+        }
+    }
+
+    private void smallButton(GuiGraphics g, int mx, int my, int bx, int by, String glyph) {
+        boolean hover = in(mx, my, bx, by, 12, 12);
+        g.blitSprite(hover ? BUTTON_HL : BUTTON, bx, by, 12, 12);
+        g.drawCenteredString(font, glyph, bx + 6, by + 2, 0xFFFFFF);
+    }
+
+    private void renderCategoryRow(GuiGraphics g, int mx, int my) {
+        int cx = gridX;
+        int n = station.categories().length;
+        for (int i = -1; i < n && cx + 18 <= x + w - PAD; i++) {
+            boolean selected = i == selectedCategory;
+            boolean hover = in(mx, my, cx, categoryRowY, 18, 18);
+            g.fill(cx, categoryRowY, cx + 18, categoryRowY + 18, selected ? 0xFF8B8B8B : hover ? 0xFF6B6B6B : 0xFF4A4A4A);
+            if (i < 0) {
+                g.drawCenteredString(font, "*", cx + 9, categoryRowY + 5, 0xFFFFFF);
+                if (hover) tooltip.add(Component.translatable("fastcraftbook.category.all"));
+            } else {
+                int cat = station.categories()[i];
+                IRecipeCategory<?> category = index != null ? TransferService.category(index, cat) : null;
+                ItemStack icon = categoryIcon(category);
+                if (!icon.isEmpty()) {
+                    g.renderItem(icon, cx + 1, categoryRowY + 1);
+                } else if (category != null && category.getIcon() != null) {
+                    category.getIcon().draw(g, cx + 1, categoryRowY + 1);
+                }
+                if (hover && category != null) tooltip.add(category.getTitle());
+            }
+            cx += 20;
+        }
+    }
+
+    private ItemStack categoryIcon(@Nullable IRecipeCategory<?> category) {
+        if (category == null || BookRuntime.jei() == null) {
+            return ItemStack.EMPTY;
+        }
+        try {
+            return BookRuntime.jei().getRecipeManager().createRecipeCatalystLookup(category.getRecipeType())
+                    .getItemStack().findFirst().orElse(ItemStack.EMPTY);
+        } catch (RuntimeException e) {
+            return ItemStack.EMPTY;
+        }
+    }
+
+    private void renderTabs(GuiGraphics g, int mx, int my) {
+        List<CreativeModeTab> tabs = CreativeTabFilter.tabs();
+        boolean arrows = !verticalTabs && !bool(RBIP_HIDE_TAB_PAGE_BUTTONS);
+        int visible = tabsVisible(arrows);
+        tabScroll = Math.max(0, Math.min(tabScroll, Math.max(0, tabs.size() + 1 - visible)));
+        for (int v = 0; v < visible; v++) {
+            int i = tabScroll + v - 1; // -1 = all
+            if (i >= tabs.size()) break;
+            int[] pos = tabPos(v, arrows);
+            CreativeModeTab tab = i < 0 ? null : tabs.get(i);
+            boolean selected = tab == selectedTab;
+            boolean hover = in(mx, my, pos[0], pos[1], 18, 18);
+            g.fill(pos[0], pos[1], pos[0] + 18, pos[1] + 18, selected ? 0xFF8B8B8B : hover ? 0xFF6B6B6B : 0xFF4A4A4A);
+            if (tab == null) {
+                g.drawCenteredString(font, "*", pos[0] + 9, pos[1] + 5, 0xFFFFFF);
+                if (hover) tooltip.add(Component.translatable("fastcraftbook.tab.all"));
+            } else {
+                g.renderItem(CreativeTabFilter.icon(tab), pos[0] + 1, pos[1] + 1);
+                if (hover) tooltip.add(tab.getDisplayName());
+            }
+        }
+        if (arrows) {
+            int ay = tabRowY + 4;
+            g.drawString(font, "<", x + PAD + 1, ay, tabScroll > 0 ? 0xFFFFFF : 0x606060);
+            g.drawString(font, ">", x + w - PAD - 6, ay, tabScroll + visible < tabs.size() + 1 ? 0xFFFFFF : 0x606060);
+        }
+    }
+
+    private int tabsVisible(boolean arrows) {
+        if (verticalTabs) {
+            return Math.max(1, (footerY - gridY) / 20);
+        }
+        int width = (x + w - PAD) - (x + PAD) - (arrows ? 20 : 0);
+        return Math.max(1, width / 20);
+    }
+
+    private int[] tabPos(int v, boolean arrows) {
+        if (verticalTabs) {
+            return new int[]{x + PAD, gridY + v * 20};
+        }
+        return new int[]{x + PAD + (arrows ? 10 : 0) + v * 20, tabRowY};
+    }
+
+    private void renderGrid(GuiGraphics g, int mx, int my, int step) {
+        BookList l = list;
+        RecipeIndex idx = index;
+        CraftabilityState st = BookRuntime.state();
+        if (l == null || idx == null || st == null) {
+            return;
+        }
+        if (l.size() == 0) {
+            g.drawCenteredString(font, Component.translatable("fastcraftbook.empty"), gridX + cols * CELL / 2, gridY + 20, 0xA0A0A0);
+            return;
+        }
+        int offset = animation.offset(cols * CELL);
+        if (offset != 0) {
+            g.enableScissor(gridX, gridY, gridX + cols * CELL, gridY + rows * CELL);
+        }
+        int start = page * pageSize();
+        int end = Math.min(l.size(), start + pageSize());
+        ItemStack carried = screen.getMenu().getCarried();
+        int carriedItem = carried.isEmpty() ? -1 : BuiltInRegistries.ITEM.getId(carried.getItem());
+        boolean partialMarking = bool(PARTIAL_MARKING_ENABLED);
+        boolean onlyCarrying = bool(PARTIAL_ONLY_WHEN_CARRYING);
+        boolean bounce = bool(NEW_RECIPES_ENABLE_BOUNCE);
+        for (int i = start; i < end; i++) {
+            int e = l.entryAt(i);
+            int slot = i - start;
+            int cx = gridX + (slot % cols) * CELL + offset;
+            int cy = gridY + (slot / cols) * CELL;
+            boolean craftable = l.isEntryCraftable(e);
+            int recipe = displayedMember(l, e, craftable, step);
+            boolean many = l.entryLength(e) > 1;
+            boolean hover = popupEntry < 0 && in(mx, my, cx, cy, CELL, CELL) && offset == 0;
+
+            int bob = 0;
+            RecipeHolder<?> holder = idx.recipeHandle[recipe] instanceof RecipeHolder<?> rh ? rh : null;
+            boolean isNew = holder != null && mc.player != null && mc.player.getRecipeBook().willHighlight(holder);
+            if (isNew && bounce) {
+                bob = (int) Math.round(Math.sin((System.currentTimeMillis() % 1000) / 1000.0 * Math.PI * 2) * 1.5);
+            }
+            g.blitSprite(craftable ? (many ? SLOT_MANY_OK : SLOT_OK) : (many ? SLOT_MANY_NO : SLOT_NO), cx, cy + bob, CELL, CELL);
+            ItemStack stack = ResultStacks.get(idx, recipe);
+            int ix = cx + 4;
+            int iy = cy + 4 + bob;
+            g.renderItem(stack, ix, iy);
+            g.renderItemDecorations(font, stack, ix, iy);
+
+            boolean partial = !craftable && partialMarking && st.isPartial(recipe)
+                    && (!onlyCarrying || (carriedItem >= 0 && usesItem(idx, recipe, carriedItem)));
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 200);
+            if (partial) {
+                // "you have some of the ingredients": amber corner
+                g.fill(cx + 2, cy + 2, cx + 7, cy + 4, 0xFFFFB000);
+                g.fill(cx + 2, cy + 4, cx + 4, cy + 7, 0xFFFFB000);
+            }
+            boolean incompatible = isIncompatible(idx, recipe);
+            if (incompatible && !bool(HIDE_INCOMPATIBLE_MARK)) {
+                g.drawString(font, "✕", cx + CELL - 8, cy + 1, 0xFFFF5555, true);
+            }
+            if ((l.flags(e) & BookList.FLAG_PINNED) != 0) {
+                g.fill(cx + CELL - 5, cy + CELL - 5, cx + CELL - 2, cy + CELL - 2, 0xFF55AAFF);
+            }
+            if (isNew) {
+                g.fill(cx + 2, cy + CELL - 4, cx + 5, cy + CELL - 2, 0xFF55FF55);
+            }
+            if (hover) {
+                g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x40FFFFFF);
+            }
+            g.pose().popPose();
+
+            if (hover) {
+                hoveredEntry = e;
+                hoveredRecipe = recipe;
+                if (isNew && mc.player != null) {
+                    mc.player.removeRecipeHighlight(holder);
+                }
+                buildTooltip(idx, st, l, e, recipe, stack, craftable, partial, incompatible);
+                if (bool(AUTO_FILL_GHOST_RECIPE)) {
+                    GhostRecipeFiller.show(screen.getMenu(), idx.recipeHandle[recipe], false);
+                }
+                if (many && bool(ALTERNATIVE_ON_HOVER) && enumValue(ALTERNATIVE_SPLIT_MODE) != SplitMode.FULL) {
+                    openPopup(e, cx, cy);
+                }
+            }
+        }
+        if (offset != 0) {
+            g.disableScissor();
+        }
+    }
+
+    private int displayedMember(BookList l, int e, boolean craftable, int step) {
+        int len = l.entryLength(e);
+        if (len == 1) {
+            return l.member(e, 0);
+        }
+        if (craftable) {
+            // rotate among craftable members only
+            int craftableCount = 0;
+            for (int k = 0; k < len; k++) {
+                if (BookRuntime.matcher().canCraft(l.member(e, k))) craftableCount++;
+            }
+            int pick = CycleLock.pick(step, craftableCount);
+            for (int k = 0; k < len; k++) {
+                if (BookRuntime.matcher().canCraft(l.member(e, k)) && pick-- == 0) {
+                    return l.member(e, k);
+                }
+            }
+        }
+        return l.member(e, CycleLock.pick(step, len));
+    }
+
+    private static boolean usesItem(RecipeIndex idx, int recipe, int item) {
+        for (int s = idx.recipeSlotOffsets[recipe]; s < idx.recipeSlotOffsets[recipe + 1]; s++) {
+            if (idx.ingredientContainsItem(idx.recipeSlotIng[s], item)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Shown but not craftable at this station (grid too small / no handler). */
+    private boolean isIncompatible(RecipeIndex idx, int recipe) {
+        if (station.grid() == StationResolver.Grid.SMALL && !RecipeIndex.bit(idx.fits2x2, recipe)) {
+            return true;
+        }
+        int cat = idx.recipeCategoryId[recipe];
+        for (int c : station.categories()) {
+            if (c == cat) return false;
+        }
+        return true;
+    }
+
+    private void buildTooltip(RecipeIndex idx, CraftabilityState st, BookList l, int e, int recipe, ItemStack stack,
+                              boolean craftable, boolean partial, boolean incompatible) {
+        tooltipStack = stack;
+        tooltip.addAll(Screen.getTooltipFromItem(mc, stack));
+        if (station.categories().length > 1) {
+            IRecipeCategory<?> cat = TransferService.category(idx, recipe);
+            if (cat != null) tooltip.add(cat.getTitle().copy().withStyle(ChatFormatting.DARK_GRAY));
+        }
+        if (incompatible && !bool(HIDE_INCOMPATIBLE_MARK)) {
+            tooltip.add(Component.translatable("fastcraftbook.tooltip.incompatible").withStyle(ChatFormatting.RED));
+        } else if (craftable) {
+            tooltip.add(Component.translatable("fastcraftbook.tooltip.craftable").withStyle(ChatFormatting.GREEN));
+        } else if (partial) {
+            tooltip.add(Component.translatable("fastcraftbook.tooltip.partial", st.satisfied(recipe), st.required(recipe))
+                    .withStyle(ChatFormatting.GOLD));
+        } else {
+            tooltip.add(Component.translatable("fastcraftbook.tooltip.missing").withStyle(ChatFormatting.GRAY));
+        }
+        if (l.entryLength(e) > 1) {
+            tooltip.add(Component.translatable("fastcraftbook.tooltip.alternatives", l.entryLength(e)).withStyle(ChatFormatting.GRAY));
+        }
+        if (bool(SHOW_MOD_NAME)) {
+            String ns = idx.recipeModId[recipe];
+            if (!ns.isEmpty()) {
+                tooltip.add(Component.literal(ModNameProvider.name(ns)).withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC));
+            }
+        }
+        if (PinManager.isPinned(idx, recipe)) {
+            tooltip.add(Component.translatable("fastcraftbook.tooltip.pinned").withStyle(ChatFormatting.AQUA));
+        }
+        if (Screen.hasShiftDown()) {
+            tooltip.add(Component.translatable("fastcraftbook.tooltip.keys", Keys.PIN.getTranslatedKeyMessage(),
+                    Keys.RECIPE_VIEW.getTranslatedKeyMessage(), Keys.USAGE_VIEW.getTranslatedKeyMessage(),
+                    Keys.CYCLE_LOCK.getTranslatedKeyMessage()).withStyle(ChatFormatting.DARK_GRAY));
+        }
+    }
+
+    private void openPopup(int entry, int cx, int cy) {
+        if (popupEntry == entry || list == null) {
+            return;
+        }
+        popupEntry = entry;
+        int len = list.entryLength(entry);
+        popupCols = Math.min(len, 5);
+        int popupRows = (len + popupCols - 1) / popupCols;
+        int pw = popupCols * CELL + 8;
+        int ph = popupRows * CELL + 8;
+        popupX = Math.min(cx - 4, screen.width - pw - 2);
+        popupY = cy + CELL;
+        if (popupY + ph > screen.height - 2) {
+            popupY = cy - ph;
+        }
+        popupX = Math.max(2, popupX);
+        popupY = Math.max(2, popupY);
+    }
+
+    private int[] popupRect() {
+        int len = list == null || popupEntry < 0 ? 0 : list.entryLength(popupEntry);
+        int r = (len + popupCols - 1) / Math.max(1, popupCols);
+        return new int[]{popupX, popupY, popupCols * CELL + 8, r * CELL + 8};
+    }
+
+    private void renderPopup(GuiGraphics g, int mx, int my, int step) {
+        BookList l = list;
+        RecipeIndex idx = index;
+        if (l == null || idx == null) {
+            popupEntry = -1;
+            return;
+        }
+        int[] r = popupRect();
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 100);
+        g.blitSprite(BG, r[0], r[1], r[2], r[3]);
+        int len = l.entryLength(popupEntry);
+        for (int k = 0; k < len; k++) {
+            int recipe = l.member(popupEntry, k);
+            int cx = r[0] + 4 + (k % popupCols) * CELL;
+            int cy = r[1] + 4 + (k / popupCols) * CELL;
+            boolean ok = BookRuntime.matcher().canCraft(recipe);
+            g.blitSprite(ok ? SLOT_OK : SLOT_NO, cx, cy, CELL, CELL);
+            ItemStack stack = ResultStacks.get(idx, recipe);
+            g.renderItem(stack, cx + 4, cy + 4);
+            g.renderItemDecorations(font, stack, cx + 4, cy + 4);
+            if (in(mx, my, cx, cy, CELL, CELL)) {
+                g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x40FFFFFF);
+                hoveredEntry = popupEntry;
+                hoveredRecipe = recipe;
+                tooltip.clear();
+                CraftabilityState st = BookRuntime.state();
+                if (st != null) {
+                    buildTooltip(idx, st, l, popupEntry, recipe, stack, ok, false, isIncompatible(idx, recipe));
+                }
+                if (bool(AUTO_FILL_GHOST_RECIPE)) {
+                    GhostRecipeFiller.show(screen.getMenu(), idx.recipeHandle[recipe], false);
+                }
+            }
+        }
+        g.pose().popPose();
+        // close the hover popup when the mouse left both the popup and its entry
+        if (bool(ALTERNATIVE_ON_HOVER) && !in(mx, my, r[0], r[1], r[2], r[3]) && hoveredEntry != popupEntry) {
+            popupEntry = -1;
+        }
+    }
+
+    private void renderFooter(GuiGraphics g, int mx, int my) {
+        int pages = pageCount();
+        int fy = footerY + 2;
+        boolean wrap = bool(SCROLL_AROUND);
+        if (pages > 1) {
+            int bx = x + PAD;
+            boolean canBack = wrap || page > 0;
+            boolean canFwd = wrap || page < pages - 1;
+            if (canBack) g.blitSprite(in(mx, my, bx, fy, 12, 17) ? PAGE_BACK_HL : PAGE_BACK, bx, fy, 12, 17);
+            int fx = x + PAD + 16 + font.width("999/999") + 4;
+            if (canFwd) g.blitSprite(in(mx, my, fx, fy, 12, 17) ? PAGE_FWD_HL : PAGE_FWD, fx, fy, 12, 17);
+            String text = (page + 1) + "/" + pages;
+            g.drawCenteredString(font, text, x + PAD + 16 + font.width("999/999") / 2, fy + 5, 0xFFFFFF);
+        }
+        if (bool(INSTANT_CRAFT_SHOW_BUTTON)) {
+            int sx = x + w - PAD - 26;
+            boolean on = bool(INSTANT_CRAFT_ENABLED);
+            boolean hover = in(mx, my, sx, fy, 26, 16);
+            g.blitSprite(on ? (hover ? SWITCH_ON_HL : SWITCH_ON) : (hover ? SWITCH_OFF_HL : SWITCH_OFF), sx, fy, 26, 16);
+            if (hover) {
+                tooltip.add(Component.translatable(on ? "fastcraftbook.instant.on" : "fastcraftbook.instant.off"));
+                tooltip.add(Component.translatable("fastcraftbook.instant.explain").withStyle(ChatFormatting.GRAY));
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ input
+
+    boolean isMouseOver(double mx, double my) {
+        if (fullscreen) {
+            return true;
+        }
+        if (isActive()) {
+            if (popupEntry >= 0) {
+                int[] r = popupRect();
+                if (in(mx, my, r[0], r[1], r[2], r[3])) return true;
+            }
+            return in(mx, my, x, y, w, h);
+        }
+        return hasStation() && index != null && !station.isEmpty() && in(mx, my, toggleX(), toggleY(), TOGGLE_W, 18);
+    }
+
+    boolean mouseClicked(double mx, double my, int button) {
+        if (!isMouseOver(mx, my)) {
+            if (search.isFocused()) {
+                search.setFocused(false);
+            }
+            if (popupEntry >= 0 && !bool(ALTERNATIVE_ON_HOVER)) {
+                popupEntry = -1;
+            }
+            return false;
+        }
+        if (in(mx, my, toggleX(), toggleY(), TOGGLE_W, 18) && !fullscreen) {
+            toggle();
+            return true;
+        }
+        if (!isActive()) {
+            return true;
+        }
+        if (fullscreen && !in(mx, my, x, y, w, h)) {
+            setFullscreen(false);
+            return true;
+        }
+        // popup first: it is drawn on top
+        if (popupEntry >= 0) {
+            int[] r = popupRect();
+            if (in(mx, my, r[0], r[1], r[2], r[3])) {
+                int k = (int) ((mx - r[0] - 4) / CELL) + (int) ((my - r[1] - 4) / CELL) * popupCols;
+                if (list != null && k >= 0 && k < list.entryLength(popupEntry) && mx >= r[0] + 4 && my >= r[1] + 4) {
+                    clickRecipe(list.member(popupEntry, k), button);
+                }
+                return true;
+            }
+        }
+        search.setFocused(search.isMouseOver(mx, my));
+        if (search.isFocused()) {
+            if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+                search.setValue("");
+            }
+            search.mouseClicked(mx, my, button);
+            return true;
+        }
+        int bx = x + w - PAD - 12;
+        int by = y + PAD + 3;
+        if (in(mx, my, bx, by, 12, 12)) {
+            setFullscreen(!fullscreen);
+            return true;
+        }
+        if (bool(SETTINGS_BUTTON) && in(mx, my, bx - 14, by, 12, 12)) {
+            BookController.openSettings(screen);
+            return true;
+        }
+        if (categoryRowY >= 0 && my >= categoryRowY && my < categoryRowY + 18) {
+            int i = (int) ((mx - gridX) / 20) - 1;
+            if (mx >= gridX && i < station.categories().length) {
+                selectedCategory = i;
+                universe = BookList.universe(index, activeCategories());
+                rebuild(false);
+            }
+            return true;
+        }
+        if (bool(RBIP_ENABLE) && clickTabs(mx, my)) {
+            return true;
+        }
+        int fy = footerY + 2;
+        if (bool(INSTANT_CRAFT_SHOW_BUTTON) && in(mx, my, x + w - PAD - 26, fy, 26, 16)) {
+            FastCraftBookConfig.set(INSTANT_CRAFT_ENABLED, !bool(INSTANT_CRAFT_ENABLED));
+            return true;
+        }
+        if (in(mx, my, x + PAD, fy, 12, 17)) {
+            flip(-1, false);
+            return true;
+        }
+        if (in(mx, my, x + PAD + 16 + font.width("999/999") + 4, fy, 12, 17)) {
+            flip(1, false);
+            return true;
+        }
+        if (list != null && in(mx, my, gridX, gridY, cols * CELL, rows * CELL)) {
+            int slot = slotAt(mx, my);
+            int position = page * pageSize() + slot;
+            if (position < list.size()) {
+                int e = list.entryAt(position);
+                if (list.entryLength(e) > 1 && !bool(ALTERNATIVE_ON_HOVER)
+                        && enumValue(ALTERNATIVE_SPLIT_MODE) != SplitMode.FULL) {
+                    openPopup(e, gridX + (slot % cols) * CELL, gridY + (slot / cols) * CELL);
+                    return true;
+                }
+                clickRecipe(displayedMember(list, e, list.isEntryCraftable(e), CycleLock.step()), button);
+            }
+        }
+        return true;
+    }
+
+    private int slotAt(double mx, double my) {
+        return (int) ((mx - gridX) / CELL) + (int) ((my - gridY) / CELL) * cols;
+    }
+
+    private boolean clickTabs(double mx, double my) {
+        List<CreativeModeTab> tabs = CreativeTabFilter.tabs();
+        boolean arrows = !verticalTabs && !bool(RBIP_HIDE_TAB_PAGE_BUTTONS);
+        int visible = tabsVisible(arrows);
+        if (arrows && my >= tabRowY && my < tabRowY + 18) {
+            if (mx < x + PAD + 10) {
+                tabScroll = Math.max(0, tabScroll - visible);
+                return true;
+            }
+            if (mx >= x + w - PAD - 10) {
+                tabScroll += visible;
+                return true;
+            }
+        }
+        for (int v = 0; v < visible; v++) {
+            int i = tabScroll + v - 1;
+            if (i >= tabs.size()) break;
+            int[] pos = tabPos(v, arrows);
+            if (in(mx, my, pos[0], pos[1], 18, 18)) {
+                selectedTab = i < 0 ? null : tabs.get(i);
+                rebuild(false);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void clickRecipe(int recipe, int button) {
+        RecipeIndex idx = index;
+        if (idx == null || button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            return;
+        }
+        boolean max = Screen.hasShiftDown();
+        TransferService.Result result = TransferService.transfer(screen, recipe, max, true);
+        if (result == TransferService.Result.TRANSFERRED) {
+            GhostRecipeFiller.clear();
+            if (bool(INSTANT_CRAFT_ENABLED)) {
+                InstantCraftManager.arm(screen.getMenu(), idx.recipeResultItem[recipe]);
+            }
+            if (fullscreen) {
+                setFullscreen(false);
+            }
+        } else {
+            // like vanilla: show what is missing as a ghost recipe that stays until the grid changes
+            GhostRecipeFiller.show(screen.getMenu(), idx.recipeHandle[recipe], true);
+        }
+        if (bool(SAVE_RECIPE_BOOK_POSITION)) {
+            savePosition();
+        }
+    }
+
+    void toggle() {
+        if (!sideAvailable) {
+            setFullscreen(!fullscreen);
+            return;
+        }
+        setOpen(!isOpen());
+        if (!isOpen()) {
+            GhostRecipeFiller.clear();
+            search.setFocused(false);
+        }
+    }
+
+    boolean mouseScrolled(double mx, double my, double delta) {
+        if (!isActive() || !isMouseOver(mx, my)) {
+            return false;
+        }
+        int dir = delta > 0 ? -1 : 1;
+        if (CycleLock.isLocked() && hoveredEntry >= 0) {
+            CycleLock.scroll(-dir);
+            return true;
+        }
+        if (bool(RBIP_ENABLE) && ((tabRowY >= 0 && my >= tabRowY && my < tabRowY + 18)
+                || (verticalTabs && mx < gridX))) {
+            tabScroll = Math.max(0, tabScroll + dir);
+            return true;
+        }
+        flip(dir, true);
+        return true;
+    }
+
+    private void flip(int dir, boolean wheel) {
+        int pages = pageCount();
+        int next = page + dir;
+        if (next < 0 || next >= pages) {
+            if (!bool(SCROLL_AROUND) || pages <= 1) {
+                return;
+            }
+            next = Math.floorMod(next, pages);
+        }
+        long t0 = System.nanoTime();
+        page = next;
+        popupEntry = -1;
+        animation.flip(dir, wheel);
+        // verify the new page right away so the first frame already shows the right order
+        if (list != null) {
+            int end = Math.min(list.size(), (page + 1) * pageSize());
+            if (end > 0) list.entryAt(end - 1);
+        }
+        Diagnostics.page(System.nanoTime() - t0);
+    }
+
+    boolean keyPressed(int key, int scan, int mods) {
+        if (search.isFocused()) {
+            if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER) {
+                search.setFocused(false);
+                return true;
+            }
+            search.keyPressed(key, scan, mods);
+            return true; // swallow everything (e.g. 'E' must not close the screen while typing)
+        }
+        if (fullscreen && key == GLFW.GLFW_KEY_ESCAPE) {
+            setFullscreen(false);
+            return true;
+        }
+        if (Keys.matches(Keys.FULLSCREEN, key, scan)) {
+            setFullscreen(!fullscreen);
+            return true;
+        }
+        if (Keys.matches(Keys.TOGGLE_BOOK, key, scan)) {
+            toggle();
+            return true;
+        }
+        if (hoveredRecipe >= 0 && index != null && isActive()) {
+            if (Keys.matches(Keys.PIN, key, scan)) {
+                PinManager.toggle(index, hoveredRecipe);
+                return true;
+            }
+            if (Keys.matches(Keys.RECIPE_VIEW, key, scan)) {
+                return JeiLookup.showRecipe(index, hoveredRecipe);
+            }
+            if (Keys.matches(Keys.USAGE_VIEW, key, scan)) {
+                return JeiLookup.showUsages(ResultStacks.get(index, hoveredRecipe));
+            }
+        }
+        if (isActive() && key == GLFW.GLFW_KEY_F && Screen.hasControlDown()) {
+            search.setFocused(true);
+            return true;
+        }
+        return false;
+    }
+
+    boolean charTyped(char c, int mods) {
+        if (search.isFocused()) {
+            search.charTyped(c, mods);
+            return true;
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ util
+
+    private static boolean in(double mx, double my, int x, int y, int w, int h) {
+        return mx >= x && my >= y && mx < x + w && my < y + h;
+    }
+
+    private static ResourceLocation sprite(String path) {
+        return ResourceLocation.withDefaultNamespace(path);
+    }
+
+    // test hooks (devtest)
+    public int debugListSize() {
+        return list == null ? -1 : list.size();
+    }
+
+    public int debugPage() {
+        return page;
+    }
+
+    public int debugEntryRecipe(int position) {
+        if (list == null || position >= list.size()) return -1;
+        int e = list.entryAt(position);
+        return list.member(e, 0);
+    }
+
+    public boolean debugEntryCraftable(int position) {
+        return list != null && position < list.size() && list.isEntryCraftable(list.entryAt(position));
+    }
+
+    /** Screen coordinates of the centre of a grid cell on the current page, or null. */
+    public int[] debugCellCenter(int slot) {
+        if (!isActive() || slot >= pageSize()) return null;
+        return new int[]{gridX + (slot % cols) * CELL + CELL / 2, gridY + (slot / cols) * CELL + CELL / 2};
+    }
+
+    public void debugSearch(String text) {
+        search.setValue(text);
+    }
+
+    public void debugSetFullscreen(boolean fs) {
+        setFullscreen(fs);
+    }
+
+    public boolean isFullscreenForTest() {
+        return fullscreen;
+    }
+
+    public boolean debugIsActive() {
+        return isActive();
+    }
+
+    public int[] debugStationCategories() {
+        return station.categories();
+    }
+
+    public int debugEntryFlags(int position) {
+        return list == null || position >= list.size() ? 0 : list.flags(list.entryAt(position));
+    }
+}
