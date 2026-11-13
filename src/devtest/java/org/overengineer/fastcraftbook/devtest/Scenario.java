@@ -1,0 +1,115 @@
+package org.overengineer.fastcraftbook.devtest;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import org.overengineer.fastcraftbook.Diagnostics;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import java.util.function.Predicate;
+
+/** Tiny tick-driven step runner for in-game tests. */
+final class Scenario {
+    record Step(String name, int timeoutTicks, Predicate<Minecraft> action) {
+    }
+
+    private final Deque<Step> steps = new ArrayDeque<>();
+    private final List<String> report = new ArrayList<>();
+    private int failures;
+    private Step current;
+    private int ticks;
+    private int wait;
+    private boolean finished;
+
+    Scenario step(String name, int timeoutTicks, Predicate<Minecraft> action) {
+        steps.add(new Step(name, timeoutTicks, action));
+        return this;
+    }
+
+    /** Runs once and completes. */
+    Scenario run(String name, java.util.function.Consumer<Minecraft> action) {
+        return step(name, 1, mc -> {
+            action.accept(mc);
+            return true;
+        });
+    }
+
+    Scenario sleep(int ticks) {
+        return step("sleep " + ticks, ticks + 1, new Predicate<>() {
+            int n;
+
+            @Override
+            public boolean test(Minecraft mc) {
+                return ++n >= ticks;
+            }
+        });
+    }
+
+    void log(String line) {
+        report.add(line);
+        Diagnostics.LOG.info("[devtest] {}", line);
+    }
+
+    void check(boolean ok, String what) {
+        if (!ok) {
+            failures++;
+        }
+        log((ok ? "PASS " : "FAIL ") + what);
+    }
+
+    void screenshot(Minecraft mc, String name) {
+        Screenshot.grab(mc.gameDirectory, "fcb-" + name + ".png", mc.getMainRenderTarget(), c -> {
+        });
+        log("screenshot fcb-" + name + ".png");
+    }
+
+    boolean finished() {
+        return finished;
+    }
+
+    void tick(Minecraft mc) {
+        if (finished) {
+            return;
+        }
+        if (current == null) {
+            current = steps.poll();
+            ticks = 0;
+            if (current == null) {
+                finish(mc);
+                return;
+            }
+        }
+        ticks++;
+        boolean done;
+        try {
+            done = current.action().test(mc);
+        } catch (Throwable t) {
+            Diagnostics.LOG.error("[devtest] step '{}' threw", current.name(), t);
+            check(false, current.name() + " threw " + t);
+            done = true;
+        }
+        if (done) {
+            current = null;
+        } else if (ticks >= current.timeoutTicks()) {
+            check(false, current.name() + " timed out after " + ticks + " ticks");
+            current = null;
+        }
+    }
+
+    private void finish(Minecraft mc) {
+        finished = true;
+        log("RESULT " + (failures == 0 ? "OK" : failures + " FAILURE(S)"));
+        try {
+            Files.write(Path.of(mc.gameDirectory.getPath(), "fcb-devtest.log"), report, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            Diagnostics.LOG.error("[devtest] could not write report", e);
+        }
+        mc.stop();
+    }
+}

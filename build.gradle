@@ -15,6 +15,14 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)
 }
 
+sourceSets {
+    // In-game test harness: only part of dev runs, never of the release jar.
+    devtest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
 repositories {
     mavenCentral()
     maven { url = 'https://maven.blamejared.com/' }
@@ -28,20 +36,33 @@ neoForge {
         minecraftVersion = parchment_minecraft_version
     }
 
+    addModdingDependenciesTo(sourceSets.devtest)
+
     runs {
         configureEach {
-            gameDirectory = project.file('run')
             logLevel = org.slf4j.event.Level.INFO
+            programArguments.addAll '--width', '1280', '--height', '760'
         }
         client {
             client()
+            gameDirectory = project.file('run')
             systemProperty 'fastcraftbook.diag', 'true'
+        }
+        // Automated in-game scenario, see src/devtest. Quits by itself and writes run-test/fcb-devtest.log
+        testClient {
+            client()
+            sourceSet = sourceSets.devtest
+            gameDirectory = project.file('run-test')
+            systemProperty 'fastcraftbook.diag', 'true'
+            systemProperty 'fastcraftbook.devtest', providers.gradleProperty('devtestScenario').getOrElse('default')
+            systemProperty 'fastcraftbook.synthetic', providers.gradleProperty('synthetic').getOrElse('0')
         }
     }
 
     mods {
         "${mod_id}" {
             sourceSet(sourceSets.main)
+            sourceSet(sourceSets.devtest)
         }
     }
 }
@@ -49,6 +70,8 @@ neoForge {
 configurations {
     localRuntime
     runtimeClasspath.extendsFrom localRuntime
+    devtestCompileOnly.extendsFrom compileOnly
+    devtestRuntimeClasspath.extendsFrom localRuntime
 }
 
 dependencies {
