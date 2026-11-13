@@ -202,6 +202,24 @@ final class Scenarios {
             s.log("inventory panel active=" + p.debugIsActive());
             s.screenshot(mc, "inventory");
             mc.player.closeContainer();
+            FastCraftBookConfig.set(FastCraftBookConfig.SHOW_ALL_RECIPES_IN_SURVIVAL, true);
+        });
+        s.run("open inventory (show all)", mc -> mc.setScreen(new InventoryScreen(mc.player)));
+        s.step("inventory screen (show all)", 100, mc -> mc.screen instanceof InventoryScreen && panel() != null && panel().debugListSize() > 0);
+        s.sleep(5);
+        s.run("show all checks", mc -> {
+            BookPanel p = panel();
+            RecipeIndex idx = BookRuntime.index();
+            boolean any3x3 = false;
+            for (int i = 0; i < p.debugListSize(); i++) {
+                any3x3 |= !RecipeIndex.bit(idx.fits2x2, p.debugEntryRecipe(i));
+            }
+            s.check(any3x3, "showAllRecipesInSurvival lists 3x3 recipes in the inventory (" + p.debugListSize() + ")");
+            s.check(!p.debugEntryCraftable(0) || RecipeIndex.bit(idx.fits2x2, p.debugEntryRecipe(0)),
+                    "3x3 recipes are not sorted in front as craftable in the inventory");
+            s.screenshot(mc, "inventory-showall");
+            FastCraftBookConfig.set(FastCraftBookConfig.SHOW_ALL_RECIPES_IN_SURVIVAL, false);
+            mc.player.closeContainer();
         });
 
         // ---- furnace
