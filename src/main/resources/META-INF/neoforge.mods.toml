@@ -1,0 +1,35 @@
+modLoader="javafml"
+loaderVersion="${loader_range}"
+license="${mod_license}"
+issueTrackerURL="https://github.com/0verEngineer/fast-craft-book/issues"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="0verEngineer"
+description='''
+A fast, client-only recipe book that works in every container screen.
+Answers "what can I craft right now at this station" in O(inventory), built as a JEI addon.
+'''
+
+[[dependencies.${mod_id}]]
+modId="neoforge"
+type="required"
+versionRange="${neoforge_range}"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.${mod_id}]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_range}"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.${mod_id}]]
+modId="jei"
+type="required"
+versionRange="${jei_range}"
+ordering="AFTER"
+side="CLIENT"
