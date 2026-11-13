@@ -8,6 +8,8 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="0verEngineer"
+# Client-only: never shown as a mismatch in the server list, whether or not the server has it.
+displayTest="IGNORE_ALL_VERSION"
 description='''
 A fast, client-only recipe book that works in every container screen.
 Answers "what can I craft right now at this station" in O(inventory), built as a JEI addon.
