@@ -41,6 +41,22 @@ public final class ItemVariants {
         return ids.size();
     }
 
+    /** Variant stacks in id order (id = item registry size + position), for the disk cache. */
+    public java.util.List<ItemStack> stacksInOrder() {
+        ItemStack[] out = new ItemStack[ids.size()];
+        ids.forEach((k, id) -> out[id - base] = k.stack);
+        return java.util.List.of(out);
+    }
+
+    /** Restores a table written by {@link #stacksInOrder()}. */
+    public static ItemVariants restore(java.util.List<ItemStack> stacks) {
+        ItemVariants v = new ItemVariants();
+        for (ItemStack s : stacks) {
+            v.ids.put(new Key(s), v.base + v.ids.size());
+        }
+        return v;
+    }
+
     /** Stack identity by item + components, ignoring the count. */
     private static final class Key {
         final ItemStack stack;

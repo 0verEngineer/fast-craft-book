@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.index.RecipeIndexBuilder;
 import org.overengineer.fastcraftbook.index.RecipeInput;
+import org.overengineer.fastcraftbook.testutil.SyntheticRecipes;
 
 import java.util.Random;
 

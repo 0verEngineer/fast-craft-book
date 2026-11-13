@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.RegistryAccess;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.jei.IndexCacheStore;
 import org.overengineer.fastcraftbook.jei.ItemVariants;
 import org.overengineer.fastcraftbook.jei.JeiRecipeExtractor;
 import org.overengineer.fastcraftbook.state.CraftabilityState;
@@ -102,15 +103,35 @@ public final class BookRuntime {
                 runtime.getJeiHelpers().getFocusFactory().getEmptyFocusGroup(), access,
                 FastCraftBookConfig.includeHiddenRecipes());
         List<JeiRecipeExtractor.CategoryRecipes> snapshot = extractor.collect();
-        Thread thread = new Thread(() -> build(gen, extractor, snapshot), "FastCraftBook-Index");
+        String language = mc.options.languageCode;
+        boolean hidden = FastCraftBookConfig.includeHiddenRecipes();
+        Thread thread = new Thread(() -> build(gen, extractor, snapshot, access, language, hidden), "FastCraftBook-Index");
         thread.setDaemon(true);
         thread.setPriority(Thread.NORM_PRIORITY - 1);
         thread.start();
     }
 
-    private static void build(int gen, JeiRecipeExtractor extractor, List<JeiRecipeExtractor.CategoryRecipes> snapshot) {
+    private static void build(int gen, JeiRecipeExtractor extractor, List<JeiRecipeExtractor.CategoryRecipes> snapshot,
+                              RegistryAccess access, String language, boolean includeHidden) {
         try {
             long t0 = System.nanoTime();
+            String key = IndexCacheStore.key(snapshot, language, includeHidden);
+            long tKey = System.nanoTime();
+            IndexCacheStore.Cached cached = IndexCacheStore.load(key, snapshot, access);
+            if (cached != null) {
+                long t1 = System.nanoTime();
+                if (generation.get() != gen) {
+                    return;
+                }
+                RecipeIndex index = cached.index();
+                Diagnostics.LOG.info("Index loaded from cache: recipes={} ingredients={} categories={} idx.cacheload={}ms "
+                                + "(key={} read={}) idx.memory={}MB",
+                        index.recipeCount, index.ingredientCount, index.categoryCount(), Diagnostics.ms(t1 - t0),
+                        Diagnostics.ms(tKey - t0), Diagnostics.ms(t1 - tKey),
+                        String.format(java.util.Locale.ROOT, "%.1f", index.estimateBytes() / 1048576.0));
+                published = new Published(index, cached.variants());
+                return;
+            }
             RecipeIndex index = extractor.build(snapshot);
             long total = System.nanoTime() - t0 + extractor.stats.collectNanos;
             if (generation.get() != gen) {
@@ -127,6 +148,7 @@ public final class BookRuntime {
                     recipes == 0 ? "0" : String.format(java.util.Locale.ROOT, "%.2f", 100.0 * s.path4 / recipes),
                     s.skipped, extractor.variants.size());
             published = new Published(index, extractor.variants);
+            IndexCacheStore.save(key, index, extractor.sourcePositions, extractor.variants, access);
         } catch (Throwable t) {
             Diagnostics.LOG.error("Index build failed", t);
         }

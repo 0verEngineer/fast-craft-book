@@ -52,6 +52,8 @@ public final class JeiRecipeExtractor {
     private final boolean includeHidden;
     public final Stats stats = new Stats();
     public final ItemVariants variants = new ItemVariants();
+    /** recipe id -> position in its category's recipe list of the snapshot (for the disk cache). */
+    public int[] sourcePositions = new int[0];
 
     public JeiRecipeExtractor(IRecipeManager recipeManager, IFocusGroup emptyFocus, RegistryAccess registryAccess,
                               boolean includeHidden) {
@@ -95,17 +97,24 @@ public final class JeiRecipeExtractor {
     public RecipeIndex build(List<CategoryRecipes> categories) {
         long t0 = System.nanoTime();
         RecipeIndexBuilder builder = new RecipeIndexBuilder();
+        int total = 0;
+        for (CategoryRecipes cr : categories) {
+            total += cr.recipes().size();
+        }
+        int[] positions = new int[total];
         for (CategoryRecipes cr : categories) {
             int catId = builder.category(cr.category().getRecipeType().getUid().toString(), cr.category());
-            for (Object recipe : cr.recipes()) {
-                RecipeInput in = extract(cr.category(), recipe, catId);
+            List<?> recipes = cr.recipes();
+            for (int pos = 0; pos < recipes.size(); pos++) {
+                RecipeInput in = extract(cr.category(), recipes.get(pos), catId);
                 if (in != null) {
-                    builder.add(in);
+                    positions[builder.add(in)] = pos;
                 } else {
                     stats.skipped++;
                 }
             }
         }
+        sourcePositions = java.util.Arrays.copyOf(positions, builder.recipeCount());
         long t1 = System.nanoTime();
         RecipeIndex index = builder.build(BuiltInRegistries.ITEM.size());
         stats.extractNanos = t1 - t0;

@@ -1,4 +1,4 @@
-package org.overengineer.fastcraftbook.state;
+package org.overengineer.fastcraftbook.testutil;
 
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.index.RecipeIndexBuilder;
@@ -13,14 +13,14 @@ import java.util.Random;
  * ingredients (planks, ingots), a long tail of single-item ingredients, 1-9 slots per recipe,
  * occasional unresolvable ingredients and multi-count slots.
  */
-final class SyntheticRecipes {
-    final int itemCount;
+public final class SyntheticRecipes {
+    public final int itemCount;
     final List<int[][]> slots = new ArrayList<>();
     final List<int[]> amounts = new ArrayList<>();
     final List<boolean[]> always = new ArrayList<>();
-    final RecipeIndex index;
+    public final RecipeIndex index;
 
-    SyntheticRecipes(long seed, int recipes, int itemCount) {
+    public SyntheticRecipes(long seed, int recipes, int itemCount) {
         this.itemCount = itemCount;
         Random rnd = new Random(seed);
         int tagCount = Math.max(4, itemCount / 50);
@@ -70,7 +70,7 @@ final class SyntheticRecipes {
     }
 
     /** Brute-force candidate test: every reliable ingredient has some present item. */
-    boolean bruteCandidate(int r, int[] counts) {
+    public boolean bruteCandidate(int r, int[] counts) {
         int[][] s = slots.get(r);
         boolean[] al = always.get(r);
         for (int k = 0; k < s.length; k++) {
@@ -92,7 +92,7 @@ final class SyntheticRecipes {
     }
 
     /** Brute-force exact test by backtracking over slot units. */
-    boolean bruteExact(int r, int[] counts) {
+    public boolean bruteExact(int r, int[] counts) {
         int[][] s = slots.get(r);
         int[] a = amounts.get(r);
         int[] remaining = counts.clone();
