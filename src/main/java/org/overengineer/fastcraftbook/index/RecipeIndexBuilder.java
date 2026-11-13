@@ -34,6 +34,7 @@ public final class RecipeIndexBuilder {
     private final List<Boolean> fits3 = new ArrayList<>();
     private final List<Boolean> approx = new ArrayList<>();
     private final Map<String, String> modIdPool = new HashMap<>();
+    private final Map<String, String> namePool = new HashMap<>();
     private int maxItem = -1;
 
     public RecipeIndexBuilder() {
@@ -95,7 +96,9 @@ public final class RecipeIndexBuilder {
         if (in.resultItem() > maxItem) {
             maxItem = in.resultItem();
         }
-        recipeSearchName.add(in.searchName() == null ? "" : in.searchName());
+        // many recipes share a result: keep one name instance per distinct name
+        String name = in.searchName() == null ? "" : in.searchName();
+        recipeSearchName.add(namePool.computeIfAbsent(name, n -> n));
         String mod = in.modId() == null ? "" : in.modId();
         recipeModId.add(modIdPool.computeIfAbsent(mod, m -> m));
         recipeKey.add(in.key());

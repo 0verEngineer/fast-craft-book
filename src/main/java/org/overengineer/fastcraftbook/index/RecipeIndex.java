@@ -183,8 +183,13 @@ public final class RecipeIndex {
         for (int[] order : categoryOrder) {
             b += 16 + 4L * order.length;
         }
+        // names are shared between recipes with the same result: count each instance once
+        java.util.Set<String> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for (int i = 0; i < recipeCount; i++) {
-            b += stringBytes(recipeSearchName[i]) + stringBytes(recipeKey[i]);
+            if (seen.add(recipeSearchName[i])) {
+                b += stringBytes(recipeSearchName[i]);
+            }
+            b += stringBytes(recipeKey[i]);
         }
         // modid strings are shared per mod; handles are owned by JEI, count only the reference
         b += 3L * 4 * recipeCount;
