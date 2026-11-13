@@ -35,8 +35,9 @@ public final class FastCraftBookConfig {
     public static final ModConfigSpec.BooleanValue INCLUDE_HIDDEN_RECIPES;
 
     public static final ModConfigSpec.EnumValue<PanelSide> PANEL_SIDE;
-    public static final ModConfigSpec.IntValue PANEL_OFFSET_X;
-    public static final ModConfigSpec.IntValue PANEL_OFFSET_Y;
+    public static final ModConfigSpec.IntValue PANEL_OFFSET_SIDE;
+    public static final ModConfigSpec.IntValue PANEL_OFFSET_TOP;
+    public static final ModConfigSpec.IntValue PANEL_OFFSET_BOTTOM;
     public static final ModConfigSpec.IntValue PANEL_COLUMNS;
 
     public static final ModConfigSpec.BooleanValue NEW_RECIPES_UNLOCK_ALL;
@@ -97,10 +98,12 @@ public final class FastCraftBookConfig {
         b.push("panel");
         PANEL_SIDE = b.comment("Screen edge the book panel is attached to (JEI usually sits on the right).")
                 .defineEnum("side", PanelSide.LEFT);
-        PANEL_OFFSET_X = b.comment("Horizontal offset from the screen edge in GUI pixels.")
-                .defineInRange("offsetX", 2, 0, 1000);
-        PANEL_OFFSET_Y = b.comment("Vertical offset from the top of the screen in GUI pixels.")
-                .defineInRange("offsetY", 2, 0, 1000);
+        PANEL_OFFSET_SIDE = b.comment("Distance from the screen edge the panel is attached to, in GUI pixels.")
+                .defineInRange("offsetSide", 64, 0, 1000);
+        PANEL_OFFSET_TOP = b.comment("Distance from the top of the screen in GUI pixels.")
+                .defineInRange("offsetTop", 64, 0, 1000);
+        PANEL_OFFSET_BOTTOM = b.comment("Distance from the bottom of the screen in GUI pixels.")
+                .defineInRange("offsetBottom", 32, 0, 1000);
         PANEL_COLUMNS = b.comment("Number of recipe columns in the side panel.")
                 .defineInRange("columns", 5, 2, 12);
         b.pop();

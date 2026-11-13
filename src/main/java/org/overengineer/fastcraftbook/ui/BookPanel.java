@@ -299,8 +299,9 @@ public final class BookPanel {
     void layout() {
         int sw = screen.width;
         int sh = screen.height;
-        int offX = intValue(PANEL_OFFSET_X);
-        int offY = intValue(PANEL_OFFSET_Y);
+        int offX = intValue(PANEL_OFFSET_SIDE);
+        int offY = intValue(PANEL_OFFSET_TOP);
+        int offBottom = intValue(PANEL_OFFSET_BOTTOM);
         boolean left = enumValue(PANEL_SIDE) == PanelSide.LEFT;
         boolean rbip = bool(RBIP_ENABLE);
         verticalTabs = rbip && !bool(RBIP_ENABLE_TAB_PAGE);
@@ -321,8 +322,10 @@ public final class BookPanel {
             c = Math.max(c, 2);
             w = c * CELL + 2 * PAD + tabColumn;
             x = left ? offX : sw - offX - w;
-            y = offY;
-            h = sh - offY - 2;
+            // offsets larger than the screen allows shrink to a minimal usable panel height
+            int minH = 2 * PAD + HEADER_H + FOOTER_H + 2 * CELL + 2 * ROW_H;
+            y = Math.max(0, Math.min(offY, sh - minH));
+            h = Math.max(Math.min(minH, sh - y), sh - y - offBottom);
         }
         int cy = y + PAD + HEADER_H + 3;
         categoryRowY = -1;
@@ -375,11 +378,11 @@ public final class BookPanel {
         if (isActive()) {
             return x + PAD;
         }
-        return left ? intValue(PANEL_OFFSET_X) : screen.width - intValue(PANEL_OFFSET_X) - TOGGLE_W;
+        return left ? intValue(PANEL_OFFSET_SIDE) : screen.width - intValue(PANEL_OFFSET_SIDE) - TOGGLE_W;
     }
 
     private int toggleY() {
-        return isActive() ? y + PAD : intValue(PANEL_OFFSET_Y);
+        return isActive() ? y + PAD : intValue(PANEL_OFFSET_TOP);
     }
 
     // ------------------------------------------------------------------ rendering

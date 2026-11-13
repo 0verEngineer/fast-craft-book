@@ -37,6 +37,9 @@ final class Scenarios {
         s.run("reset", mc -> {
             cmd(mc, "clear @p");
             FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            // the 854x480 test window leaves no room for a side panel at the default side offset
+            FastCraftBookConfig.PANEL_OFFSET_SIDE.set(2);
+            FastCraftBookConfig.SPEC.save();
         });
         s.sleep(5);
         s.run("empty inventory", mc -> DevTest.logCandidates(s, "V3 empty inventory"));
