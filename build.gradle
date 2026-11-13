@@ -56,6 +56,8 @@ neoForge {
             systemProperty 'fastcraftbook.diag', 'true'
             systemProperty 'fastcraftbook.devtest', providers.gradleProperty('devtestScenario').getOrElse('default')
             systemProperty 'fastcraftbook.synthetic', providers.gradleProperty('synthetic').getOrElse('0')
+            // auto = secondary monitor, else minimized; minimize; keep
+            systemProperty 'fastcraftbook.devtest.window', providers.gradleProperty('devtestWindow').getOrElse('auto')
         }
     }
 
