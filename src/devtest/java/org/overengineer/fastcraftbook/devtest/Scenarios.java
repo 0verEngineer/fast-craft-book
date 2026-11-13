@@ -100,7 +100,7 @@ final class Scenarios {
             RecipeIndex idx = BookRuntime.index();
             int expected = idx.recipeResultItem[clicked[0]];
             s.check(any, "transfer put ingredients into the crafting grid");
-            s.check(menu.getSlot(0).hasItem() && id(menu.getSlot(0).getItem().getItem()) == expected,
+            s.checkReal(menu.getSlot(0).hasItem() && id(menu.getSlot(0).getItem().getItem()) == expected,
                     "result slot shows the clicked recipe's result");
             s.screenshot(mc, "crafting-transfer");
         });
@@ -123,9 +123,28 @@ final class Scenarios {
         s.run("instant craft result", mc -> {
             int after = countInInventory(mc, BookRuntime.index().recipeResultItem[clicked[0]]);
             s.log("instant craft: result count " + before[0] + " -> " + after);
-            s.check(after > before[0], "instant craft moved the result into the inventory");
-            s.check(!mc.player.containerMenu.getSlot(0).hasItem(), "result slot empty after instant craft");
+            s.checkReal(after > before[0], "instant craft moved the result into the inventory");
+            s.checkReal(!mc.player.containerMenu.getSlot(0).hasItem(), "result slot empty after instant craft");
             FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+        });
+        s.run("perf", mc -> {
+            BookPanel p = panel();
+            long open = Long.MAX_VALUE, page = Long.MAX_VALUE, search = Long.MAX_VALUE, search1 = Long.MAX_VALUE;
+            for (int round = 0; round < 5; round++) {
+                open = Math.min(open, p.debugMeasureOpen());
+                page = Math.min(page, p.debugMeasurePage());
+                search1 = Math.min(search1, p.debugMeasureSearch("i"));
+                search = Math.min(search, p.debugMeasureSearch("ir")); // prefix reuse
+                p.debugSearch("");
+            }
+            s.log("perf: list=" + p.debugListSize() + " open=" + org.overengineer.fastcraftbook.Diagnostics.ms(open)
+                    + "ms page=" + org.overengineer.fastcraftbook.Diagnostics.ms(page)
+                    + "ms search(first key)=" + org.overengineer.fastcraftbook.Diagnostics.ms(search1)
+                    + "ms search(next key)=" + org.overengineer.fastcraftbook.Diagnostics.ms(search) + "ms candidates="
+                    + BookRuntime.state().candidateCount());
+            s.check(open < 5_000_000L, "open < 5ms");
+            s.check(page < 2_000_000L, "page < 2ms");
+            s.check(search1 < 20_000_000L && search < 20_000_000L, "search < 20ms");
         });
         s.run("search", mc -> {
             BookPanel p = panel();

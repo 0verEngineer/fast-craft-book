@@ -56,6 +56,17 @@ final class Scenario {
         Diagnostics.LOG.info("[devtest] {}", line);
     }
 
+    /** Synthetic recipes are unknown to the server: checks that need a real craft are skipped. */
+    static final boolean SYNTHETIC = Integer.getInteger("fastcraftbook.synthetic", 0) > 0;
+
+    void checkReal(boolean ok, String what) {
+        if (SYNTHETIC) {
+            log("SKIP " + what + " (synthetic recipes are client-only)");
+        } else {
+            check(ok, what);
+        }
+    }
+
     void check(boolean ok, String what) {
         if (!ok) {
             failures++;

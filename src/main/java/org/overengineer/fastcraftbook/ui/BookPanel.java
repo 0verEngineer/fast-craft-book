@@ -1130,6 +1130,34 @@ public final class BookPanel {
         setFullscreen(fs);
     }
 
+    /** open: list build + exact check of the first page, as on screen open. Nanoseconds. */
+    public long debugMeasureOpen() {
+        long t0 = System.nanoTime();
+        list = null;
+        ensureList();
+        if (list != null && list.size() > 0) {
+            list.entryAt(Math.min(list.size(), pageSize()) - 1);
+        }
+        return System.nanoTime() - t0;
+    }
+
+    /** page: flip forward including the exact check of the new page. Nanoseconds. */
+    public long debugMeasurePage() {
+        long t0 = System.nanoTime();
+        flip(1, false);
+        return System.nanoTime() - t0;
+    }
+
+    /** search: set the query (list rebuild) and verify the first page. Nanoseconds. */
+    public long debugMeasureSearch(String query) {
+        long t0 = System.nanoTime();
+        search.setValue(query);
+        if (list != null && list.size() > 0) {
+            list.entryAt(Math.min(list.size(), pageSize()) - 1);
+        }
+        return System.nanoTime() - t0;
+    }
+
     public boolean isFullscreenForTest() {
         return fullscreen;
     }
