@@ -243,6 +243,21 @@ final class Scenarios {
             mc.player.closeContainer();
         });
 
+        // ---- client command
+        s.run("pagesound command", mc -> mc.player.connection.sendCommand("fastcraftbook set pagesound minecraft:block.note_block.bell"));
+        s.sleep(2);
+        s.run("pagesound checks", mc -> {
+            s.check(FastCraftBookConfig.string(FastCraftBookConfig.PAGE_FLIP_SOUND).equals("minecraft:block.note_block.bell"),
+                    "/fastcraftbook set pagesound stores a valid sound");
+            mc.player.connection.sendCommand("fastcraftbook set pagesound minecraft:no.such.sound");
+        });
+        s.sleep(2);
+        s.run("pagesound invalid", mc -> {
+            s.check(FastCraftBookConfig.string(FastCraftBookConfig.PAGE_FLIP_SOUND).equals("minecraft:block.note_block.bell"),
+                    "an unknown sound id is rejected");
+            mc.player.connection.sendCommand("fastcraftbook set pagesound default");
+        });
+
         // ---- smithing table
         s.run("open smithing", mc -> DevTest.openBlock(mc, Blocks.SMITHING_TABLE, -4));
         s.step("smithing screen", 100, mc -> mc.screen instanceof SmithingScreen && panel() != null);
