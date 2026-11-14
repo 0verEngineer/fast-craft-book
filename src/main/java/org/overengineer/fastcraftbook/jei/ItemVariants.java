@@ -38,6 +38,19 @@ public final class ItemVariants {
         return id == null ? -1 : id;
     }
 
+    /** Id of the first variant (= item registry size). */
+    public int firstId() {
+        return base;
+    }
+
+    /** Plain item id of each variant (index = variant id - {@link #firstId()}), -1 if unknown. */
+    public int[] baseItems() {
+        int[] out = new int[size()];
+        java.util.Arrays.fill(out, -1);
+        ids.forEach((k, id) -> out[id - base] = BuiltInRegistries.ITEM.getId(k.stack.getItem()));
+        return out;
+    }
+
     public int size() {
         return Math.max(ids.size(), restoredSize);
     }

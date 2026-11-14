@@ -18,6 +18,11 @@ import java.util.Arrays;
  *
  * <p>Ingredients that are always satisfied and have no item list cannot be checked and are
  * assumed satisfied (over-approximation, plan 11.1).
+ *
+ * <p>Component variants (a water bottle) are reported by the inventory under their variant id
+ * and under the plain item id. In the flow graph a variant stack is one node; the plain item's
+ * node only holds the stacks that are no known variant, and an ingredient accepting the plain
+ * item also reaches its variants. So one stack never counts twice.
  */
 public final class ExactMatcher {
     private final CraftabilityState state;
@@ -41,9 +46,23 @@ public final class ExactMatcher {
     private int[] parent = new int[0];
     private int[] queue = new int[0];
 
+    // component variants: ids >= firstVariant, variantBase[id - firstVariant] = plain item id or -1
+    private final int firstVariant;
+    private final int[] variantBase;
+    // scratch: edges group -> local item, collected before the graph is sized
+    private int[] edgeGroup = new int[64];
+    private int[] edgeLocal = new int[64];
+    private int[] localCap = new int[64];
+
     public ExactMatcher(CraftabilityState state) {
+        this(state, Integer.MAX_VALUE, new int[0]);
+    }
+
+    public ExactMatcher(CraftabilityState state, int firstVariant, int[] variantBase) {
         this.state = state;
         this.index = state.index;
+        this.firstVariant = firstVariant;
+        this.variantBase = variantBase;
         this.cache = new byte[index.recipeCount];
         this.cacheStamp = new int[index.recipeCount];
     }
@@ -101,20 +120,15 @@ public final class ExactMatcher {
             return true;
         }
 
-        // 2) narrow to present items; collect the local item set
+        // 2) narrow to present items, collect the local items and the edges; the graph is sized
+        //    by the items this recipe can use, not by everything in the inventory
         int presentSize = state.presentSize;
         int[] present = state.present;
         int items = 0;
-        int nodes = 2 + groups + presentSize;
-        ensureGraph(nodes);
-        int src = 0;
-        int sink = nodes - 1;
-        int itemBase = 1 + groups;
-        for (int i = 0; i < nodes; i++) {
-            Arrays.fill(cap[i], 0, nodes, 0);
-        }
+        int edges = 0;
         if (localItem.length < presentSize) {
             localItem = new int[presentSize];
+            localCap = new int[presentSize];
         }
         int totalNeed = 0;
         for (int g = 0; g < groups; g++) {
@@ -122,29 +136,79 @@ public final class ExactMatcher {
             int available = 0;
             for (int p = 0; p < presentSize; p++) {
                 int item = present[p];
-                if (idx.ingredientContainsItem(ing, item)) {
-                    int local = indexOf(localItem, items, item);
-                    if (local < 0) {
-                        local = items;
-                        localItem[items++] = item;
-                    }
-                    cap[1 + g][itemBase + local] = Integer.MAX_VALUE;
-                    available += state.counts[item];
+                if (!accepts(idx, ing, item)) {
+                    continue;
                 }
+                int local = indexOf(localItem, items, item);
+                if (local < 0) {
+                    local = items;
+                    localItem[items] = item;
+                    localCap[items] = capacity(item, present, presentSize);
+                    items++;
+                }
+                if (edges == edgeGroup.length) {
+                    edgeGroup = Arrays.copyOf(edgeGroup, edges * 2);
+                    edgeLocal = Arrays.copyOf(edgeLocal, edges * 2);
+                }
+                edgeGroup[edges] = g;
+                edgeLocal[edges] = local;
+                edges++;
+                available += localCap[local];
             }
             if (available < groupNeed[g]) {
                 return false; // quick reject: not even enough without competition
             }
-            cap[src][1 + g] = groupNeed[g];
             totalNeed += groupNeed[g];
         }
+
+        int nodes = 2 + groups + items;
+        ensureGraph(nodes);
+        int src = 0;
+        int sink = nodes - 1;
+        int itemBase = 1 + groups;
+        for (int i = 0; i < nodes; i++) {
+            Arrays.fill(cap[i], 0, nodes, 0);
+        }
+        for (int g = 0; g < groups; g++) {
+            cap[src][1 + g] = groupNeed[g];
+        }
+        for (int e = 0; e < edges; e++) {
+            cap[1 + edgeGroup[e]][itemBase + edgeLocal[e]] = Integer.MAX_VALUE;
+        }
         for (int l = 0; l < items; l++) {
-            cap[itemBase + l][sink] = state.counts[localItem[l]];
+            cap[itemBase + l][sink] = localCap[l];
         }
 
         // 3) Edmonds-Karp on the tiny graph
-        // sink is at nodes-1; item nodes beyond 'items' stay unused (zero capacity)
         return maxFlow(src, sink, nodes, totalNeed) >= totalNeed;
+    }
+
+    /** The ingredient takes the item itself, or, for a variant, its plain item. */
+    private boolean accepts(RecipeIndex idx, int ing, int item) {
+        if (idx.ingredientContainsItem(ing, item)) {
+            return true;
+        }
+        int base = variantBaseOf(item);
+        return base >= 0 && idx.ingredientContainsItem(ing, base);
+    }
+
+    private int variantBaseOf(int item) {
+        int v = item - firstVariant;
+        return v >= 0 && v < variantBase.length ? variantBase[v] : -1;
+    }
+
+    /** Stacks only this node may use: a plain item without the stacks counted as its variants. */
+    private int capacity(int item, int[] present, int presentSize) {
+        int c = state.counts[item];
+        if (variantBase.length == 0 || item >= firstVariant) {
+            return c;
+        }
+        for (int p = 0; p < presentSize; p++) {
+            if (variantBaseOf(present[p]) == item) {
+                c -= state.counts[present[p]];
+            }
+        }
+        return Math.max(0, c);
     }
 
     private int maxFlow(int src, int sink, int n, int target) {

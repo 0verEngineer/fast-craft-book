@@ -23,13 +23,20 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class BookRuntime {
     private static volatile @Nullable IJeiRuntime jei;
-    /** Index plus the variant table it was built with, published as one unit. */
-    private record Published(RecipeIndex index, ItemVariants variants) {
+    /**
+     * Index plus the variant table it was built with, published as one unit. The generation lets
+     * the client thread drop a result that was published just after a reset (the builder's own
+     * check and its publish are not atomic).
+     */
+    private record Published(int generation, RecipeIndex index, ItemVariants variants) {
     }
 
     private static volatile @Nullable Published published;
     private static ItemVariants variants = new ItemVariants();
     private static final AtomicInteger generation = new AtomicInteger();
+    // what the current build was made with; a change needs a new index (client thread)
+    private static @Nullable String builtLanguage;
+    private static boolean builtHidden;
 
     // client thread only
     private static @Nullable CraftabilityState state;
@@ -116,6 +123,8 @@ public final class BookRuntime {
         }
         String language = mc.options.languageCode;
         boolean hidden = FastCraftBookConfig.includeHiddenRecipes();
+        builtLanguage = language;
+        builtHidden = hidden;
         Thread thread = new Thread(() -> build(gen, extractor, snapshot, access, language, hidden), "FastCraftBook-Index");
         thread.setDaemon(true);
         thread.setPriority(Thread.NORM_PRIORITY - 1);
@@ -126,7 +135,7 @@ public final class BookRuntime {
                               RegistryAccess access, String language, boolean includeHidden) {
         try {
             long t0 = System.nanoTime();
-            String key = IndexCacheStore.key(snapshot, language, includeHidden);
+            String key = IndexCacheStore.key(snapshot, language, includeHidden, access);
             long tKey = System.nanoTime();
             IndexCacheStore.Cached cached = IndexCacheStore.load(key, snapshot, access);
             if (cached != null) {
@@ -141,12 +150,12 @@ public final class BookRuntime {
                         index.recipeCount, index.ingredientCount, index.categoryCount(), Diagnostics.ms(t1 - t0),
                         Diagnostics.ms(tKey - t0), Diagnostics.ms(t1 - tKey),
                         String.format(java.util.Locale.ROOT, "%.1f", index.estimateBytes() / 1048576.0));
-                published = new Published(index, cached.variants());
+                published = new Published(gen, index, cached.variants());
                 return;
             }
-            RecipeIndex index = extractor.build(snapshot);
+            RecipeIndex index = extractor.build(snapshot, () -> generation.get() != gen);
             long total = System.nanoTime() - t0 + extractor.stats.collectNanos;
-            if (generation.get() != gen) {
+            if (index == null || generation.get() != gen) {
                 superseded(); // JEI restarted or disconnected meanwhile
                 return;
             }
@@ -160,7 +169,7 @@ public final class BookRuntime {
                     s.path1, s.path3, s.path4,
                     recipes == 0 ? "0" : String.format(java.util.Locale.ROOT, "%.2f", 100.0 * s.path4 / recipes),
                     s.skipped, extractor.variants.size());
-            published = new Published(index, extractor.variants);
+            published = new Published(gen, index, extractor.variants);
             IndexCacheStore.save(key, index, extractor.sourcePositions, extractor.variants, access);
         } catch (Throwable t) {
             Diagnostics.LOG.error("Index build failed", t);
@@ -175,12 +184,20 @@ public final class BookRuntime {
 
     /** Client tick: adopt a freshly published index and feed inventory changes into the state. */
     public static void tick(Minecraft mc) {
+        if (jei != null && builtLanguage != null && (!builtLanguage.equals(mc.options.languageCode)
+                || builtHidden != FastCraftBookConfig.includeHiddenRecipes())) {
+            scheduleRebuild(); // search names are localized; hidden recipes are part of the index
+        }
         Published pub = published;
+        if (pub != null && pub.generation() != generation.get()) {
+            published = null; // built for a runtime that is gone
+            pub = null;
+        }
         RecipeIndex idx = pub == null ? null : pub.index();
         if (idx != null && (state == null || state.index != idx)) {
             variants = pub.variants();
             state = new CraftabilityState(idx);
-            matcher = new ExactMatcher(state);
+            matcher = new ExactMatcher(state, variants.firstId(), variants.baseItems());
             watcher.reset();
             indexListeners.forEach(Runnable::run);
         }

@@ -74,15 +74,6 @@ public final class IndexDiskCache {
         out.flush();
     }
 
-    /** Reads only the key of a cache file, or null if it is not a cache file of this version. */
-    public static String readKey(InputStream raw) throws IOException {
-        DataInputStream in = new DataInputStream(new BufferedInputStream(raw, 1024));
-        if (in.readInt() != MAGIC || in.readInt() != VERSION) {
-            return null;
-        }
-        return in.readUTF();
-    }
-
     /** Result of {@link #read}: the index plus the caller's extra payload. */
     public record Loaded(RecipeIndex index, byte[] extra) {
     }
@@ -130,7 +121,7 @@ public final class IndexDiskCache {
         long[] fits3x3 = longs(buf);
         long[] approximated = longs(buf);
         String[] categoryUid = strings(buf);
-        int[][] categoryOrder = new int[buf.getInt()][];
+        int[][] categoryOrder = new int[length(buf, 4)][];
         for (int c = 0; c < categoryOrder.length; c++) {
             categoryOrder[c] = ints(buf);
         }
@@ -141,7 +132,7 @@ public final class IndexDiskCache {
         int[] recipeGroup = ints(buf);
         int[] recipeMergeGroup = ints(buf);
         int mergeGroupCount = buf.getInt();
-        byte[] extra = new byte[buf.getInt()];
+        byte[] extra = new byte[length(buf, 1)];
         buf.get(extra);
 
         Object[] recipeHandle = new Object[recipeCategoryId.length];
@@ -173,8 +164,20 @@ public final class IndexDiskCache {
         out.write(buf.array());
     }
 
-    private static int[] ints(ByteBuffer buf) {
+    /**
+     * Reads an array length and checks it against the bytes left, so a damaged file fails with a
+     * RuntimeException (-> rebuild) instead of an OutOfMemoryError from a garbage length.
+     */
+    private static int length(ByteBuffer buf, int elementBytes) {
         int n = buf.getInt();
+        if (n < 0 || (long) n * elementBytes > buf.remaining()) {
+            throw new IllegalStateException("damaged cache file: length " + n + " at " + buf.position());
+        }
+        return n;
+    }
+
+    private static int[] ints(ByteBuffer buf) {
+        int n = length(buf, 4);
         int[] a = new int[n];
         buf.asIntBuffer().get(a);
         buf.position(buf.position() + n * 4);
@@ -189,7 +192,7 @@ public final class IndexDiskCache {
     }
 
     private static long[] longs(ByteBuffer buf) {
-        int n = buf.getInt();
+        int n = length(buf, 8);
         long[] a = new long[n];
         buf.asLongBuffer().get(a);
         buf.position(buf.position() + n * 8);
@@ -204,7 +207,7 @@ public final class IndexDiskCache {
     }
 
     private static short[] shorts(ByteBuffer buf) {
-        int n = buf.getInt();
+        int n = length(buf, 2);
         short[] a = new short[n];
         buf.asShortBuffer().get(a);
         buf.position(buf.position() + n * 2);
@@ -221,7 +224,7 @@ public final class IndexDiskCache {
     }
 
     private static boolean[] bools(ByteBuffer buf) {
-        byte[] b = new byte[buf.getInt()];
+        byte[] b = new byte[length(buf, 1)];
         buf.get(b);
         boolean[] a = new boolean[b.length];
         for (int i = 0; i < b.length; i++) {
@@ -259,10 +262,10 @@ public final class IndexDiskCache {
     }
 
     private static String[] strings(ByteBuffer buf) {
-        String[] unique = new String[buf.getInt()];
+        String[] unique = new String[length(buf, 4)];
         byte[] arr = buf.array();
         for (int i = 0; i < unique.length; i++) {
-            int len = buf.getInt();
+            int len = length(buf, 1);
             unique[i] = new String(arr, buf.arrayOffset() + buf.position(), len, StandardCharsets.UTF_8);
             buf.position(buf.position() + len);
         }

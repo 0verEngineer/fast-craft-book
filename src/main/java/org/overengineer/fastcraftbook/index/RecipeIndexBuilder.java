@@ -211,15 +211,15 @@ public final class RecipeIndexBuilder {
         int[] categoryGroupOffsets = new int[categoryOrder.length + 1];
         IntList categoryGroups = new IntList();
         for (int c = 0; c < categoryOrder.length; c++) {
-            Map<Integer, Integer> byKey = new HashMap<>();
+            Map<Long, Integer> byKey = new HashMap<>();
             for (int r : categoryOrder[c]) {
-                Integer g = resultItems[r] == RecipeIndex.NO_ITEM ? null : byKey.get(resultKeys[r]);
+                Integer g = resultItems[r] == RecipeIndex.NO_ITEM ? null : byKey.get(groupKey(resultItems[r], resultKeys[r]));
                 if (g == null) {
                     g = groupFirst.size();
                     groupFirst.add(r);
                     categoryGroups.add(g);
                     if (resultItems[r] != RecipeIndex.NO_ITEM) {
-                        byKey.put(resultKeys[r], g);
+                        byKey.put(groupKey(resultItems[r], resultKeys[r]), g);
                     }
                 }
                 recipeGroup[r] = g;
@@ -241,16 +241,17 @@ public final class RecipeIndexBuilder {
         }
         // Global merge groups by result key only.
         int[] recipeMergeGroup = new int[recipes];
-        Map<Integer, Integer> mergeByKey = new HashMap<>();
+        Map<Long, Integer> mergeByKey = new HashMap<>();
         int mergeGroups = 0;
         for (int r = 0; r < recipes; r++) {
             if (resultItems[r] == RecipeIndex.NO_ITEM) {
                 recipeMergeGroup[r] = mergeGroups++;
             } else {
-                Integer g = mergeByKey.get(resultKeys[r]);
+                long key = groupKey(resultItems[r], resultKeys[r]);
+                Integer g = mergeByKey.get(key);
                 if (g == null) {
                     g = mergeGroups++;
-                    mergeByKey.put(resultKeys[r], g);
+                    mergeByKey.put(key, g);
                 }
                 recipeMergeGroup[r] = g;
             }
@@ -299,5 +300,13 @@ public final class RecipeIndexBuilder {
         int[] toArray() {
             return Arrays.copyOf(data, size);
         }
+    }
+
+    /**
+     * Same-result key: the item id plus the 32-bit hash of item and components. The hash alone
+     * can collide between different items and would merge their recipes into one entry.
+     */
+    private static long groupKey(int item, int resultKey) {
+        return ((long) item << 32) | (resultKey & 0xFFFFFFFFL);
     }
 }

@@ -20,7 +20,6 @@ class IndexDiskCacheTest {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         IndexDiskCache.write(bytes, "key-1", idx, new byte[]{1, 2, 3});
 
-        assertEquals("key-1", IndexDiskCache.readKey(new ByteArrayInputStream(bytes.toByteArray())));
         assertNull(IndexDiskCache.read(new ByteArrayInputStream(bytes.toByteArray()), "other", (r, c, e) -> true),
                 "wrong key must not load");
 
@@ -49,6 +48,18 @@ class IndexDiskCacheTest {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         IndexDiskCache.write(bytes, "k", idx, new byte[0]);
         assertNull(IndexDiskCache.read(new ByteArrayInputStream(bytes.toByteArray()), "k", (r, c, e) -> false));
+    }
+
+    @Test
+    void aDamagedLengthFailsWithARuntimeExceptionNotOutOfMemory() throws Exception {
+        RecipeIndex idx = new SyntheticRecipes(8, 100, 50).index;
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        IndexDiskCache.write(bytes, "k", idx, new byte[0]);
+        byte[] data = bytes.toByteArray();
+        // magic, version, key (u16 length + "k"), item count, then the first array length
+        java.nio.ByteBuffer.wrap(data).putInt(4 + 4 + 2 + 1 + 4, 0x7FFFFFF0);
+        assertThrows(IllegalStateException.class,
+                () -> IndexDiskCache.read(new ByteArrayInputStream(data), "k", (r, c, e) -> true));
     }
 
     @Test

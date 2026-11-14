@@ -12,6 +12,9 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLPaths;
 import org.jetbrains.annotations.Nullable;
@@ -38,8 +41,9 @@ import java.util.stream.Stream;
  * Disk cache of the index (plan, phase 1): {@code <game dir>/fastcraftbook/cache/<key>.bin}.
  *
  * <p>Key = hash over the format, game version, language (search names are localized), the item
- * registry, all mod versions and, per JEI category, every recipe's registry name in JEI's
- * order. A mismatch simply means a rebuild. Recipes are mapped back to the current JEI objects
+ * registry, all mod versions, the contents of every item tag and, per JEI category, every
+ * recipe's registry name in JEI's order plus, for recipe-manager recipes, their ingredients and
+ * result (KubeJS replaceInput or a datapack keeps the id but changes the content). A mismatch simply means a rebuild. Recipes are mapped back to the current JEI objects
  * by their position in the snapshot, which is valid because the key covers that order.
  */
 public final class IndexCacheStore {
@@ -56,9 +60,10 @@ public final class IndexCacheStore {
 
     /** Background thread. */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static String key(List<JeiRecipeExtractor.CategoryRecipes> snapshot, String language, boolean includeHidden) {
+    public static String key(List<JeiRecipeExtractor.CategoryRecipes> snapshot, String language, boolean includeHidden,
+                             HolderLookup.Provider registries) {
         Hasher md = new Hasher();
-        update(md, "fcb-cache-2|" + SharedConstants.getCurrentVersion().getName() + "|" + language + "|" + includeHidden);
+        update(md, "fcb-cache-3|" + SharedConstants.getCurrentVersion().getName() + "|" + language + "|" + includeHidden);
         // numeric item ids are part of the cached data: hash the registry in id order
         int items = BuiltInRegistries.ITEM.size();
         update(md, "items:" + items);
@@ -69,6 +74,18 @@ public final class IndexCacheStore {
                 .map(m -> m.getModId() + "@" + m.getVersion())
                 .sorted()
                 .forEach(s -> update(md, s));
+        // tag contents, combined order-independently (the registry's tag map has no fixed order)
+        long[] tags = new long[2];
+        BuiltInRegistries.ITEM.getTags().forEach(pair -> {
+            long h = pair.getFirst().location().toString().hashCode();
+            for (var holder : pair.getSecond()) {
+                h = h * 0x100000001B3L + BuiltInRegistries.ITEM.getId(holder.value());
+            }
+            tags[0] += Hasher.finish(h);
+            tags[1]++;
+        });
+        md.addLong(tags[0]);
+        md.addLong(tags[1]);
         for (JeiRecipeExtractor.CategoryRecipes cr : snapshot) {
             IRecipeCategory category = cr.category();
             update(md, "cat:" + category.getRecipeType().getUid() + "#" + cr.recipes().size());
@@ -82,6 +99,9 @@ public final class IndexCacheStore {
                 }
                 if (name != null) {
                     update(md, name);
+                    if (recipe instanceof RecipeHolder<?> holder) {
+                        md.addLong(contentHash(holder.value(), registries));
+                    }
                 } else {
                     // unnamed recipes are identified by position and class only
                     update(md, "#" + pos + ":" + recipe.getClass().getName());
@@ -90,6 +110,24 @@ public final class IndexCacheStore {
             }
         }
         return md.hex();
+    }
+
+    /** Ingredients (item ids and counts, tags already resolved) and result of a recipe. */
+    private static long contentHash(Recipe<?> recipe, HolderLookup.Provider registries) {
+        long h = 0;
+        try {
+            for (Ingredient ing : recipe.getIngredients()) {
+                h = h * 31 + 7;
+                for (ItemStack s : ing.getItems()) {
+                    h = h * 0x100000001B3L + BuiltInRegistries.ITEM.getId(s.getItem()) * 64L + s.getCount();
+                }
+            }
+            ItemStack result = recipe.getResultItem(registries);
+            h = h * 31 + BuiltInRegistries.ITEM.getId(result.getItem()) * 128L + result.getCount();
+        } catch (RuntimeException e) {
+            h = h * 31 + 1; // a recipe that throws here is extracted another way; its name still counts
+        }
+        return h;
     }
 
     private static void update(Hasher md, String s) {
@@ -118,6 +156,21 @@ public final class IndexCacheStore {
             a = (a ^ v) * 0x9E3779B97F4A7C15L;
             a ^= a >>> 29;
             b = Long.rotateLeft(b ^ (v * 0xC2B2AE3D27D4EB4FL), 23) * 0x165667B19E3779F9L + 0x632BE59BD9B4E019L;
+        }
+
+        void addLong(long v) {
+            a = (a ^ v) * 0x9E3779B97F4A7C15L;
+            a ^= a >>> 29;
+            b = Long.rotateLeft(b ^ (v * 0xC2B2AE3D27D4EB4FL), 23) * 0x165667B19E3779F9L + 0x632BE59BD9B4E019L;
+        }
+
+        /** Spreads a value's bits so that sums of many values stay well distributed. */
+        static long finish(long h) {
+            h ^= h >>> 33;
+            h *= 0xFF51AFD7ED558CCDL;
+            h ^= h >>> 33;
+            h *= 0xC4CEB9FE1A85EC53L;
+            return h ^ (h >>> 33);
         }
 
         String hex() {

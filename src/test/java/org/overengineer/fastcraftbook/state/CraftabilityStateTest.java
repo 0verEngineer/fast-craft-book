@@ -56,6 +56,30 @@ class CraftabilityStateTest {
     }
 
     @Test
+    void aVariantStackNeverCountsTwice() {
+        // item 15 is a variant (e.g. water bottle) of plain item 3 (potion); the inventory reports a
+        // variant stack under both ids. Recipe: one "any potion" + one water bottle.
+        final int POTION = 3, WATER = 15;
+        CraftabilityState st = state(r(0, new int[][]{{POTION}, {WATER}}, null, null));
+        int[] base = new int[20 - 15];
+        java.util.Arrays.fill(base, -1);
+        base[0] = POTION;
+        ExactMatcher m = new ExactMatcher(st, 15, base);
+
+        inv(st, POTION, 1, WATER, 1); // one water bottle
+        assertFalse(m.canCraft(0), "one water bottle cannot be both ingredients");
+
+        inv(st, POTION, 2, WATER, 2); // two water bottles
+        assertTrue(m.canCraft(0), "a water bottle also counts as 'any potion'");
+
+        inv(st, POTION, 2, WATER, 1); // a water bottle and another potion
+        assertTrue(m.canCraft(0));
+
+        inv(st, POTION, 2); // two potions, no water bottle
+        assertFalse(m.canCraft(0));
+    }
+
+    @Test
     void sameItemWantedByTwoDifferentIngredients() {
         // slot0 accepts IRON, slot1 accepts IRON|GOLD
         CraftabilityState st = state(r(0, new int[][]{{IRON}, {IRON, GOLD}}, null, null));

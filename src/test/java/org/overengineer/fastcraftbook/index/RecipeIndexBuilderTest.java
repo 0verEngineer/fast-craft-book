@@ -14,6 +14,18 @@ class RecipeIndexBuilderTest {
     }
 
     @Test
+    void differentResultsWithAnEqualHashAreNotGrouped() {
+        RecipeIndexBuilder b = new RecipeIndexBuilder();
+        int c = b.category("c");
+        // result items 10 and 11 with the same 32-bit result hash (a hash collision)
+        b.add(new RecipeInput(c, new int[][]{{1}}, null, null, 10, 1, 777, "a", "m", null, null, true, true, false));
+        b.add(new RecipeInput(c, new int[][]{{2}}, null, null, 11, 1, 777, "b", "m", null, null, true, true, false));
+        RecipeIndex idx = b.build(20);
+        assertNotEquals(idx.recipeGroup[0], idx.recipeGroup[1]);
+        assertNotEquals(idx.recipeMergeGroup[0], idx.recipeMergeGroup[1]);
+    }
+
+    @Test
     void internsIngredientsByItemSetIgnoringOrderAndDuplicates() {
         IngredientInterner interner = new IngredientInterner();
         int a = interner.intern(new int[]{3, 1, 2}, false);

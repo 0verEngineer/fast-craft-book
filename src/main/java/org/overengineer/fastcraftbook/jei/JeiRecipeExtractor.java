@@ -1,5 +1,6 @@
 package org.overengineer.fastcraftbook.jei;
 
+import org.jetbrains.annotations.Nullable;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.RecipeIngredientRole;
@@ -95,6 +96,14 @@ public final class JeiRecipeExtractor {
 
     /** Background thread: build the index. */
     public RecipeIndex build(List<CategoryRecipes> categories) {
+        return build(categories, () -> false);
+    }
+
+    /**
+     * Background thread: build the index, or return null as soon as {@code cancelled} says the
+     * result is no longer wanted (JEI restarted, /reload), so superseded builds do not pile up.
+     */
+    public @Nullable RecipeIndex build(List<CategoryRecipes> categories, java.util.function.BooleanSupplier cancelled) {
         long t0 = System.nanoTime();
         RecipeIndexBuilder builder = new RecipeIndexBuilder();
         int total = 0;
@@ -106,6 +115,9 @@ public final class JeiRecipeExtractor {
             int catId = builder.category(cr.category().getRecipeType().getUid().toString(), cr.category());
             List<?> recipes = cr.recipes();
             for (int pos = 0; pos < recipes.size(); pos++) {
+                if ((pos & 1023) == 0 && cancelled.getAsBoolean()) {
+                    return null;
+                }
                 RecipeInput in = extract(cr.category(), recipes.get(pos), catId);
                 if (in != null) {
                     positions[builder.add(in)] = pos;
@@ -162,6 +174,10 @@ public final class JeiRecipeExtractor {
                 return null;
             }
             SlotCapture capture = new SlotCapture();
+            // Known risk: this runs on the index thread, while categories are written for the
+            // render thread. Exceptions are caught, but a category that lazily fills a shared,
+            // unsynchronized cache here could corrupt it. No such case is known so far; moving
+            // path 3 onto the client thread (time-sliced) is the fallback if one shows up.
             category.setRecipe(capture.builder(), recipe, emptyFocus);
             boolean optionalRepeats = BREWING.equals(category.getRecipeType().getUid());
             RecipeInput in = fromCapture(capture, catId, key, rawRecipe, fits2, fits3, optionalRepeats);
