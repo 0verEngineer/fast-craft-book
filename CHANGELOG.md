@@ -4,6 +4,15 @@
 
 First version.
 
+### Items in machine slots
+
+- The open station's own slots count as yours: a machine's input slots (a transferred ingredient
+  keeps its recipe craftable while it is being processed) and its output slots (finished results
+  can be used right away). When a recipe needs items from an output slot, a click first moves
+  them into the inventory (the transfer handlers only take from there) and then transfers; if
+  they do not fit, it stops with a message. Not counted: crafting result previews, fuel slots
+  and ghost/filter slots that cannot be picked up.
+
 ### Crafting intermediates
 
 - Recipes whose missing ingredients can themselves be crafted at the same station from what you

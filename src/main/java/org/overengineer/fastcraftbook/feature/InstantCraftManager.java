@@ -122,7 +122,7 @@ public final class InstantCraftManager {
      * their output themselves (AE2's crafting terminal crafts through its own packet and ignores a
      * plain click packet there), so the screen's own slotClicked is used when possible.
      */
-    private static void click(Minecraft mc, AbstractContainerMenu menu, int slot, ClickType type) {
+    public static void click(Minecraft mc, AbstractContainerMenu menu, int slot, ClickType type) {
         if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen
                 && screen.getMenu() == menu) {
             if (!slotClickedLooked) {

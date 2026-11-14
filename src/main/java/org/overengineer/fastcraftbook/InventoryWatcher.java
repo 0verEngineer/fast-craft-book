@@ -1,16 +1,18 @@
 package org.overengineer.fastcraftbook;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.inventory.ResultContainer;
+import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.compat.NetworkStock;
 import org.overengineer.fastcraftbook.compat.StorageNetworks;
+import org.overengineer.fastcraftbook.feature.InstantCraftManager;
 import org.overengineer.fastcraftbook.state.CraftabilityState;
 
 /**
@@ -20,7 +22,10 @@ import org.overengineer.fastcraftbook.state.CraftabilityState;
  * (cascade) from count changes (only invalidates the exact-check cache).
  *
  * <p>Relevant slots: the player inventory (main, armor, offhand), the stack carried by the
- * cursor and the crafting grid of the open menu - items in the grid are still "yours". In a
+ * cursor and the slots of the open station (M03): the crafting grid, a machine's input slots
+ * (what is being processed stays craftable) and its output slots (results can be used right
+ * away; the book moves them into the inventory before a transfer). Not counted: crafting result
+ * previews, fuel slots, and ghost/filter slots that cannot be picked up. In a
  * storage terminal (AE2, Refined Storage) the network's items count too; they are read every
  * {@link #NETWORK_POLL_TICKS} ticks, since a network can hold thousands of item types.
  */
@@ -125,12 +130,52 @@ public final class InventoryWatcher {
         if (menu != null) {
             ItemStack carried = menu.getCarried();
             acc.add(carried, carried.getCount());
-            for (Slot slot : menu.slots) {
-                Container c = slot.container;
-                if (c != inv && c instanceof CraftingContainer) {
+            int resultSlot = -2;
+            for (int i = 0; i < menu.slots.size(); i++) {
+                Slot slot = menu.slots.get(i);
+                if (slot.container == inv || !slot.hasItem()) {
+                    continue;
+                }
+                if (resultSlot == -2) {
+                    resultSlot = InstantCraftManager.findResultSlot(menu);
+                }
+                if (i != resultSlot && isStationSlot(slot, player)) {
                     acc.add(slot.getItem(), slot.getItem().getCount());
                 }
             }
+        }
+    }
+
+    /**
+     * A slot of the open station whose item is really there: not a crafting result preview, not a
+     * fuel slot (fuel is burnt, not an ingredient), not a ghost or filter slot.
+     */
+    static boolean isStationSlot(Slot slot, Player player) {
+        if (slot instanceof ResultSlot || slot.container instanceof ResultContainer) {
+            return false;
+        }
+        if (slot.container instanceof CraftingContainer) {
+            return true;
+        }
+        if (slot.getClass().getSimpleName().contains("Fuel")) {
+            return false;
+        }
+        try {
+            return slot.mayPickup(player);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** An output slot of the open station: items can be taken out but not put in (furnace result). */
+    public static boolean isOutputSlot(Slot slot, Player player) {
+        if (!slot.hasItem() || !isStationSlot(slot, player) || slot.container instanceof CraftingContainer) {
+            return false;
+        }
+        try {
+            return !slot.mayPlace(slot.getItem());
+        } catch (RuntimeException e) {
+            return false;
         }
     }
 

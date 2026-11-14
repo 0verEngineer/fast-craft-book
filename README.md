@@ -28,6 +28,12 @@ is effectively instant, also in packs with hundreds of thousands of recipes:
 - **Search as you type** in well under 20 ms, reusing the previous result while you type more.
 - **Quiet logs:** one line per index build, nothing per recipe.
 
+## Items in machines
+
+Items in the open station's input and output slots count too: a furnace still shows a recipe as
+craftable while its ingredient is in the input slot, and results in the output slot can be used
+right away (a click moves them into your inventory first). Fuel slots do not count.
+
 ## Crafting intermediates
 
 If a recipe misses ingredients that can be crafted at the same station from what you have, it

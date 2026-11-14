@@ -28,7 +28,7 @@ import java.util.List;
 public final class ChainCrafter {
     private static final int TIMEOUT_TICKS = 40;
 
-    private enum Phase { TRANSFER, WAIT_RESULT, WAIT_TAKEN }
+    private enum Phase { TAKE_OUTPUTS, WAIT_OUTPUTS, TRANSFER, WAIT_RESULT, WAIT_TAKEN }
 
     private static @Nullable List<IntermediatePlanner.Step> steps;
     private static @Nullable AbstractContainerScreen<?> screen;
@@ -39,6 +39,7 @@ public final class ChainCrafter {
     private static int countBefore;
     private static boolean takeLast;
     private static boolean maxLast;
+    private static int[] outputs = new int[0];
 
     private ChainCrafter() {
     }
@@ -49,14 +50,24 @@ public final class ChainCrafter {
      */
     public static void start(AbstractContainerScreen<?> host, List<IntermediatePlanner.Step> plan, boolean takeLast,
                              boolean maxLast) {
+        start(host, plan, takeLast, maxLast, new int[0]);
+    }
+
+    /**
+     * @param outputSlots output slots of the station (M03) to move into the inventory first, because
+     *                    the plan needs their items and transfer handlers only take from the inventory
+     */
+    public static void start(AbstractContainerScreen<?> host, List<IntermediatePlanner.Step> plan, boolean takeLast,
+                             boolean maxLast, int[] outputSlots) {
         if (plan.isEmpty()) {
             return;
         }
+        outputs = outputSlots;
         steps = plan;
         screen = host;
         stepIndex = 0;
         done = 0;
-        phase = Phase.TRANSFER;
+        phase = outputSlots.length > 0 ? Phase.TAKE_OUTPUTS : Phase.TRANSFER;
         ChainCrafter.takeLast = takeLast;
         ChainCrafter.maxLast = maxLast;
         InstantCraftManager.disarm();
@@ -102,14 +113,36 @@ public final class ChainCrafter {
         boolean last = stepIndex == plan.size() - 1;
         int resultItem = idx.recipeResultItem[step.recipe()];
         switch (phase) {
+            case TAKE_OUTPUTS -> {
+                if (!menu.getCarried().isEmpty()) {
+                    abort(mc, "cursor not empty");
+                    return;
+                }
+                for (int slot : outputs) {
+                    InstantCraftManager.click(mc, menu, slot, net.minecraft.world.inventory.ClickType.QUICK_MOVE);
+                }
+                phase = Phase.WAIT_OUTPUTS;
+                wait = TIMEOUT_TICKS;
+            }
+            case WAIT_OUTPUTS -> {
+                boolean empty = true;
+                for (int slot : outputs) {
+                    empty &= !menu.getSlot(slot).hasItem();
+                }
+                if (empty) {
+                    phase = Phase.TRANSFER;
+                } else if (--wait < 0) {
+                    abort(mc, "output slots could not be emptied (inventory full?)");
+                }
+            }
             case TRANSFER -> {
                 TransferService.Result r = TransferService.transfer(host, step.recipe(), last && maxLast, true);
                 if (r != TransferService.Result.TRANSFERRED) {
                     abort(mc, "transfer " + r + " for recipe " + step.recipe());
                     return;
                 }
-                if (last && !takeLast) {
-                    stop(); // like a normal click: the recipe waits in the grid
+                if (last && (!takeLast || InstantCraftManager.findResultSlot(menu) < 0)) {
+                    stop(); // like a normal click: the recipe waits in the grid (or the machine works on it)
                     return;
                 }
                 phase = Phase.WAIT_RESULT;

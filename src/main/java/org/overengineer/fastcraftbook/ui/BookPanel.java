@@ -1352,6 +1352,15 @@ public final class BookPanel {
         if (startChain(idx, recipe, max)) {
             return;
         }
+        int[] outputs = outputsFor(idx, List.of(new IntermediatePlanner.Step(recipe, 1)));
+        if (outputs.length > 0 && list != null && list.isRecipeCraftable(recipe)) {
+            // the recipe needs items from the station's output slots: move them out first (M03)
+            GhostRecipeFiller.clear();
+            ChainCrafter.start(screen, List.of(new IntermediatePlanner.Step(recipe, 1)), bool(INSTANT_CRAFT_ENABLED), max,
+                    outputs);
+            rememberPosition();
+            return;
+        }
         TransferService.Result result = TransferService.transfer(screen, recipe, max, true);
         if (result == TransferService.Result.TRANSFERRED) {
             GhostRecipeFiller.clear();
@@ -1368,6 +1377,28 @@ public final class BookPanel {
         rememberPosition(); // written to disk when the screen closes, not on every click
     }
 
+    /** Output slots of the station whose items some step of the plan can use. */
+    private int[] outputsFor(RecipeIndex idx, List<IntermediatePlanner.Step> plan) {
+        var menu = screen.getMenu();
+        int[] out = new int[menu.slots.size()];
+        int n = 0;
+        for (int i = 0; i < menu.slots.size(); i++) {
+            var slot = menu.slots.get(i);
+            if (mc.player == null || slot.container == mc.player.getInventory()
+                    || !org.overengineer.fastcraftbook.InventoryWatcher.isOutputSlot(slot, mc.player)) {
+                continue;
+            }
+            int item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(slot.getItem().getItem());
+            for (IntermediatePlanner.Step step : plan) {
+                if (usesItem(idx, step.recipe(), item)) {
+                    out[n++] = i;
+                    break;
+                }
+            }
+        }
+        return java.util.Arrays.copyOf(out, n);
+    }
+
     /** A recipe craftable only via intermediates: craft them, then the recipe (M02). */
     private boolean startChain(RecipeIndex idx, int recipe, boolean max) {
         BookList l = list;
@@ -1382,7 +1413,7 @@ public final class BookPanel {
             return false;
         }
         GhostRecipeFiller.clear();
-        ChainCrafter.start(screen, plan, bool(INSTANT_CRAFT_ENABLED), max);
+        ChainCrafter.start(screen, plan, bool(INSTANT_CRAFT_ENABLED), max, outputsFor(idx, plan));
         if (fullscreen) {
             setFullscreen(false);
         }
