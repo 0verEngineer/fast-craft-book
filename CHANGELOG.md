@@ -27,7 +27,8 @@ First version.
   every frame, the position file is written when the screen closes instead of on every click.
   The panel, its screen and cached index data are released when you leave the screen or the
   world; JEI's exclusion area no longer applies to other screens.
-- Empty translation files removed.
+- Brewing stand: with a different ingredient already in the stand, a click no longer moves
+  bottles for a recipe that cannot brew there.
 
 ### Alternatives
 

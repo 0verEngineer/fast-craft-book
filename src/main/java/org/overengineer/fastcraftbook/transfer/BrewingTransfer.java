@@ -28,8 +28,12 @@ final class BrewingTransfer {
         if (mc.player == null || mc.gameMode == null || !menu.getCarried().isEmpty()) {
             return false;
         }
+        ItemStack inSlot = menu.getSlot(INGREDIENT).getItem();
+        if (!inSlot.isEmpty() && !matches(inSlot, recipe.getIngredients())) {
+            return false; // another ingredient is in the stand: do not move bottles for this recipe
+        }
         int ingredientSource = find(menu, recipe.getIngredients(), -1);
-        if (ingredientSource < 0 && !matches(menu.getSlot(INGREDIENT).getItem(), recipe.getIngredients())) {
+        if (ingredientSource < 0 && inSlot.isEmpty()) {
             return false;
         }
         int bottleSource = find(menu, recipe.getPotionInputs(), -1);
