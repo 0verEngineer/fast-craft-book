@@ -47,7 +47,8 @@ final class Scenarios {
         phase0(s);
         ui(s);
         StorageTests.add(s); // only with -Pstorage (AE2 / Refined Storage in the dev runtime)
-        IntermediatesTests.add(s); // last: replaces the inventory
+        IntermediatesTests.add(s); // from here on the inventory is replaced
+        MachineSlotTests.add(s);
         return s;
     }
 
