@@ -44,7 +44,7 @@ class LangFilesTest {
         String config = Files.readString(Path.of("src/main/java/org/overengineer/fastcraftbook/FastCraftBookConfig.java"),
                 StandardCharsets.UTF_8);
         // .translation("key") right before .define("name", ...) wins over the default key
-        Matcher m = Pattern.compile("(?:\\.translation\\(\"([^\"]+)\"\\)\\s*)?\\.define(?:InRange|Enum)?\\(\"(\\w+)\"").matcher(config);
+        Matcher m = Pattern.compile("(?:\\.translation\\(\"([^\"]+)\"\\)\\s*)?\\.define(?:InRange|Enum|List|ListAllowEmpty)?\\(\"(\\w+)\"").matcher(config);
         List<String> keys = new ArrayList<>();
         while (m.find()) {
             keys.add(m.group(1) != null ? m.group(1) : PREFIX + m.group(2));

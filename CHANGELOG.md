@@ -66,6 +66,8 @@ First version.
   the explanations came from the English config comments in every language). The instant craft
   and craftable only switches got their own names instead of sharing "Enabled"/"Show switch".
   A unit test keeps en_us and de_de in sync and checks that every option has both texts.
+- `mainThreadCategories` showed its raw key in the settings screen: the test missed list
+  options. It has a name and an explanation now, and the test covers list options.
 
 ### Items in machine slots
 
