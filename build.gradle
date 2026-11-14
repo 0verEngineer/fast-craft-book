@@ -61,6 +61,8 @@ neoForge {
             systemProperty 'fastcraftbook.diag', 'true'
             systemProperty 'fastcraftbook.devtest', providers.gradleProperty('devtestScenario').getOrElse('default')
             systemProperty 'fastcraftbook.synthetic', providers.gradleProperty('synthetic').getOrElse('0')
+            // -PstorageOnly=qio: with -Pstorage, run only the storage test of that name (ae2, refinedstorage, qio, sophisticated)
+            systemProperty 'fastcraftbook.devtest.storageOnly', providers.gradleProperty('storageOnly').getOrElse('')
             // auto = secondary monitor, else minimized; minimize; keep
             systemProperty 'fastcraftbook.devtest.window', providers.gradleProperty('devtestWindow').getOrElse('auto')
         }
@@ -90,12 +92,19 @@ dependencies {
     compileOnly "maven.modrinth:ae2:${ae2_modrinth_version}"
     compileOnly "maven.modrinth:refined-storage:${refinedstorage_modrinth_version}"
     compileOnly 'org.apiguardian:apiguardian-api:1.1.2' // annotations used in Refined Storage's API
-    // -Pstorage: the in-game test runs with AE2 and Refined Storage (storage network scenario)
+    compileOnly "maven.modrinth:mekanism:${mekanism_modrinth_version}"
+    compileOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
+    // the test world builds a Sophisticated Storage barrel
+    devtestCompileOnly "maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}"
+    // -Pstorage: the in-game test runs with AE2, Refined Storage, Mekanism and Sophisticated Storage (storage scenario)
     if (providers.gradleProperty('storage').isPresent()) {
         devtestRuntimeOnly "maven.modrinth:ae2:${ae2_modrinth_version}"
         devtestRuntimeOnly "maven.modrinth:guideme:${guideme_modrinth_version}"
         devtestRuntimeOnly "maven.modrinth:refined-storage:${refinedstorage_modrinth_version}"
         devtestRuntimeOnly "maven.modrinth:refined-storage-jei-integration:${refinedstorage_jei_modrinth_version}"
+        devtestRuntimeOnly "maven.modrinth:mekanism:${mekanism_modrinth_version}"
+        devtestRuntimeOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
+        devtestRuntimeOnly "maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}"
         // jars without a public maven (AE2 JEI Integration, which adds AE2's JEI transfer handlers):
         // copied from a pack instance into devmods/storage, not in git
         devtestRuntimeOnly fileTree(dir: 'devmods/storage', include: '*.jar')

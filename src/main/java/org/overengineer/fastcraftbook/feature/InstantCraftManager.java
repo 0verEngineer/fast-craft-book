@@ -68,7 +68,7 @@ public final class InstantCraftManager {
             disarm();
             return;
         }
-        ItemStack result = menu.slots.get(slot).getItem();
+        ItemStack result = menu.getSlot(slot).getItem(); // getSlot: some menus keep slots outside menu.slots
         if (result.isEmpty()) {
             return; // server has not updated the result yet
         }
@@ -137,7 +137,7 @@ public final class InstantCraftManager {
             }
             if (slotClicked != null) {
                 try {
-                    slotClicked.invoke(screen, menu.slots.get(slot), slot, 0, type);
+                    slotClicked.invoke(screen, menu.getSlot(slot), slot, 0, type);
                     return;
                 } catch (ReflectiveOperationException | RuntimeException e) {
                     // fall back to the plain click packet

@@ -1382,9 +1382,10 @@ public final class BookPanel {
         var menu = screen.getMenu();
         int[] out = new int[menu.slots.size()];
         int n = 0;
+        int result = InstantCraftManager.findResultSlot(menu);
         for (int i = 0; i < menu.slots.size(); i++) {
             var slot = menu.slots.get(i);
-            if (mc.player == null || slot.container == mc.player.getInventory()
+            if (mc.player == null || i == result || slot.container == mc.player.getInventory()
                     || !org.overengineer.fastcraftbook.InventoryWatcher.isOutputSlot(slot, mc.player)) {
                 continue;
             }

@@ -147,15 +147,24 @@ public final class InventoryWatcher {
                     acc.add(slot.getItem(), slot.getItem().getCount());
                 }
             }
+            for (Slot slot : StorageNetworks.extraSlots(menu)) {
+                if (slot.hasItem() && isStationSlot(slot, player)) {
+                    acc.add(slot.getItem(), slot.getItem().getCount());
+                }
+            }
         }
     }
 
     /**
      * A slot of the open station whose item is really there: not a crafting result preview, not a
-     * fuel slot (fuel is burnt, not an ingredient), not a ghost or filter slot.
+     * fuel slot (fuel is burnt, not an ingredient), not a ghost or filter slot, not a slot a
+     * storage mod's transfer does not use (an unselected QIO crafting window).
      */
     static boolean isStationSlot(Slot slot, Player player) {
         if (slot instanceof ResultSlot || slot.container instanceof ResultContainer) {
+            return false;
+        }
+        if (!StorageNetworks.countsSlot(player.containerMenu, slot)) {
             return false;
         }
         if (slot.container instanceof CraftingContainer) {

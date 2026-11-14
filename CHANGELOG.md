@@ -4,6 +4,22 @@
 
 First version.
 
+### Mekanism QIO and Sophisticated Storage
+
+- Mekanism QIO dashboards (block and portable) count like the other storage networks: the book
+  reads the frequency's items from the dashboard (all of them, not only what the dashboard's
+  own search shows), and Mekanism's JEI transfer takes the ingredients from QIO. Only the
+  selected crafting window counts and receives the recipe; with no crafting window open there
+  is nowhere to transfer to, as in Mekanism itself.
+- Sophisticated Storage chests, barrels and backpacks with a crafting upgrade: the storage slots
+  already counted (they are slots of the open menu), but the upgrade's grid and result slot are
+  not in the menu's slot list, so the result was not found (no instant craft) and the grid's
+  contents did not count. Both work now. Instant craft without Shift crafts exactly once there
+  too (the upgrade can refill its grid from the storage).
+- Instant craft no longer assumes that every result slot is in the menu's slot list.
+- Crafting intermediates no longer treat a terminal's crafting result slot as a machine output
+  slot to empty before the transfer.
+
 ### Icon
 
 - Mod icon and in-game logo (`fastcraftbook.png`, a green recipe book with a lightning bolt, pixel

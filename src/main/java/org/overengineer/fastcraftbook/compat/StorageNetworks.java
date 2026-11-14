@@ -11,8 +11,8 @@ import java.util.function.Supplier;
 
 /**
  * The storage network adapters of the mods that are installed. An adapter class is only loaded
- * when its mod is present (the suppliers are not called otherwise), so nothing here requires AE2
- * or Refined Storage at runtime.
+ * when its mod is present (the suppliers are not called otherwise), so nothing here requires AE2,
+ * Refined Storage, Mekanism or Sophisticated Storage at runtime.
  */
 public final class StorageNetworks {
     private static @Nullable List<NetworkStock> adapters;
@@ -25,6 +25,8 @@ public final class StorageNetworks {
             List<NetworkStock> list = new ArrayList<>();
             add(list, "ae2", () -> new Ae2Stock());
             add(list, "refinedstorage", () -> new RefinedStorageStock());
+            add(list, "mekanism", () -> new MekanismQioStock());
+            add(list, "sophisticatedcore", () -> new SophisticatedStock());
             adapters = List.copyOf(list);
         }
         return adapters;
@@ -40,7 +42,11 @@ public final class StorageNetworks {
         }
     }
 
-    /** True if the menu is a storage terminal of an installed mod (independent of the config). */
+    /**
+     * True if the menu is a storage terminal of an installed mod, or a storage with a crafting
+     * grid (independent of the config): their grids can refill from the storage, so instant craft
+     * without shift takes the result exactly once.
+     */
     public static boolean isTerminal(AbstractContainerMenu menu) {
         for (NetworkStock s : adapters()) {
             try {
@@ -68,7 +74,38 @@ public final class StorageNetworks {
         return -1;
     }
 
-    /** The adapter for the open menu, or null (not a terminal, or switched off in the config). */
+    /** False for a slot of a storage terminal that its mod's transfer does not use (independent of the config). */
+    public static boolean countsSlot(@Nullable AbstractContainerMenu menu, net.minecraft.world.inventory.Slot slot) {
+        if (menu == null) {
+            return true;
+        }
+        for (NetworkStock s : adapters()) {
+            try {
+                if (s.appliesTo(menu)) {
+                    return s.countsSlot(menu, slot);
+                }
+            } catch (LinkageError | RuntimeException e) {
+                // ignore an adapter that does not fit the installed version
+            }
+        }
+        return true;
+    }
+
+    /** Slots of a storage menu outside {@code menu.slots} that count (independent of the config). */
+    public static List<net.minecraft.world.inventory.Slot> extraSlots(AbstractContainerMenu menu) {
+        for (NetworkStock s : adapters()) {
+            try {
+                if (s.appliesTo(menu)) {
+                    return s.extraSlots(menu);
+                }
+            } catch (LinkageError | RuntimeException e) {
+                // ignore an adapter that does not fit the installed version
+            }
+        }
+        return List.of();
+    }
+
+    /** The network adapter for the open menu, or null (not a network terminal, or switched off in the config). */
     public static @Nullable NetworkStock forMenu(@Nullable AbstractContainerMenu menu) {
         if (menu == null || !FastCraftBookConfig.bool(FastCraftBookConfig.COUNT_NETWORK_STORAGE)) {
             return null;
@@ -76,7 +113,7 @@ public final class StorageNetworks {
         for (NetworkStock s : adapters()) {
             try {
                 if (s.appliesTo(menu)) {
-                    return s;
+                    return s.isNetwork() ? s : null;
                 }
             } catch (LinkageError | RuntimeException e) {
                 // ignore an adapter that does not fit the installed version
