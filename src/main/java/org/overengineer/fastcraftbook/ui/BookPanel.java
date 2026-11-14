@@ -81,10 +81,8 @@ public final class BookPanel {
     private static final ResourceLocation SWITCH_OFF_HL = sprite("recipe_book/filter_disabled_highlighted");
     private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
     private static final ResourceLocation BUTTON_HL = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
-    private static final ResourceLocation CHECKBOX_ON = ResourceLocation.withDefaultNamespace("widget/checkbox_selected");
-    private static final ResourceLocation CHECKBOX_ON_HL = ResourceLocation.withDefaultNamespace("widget/checkbox_selected_highlighted");
-    private static final ResourceLocation CHECKBOX_OFF = ResourceLocation.withDefaultNamespace("widget/checkbox");
-    private static final ResourceLocation CHECKBOX_OFF_HL = ResourceLocation.withDefaultNamespace("widget/checkbox_highlighted");
+    private static final int FOOTER_SWITCH_W = 16; // the footer of a narrow panel has no room for more
+    private static final ItemStack CRAFTABLE_ONLY_ICON = new ItemStack(net.minecraft.world.item.Items.HOPPER);
 
     private static final TagQuery TAGS = new TagQuery();
     private static final SearchEngine SEARCH = new SearchEngine(TAGS);
@@ -1217,8 +1215,18 @@ public final class BookPanel {
         if (bool(CRAFTABLE_ONLY_SHOW_BUTTON)) {
             int cx = craftableOnlyButtonX();
             boolean on = bool(CRAFTABLE_ONLY_ENABLED);
-            boolean hover = in(mx, my, cx, fy, 16, 16);
-            g.blitSprite(on ? (hover ? CHECKBOX_ON_HL : CHECKBOX_ON) : (hover ? CHECKBOX_OFF_HL : CHECKBOX_OFF), cx, fy, 16, 16);
+            boolean hover = in(mx, my, cx, fy, FOOTER_SWITCH_W, 16);
+            // a filter icon (hopper) with a green check or a red cross, like the instant craft switch
+            g.blitSprite(hover ? BUTTON_HL : BUTTON, cx, fy, FOOTER_SWITCH_W, 16);
+            g.pose().pushPose();
+            g.pose().translate(cx + 3, fy + 1, 0);
+            g.pose().scale(0.8125f, 0.8125f, 1);
+            g.renderItem(CRAFTABLE_ONLY_ICON, 0, 0);
+            g.pose().popPose();
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 200); // above the item
+            g.drawString(font, on ? "\u2714" : "\u2715", cx + (on ? 8 : 1), fy + (on ? 8 : 1), on ? 0xFF55FF55 : 0xFFFF5555, true);
+            g.pose().popPose();
             if (hover) {
                 tooltip.add(Component.translatable(on ? "fastcraftbook.craftableOnly.on" : "fastcraftbook.craftableOnly.off"));
                 tooltip.add(Component.translatable("fastcraftbook.craftableOnly.explain").withStyle(ChatFormatting.GRAY));
@@ -1247,7 +1255,7 @@ public final class BookPanel {
 
     /** Left of the instant craft switch (or in its place when that one is hidden). */
     private int craftableOnlyButtonX() {
-        return x + w - PAD - 16 - (bool(INSTANT_CRAFT_SHOW_BUTTON) ? 26 + 3 : 0);
+        return x + w - PAD - FOOTER_SWITCH_W - (bool(INSTANT_CRAFT_SHOW_BUTTON) ? 26 + 3 : 0);
     }
 
     void toggleCraftableOnly() {
@@ -1345,7 +1353,7 @@ public final class BookPanel {
             return true;
         }
         int fy = footerY + 2;
-        if (bool(CRAFTABLE_ONLY_SHOW_BUTTON) && in(mx, my, craftableOnlyButtonX(), fy, 16, 16)) {
+        if (bool(CRAFTABLE_ONLY_SHOW_BUTTON) && in(mx, my, craftableOnlyButtonX(), fy, FOOTER_SWITCH_W, 16)) {
             toggleCraftableOnly();
             return true;
         }
@@ -1627,7 +1635,7 @@ public final class BookPanel {
 
     // test hooks (devtest)
     public int[] debugCraftableOnlyButtonCenter() {
-        return new int[]{craftableOnlyButtonX() + 8, footerY + 2 + 8};
+        return new int[]{craftableOnlyButtonX() + FOOTER_SWITCH_W / 2, footerY + 2 + 8};
     }
 
     public int debugListSize() {

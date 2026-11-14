@@ -16,6 +16,11 @@ First version.
   instead of about 3 ms, fullscreen runs at about 130 instead of 85 fps. The in-game test logs
   the frame times (`fps:` lines).
 
+### Craftable only switch
+
+- The craftable only switch was a plain checkbox next to the instant craft switch, which has an
+  icon. It now shows a hopper (filter) with a green check or a red cross.
+
 ### Mekanism QIO and Sophisticated Storage
 
 - Mekanism QIO dashboards (block and portable) count like the other storage networks: the book
