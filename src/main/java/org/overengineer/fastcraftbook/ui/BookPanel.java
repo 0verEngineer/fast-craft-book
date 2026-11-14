@@ -81,6 +81,12 @@ public final class BookPanel {
     private static final ResourceLocation SWITCH_OFF_HL = sprite("recipe_book/filter_disabled_highlighted");
     private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
     private static final ResourceLocation BUTTON_HL = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
+    private static final ResourceLocation TEXT_FIELD = ResourceLocation.withDefaultNamespace("widget/text_field");
+    private static final ResourceLocation TEXT_FIELD_HL = ResourceLocation.withDefaultNamespace("widget/text_field_highlighted");
+    private static final int SEARCH_CLEAR_W = 10;
+    private int searchBoxX;
+    private int searchBoxY;
+    private int searchBoxW = 80;
     private static final int FOOTER_SWITCH_W = 16; // the footer of a narrow panel has no room for more
     private static final ItemStack CRAFTABLE_ONLY_ICON = new ItemStack(net.minecraft.world.item.Items.HOPPER);
 
@@ -196,6 +202,7 @@ public final class BookPanel {
         this.indexAtCreate = BookRuntime.index() != null;
         this.search = new EditBox(font, 0, 0, 80, 14, Component.translatable("fastcraftbook.search"));
         this.search.setMaxLength(64);
+        this.search.setBordered(false); // the panel draws the field, with room for the clear button
         this.search.setHint(Component.translatable("fastcraftbook.search.hint").withStyle(ChatFormatting.ITALIC, ChatFormatting.GRAY));
         this.search.setValue(lastSearch);
         this.search.setResponder(text -> {
@@ -461,9 +468,14 @@ public final class BookPanel {
         rows = Math.max(1, (footerY - 2 - gridY) / CELL);
         int searchX = x + PAD + (fullscreen ? 0 : TOGGLE_W + 3);
         int buttons = 2 * 14;
-        search.setX(searchX);
-        search.setY(y + PAD + 2);
-        search.setWidth(Math.max(20, x + w - PAD - buttons - 2 - searchX));
+        searchBoxX = searchX;
+        searchBoxY = y + PAD + 2;
+        searchBoxW = Math.max(20 + SEARCH_CLEAR_W, x + w - PAD - buttons - 2 - searchX);
+        // the text field inside the box like a bordered EditBox, minus the clear button on the right
+        search.setX(searchBoxX + 4);
+        search.setY(searchBoxY + 3);
+        search.setWidth(searchBoxW - 8 - SEARCH_CLEAR_W);
+        search.setHeight(8);
         if (list != null) {
             page = Math.max(0, Math.min(page, pageCount() - 1));
         }
@@ -549,10 +561,7 @@ public final class BookPanel {
         if (!fullscreen) {
             renderToggle(g, mx, my);
         }
-        search.render(g, mx, my, 0);
-        if (search.isMouseOver(mx, my) && !search.isFocused()) {
-            tooltip.add(Component.translatable("fastcraftbook.search.syntax"));
-        }
+        renderSearch(g, mx, my);
         renderHeaderButtons(g, mx, my);
 
         if (index == null || list == null) {
@@ -616,6 +625,27 @@ public final class BookPanel {
             tooltip.add(Component.translatable("fastcraftbook.toggle.keys", Keys.TOGGLE_BOOK.getTranslatedKeyMessage(),
                     Keys.FULLSCREEN.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY));
         }
+    }
+
+    private void renderSearch(GuiGraphics g, int mx, int my) {
+        g.blitSprite(search.isFocused() ? TEXT_FIELD_HL : TEXT_FIELD, searchBoxX, searchBoxY, searchBoxW, 14);
+        search.render(g, mx, my, 0);
+        boolean overClear = overSearchClear(mx, my);
+        if (!search.getValue().isEmpty()) {
+            g.drawString(font, "\u2715", searchBoxX + searchBoxW - SEARCH_CLEAR_W, searchBoxY + 3,
+                    overClear ? 0xFFFFFF : 0x909090, false);
+        }
+        if (overClear) {
+            tooltip.add(Component.translatable("fastcraftbook.search.clear"));
+        } else if (in(mx, my, searchBoxX, searchBoxY, searchBoxW, 14) && !search.isFocused()) {
+            tooltip.add(Component.translatable("fastcraftbook.search.syntax"));
+        }
+    }
+
+    /** The x at the right end of the search field (only there while the field has text). */
+    private boolean overSearchClear(double mx, double my) {
+        return !search.getValue().isEmpty()
+                && in(mx, my, searchBoxX + searchBoxW - SEARCH_CLEAR_W - 2, searchBoxY, SEARCH_CLEAR_W + 2, 14);
     }
 
     private void renderHeaderButtons(GuiGraphics g, int mx, int my) {
@@ -1322,7 +1352,12 @@ public final class BookPanel {
                 return true;
             }
         }
-        search.setFocused(search.isMouseOver(mx, my));
+        if (overSearchClear(mx, my)) {
+            search.setValue("");
+            search.setFocused(false);
+            return true;
+        }
+        search.setFocused(in(mx, my, searchBoxX, searchBoxY, searchBoxW, 14));
         if (search.isFocused()) {
             if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
                 search.setValue("");
@@ -1704,6 +1739,14 @@ public final class BookPanel {
     public int[] debugCellCenter(int slot) {
         if (!isActive() || slot >= pageSize()) return null;
         return new int[]{gridX + (slot % cols) * CELL + CELL / 2, gridY + (slot / cols) * CELL + CELL / 2};
+    }
+
+    public int[] debugSearchClearCenter() {
+        return new int[]{searchBoxX + searchBoxW - SEARCH_CLEAR_W / 2 - 1, searchBoxY + 7};
+    }
+
+    public String debugSearchText() {
+        return search.getValue();
     }
 
     public void debugSearch(String text) {

@@ -2,6 +2,7 @@
   "fastcraftbook.search": "Search recipes",
   "fastcraftbook.search.hint": "Search...",
   "fastcraftbook.search.syntax": "Name, @mod, #tag. Right click clears.",
+  "fastcraftbook.search.clear": "Clear search",
   "fastcraftbook.indexing": "Building recipe index...",
   "fastcraftbook.empty": "No recipes",
   "fastcraftbook.empty.fits2x2": "Nothing here fits the 2×2 grid.",

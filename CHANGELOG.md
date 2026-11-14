@@ -16,6 +16,11 @@ First version.
   instead of about 3 ms, fullscreen runs at about 130 instead of 85 fps. The in-game test logs
   the frame times (`fps:` lines).
 
+### Search field
+
+- A small x at the right end of the search field clears the search (right click on the field
+  still does too). It only shows while there is text.
+
 ### Craftable only switch
 
 - The craftable only switch was a plain checkbox next to the instant craft switch, which has an

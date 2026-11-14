@@ -2,6 +2,7 @@
   "fastcraftbook.search": "Rezepte suchen",
   "fastcraftbook.search.hint": "Suchen...",
   "fastcraftbook.search.syntax": "Name, @mod, #tag. Rechtsklick leert.",
+  "fastcraftbook.search.clear": "Suche leeren",
   "fastcraftbook.indexing": "Rezeptindex wird gebaut...",
   "fastcraftbook.empty": "Keine Rezepte",
   "fastcraftbook.empty.fits2x2": "Nichts davon passt ins 2×2-Raster.",

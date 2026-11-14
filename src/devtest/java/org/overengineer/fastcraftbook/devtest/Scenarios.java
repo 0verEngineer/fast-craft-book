@@ -459,6 +459,16 @@ final class Scenarios {
             }
             s.check(planks && !logs, "clicking the stick entry puts planks into the grid, not logs");
             DevTest.hover(mc, -100, -100);
+            int[] c = panel().debugSearchClearCenter();
+            DevTest.hover(mc, c[0], c[1]);
+        });
+        s.sleep(2);
+        s.run("search clear button", mc -> {
+            s.screenshot(mc, "search-clear");
+            int[] c = panel().debugSearchClearCenter();
+            DevTest.click(mc, c[0], c[1], 0);
+            s.check(panel().debugSearchText().isEmpty(), "the x in the search field clears the search");
+            DevTest.hover(mc, -100, -100);
             panel().debugSearch("");
         });
         s.sleep(3);
