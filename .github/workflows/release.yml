@@ -1,0 +1,161 @@
+# Release of a pushed tag "v<mod_version>" (e.g. v0.1.0 or v0.2.0-beta.1):
+#   1. build.yml (build, unit tests, jar check)
+#   2. the jar is built again from the tag and checked (verifyReleaseJar -PexpectedVersion=<tag without v>);
+#      the release notes are the top section of CHANGELOG.md (releaseNotes; it must be the section of this version)
+#   3. GitHub release with the jar and its SHA-256 (prerelease for -alpha / -beta / -rc versions)
+#   4. Modrinth and CurseForge with mc-publish, each only if its token secret AND its project id variable are set
+#      (channel alpha / beta / release from the version). Without them the step is skipped, nothing fails.
+# Started by hand (Actions > Release > Run workflow) it is a dry run: tests, jar check, release notes and the jar as a
+# workflow artifact, no GitHub release and no upload.
+#
+# Repository settings (Settings > Secrets and variables > Actions):
+#   Secrets:   MODRINTH_TOKEN          Modrinth personal access token (scopes: Create versions, Read projects)
+#              CURSEFORGE_TOKEN        CurseForge API token (https://legacy.curseforge.com/account/api-tokens)
+#   Variables: MODRINTH_PROJECT_ID     id of the Modrinth project (8 characters)
+#              CURSEFORGE_PROJECT_ID   numeric id of the CurseForge project
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  checks:
+    name: Build and tests
+    uses: ./.github/workflows/build.yml
+
+  release:
+    name: Release
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GRADLE_OPTS: -Dorg.gradle.daemon=false
+      GRADLE_ARGS: --no-configuration-cache --stacktrace --console=plain
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+      CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+      MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+      CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+      IS_TAG: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Version and channel
+        id: version
+        run: |
+          version=$(grep '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '\r')
+          mc=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2 | tr -d '\r')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "jar=fast-craft-book-$mc-$version.jar" >> "$GITHUB_OUTPUT"
+          case "$version" in
+            *-alpha*) type=alpha ;;
+            *-beta*|*-rc*) type=beta ;;
+            *-*) echo "::error::unknown pre-release suffix in $version (use -alpha.n, -beta.n or -rc.n)"; exit 1 ;;
+            *) type=release ;;
+          esac
+          echo "type=$type" >> "$GITHUB_OUTPUT"
+          if [ "$IS_TAG" = true ]; then
+            if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+              echo "::error::tag $GITHUB_REF_NAME does not match mod_version $version (expected v$version)"
+              exit 1
+            fi
+            echo "expected=-PexpectedVersion=$version" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Fast Craft Book $version, channel $type, tag: $IS_TAG"
+
+      - name: Build, check the jar, release notes
+        run: |
+          chmod +x gradlew
+          ./gradlew assemble verifyReleaseJar releaseNotes ${{ steps.version.outputs.expected }} $GRADLE_ARGS
+          cat build/verifyReleaseJar.txt
+          jar="build/libs/${{ steps.version.outputs.jar }}"
+          test -f "$jar"
+          (cd build/libs && sha256sum "$(basename "$jar")" > "$(basename "$jar").sha256")
+          cat build/libs/*.sha256
+          echo "----- release notes -----"
+          cat build/release-notes.md
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v7
+        with:
+          name: fast-craft-book-${{ steps.version.outputs.version }}
+          path: |
+            build/libs/${{ steps.version.outputs.jar }}
+            build/libs/${{ steps.version.outputs.jar }}.sha256
+            build/release-notes.md
+          if-no-files-found: error
+
+      - name: GitHub release
+        if: env.IS_TAG == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Fast Craft Book ${{ steps.version.outputs.version }}
+          body_path: build/release-notes.md
+          files: |
+            build/libs/${{ steps.version.outputs.jar }}
+            build/libs/${{ steps.version.outputs.jar }}.sha256
+          prerelease: ${{ steps.version.outputs.type != 'release' }}
+          make_latest: ${{ steps.version.outputs.type == 'release' }}
+          fail_on_unmatched_files: true
+
+      - name: Publish to Modrinth
+        if: env.IS_TAG == 'true' && env.MODRINTH_TOKEN != '' && env.MODRINTH_PROJECT_ID != ''
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ env.MODRINTH_PROJECT_ID }}
+          modrinth-token: ${{ env.MODRINTH_TOKEN }}
+          # JEI (Modrinth project id)
+          modrinth-dependencies: |
+            u6dRKJwZ(required)
+          files: build/libs/${{ steps.version.outputs.jar }}
+          name: Fast Craft Book ${{ steps.version.outputs.version }}
+          version: ${{ steps.version.outputs.version }}
+          version-type: ${{ steps.version.outputs.type }}
+          changelog-file: build/release-notes.md
+          loaders: neoforge
+          game-versions: "1.21.1"
+          java: "21"
+
+      - name: Publish to CurseForge
+        if: env.IS_TAG == 'true' && env.CURSEFORGE_TOKEN != '' && env.CURSEFORGE_PROJECT_ID != ''
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          curseforge-id: ${{ env.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ env.CURSEFORGE_TOKEN }}
+          curseforge-dependencies: |
+            jei(required)
+          files: build/libs/${{ steps.version.outputs.jar }}
+          name: Fast Craft Book ${{ steps.version.outputs.version }}
+          version: ${{ steps.version.outputs.version }}
+          version-type: ${{ steps.version.outputs.type }}
+          changelog-file: build/release-notes.md
+          loaders: neoforge
+          game-versions: "1.21.1"
+          java: "21"

@@ -1,0 +1,80 @@
+# Build and tests on every push to master and on pull requests:
+#   compile, unit tests (index, craftability, list, search, disk cache, 283k-recipe open benchmark),
+#   verifyReleaseJar (no devtest classes or data in the jar, version matches) and the CHANGELOG top section.
+# Not in CI: the in-game scenario (gradlew runTestClient) needs a window / GPU. Run it locally before a release.
+name: Build
+
+on:
+  push:
+    branches: [master]
+    paths-ignore: ["README.md", "LICENSE", ".gitignore", ".gitattributes"]
+  pull_request:
+    branches: [master]
+    paths-ignore: ["README.md", "LICENSE", ".gitignore", ".gitattributes"]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # github.workflow is the caller's name when release.yml calls this workflow, so the release never cancels a build
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GRADLE_OPTS: -Dorg.gradle.daemon=false
+  GRADLE_ARGS: --no-configuration-cache --stacktrace --console=plain
+
+jobs:
+  build:
+    name: Build, unit tests, release jar check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle (cache, wrapper validation)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          # only master writes the cache; pull requests and tags read it
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+
+      - name: Build, unit tests, release jar check, release notes
+        run: |
+          chmod +x gradlew
+          ./gradlew build releaseNotes $GRADLE_ARGS
+          cat build/verifyReleaseJar.txt
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v7
+        with:
+          name: fast-craft-book-jar
+          path: |
+            build/libs/*.jar
+            build/release-notes.md
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: |
+            build/reports/
+            build/test-results/
+            build/verifyReleaseJar.txt
+          retention-days: 7
+          if-no-files-found: ignore

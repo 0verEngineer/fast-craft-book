@@ -123,3 +123,114 @@ idea {
         downloadSources = true
     }
 }
+
+// MIT: the licence text goes into the jar
+def licenseModId = mod_id
+tasks.named('jar', Jar).configure {
+    from('LICENSE') { rename { "LICENSE_${licenseModId}" } }
+}
+
+// gradlew verifyReleaseJar [-PexpectedVersion=0.1.0] : checks the release jar before it is published:
+//  - only our classes, assets/fastcraftbook, mods.toml, pack.mcmeta and the licence
+//  - nothing of the devtest source set (test harness, synthetic recipes, test data), no file over 2 MB
+//  - the version in neoforge.mods.toml is mod_version (and -PexpectedVersion, the tag without "v", if given)
+def verifyVersion = mod_version
+def verifyModId = mod_id
+def verifyExpected = providers.gradleProperty('expectedVersion')
+def verifyDevClasses = sourceSets.devtest.output.classesDirs
+def verifyJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
+def verifyJarName = "fast-craft-book-${minecraft_version}-${mod_version}.jar"
+tasks.register('verifyReleaseJar') {
+    group = 'verification'
+    description = 'Checks the release jar: no devtest classes or data, no foreign files, version matches'
+    dependsOn 'jar', 'devtestClasses'
+    inputs.file(verifyJar)
+    inputs.files(verifyDevClasses)
+    inputs.property('expectedVersion', verifyExpected.orElse(''))
+    def report = layout.buildDirectory.file('verifyReleaseJar.txt')
+    outputs.file(report)
+    doLast {
+        def jarFile = verifyJar.get().asFile
+        def problems = []
+        def devNames = [] as Set
+        verifyDevClasses.files.each { root ->
+            if (root.isDirectory()) root.eachFileRecurse { f ->
+                if (f.isFile() && f.name.endsWith('.class')) devNames << root.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+            }
+        }
+        def allowed = [
+                ~/^META-INF\/(MANIFEST\.MF|neoforge\.mods\.toml)$/,
+                ~/^(pack\.mcmeta|LICENSE_fastcraftbook)$/,
+                ~/^org\/overengineer\/fastcraftbook\/.+\.class$/,
+                ~/^assets\/fastcraftbook\/.+\.(json|png|txt)$/,
+        ]
+        def toml = null
+        def count = 0
+        def classes = 0
+        new java.util.zip.ZipFile(jarFile).withCloseable { zip ->
+            zip.entries().each { e ->
+                if (e.directory) return
+                count++
+                def n = e.name
+                if (n.endsWith('.class')) classes++
+                if (!allowed.any { n ==~ it }) problems << "not allowed in the jar: ${n}".toString()
+                if (n.startsWith('org/overengineer/fastcraftbook/devtest/') || devNames.contains(n)) problems << "devtest class: ${n}".toString()
+                if (e.size > 2L * 1024 * 1024) problems << "bigger than 2 MB: ${n} (${e.size} bytes)".toString()
+                if (n == 'META-INF/neoforge.mods.toml') toml = zip.getInputStream(e).getText('UTF-8')
+            }
+        }
+        if (toml == null) problems << 'META-INF/neoforge.mods.toml missing'
+        else {
+            def m = toml =~ /(?m)^version="([^"]*)"/
+            def inJar = m.find() ? m.group(1) : null
+            if (inJar != verifyVersion) problems << "neoforge.mods.toml has version ${inJar}, mod_version is ${verifyVersion}".toString()
+            if (toml.contains('${')) problems << 'neoforge.mods.toml has an unexpanded placeholder'
+            if (!toml.contains("modId=\"${verifyModId}\"")) problems << "neoforge.mods.toml does not declare ${verifyModId}".toString()
+        }
+        def expected = verifyExpected.getOrElse('')
+        if (!expected.isEmpty() && expected != verifyVersion) {
+            problems << "expected version ${expected} (tag), but mod_version is ${verifyVersion}".toString()
+        }
+        if (jarFile.name != verifyJarName) problems << "unexpected jar name ${jarFile.name}".toString()
+        def out = report.get().asFile
+        out.parentFile.mkdirs()
+        out.write("${jarFile.name}: ${count} files, ${classes} classes, ${problems.size()} problem(s)\n" + problems.collect { "  ${it}\n" }.join(''), 'UTF-8')
+        if (!problems.isEmpty()) throw new GradleException("verifyReleaseJar: ${problems.size()} problem(s) in ${jarFile.name}:\n  " + problems.take(40).join('\n  '))
+        logger.lifecycle("verifyReleaseJar: ${jarFile.name} OK (${count} files, ${classes} classes, version ${verifyVersion})")
+    }
+}
+
+// gradlew releaseNotes : the section of mod_version at the top of CHANGELOG.md ("## [<version>] - <date>" up to the
+// next "## [" heading) -> build/release-notes.md, the body of the GitHub release. Fails if the first version section
+// of CHANGELOG.md is not the one of mod_version.
+def notesVersion = mod_version
+def notesChangelog = file('CHANGELOG.md')
+tasks.register('releaseNotes') {
+    group = 'build'
+    description = 'Extracts the CHANGELOG.md section of mod_version (must be the top one) into build/release-notes.md'
+    inputs.file(notesChangelog)
+    inputs.property('version', notesVersion)
+    def out = layout.buildDirectory.file('release-notes.md')
+    outputs.file(out)
+    doLast {
+        def lines = notesChangelog.readLines('UTF-8')
+        def heads = lines.findIndexValues { it.startsWith('## [') }.collect { it as int }.findAll { !lines[it].toLowerCase().startsWith('## [unreleased]') }
+        if (heads.isEmpty()) throw new GradleException('CHANGELOG.md has no "## [<version>]" section')
+        int first = heads[0]
+        if (!lines[first].startsWith("## [${notesVersion}]".toString())) {
+            throw new GradleException("the top section of CHANGELOG.md is \"${lines[first]}\", expected \"## [${notesVersion}] - <date>\"")
+        }
+        def next = lines.findIndexOf(first + 1) { it.startsWith('## [') }
+        int end = next < 0 ? lines.size() : next
+        def body = new ArrayList(lines.subList(first + 1, end).findAll { !(it ==~ /^\[[^\]]+\]: .*/) })
+        while (!body.isEmpty() && body.first().trim().isEmpty()) body.remove(0)
+        while (!body.isEmpty() && body.last().trim().isEmpty()) body.remove(body.size() - 1)
+        if (body.isEmpty()) throw new GradleException("the CHANGELOG.md section ${notesVersion} is empty")
+        def f = out.get().asFile
+        f.parentFile.mkdirs()
+        f.write(body.join('\n') + '\n', 'UTF-8')
+        logger.lifecycle("releaseNotes: ${body.size()} lines of ${notesVersion} -> ${f}")
+    }
+}
+
+tasks.named('check').configure { dependsOn 'verifyReleaseJar' }
