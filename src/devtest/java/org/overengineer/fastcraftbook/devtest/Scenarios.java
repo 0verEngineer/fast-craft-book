@@ -46,6 +46,7 @@ final class Scenarios {
         s.run("empty inventory", mc -> DevTest.logCandidates(s, "V3 empty inventory"));
         phase0(s);
         ui(s);
+        StorageTests.add(s); // only with -Pstorage (AE2 / Refined Storage in the dev runtime)
         return s;
     }
 

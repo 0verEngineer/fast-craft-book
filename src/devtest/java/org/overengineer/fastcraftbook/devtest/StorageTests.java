@@ -1,0 +1,196 @@
+package org.overengineer.fastcraftbook.devtest;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.fml.ModList;
+import org.overengineer.fastcraftbook.BookRuntime;
+import org.overengineer.fastcraftbook.Diagnostics;
+import org.overengineer.fastcraftbook.FastCraftBookConfig;
+import org.overengineer.fastcraftbook.compat.NetworkStock;
+import org.overengineer.fastcraftbook.compat.StorageNetworks;
+import org.overengineer.fastcraftbook.feature.InstantCraftManager;
+import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.state.CraftabilityState;
+import org.overengineer.fastcraftbook.ui.BookPanel;
+
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
+
+/**
+ * Storage network scenario (gradlew runTestClient -Pstorage): an AE2 and a Refined Storage network
+ * with one stack of every item, opened through their crafting terminals. Checks that the book
+ * counts the network, marks network-only recipes, transfers from the network, and logs the
+ * performance numbers with thousands of item types present.
+ */
+final class StorageTests {
+    private StorageTests() {
+    }
+
+    static void add(Scenario s) {
+        if (ModList.get().isLoaded("ae2")) {
+            network(s, () -> new Ae2TestNetwork());
+        }
+        if (ModList.get().isLoaded("refinedstorage")) {
+            network(s, () -> new RefinedStorageTestNetwork());
+        }
+    }
+
+    private static void server(Minecraft mc, BiConsumer<ServerPlayer, ServerLevel> action) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null) {
+            throw new IllegalStateException("no integrated server");
+        }
+        server.execute(() -> {
+            ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+            action.accept(p, p.serverLevel());
+        });
+    }
+
+    private static void network(Scenario s, Supplier<TestNetwork> factory) {
+        TestNetwork net = factory.get();
+        String n = net.name();
+        int[] types = {0};
+        int[] pos = {-1};
+        s.run(n + ": close screen", mc -> mc.player.closeContainer());
+        s.sleep(5);
+        s.run(n + ": build network", mc -> server(mc, (p, level) -> net.build(p, level, net.base(p))));
+        s.sleep(40); // the grid boots
+        s.run(n + ": prepare", mc -> server(mc, (p, level) -> net.prepare(p, level, net.base(p))));
+        s.sleep(20);
+        s.run(n + ": fill network", mc -> server(mc, (p, level) ->
+                types[0] = net.fill(p, level, net.base(p), TestNetwork.allItems())));
+        s.sleep(20);
+        s.run(n + ": open terminal", mc -> server(mc, (p, level) -> net.open(p, level, net.base(p))));
+        s.step(n + ": terminal screen", 200, mc -> Scenarios.panel() != null && Scenarios.panel().debugListSize() > 0
+                && BookRuntime.networkCounts() != null);
+        s.sleep(20);
+        s.run(n + ": checks and numbers", mc -> {
+            BookPanel p = Scenarios.panel();
+            CraftabilityState st = BookRuntime.state();
+            s.check(types[0] > 1000, n + ": network filled (" + types[0] + " item types)");
+            s.check(p.debugIsActive(), n + ": book active next to the crafting terminal");
+            s.check(Scenarios.categories(p).contains("minecraft:crafting"), n + ": crafting terminal shows crafting");
+            s.log(n + ": present types=" + st.presentSize() + " candidates=" + st.candidateCount()
+                    + " list=" + p.debugListSize() + " screen=" + mc.screen.getClass().getSimpleName());
+            s.check(st.presentSize() > 1000, n + ": the network's items are counted (" + st.presentSize() + " types)");
+            measure(s, mc, n, p);
+            p.debugSearch("beacon");
+        });
+        s.sleep(3);
+        s.run(n + ": network-only recipe", mc -> {
+            BookPanel p = Scenarios.panel();
+            RecipeIndex idx = BookRuntime.index();
+            for (int i = 0; i < Math.min(p.debugListSize(), 10); i++) {
+                if (idx.recipeResultItem[p.debugDisplayedRecipe(i)] == BuiltInRegistries.ITEM.getId(Items.BEACON)) {
+                    pos[0] = i;
+                    break;
+                }
+            }
+            s.check(pos[0] >= 0 && p.debugEntryCraftable(pos[0]), n + ": beacon craftable (nether star only in the network)");
+            s.check(pos[0] >= 0 && p.debugNeedsNetwork(pos[0]), n + ": beacon marked as needing the network");
+            s.screenshot(mc, n + "-terminal");
+            if (pos[0] >= 0) {
+                int[] c = p.debugCellCenter(pos[0]);
+                DevTest.click(mc, c[0], c[1], 0);
+            }
+        });
+        s.sleep(20);
+        s.run(n + ": transfer from the network", mc -> {
+            AbstractContainerMenu menu = mc.player.containerMenu;
+            int slot = InstantCraftManager.findResultSlot(menu);
+            ItemStack result = slot < 0 ? ItemStack.EMPTY : menu.getSlot(slot).getItem();
+            s.checkReal(result.is(Items.BEACON), n + ": clicking takes the ingredients from the network (result " + result + ")");
+            s.screenshot(mc, n + "-transfer");
+        });
+        int[] beacons = {0};
+        s.run(n + ": instant craft on", mc -> FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, true));
+        s.sleep(5);
+        s.run(n + ": instant craft click", mc -> {
+            beacons[0] = BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BEACON));
+            BookPanel p = Scenarios.panel();
+            if (pos[0] >= 0) {
+                int[] c = p.debugCellCenter(pos[0]);
+                DevTest.click(mc, c[0], c[1], 0);
+            }
+        });
+        s.sleep(30);
+        s.run(n + ": instant craft result", mc -> {
+            AbstractContainerMenu menu = mc.player.containerMenu;
+            int now = BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BEACON));
+            // terminals refill the grid from the network, so the result slot is not empty again
+            s.checkReal(now == beacons[0] + 1, n + ": instant craft without shift crafts once in the terminal (beacons "
+                    + beacons[0] + " -> " + now + ")");
+            s.checkReal(menu.getCarried().isEmpty(), n + ": nothing left on the cursor");
+            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            Scenarios.panel().debugSearch("");
+        });
+        s.sleep(3);
+    }
+
+    /** Performance with the network's item types present (logged, not checked: see M01). */
+    private static void measure(Scenario s, Minecraft mc, String n, BookPanel p) {
+        RecipeIndex idx = BookRuntime.index();
+        NetworkStock stock = StorageNetworks.forMenu(mc.player.containerMenu);
+        int[] ids = new int[64];
+        int[] am = new int[64];
+        int[] size = {0};
+        var inv = mc.player.getInventory();
+        for (ItemStack stack : inv.items) {
+            if (!stack.isEmpty()) {
+                size[0] = put(ids, am, size[0], BuiltInRegistries.ITEM.getId(stack.getItem()), stack.getCount());
+            }
+        }
+        int[][] grow = {ids, am};
+        if (stock != null) {
+            stock.forEach(mc.player.containerMenu, (stack, amount) -> {
+                if (size[0] == grow[0].length) {
+                    grow[0] = java.util.Arrays.copyOf(grow[0], size[0] * 2);
+                    grow[1] = java.util.Arrays.copyOf(grow[1], size[0] * 2);
+                }
+                grow[0][size[0]] = BuiltInRegistries.ITEM.getId(stack.getItem());
+                grow[1][size[0]] = (int) Math.min(amount, 1 << 24);
+                size[0]++;
+            });
+        }
+        long full = Long.MAX_VALUE;
+        long delta = Long.MAX_VALUE;
+        for (int round = 0; round < 5; round++) {
+            CraftabilityState st = new CraftabilityState(idx);
+            long t0 = System.nanoTime();
+            st.update(grow[0], grow[1], size[0]);
+            long t1 = System.nanoTime();
+            st.update(grow[0], grow[1], size[0] - 1);
+            long t2 = System.nanoTime();
+            full = Math.min(full, t1 - t0);
+            delta = Math.min(delta, t2 - t1);
+        }
+        long open = Long.MAX_VALUE;
+        long page = Long.MAX_VALUE;
+        long search = Long.MAX_VALUE;
+        for (int i = 0; i < 3; i++) {
+            open = Math.min(open, p.debugMeasureOpen());
+            page = Math.min(page, p.debugMeasurePage());
+            search = Math.min(search, p.debugMeasureSearch("i"));
+            p.debugSearch("");
+        }
+        long[] only = p.debugMeasureCraftableOnly();
+        s.log(n + " perf: types=" + size[0] + " casc.full=" + Diagnostics.ms(full) + "ms casc.delta=" + Diagnostics.ms(delta)
+                + "ms open=" + Diagnostics.ms(open) + "ms page=" + Diagnostics.ms(page) + "ms search=" + Diagnostics.ms(search)
+                + "ms craftableOnly=" + Diagnostics.ms(only[0]) + "ms (" + only[1] + " entries)");
+    }
+
+    private static int put(int[] ids, int[] am, int n, int id, int count) {
+        if (n < ids.length) {
+            ids[n] = id;
+            am[n] = count;
+            return n + 1;
+        }
+        return n;
+    }
+}

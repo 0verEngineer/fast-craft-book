@@ -20,3 +20,6 @@
 .DS_Store
 Thumbs.db
 /run-test/
+
+# local mod jars for the in-game test (see CLAUDE.md)
+/devmods/
