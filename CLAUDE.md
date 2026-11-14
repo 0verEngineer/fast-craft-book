@@ -87,7 +87,14 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
 - The test inventory has only ~2 free slots; `give` more item types and later steps (instant
   craft) fail because results cannot be moved. Clear what you give.
 - Config changes inside the scenario: set them after the checks that depend on the old value
-  (`FastCraftBookConfig.set` saves and triggers an invalidate).
+  (`FastCraftBookConfig.set` saves and triggers an invalidate). Do not click in the same step as a
+  config change: the list is gone until the next frame.
+- `-Pstorage` adds the storage network scenario (`StorageTests`, `Ae2TestNetwork`,
+  `RefinedStorageTestNetwork`): builds both networks with server-side calls, fills them with one
+  stack of every item, opens the terminals by a server-side right click, checks counting,
+  transfer and instant craft, and logs the performance with ~2,100 network item types. It needs
+  `devmods/storage/ae2jeiintegration-*.jar` (no public maven; copy it from a pack instance).
+  Classes that import AE2/RS must only be loaded when the mod is present.
 
 ### Real-pack testing
 
@@ -95,6 +102,14 @@ The real numbers only come from the real pack: the jar is copied into the pack i
 game started with `-Dfastcraftbook.diag=true`, ideally logging in twice (build, then cache
 load). The log lines to look for are listed in the README. If you cannot run the pack, ask for
 the log lines instead of guessing.
+
+## Storage networks (`compat/`)
+
+AE2 and Refined Storage are `compileOnly` (Modrinth maven, version ids in `gradle.properties`).
+Their adapters (`Ae2Stock`, `RefinedStorageStock`) read the terminal's client-side repository and
+are created only when the mod is loaded (`StorageNetworks`). Never reference their classes from
+code that runs without the mod. Instant craft clicks through the screen's own `slotClicked`
+(AE2 handles output clicks itself) and crafts once in terminals unless Shift is held.
 
 ## GUI details that bit before
 

@@ -4,6 +4,27 @@
 
 First version.
 
+### Storage networks (AE2, Refined Storage)
+
+- In AE2 terminals (crafting terminal, wireless and ExtendedAE variants) and Refined Storage
+  grids (crafting, wireless, portable) the book also counts the items stored in the network. A
+  click transfers the recipe; the mods' own JEI transfer handlers take the ingredients from the
+  network. Recipes that are craftable only thanks to the network say so in the tooltip
+  ("Ingredients from the network"). Items the network could only autocraft do not count.
+  Config: `countNetworkStorage` (default on).
+- The network is read from what the terminal shows on the client, every 5 ticks. Measured in
+  the dev client with about 2,100 item types in the network: building the craftability state
+  0.24 ms, opening the book 0.1 ms, a page 0.001 ms, a search 0.1 ms; "craftable only" checks
+  every candidate and takes 10-50 ms to build its list with that many types.
+- The exact check now walks the ingredient's own item list when that is shorter than the list
+  of item types present, so thousands of network types do not slow down every check.
+- Instant craft in storage terminals: AE2's crafting terminal ignores a plain click packet on its
+  output, so instant craft clicks through the screen like a player. Terminals refill their grid
+  from the network, so without Shift instant craft now crafts exactly once (Refined Storage's
+  shift click would craft until the network runs out); Shift still crafts as many as possible.
+- Integration is optional: AE2 and Refined Storage are compile-time dependencies only and their
+  adapters load only when the mod is installed.
+
 ### Review before the first release
 
 - **Index cache:** the key now also covers the contents of every item tag and the ingredients

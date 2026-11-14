@@ -28,6 +28,13 @@ is effectively instant, also in packs with hundreds of thousands of recipes:
 - **Search as you type** in well under 20 ms, reusing the previous result while you type more.
 - **Quiet logs:** one line per index build, nothing per recipe.
 
+## Storage networks
+
+In AE2 terminals and Refined Storage grids with a crafting grid the book also counts what is
+stored in the network, and a click takes the ingredients from there. A recipe that is only
+craftable thanks to the network says so in its tooltip. Switch it off with
+`countNetworkStorage` in the config.
+
 ## Requirements
 
 - Minecraft 1.21.1, NeoForge 21.1.x
@@ -98,7 +105,12 @@ items or the language change.
 ./gradlew test             # headless engine tests incl. 100k-recipe benchmarks
 ./gradlew runTestClient    # automated in-game scenario, writes run-test/fcb-devtest.log
 ./gradlew runTestClient -Psynthetic=100000   # same with 100k extra JEI recipes
+./gradlew runTestClient -Pstorage            # adds AE2 and Refined Storage networks to the scenario
 ```
+
+`-Pstorage` loads AE2, GuideME, Refined Storage and its JEI integration from the Modrinth maven.
+AE2's JEI integration (`ae2jeiintegration`, which provides AE2's transfer handlers) has no public
+maven: put its jar into `devmods/storage/` (not in git), e.g. from an ATM10 instance.
 
 `runTestClient` creates a flat test world, opens a crafting table, the inventory, a furnace,
 a brewing stand and a smithing table, clicks recipes through NeoForge's event path, checks
