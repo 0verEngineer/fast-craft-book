@@ -56,6 +56,43 @@ class CraftabilityStateTest {
     }
 
     @Test
+    void manyPresentTypesUseTheIngredientsOwnItemList() {
+        // a storage network: hundreds of item types present, the recipe needs 2 of item 5
+        RecipeIndexBuilder b = new RecipeIndexBuilder();
+        b.category("c");
+        b.add(r(0, new int[][]{{5}, {5}, {7, 9}}, null, null));
+        CraftabilityState st = new CraftabilityState(b.build(2000));
+        ExactMatcher m = new ExactMatcher(st);
+        int[] pairs = new int[2 * 900];
+        for (int i = 0; i < 900; i++) {
+            pairs[2 * i] = 1000 + i;
+            pairs[2 * i + 1] = 64;
+        }
+        int[] with = java.util.Arrays.copyOf(pairs, pairs.length + 4);
+        with[pairs.length] = 5;
+        with[pairs.length + 1] = 1;
+        with[pairs.length + 2] = 9;
+        with[pairs.length + 3] = 3;
+        inv(st, with);
+        assertFalse(m.canCraft(0), "only one of item 5");
+        with[pairs.length + 1] = 2;
+        inv(st, with);
+        assertTrue(m.canCraft(0));
+    }
+
+    @Test
+    void checkWithoutIgnoresTheGivenAmounts() {
+        CraftabilityState st = state(r(0, new int[][]{{IRON}, {IRON}, {STICK}}, null, null));
+        ExactMatcher m = new ExactMatcher(st);
+        inv(st, IRON, 2, STICK, 1);
+        int[] network = new int[20];
+        assertTrue(m.checkWithout(0, network), "nothing from the network");
+        network[IRON] = 1; // one of the two iron comes from the network
+        assertFalse(m.checkWithout(0, network));
+        assertTrue(m.canCraft(0), "the normal check still counts everything");
+    }
+
+    @Test
     void aVariantStackNeverCountsTwice() {
         // item 15 is a variant (e.g. water bottle) of plain item 3 (potion); the inventory reports a
         // variant stack under both ids. Recipe: one "any potion" + one water bottle.

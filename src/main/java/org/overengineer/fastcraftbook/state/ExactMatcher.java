@@ -53,6 +53,12 @@ public final class ExactMatcher {
     private int[] edgeGroup = new int[64];
     private int[] edgeLocal = new int[64];
     private int[] localCap = new int[64];
+    private int[] localSeen = new int[64];
+    private int seenStamp;
+    private int items;
+    private int edges;
+    // amounts to ignore during checkWithout, else null
+    private int[] minus;
 
     public ExactMatcher(CraftabilityState state) {
         this(state, Integer.MAX_VALUE, new int[0]);
@@ -121,39 +127,49 @@ public final class ExactMatcher {
         }
 
         // 2) narrow to present items, collect the local items and the edges; the graph is sized
-        //    by the items this recipe can use, not by everything in the inventory
+        //    by the items this recipe can use, not by everything in the inventory. With few item
+        //    types the present list is scanned; with many (a storage network) the ingredient's
+        //    own item list is, whichever is shorter.
         int presentSize = state.presentSize;
         int[] present = state.present;
-        int items = 0;
-        int edges = 0;
+        items = 0;
+        edges = 0;
         if (localItem.length < presentSize) {
             localItem = new int[presentSize];
             localCap = new int[presentSize];
+            localSeen = new int[presentSize];
         }
         int totalNeed = 0;
         for (int g = 0; g < groups; g++) {
             int ing = groupIng[g];
+            seenStamp++;
             int available = 0;
-            for (int p = 0; p < presentSize; p++) {
-                int item = present[p];
-                if (!accepts(idx, ing, item)) {
-                    continue;
+            int ingFrom = idx.ingItemOffsets[ing];
+            int ingTo = idx.ingItemOffsets[ing + 1];
+            if (ingTo - ingFrom < presentSize) {
+                for (int k = ingFrom; k < ingTo; k++) {
+                    int item = idx.ingItemValues[k];
+                    if (item >= 0 && item < state.counts.length && state.counts[item] > 0) {
+                        available += addEdge(g, item, present, presentSize);
+                    }
                 }
-                int local = indexOf(localItem, items, item);
-                if (local < 0) {
-                    local = items;
-                    localItem[items] = item;
-                    localCap[items] = capacity(item, present, presentSize);
-                    items++;
+                if (variantBase.length > 0) {
+                    // variants of accepted plain items (a water bottle for "any potion")
+                    for (int p = 0; p < presentSize; p++) {
+                        int item = present[p];
+                        int base = variantBaseOf(item);
+                        if (base >= 0 && !idx.ingredientContainsItem(ing, item) && idx.ingredientContainsItem(ing, base)) {
+                            available += addEdge(g, item, present, presentSize);
+                        }
+                    }
                 }
-                if (edges == edgeGroup.length) {
-                    edgeGroup = Arrays.copyOf(edgeGroup, edges * 2);
-                    edgeLocal = Arrays.copyOf(edgeLocal, edges * 2);
+            } else {
+                for (int p = 0; p < presentSize; p++) {
+                    int item = present[p];
+                    if (accepts(idx, ing, item)) {
+                        available += addEdge(g, item, present, presentSize);
+                    }
                 }
-                edgeGroup[edges] = g;
-                edgeLocal[edges] = local;
-                edges++;
-                available += localCap[local];
             }
             if (available < groupNeed[g]) {
                 return false; // quick reject: not even enough without competition
@@ -183,6 +199,48 @@ public final class ExactMatcher {
         return maxFlow(src, sink, nodes, totalNeed) >= totalNeed;
     }
 
+    /** Adds the edge group -> item (once per group); returns the capacity it adds to the group. */
+    private int addEdge(int g, int item, int[] present, int presentSize) {
+        int local = indexOf(localItem, items, item);
+        if (local < 0) {
+            local = items;
+            localItem[items] = item;
+            localCap[items] = capacity(item, present, presentSize);
+            localSeen[items] = 0;
+            items++;
+        }
+        if (localSeen[local] == seenStamp) {
+            return 0;
+        }
+        localSeen[local] = seenStamp;
+        if (edges == edgeGroup.length) {
+            edgeGroup = Arrays.copyOf(edgeGroup, edges * 2);
+            edgeLocal = Arrays.copyOf(edgeLocal, edges * 2);
+        }
+        edgeGroup[edges] = g;
+        edgeLocal[edges] = local;
+        edges++;
+        return localCap[local];
+    }
+
+    /**
+     * Exact check that ignores the given amounts (e.g. what comes from a storage network):
+     * "could this be crafted without them?". Uncached; meant for a single hovered recipe.
+     */
+    public boolean checkWithout(int recipe, int[] minusCounts) {
+        minus = minusCounts;
+        try {
+            return check(recipe);
+        } finally {
+            minus = null;
+        }
+    }
+
+    private int effective(int item) {
+        int c = state.counts[item];
+        return minus == null || item >= minus.length ? c : c - minus[item];
+    }
+
     /** The ingredient takes the item itself, or, for a variant, its plain item. */
     private boolean accepts(RecipeIndex idx, int ing, int item) {
         if (idx.ingredientContainsItem(ing, item)) {
@@ -199,13 +257,13 @@ public final class ExactMatcher {
 
     /** Stacks only this node may use: a plain item without the stacks counted as its variants. */
     private int capacity(int item, int[] present, int presentSize) {
-        int c = state.counts[item];
+        int c = effective(item);
         if (variantBase.length == 0 || item >= firstVariant) {
-            return c;
+            return Math.max(0, c);
         }
         for (int p = 0; p < presentSize; p++) {
             if (variantBaseOf(present[p]) == item) {
-                c -= state.counts[present[p]];
+                c -= effective(present[p]);
             }
         }
         return Math.max(0, c);

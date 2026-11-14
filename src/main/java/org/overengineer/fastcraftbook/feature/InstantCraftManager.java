@@ -25,18 +25,24 @@ public final class InstantCraftManager {
     private static int containerId = -1;
     private static int expectedItem = -1;
     private static int ticksLeft;
+    private static boolean max;
 
     private InstantCraftManager() {
     }
 
-    /** Arms instant craft for the recipe just transferred into the given menu. */
-    public static void arm(AbstractContainerMenu menu, int resultItem) {
+    /**
+     * Arms instant craft for the recipe just transferred into the given menu.
+     *
+     * @param craftMax shift was held: craft as many as possible
+     */
+    public static void arm(AbstractContainerMenu menu, int resultItem, boolean craftMax) {
         if (resultItem < 0 || findResultSlot(menu) < 0) {
             return;
         }
         containerId = menu.containerId;
         expectedItem = resultItem;
         ticksLeft = TIMEOUT_TICKS;
+        max = craftMax;
     }
 
     public static void disarm() {
@@ -67,9 +73,70 @@ public final class InstantCraftManager {
             return; // server has not updated the result yet
         }
         if (BuiltInRegistries.ITEM.getId(result.getItem()) == expectedItem) {
-            mc.gameMode.handleInventoryMouseClick(containerId, slot, 0, ClickType.QUICK_MOVE, mc.player);
+            if (!max && org.overengineer.fastcraftbook.compat.StorageNetworks.isTerminal(menu)) {
+                craftOnce(mc, menu, slot);
+            } else {
+                click(mc, menu, slot, ClickType.QUICK_MOVE);
+            }
         }
         disarm();
+    }
+
+    /**
+     * Storage terminals refill their crafting grid from the network, so a shift click keeps
+     * crafting (Refined Storage crafts until the network runs out). Without shift the result is
+     * taken once onto the cursor and put into the first free inventory slot instead.
+     */
+    private static void craftOnce(Minecraft mc, AbstractContainerMenu menu, int resultSlot) {
+        if (!menu.getCarried().isEmpty()) {
+            return; // the cursor is busy: do nothing rather than mix stacks
+        }
+        int target = -1;
+        for (int i = 0; i < menu.slots.size(); i++) {
+            Slot s = menu.slots.get(i);
+            if (s.container instanceof net.minecraft.world.entity.player.Inventory && !s.hasItem() && s.getContainerSlot() < 36) {
+                target = i;
+                break;
+            }
+        }
+        if (target < 0) {
+            return; // no free slot: leave the result in the grid
+        }
+        click(mc, menu, resultSlot, ClickType.PICKUP);
+        click(mc, menu, target, ClickType.PICKUP);
+    }
+
+    private static java.lang.reflect.Method slotClicked;
+    private static boolean slotClickedLooked;
+
+    /**
+     * A click on a slot, sent the way the open screen sends it. Some screens handle clicks on
+     * their output themselves (AE2's crafting terminal crafts through its own packet and ignores a
+     * plain click packet there), so the screen's own slotClicked is used when possible.
+     */
+    private static void click(Minecraft mc, AbstractContainerMenu menu, int slot, ClickType type) {
+        if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen
+                && screen.getMenu() == menu) {
+            if (!slotClickedLooked) {
+                slotClickedLooked = true;
+                try {
+                    slotClicked = net.minecraft.client.gui.screens.inventory.AbstractContainerScreen.class.getDeclaredMethod(
+                            "slotClicked", Slot.class, int.class, int.class, ClickType.class);
+                    slotClicked.setAccessible(true);
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    slotClicked = null;
+                }
+            }
+            if (slotClicked != null) {
+                try {
+                    slotClicked.invoke(screen, menu.slots.get(slot), slot, 0, type);
+                    return;
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    // fall back to the plain click packet
+                }
+            }
+        }
+        mc.gameMode.handleInventoryMouseClick(menu.containerId, slot, 0, type, mc.player);
     }
 
     /** Index of the crafting result slot of a menu, or -1. */
@@ -81,6 +148,7 @@ public final class InstantCraftManager {
                 return i;
             }
         }
-        return -1;
+        // storage terminals with their own crafting slot class (AE2)
+        return org.overengineer.fastcraftbook.compat.StorageNetworks.resultSlot(menu);
     }
 }

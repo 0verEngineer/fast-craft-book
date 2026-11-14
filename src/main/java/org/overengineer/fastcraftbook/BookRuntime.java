@@ -70,6 +70,38 @@ public final class BookRuntime {
         return variants;
     }
 
+    private static int[] networkCounts = new int[0];
+    private static int networkCountsVersion = -1;
+    private static @Nullable CraftabilityState networkCountsState;
+
+    /**
+     * Amounts per item id that come from the open terminal's storage network (AE2, Refined
+     * Storage), or null if no network is counted. Same id space as the craftability state.
+     */
+    public static int @Nullable [] networkCounts() {
+        CraftabilityState st = state;
+        if (st == null || watcher.networkSize() == 0) {
+            return null;
+        }
+        if (networkCountsVersion != watcher.networkVersion() || networkCountsState != st) {
+            networkCountsVersion = watcher.networkVersion();
+            networkCountsState = st;
+            if (networkCounts.length != st.index.itemCount) {
+                networkCounts = new int[st.index.itemCount];
+            } else {
+                java.util.Arrays.fill(networkCounts, 0);
+            }
+            int[] ids = watcher.networkIds();
+            int[] amounts = watcher.networkAmounts();
+            for (int i = 0; i < watcher.networkSize(); i++) {
+                if (ids[i] >= 0 && ids[i] < networkCounts.length) {
+                    networkCounts[ids[i]] += amounts[i];
+                }
+            }
+        }
+        return networkCounts;
+    }
+
     /** Called (client thread) whenever a new index became active. */
     public static void addIndexListener(Runnable r) {
         indexListeners.add(r);

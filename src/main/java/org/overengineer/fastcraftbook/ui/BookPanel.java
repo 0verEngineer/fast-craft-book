@@ -35,6 +35,7 @@ import org.overengineer.fastcraftbook.query.StationResolver;
 import org.overengineer.fastcraftbook.search.PinyinSearch;
 import org.overengineer.fastcraftbook.search.TagQuery;
 import org.overengineer.fastcraftbook.state.CraftabilityState;
+import org.overengineer.fastcraftbook.state.ExactMatcher;
 import org.overengineer.fastcraftbook.transfer.TransferService;
 
 import java.util.ArrayList;
@@ -974,6 +975,13 @@ public final class BookPanel {
         return true;
     }
 
+    /** Craftable here only thanks to the open terminal's storage network. */
+    private static boolean needsNetwork(int recipe) {
+        int[] net = BookRuntime.networkCounts();
+        ExactMatcher m = BookRuntime.matcher();
+        return net != null && m != null && !m.checkWithout(recipe, net);
+    }
+
     private void buildTooltip(RecipeIndex idx, CraftabilityState st, BookList l, int e, int recipe, ItemStack stack,
                               boolean craftable, boolean partial, boolean incompatible) {
         tooltipStack = stack;
@@ -986,6 +994,9 @@ public final class BookPanel {
             tooltip.add(Component.translatable("fastcraftbook.tooltip.incompatible").withStyle(ChatFormatting.RED));
         } else if (craftable) {
             tooltip.add(Component.translatable("fastcraftbook.tooltip.craftable").withStyle(ChatFormatting.GREEN));
+            if (needsNetwork(recipe)) {
+                tooltip.add(Component.translatable("fastcraftbook.tooltip.fromNetwork").withStyle(ChatFormatting.DARK_AQUA));
+            }
         } else if (partial) {
             tooltip.add(Component.translatable("fastcraftbook.tooltip.partial", st.satisfied(recipe), st.required(recipe))
                     .withStyle(ChatFormatting.GOLD));
@@ -1298,7 +1309,7 @@ public final class BookPanel {
         if (result == TransferService.Result.TRANSFERRED) {
             GhostRecipeFiller.clear();
             if (bool(INSTANT_CRAFT_ENABLED)) {
-                InstantCraftManager.arm(screen.getMenu(), idx.recipeResultItem[recipe]);
+                InstantCraftManager.arm(screen.getMenu(), idx.recipeResultItem[recipe], max);
             }
             if (fullscreen) {
                 setFullscreen(false);
@@ -1484,6 +1495,11 @@ public final class BookPanel {
         return list.member(e, 0);
     }
 
+    /** True if the entry's shown recipe is craftable only thanks to the storage network. */
+    public boolean debugNeedsNetwork(int position) {
+        return list != null && position < list.size() && needsNetwork(debugDisplayedRecipe(position));
+    }
+
     public int debugEntryLength(int position) {
         return list == null || position >= list.size() ? 0 : list.entryLength(list.entryAt(position));
     }
@@ -1544,6 +1560,22 @@ public final class BookPanel {
             list.entryAt(Math.min(list.size(), pageSize()) - 1);
         }
         return System.nanoTime() - t0;
+    }
+
+    /**
+     * craftable only: switch it on, build the list (exact check of every candidate), switch it
+     * back. Returns {nanoseconds, entries}.
+     */
+    public long[] debugMeasureCraftableOnly() {
+        boolean was = bool(CRAFTABLE_ONLY_ENABLED);
+        FastCraftBookConfig.set(CRAFTABLE_ONLY_ENABLED, true);
+        long t0 = System.nanoTime();
+        rebuild(false);
+        int n = list == null ? -1 : list.size();
+        long t = System.nanoTime() - t0;
+        FastCraftBookConfig.set(CRAFTABLE_ONLY_ENABLED, was);
+        rebuild(false);
+        return new long[]{t, n};
     }
 
     public boolean isFullscreenForTest() {

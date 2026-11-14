@@ -26,6 +26,11 @@ sourceSets {
 repositories {
     mavenCentral()
     maven { url = 'https://maven.blamejared.com/' }
+    // AE2 and Refined Storage (optional integrations), pinned Modrinth version ids
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
 }
 
 neoForge {
@@ -80,6 +85,21 @@ dependencies {
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+
+    // Storage network integrations: compiled against, never required at runtime
+    compileOnly "maven.modrinth:ae2:${ae2_modrinth_version}"
+    compileOnly "maven.modrinth:refined-storage:${refinedstorage_modrinth_version}"
+    compileOnly 'org.apiguardian:apiguardian-api:1.1.2' // annotations used in Refined Storage's API
+    // -Pstorage: the in-game test runs with AE2 and Refined Storage (storage network scenario)
+    if (providers.gradleProperty('storage').isPresent()) {
+        devtestRuntimeOnly "maven.modrinth:ae2:${ae2_modrinth_version}"
+        devtestRuntimeOnly "maven.modrinth:guideme:${guideme_modrinth_version}"
+        devtestRuntimeOnly "maven.modrinth:refined-storage:${refinedstorage_modrinth_version}"
+        devtestRuntimeOnly "maven.modrinth:refined-storage-jei-integration:${refinedstorage_jei_modrinth_version}"
+        // jars without a public maven (AE2 JEI Integration, which adds AE2's JEI transfer handlers):
+        // copied from a pack instance into devmods/storage, not in git
+        devtestRuntimeOnly fileTree(dir: 'devmods/storage', include: '*.jar')
+    }
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

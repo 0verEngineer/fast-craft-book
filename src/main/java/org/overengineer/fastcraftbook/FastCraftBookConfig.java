@@ -43,6 +43,7 @@ public final class FastCraftBookConfig {
     public static final ModConfigSpec.BooleanValue NEW_RECIPES_UNLOCK_ALL;
     public static final ModConfigSpec.BooleanValue NEW_RECIPES_ENABLE_BOUNCE;
 
+    public static final ModConfigSpec.BooleanValue COUNT_NETWORK_STORAGE;
     public static final ModConfigSpec.BooleanValue INSTANT_CRAFT_ENABLED;
     public static final ModConfigSpec.BooleanValue INSTANT_CRAFT_SHOW_BUTTON;
     public static final ModConfigSpec.BooleanValue CRAFTABLE_ONLY_ENABLED;
@@ -96,6 +97,9 @@ public final class FastCraftBookConfig {
                 .define("pinyinSearch", false);
         INCLUDE_HIDDEN_RECIPES = b.comment("Include recipes that are hidden in JEI.")
                 .define("includeHiddenRecipes", true);
+        COUNT_NETWORK_STORAGE = b.comment("In AE2 and Refined Storage terminals with a crafting grid, also count the items",
+                        "stored in the network (they are taken from there when you click a recipe).")
+                .define("countNetworkStorage", true);
 
         b.push("panel");
         PANEL_SIDE = b.comment("Screen edge the book panel is attached to (JEI usually sits on the right).")

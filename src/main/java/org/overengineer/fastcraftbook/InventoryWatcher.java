@@ -8,6 +8,9 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+import org.overengineer.fastcraftbook.compat.NetworkStock;
+import org.overengineer.fastcraftbook.compat.StorageNetworks;
 import org.overengineer.fastcraftbook.state.CraftabilityState;
 
 /**
@@ -17,26 +20,67 @@ import org.overengineer.fastcraftbook.state.CraftabilityState;
  * (cascade) from count changes (only invalidates the exact-check cache).
  *
  * <p>Relevant slots: the player inventory (main, armor, offhand), the stack carried by the
- * cursor and the crafting grid of the open menu - items in the grid are still "yours".
+ * cursor and the crafting grid of the open menu - items in the grid are still "yours". In a
+ * storage terminal (AE2, Refined Storage) the network's items count too; they are read every
+ * {@link #NETWORK_POLL_TICKS} ticks, since a network can hold thousands of item types.
  */
 public final class InventoryWatcher {
+    static final int NETWORK_POLL_TICKS = 5;
+    /** Amounts are clamped: the book never needs more, and the sums stay far from overflow. */
+    private static final long MAX_AMOUNT = 1 << 24;
+
     private int[] ids = new int[64];
     private int[] amounts = new int[64];
     private long lastHash = Long.MIN_VALUE;
 
+    // storage network of the open terminal
+    private @Nullable AbstractContainerMenu lastMenu;
+    private long networkHash;
+    private int pollIn;
+    private int[] netIds = new int[64];
+    private int[] netAmounts = new int[64];
+    private int netSize;
+    private int netVersion;
+
     public void reset() {
         lastHash = Long.MIN_VALUE;
+        lastMenu = null;
+        netSize = 0;
+        netVersion++;
     }
 
     public void tick(Player player, CraftabilityState state) {
-        long hash = scan(player, false);
+        AbstractContainerMenu menu = player.containerMenu;
+        NetworkStock stock = StorageNetworks.forMenu(menu);
+        if (menu != lastMenu) {
+            lastMenu = menu;
+            pollIn = 0; // read a newly opened terminal right away
+        }
+        long hash = scan(player);
+        if (stock != null) {
+            if (--pollIn <= 0) {
+                pollIn = NETWORK_POLL_TICKS;
+                networkHash = scanNetwork(stock, menu, null);
+            }
+            hash = hash * 31 + networkHash;
+        } else if (netSize > 0) {
+            netSize = 0; // left the terminal
+            netVersion++;
+            hash = hash * 31 + 1;
+        }
         if (hash == lastHash) {
             return;
         }
         lastHash = hash;
-        int n = (int) scan(player, true);
+        Acc acc = new Acc(true);
+        collect(player, acc);
+        if (stock != null) {
+            netSize = 0;
+            scanNetwork(stock, menu, acc);
+            netVersion++;
+        }
         long t0 = System.nanoTime();
-        CraftabilityState.Change change = state.update(ids, amounts, n);
+        CraftabilityState.Change change = state.update(ids, amounts, acc.n);
         if (change == CraftabilityState.Change.TYPES) {
             Diagnostics.cascade(System.nanoTime() - t0);
         }
@@ -45,28 +89,84 @@ public final class InventoryWatcher {
     /** Forces the next tick to rescan (e.g. after a screen opened). */
     public void invalidate() {
         lastHash = Long.MIN_VALUE;
+        pollIn = 0;
     }
 
-    /**
-     * @param collect false: return a hash; true: fill ids/amounts and return the entry count
-     */
-    private long scan(Player player, boolean collect) {
+    /** Changes whenever the network part of the counts changed. */
+    public int networkVersion() {
+        return netVersion;
+    }
+
+    /** Network-only amounts: ids and amounts of the last read, {@link #networkSize()} entries. */
+    public int[] networkIds() {
+        return netIds;
+    }
+
+    public int[] networkAmounts() {
+        return netAmounts;
+    }
+
+    public int networkSize() {
+        return netSize;
+    }
+
+    private long scan(Player player) {
+        Acc acc = new Acc(false);
+        collect(player, acc);
+        return acc.hash;
+    }
+
+    private static void collect(Player player, Acc acc) {
         Inventory inv = player.getInventory();
-        Acc acc = new Acc(collect);
-        for (ItemStack s : inv.items) acc.add(s);
-        for (ItemStack s : inv.armor) acc.add(s);
-        for (ItemStack s : inv.offhand) acc.add(s);
+        for (ItemStack s : inv.items) acc.add(s, s.getCount());
+        for (ItemStack s : inv.armor) acc.add(s, s.getCount());
+        for (ItemStack s : inv.offhand) acc.add(s, s.getCount());
         AbstractContainerMenu menu = player.containerMenu;
         if (menu != null) {
-            acc.add(menu.getCarried());
+            ItemStack carried = menu.getCarried();
+            acc.add(carried, carried.getCount());
             for (Slot slot : menu.slots) {
                 Container c = slot.container;
                 if (c != inv && c instanceof CraftingContainer) {
-                    acc.add(slot.getItem());
+                    acc.add(slot.getItem(), slot.getItem().getCount());
                 }
             }
         }
-        return collect ? acc.n : acc.hash;
+    }
+
+    /** Hashes the network's items; with an accumulator also adds them to it and to the network-only lists. */
+    private long scanNetwork(NetworkStock stock, AbstractContainerMenu menu, @Nullable Acc into) {
+        Acc acc = into != null ? into : new Acc(false);
+        long before = acc.hash;
+        acc.hash = 1;
+        try {
+            stock.forEach(menu, (stack, amount) -> {
+                int count = (int) Math.min(amount, MAX_AMOUNT);
+                if (into != null && !stack.isEmpty()) {
+                    putNet(BuiltInRegistries.ITEM.getId(stack.getItem()), count);
+                    int variant = BookRuntime.variants().variantOf(stack);
+                    if (variant >= 0) {
+                        putNet(variant, count);
+                    }
+                }
+                acc.add(stack, count);
+            });
+        } catch (RuntimeException | LinkageError e) {
+            // a terminal in an unexpected state: count nothing from it this time
+        }
+        long h = acc.hash;
+        acc.hash = before * 31 + h;
+        return h;
+    }
+
+    private void putNet(int id, int count) {
+        if (netSize == netIds.length) {
+            netIds = java.util.Arrays.copyOf(netIds, netSize * 2);
+            netAmounts = java.util.Arrays.copyOf(netAmounts, netSize * 2);
+        }
+        netIds[netSize] = id;
+        netAmounts[netSize] = count;
+        netSize++;
     }
 
     private final class Acc {
@@ -78,18 +178,18 @@ public final class InventoryWatcher {
             this.collect = collect;
         }
 
-        void add(ItemStack s) {
+        void add(ItemStack s, int count) {
             if (s.isEmpty()) {
                 hash = hash * 31;
                 return;
             }
             int id = BuiltInRegistries.ITEM.getId(s.getItem());
             int variant = BookRuntime.variants().variantOf(s);
-            hash = ((hash * 31 + id) * 31 + variant) * 31 + s.getCount();
+            hash = ((hash * 31 + id) * 31 + variant) * 31 + count;
             if (collect) {
-                put(id, s.getCount());
+                put(id, count);
                 if (variant >= 0) {
-                    put(variant, s.getCount());
+                    put(variant, count);
                 }
             }
         }
