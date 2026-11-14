@@ -123,6 +123,12 @@ the log lines instead of guessing.
   tag `v<mod_version>`. `release.yml` creates the GitHub release; Modrinth/CurseForge uploads
   run once their secrets and project-id variables are set (see the header of `release.yml`).
 
+## Translations
+
+`en_us` and `de_de` are complete and must keep the same keys. The other language files
+(`ja_jp`, `pl_pl`, `ru_ru`, `tr_tr`, `zh_cn`, `zh_tw`) are deliberately empty placeholders so
+translations can be contributed; do not delete them.
+
 ## Tooling notes for Claude Code sessions
 
 - The user writes German; code, comments, docs and commit messages are English.
