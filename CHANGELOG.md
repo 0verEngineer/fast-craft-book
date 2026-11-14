@@ -4,6 +4,31 @@
 
 First version.
 
+### Review before the first release
+
+- **Index cache:** the key now also covers the contents of every item tag and the ingredients
+  and result of recipe-manager recipes. Before, KubeJS `replaceInput` or a datapack that changes
+  a recipe or tag under the same id loaded a stale index. A damaged cache file fails cleanly
+  and is rebuilt instead of running out of memory on a garbage length.
+- **Index builds:** a build superseded by a JEI restart or `/reload` stops within ~1000 recipes
+  instead of running to the end next to the new one; a result published just after a reset is
+  dropped. A language change or toggling `includeHiddenRecipes` rebuilds the index.
+- **Exact check:** the flow graph is sized by the items a recipe can use, not by every item
+  type in the inventory and the open container. A component variant (water bottle) can no
+  longer satisfy a "water bottle" and an "any potion" slot with the same stack.
+- **Groups:** recipes are grouped by result item plus hash, so a hash collision can no longer
+  merge two different items into one entry.
+- **UI:** the alternatives popup is drawn above the grid's items (they showed through). Drop,
+  hotbar, offhand and pick keys over the book no longer act on a host slot hidden under it.
+  Ending an item drag over the panel no longer leaves the host screen stuck in drag mode.
+  Closing fullscreen without a side panel no longer leaves the search field focused. A click
+  in the popup's right padding no longer picks the next row. Recipes that cannot be made at
+  the station show no garbled ghost recipe. Category icons are looked up once instead of
+  every frame, the position file is written when the screen closes instead of on every click.
+  The panel, its screen and cached index data are released when you leave the screen or the
+  world; JEI's exclusion area no longer applies to other screens.
+- Empty translation files removed.
+
 ### Alternatives
 
 - **Hover popup flickered:** while it was open the entry under the mouse no longer counted as
