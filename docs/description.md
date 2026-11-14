@@ -4,7 +4,8 @@
 
 Fast Craft Book adds a recipe book panel next to every container screen JEI can move ingredients
 into: crafting table, inventory, furnaces, brewing stand, smithing table, AE2 terminals, Refined
-Storage grids and other mod GUIs. It answers one question: *what can I craft right now, here?*
+Storage grids, Mekanism QIO dashboards, Sophisticated Storage crafting upgrades and other mod
+GUIs. It answers one question: *what can I craft right now, here?*
 
 ![The book next to the player inventory, listing what can be crafted](images/book-inventory.png)
 
@@ -31,8 +32,9 @@ which recipes are touched by the few dozen item types you carry?
 - **Crafting intermediates.** Missing planks or sticks? If they can be crafted here from what you
   have, the recipe gets a violet frame and a click crafts the intermediates first
   (configurable depth, default 2 levels).
-- **Storage networks.** In AE2 terminals and Refined Storage grids the items in the network count
-  too, and a click takes the ingredients from there.
+- **Storage networks.** In AE2 terminals, Refined Storage grids and Mekanism QIO dashboards the
+  items in the network count too, and a click takes the ingredients from there. Sophisticated
+  Storage chests and backpacks with a crafting upgrade count their contents as well.
 - **Machines.** Items in a furnace's input and output slots count; results can be used right away.
 - **Alternatives** of the same result are grouped; the item's own recipe is preferred over extra
   recipes a pack adds.

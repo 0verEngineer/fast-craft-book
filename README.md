@@ -5,7 +5,8 @@
 A fast, client-only recipe book for Minecraft 1.21.1 (NeoForge), built as a JEI addon.
 It answers one question: **what can I craft right now, at this station?**
 It works in every container screen for which JEI knows how to move ingredients: crafting
-table, inventory, furnaces, brewing stand, smithing table, AE2 terminals and other mod GUIs.
+table, inventory, furnaces, brewing stand, smithing table, AE2 terminals, Refined Storage grids,
+Mekanism QIO dashboards, Sophisticated Storage crafting upgrades and other mod GUIs.
 
 It replaces Better Recipe Book / Better Recipe Book Extended. Instead of asking for each of
 tens of thousands of recipe collections whether it is craftable, it asks which recipes are
@@ -45,10 +46,14 @@ intermediates and then the recipe. Depth and frame color are in the config (`int
 
 ## Storage networks
 
-In AE2 terminals and Refined Storage grids with a crafting grid the book also counts what is
-stored in the network, and a click takes the ingredients from there. A recipe that is only
-craftable thanks to the network says so in its tooltip. Switch it off with
-`countNetworkStorage` in the config.
+In AE2 terminals, Refined Storage grids and Mekanism QIO dashboards with a crafting grid the
+book also counts what is stored in the network, and a click takes the ingredients from there. A
+recipe that is only craftable thanks to the network says so in its tooltip. Switch it off with
+`countNetworkStorage` in the config. In a QIO dashboard the selected crafting window receives
+the recipe, so one has to be open.
+
+Sophisticated Storage chests, barrels and backpacks with a crafting upgrade work like a station:
+the storage's slots and the upgrade's grid count, a click fills the upgrade's grid.
 
 ## Requirements
 
@@ -120,10 +125,12 @@ items or the language change.
 ./gradlew test             # headless engine tests incl. 100k-recipe benchmarks
 ./gradlew runTestClient    # automated in-game scenario, writes run-test/fcb-devtest.log
 ./gradlew runTestClient -Psynthetic=100000   # same with 100k extra JEI recipes
-./gradlew runTestClient -Pstorage            # adds AE2 and Refined Storage networks to the scenario
+./gradlew runTestClient -Pstorage            # adds AE2, Refined Storage, Mekanism QIO and Sophisticated Storage
+./gradlew runTestClient -Pstorage -PstorageOnly=qio   # only one of them (ae2, refinedstorage, qio, sophisticated)
 ```
 
-`-Pstorage` loads AE2, GuideME, Refined Storage and its JEI integration from the Modrinth maven.
+`-Pstorage` loads AE2, GuideME, Refined Storage and its JEI integration, Mekanism, Sophisticated
+Core and Sophisticated Storage from the Modrinth maven.
 AE2's JEI integration (`ae2jeiintegration`, which provides AE2's transfer handlers) has no public
 maven: put its jar into `devmods/storage/` (not in git), e.g. from an ATM10 instance.
 

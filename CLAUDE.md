@@ -91,12 +91,16 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
 - Config changes inside the scenario: set them after the checks that depend on the old value
   (`FastCraftBookConfig.set` saves and triggers an invalidate). Do not click in the same step as a
   config change: the list is gone until the next frame.
-- `-Pstorage` adds the storage network scenario (`StorageTests`, `Ae2TestNetwork`,
-  `RefinedStorageTestNetwork`): builds both networks with server-side calls, fills them with one
-  stack of every item, opens the terminals by a server-side right click, checks counting,
-  transfer and instant craft, and logs the performance with ~2,100 network item types. It needs
+- `-Pstorage` adds the storage scenario (`StorageTests`; `Ae2TestNetwork`,
+  `RefinedStorageTestNetwork`, `QioTestNetwork`, `SophisticatedTestStorage`): builds each network
+  with server-side calls, fills it with one stack of every item (the barrel: until full), opens
+  the terminal by a server-side right click, checks counting, transfer, instant craft and that
+  the book follows a change in the network, and logs the performance with ~2,600 network item
+  types. `-PstorageOnly=<name>` runs one of them. It needs
   `devmods/storage/ae2jeiintegration-*.jar` (no public maven; copy it from a pack instance).
-  Classes that import AE2/RS must only be loaded when the mod is present.
+  Classes that import a storage mod must only be loaded when the mod is present.
+- The test world is kept between runs; `TestNetwork.clear` removes what the previous run's
+  blocks drop, otherwise the player picks it up and later steps fail on a full inventory.
 
 ### Real-pack testing
 
@@ -107,11 +111,20 @@ the log lines instead of guessing.
 
 ## Storage networks (`compat/`)
 
-AE2 and Refined Storage are `compileOnly` (Modrinth maven, version ids in `gradle.properties`).
-Their adapters (`Ae2Stock`, `RefinedStorageStock`) read the terminal's client-side repository and
-are created only when the mod is loaded (`StorageNetworks`). Never reference their classes from
-code that runs without the mod. Instant craft clicks through the screen's own `slotClicked`
-(AE2 handles output clicks itself) and crafts once in terminals unless Shift is held.
+AE2, Refined Storage, Mekanism and Sophisticated Core are `compileOnly` (Modrinth maven, version
+ids in `gradle.properties`). Their adapters (`Ae2Stock`, `RefinedStorageStock`,
+`MekanismQioStock`, `SophisticatedStock`) are created only when the mod is loaded
+(`StorageNetworks`). Never reference their classes from code that runs without the mod.
+
+- Network adapters read the terminal's client-side item list. QIO's public list is filtered by
+  the dashboard's search, so its unfiltered field is read by reflection (fallback: the filtered
+  list). QIO menus hold three crafting windows; only the selected one counts (`countsSlot`).
+- `SophisticatedStock` is not a network (`isNetwork() == false`): storage slots are menu slots
+  and count anyway, but the crafting upgrade's slots live outside `menu.slots` (reachable only
+  through `menu.getSlot(index)`), so it reports them (`extraSlots`, `resultSlot`). Use
+  `menu.getSlot(i)`, not `menu.slots.get(i)`, for a result slot index.
+- Instant craft clicks through the screen's own `slotClicked` (AE2 handles output clicks itself)
+  and crafts once in terminals and storages unless Shift is held (their grids refill).
 
 ## Crafting intermediates (`query/IntermediatePlanner`, `feature/ChainCrafter`)
 
