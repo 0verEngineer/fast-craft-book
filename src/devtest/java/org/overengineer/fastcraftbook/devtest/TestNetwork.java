@@ -1,14 +1,17 @@
 package org.overengineer.fastcraftbook.devtest;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -16,8 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A storage network built in the test world (AE2 or Refined Storage), filled with one stack of
- * every item, with a crafting terminal the player opens by a server-side right click. Only the
+ * A storage network built in the test world (AE2, Refined Storage, Mekanism QIO; or a
+ * Sophisticated Storage barrel), filled with one stack of every item (the barrel: until full), with a crafting terminal the player opens by a server-side right click. Only the
  * implementations import the storage mod; they are created only when the mod is loaded.
  */
 abstract class TestNetwork {
@@ -48,11 +51,33 @@ abstract class TestNetwork {
 
     abstract Direction terminalFace();
 
+    /** False for a storage whose slots are slots of the menu (counted like a station's, no network marker). */
+    boolean isNetwork() {
+        return true;
+    }
+
+    /** Client thread, once the terminal screen is open (e.g. opens a crafting window). */
+    void afterOpen(Minecraft mc) {
+    }
+
+    /** True once the terminal can take a recipe transfer. */
+    boolean craftingReady(Minecraft mc) {
+        return true;
+    }
+
+    /** Sets the terminal's own search, if it has one the adapter must not depend on. */
+    void filterView(Minecraft mc, String query) {
+    }
+
     BlockPos base(ServerPlayer player) {
         return player.blockPosition().offset(0, 0, row);
     }
 
-    /** Clears a box around the row so earlier steps cannot be in the way. */
+    /**
+     * Clears a box around the row so earlier steps cannot be in the way. The test world is kept
+     * between runs: blocks of the previous run drop their contents when removed, and the player
+     * would pick them up (a full inventory, stray logs), so the dropped items are removed too.
+     */
     static void clear(ServerLevel level, BlockPos base) {
         for (int x = -3; x <= 6; x++) {
             for (int y = 0; y <= 2; y++) {
@@ -60,6 +85,10 @@ abstract class TestNetwork {
                     level.setBlockAndUpdate(base.offset(x, y, z), Blocks.AIR.defaultBlockState());
                 }
             }
+        }
+        AABB box = new AABB(base.offset(-5, -1, -3).getCenter(), base.offset(8, 4, 3).getCenter());
+        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, box)) {
+            item.discard();
         }
     }
 

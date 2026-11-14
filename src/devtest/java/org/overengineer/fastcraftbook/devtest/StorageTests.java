@@ -39,6 +39,12 @@ final class StorageTests {
         if (ModList.get().isLoaded("refinedstorage")) {
             network(s, () -> new RefinedStorageTestNetwork());
         }
+        if (ModList.get().isLoaded("mekanism")) {
+            network(s, () -> new QioTestNetwork());
+        }
+        if (ModList.get().isLoaded("sophisticatedstorage")) {
+            network(s, () -> new SophisticatedTestStorage());
+        }
     }
 
     private static void server(Minecraft mc, BiConsumer<ServerPlayer, ServerLevel> action) {
@@ -55,6 +61,10 @@ final class StorageTests {
     private static void network(Scenario s, Supplier<TestNetwork> factory) {
         TestNetwork net = factory.get();
         String n = net.name();
+        String only = System.getProperty("fastcraftbook.devtest.storageOnly", "");
+        if (!only.isEmpty() && !only.equals(n)) {
+            return;
+        }
         int[] types = {0};
         int[] pos = {-1};
         s.run(n + ": close screen", mc -> mc.player.closeContainer());
@@ -68,18 +78,30 @@ final class StorageTests {
         s.sleep(20);
         s.run(n + ": open terminal", mc -> server(mc, (p, level) -> net.open(p, level, net.base(p))));
         s.step(n + ": terminal screen", 200, mc -> Scenarios.panel() != null && Scenarios.panel().debugListSize() > 0
-                && BookRuntime.networkCounts() != null);
+                && (!net.isNetwork() || BookRuntime.networkCounts() != null));
+        s.run(n + ": after open", net::afterOpen);
+        s.step(n + ": ready to craft", 100, net::craftingReady);
         s.sleep(20);
         s.run(n + ": checks and numbers", mc -> {
             BookPanel p = Scenarios.panel();
             CraftabilityState st = BookRuntime.state();
-            s.check(types[0] > 1000, n + ": network filled (" + types[0] + " item types)");
+            int minTypes = net.isNetwork() ? 1000 : 20;
+            s.check(types[0] > minTypes, n + ": network filled (" + types[0] + " item types)");
             s.check(p.debugIsActive(), n + ": book active next to the crafting terminal");
             s.check(Scenarios.categories(p).contains("minecraft:crafting"), n + ": crafting terminal shows crafting");
             s.log(n + ": present types=" + st.presentSize() + " candidates=" + st.candidateCount()
                     + " list=" + p.debugListSize() + " screen=" + mc.screen.getClass().getSimpleName());
-            s.check(st.presentSize() > 1000, n + ": the network's items are counted (" + st.presentSize() + " types)");
+            s.check(st.presentSize() > minTypes, n + ": the network's items are counted (" + st.presentSize() + " types)");
             measure(s, mc, n, p);
+            net.filterView(mc, "zzzz");
+            NetworkStock stock = StorageNetworks.forMenu(mc.player.containerMenu);
+            if (stock != null) {
+                long[] seen = {0};
+                stock.forEach(mc.player.containerMenu, (stack, amount) -> seen[0]++);
+                s.check(seen[0] > minTypes, n + ": the terminal's own search does not hide items from the book ("
+                        + seen[0] + " types)");
+            }
+            net.filterView(mc, "");
             p.debugSearch("beacon");
         });
         s.sleep(3);
@@ -93,7 +115,11 @@ final class StorageTests {
                 }
             }
             s.check(pos[0] >= 0 && p.debugEntryCraftable(pos[0]), n + ": beacon craftable (nether star only in the network)");
-            s.check(pos[0] >= 0 && p.debugNeedsNetwork(pos[0]), n + ": beacon marked as needing the network");
+            if (net.isNetwork()) {
+                s.check(pos[0] >= 0 && p.debugNeedsNetwork(pos[0]), n + ": beacon marked as needing the network");
+            } else {
+                s.check(pos[0] >= 0 && !p.debugNeedsNetwork(pos[0]), n + ": beacon not marked as needing a network (storage slots)");
+            }
             s.screenshot(mc, n + "-terminal");
             if (pos[0] >= 0) {
                 int[] c = p.debugCellCenter(pos[0]);
@@ -127,6 +153,12 @@ final class StorageTests {
             s.checkReal(now == beacons[0] + 1, n + ": instant craft without shift crafts once in the terminal (beacons "
                     + beacons[0] + " -> " + now + ")");
             s.checkReal(menu.getCarried().isEmpty(), n + ": nothing left on the cursor");
+            if (now != beacons[0] + 1) {
+                int slot = InstantCraftManager.findResultSlot(menu);
+                s.log("  result slot " + slot + " " + (slot < 0 ? "-" : menu.getSlot(slot).getItem())
+                        + " inv beacons=" + mc.player.getInventory().countItem(Items.BEACON) + " free=" + mc.player.getInventory().getFreeSlot());
+                s.screenshot(mc, n + "-instant");
+            }
             FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
         });
         s.sleep(3);
@@ -148,7 +180,9 @@ final class StorageTests {
         s.sleep(5);
         s.run(n + ": reopen terminal", mc -> server(mc, (p, level) -> net.open(p, level, net.base(p))));
         s.step(n + ": terminal again", 200, mc -> Scenarios.panel() != null && Scenarios.panel().debugListSize() > 0
-                && BookRuntime.networkCounts() != null);
+                && (!net.isNetwork() || BookRuntime.networkCounts() != null));
+        s.run(n + ": after reopen", net::afterOpen);
+        s.step(n + ": ready again", 100, net::craftingReady);
         s.run(n + ": search again", mc -> Scenarios.panel().debugSearch("end crystal"));
         s.sleep(10);
         s.run(n + ": book follows the network", mc -> {
@@ -156,6 +190,11 @@ final class StorageTests {
             s.check(before[0] && taken[0] > 0 && !now, n + ": without ghast tears in the network the end crystal is no longer craftable ("
                     + taken[0] + " taken out)");
             Scenarios.panel().debugSearch("");
+        });
+        // the test inventory has few free slots: the next network's instant craft needs one
+        s.run(n + ": clear beacons", mc -> {
+            mc.player.closeContainer();
+            DevTest.cmd(mc, "clear @p minecraft:beacon");
         });
         s.sleep(3);
     }
