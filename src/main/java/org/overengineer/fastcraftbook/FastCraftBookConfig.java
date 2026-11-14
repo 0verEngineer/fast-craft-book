@@ -44,6 +44,8 @@ public final class FastCraftBookConfig {
     public static final ModConfigSpec.BooleanValue NEW_RECIPES_ENABLE_BOUNCE;
 
     public static final ModConfigSpec.BooleanValue COUNT_NETWORK_STORAGE;
+    public static final ModConfigSpec.IntValue INTERMEDIATES_DEPTH;
+    public static final ModConfigSpec.ConfigValue<String> INTERMEDIATES_COLOR;
     public static final ModConfigSpec.BooleanValue INSTANT_CRAFT_ENABLED;
     public static final ModConfigSpec.BooleanValue INSTANT_CRAFT_SHOW_BUTTON;
     public static final ModConfigSpec.BooleanValue CRAFTABLE_ONLY_ENABLED;
@@ -127,6 +129,15 @@ public final class FastCraftBookConfig {
                 .define("enabled", false);
         INSTANT_CRAFT_SHOW_BUTTON = b.comment("Show the instant craft switch at all.")
                 .define("showButton", true);
+        b.pop();
+
+        b.push("intermediates");
+        INTERMEDIATES_DEPTH = b.comment("Also list recipes whose missing ingredients can be crafted at the same station first,",
+                        "up to this many levels deep (logs -> planks -> sticks is 2 levels). A click crafts the",
+                        "intermediates and then the recipe. 0 switches it off.")
+                .defineInRange("depth", 2, 0, 4);
+        INTERMEDIATES_COLOR = b.comment("Border color of recipes that are craftable via intermediates, as #RRGGBB.")
+                .define("color", "#B07CFF", o -> o instanceof String str && str.matches("#[0-9a-fA-F]{6}"));
         b.pop();
 
         b.push("craftableOnly");

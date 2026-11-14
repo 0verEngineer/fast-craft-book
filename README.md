@@ -28,6 +28,13 @@ is effectively instant, also in packs with hundreds of thousands of recipes:
 - **Search as you type** in well under 20 ms, reusing the previous result while you type more.
 - **Quiet logs:** one line per index build, nothing per recipe.
 
+## Crafting intermediates
+
+If a recipe misses ingredients that can be crafted at the same station from what you have, it
+is listed right after the craftable recipes with a violet frame, and its tooltip says what will
+be crafted first (default up to 2 levels: logs -> planks -> sticks -> torch). A click crafts the
+intermediates and then the recipe. Depth and frame color are in the config (`intermediates`).
+
 ## Storage networks
 
 In AE2 terminals and Refined Storage grids with a crafting grid the book also counts what is

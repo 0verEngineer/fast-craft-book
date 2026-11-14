@@ -29,7 +29,10 @@ import org.overengineer.fastcraftbook.feature.JeiLookup;
 import org.overengineer.fastcraftbook.feature.ModNameProvider;
 import org.overengineer.fastcraftbook.feature.PinManager;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.feature.ChainCrafter;
 import org.overengineer.fastcraftbook.query.BookList;
+import org.overengineer.fastcraftbook.query.IntermediatePlanner;
+import org.overengineer.fastcraftbook.query.RecipePreference;
 import org.overengineer.fastcraftbook.query.SearchEngine;
 import org.overengineer.fastcraftbook.query.StationResolver;
 import org.overengineer.fastcraftbook.search.PinyinSearch;
@@ -86,14 +89,41 @@ public final class BookPanel {
     private static final TagQuery TAGS = new TagQuery();
     private static final SearchEngine SEARCH = new SearchEngine(TAGS);
 
+    // intermediates at the station of the open screen (shared: rebuilding the producer map costs O(station recipes))
+    private static IntermediatePlanner planner;
+
+    private IntermediatePlanner plannerFor(RecipeIndex idx, CraftabilityState st) {
+        int depth = intValue(INTERMEDIATES_DEPTH);
+        if (depth <= 0 || BookRuntime.matcher() == null || station.isEmpty()) {
+            return null;
+        }
+        int[] stationUniverse = universeOf(idx, station.categories());
+        long[] fitsMask = station.grid() == StationResolver.Grid.SMALL ? idx.fits2x2 : null;
+        if (planner == null || !planner.isFor(st, stationUniverse, fitsMask)) {
+            planner = new IntermediatePlanner(idx, st, BookRuntime.matcher(), stationUniverse, fitsMask, depth);
+        }
+        planner.setDepth(depth);
+        planner.refresh();
+        return planner;
+    }
+
+    private static int viaColor() {
+        String c = FastCraftBookConfig.string(INTERMEDIATES_COLOR);
+        try {
+            return 0xFF000000 | Integer.parseInt(c.substring(1), 16);
+        } catch (RuntimeException e) {
+            return 0xFFB07CFF;
+        }
+    }
+
     /** New index (also after /reload or joining another server): tag contents may differ. */
     public static void onIndexChanged() {
+        planner = null;
         TAGS.clear();
         SEARCH.invalidate();
         universeIndex = null;
         UNIVERSES.clear();
-        ownIndex = null;
-        own = null;
+        RecipePreference.clear();
         iconIndex = null;
         icons = new ItemStack[0];
         ResultStacks.clear();
@@ -339,6 +369,7 @@ public final class BookPanel {
         req.partition = bool(PARTIAL_CRAFTING_ENABLED) || req.craftableOnly;
         req.pinned = PinManager.pinned(idx);
         req.sticky = sticky;
+        req.intermediates = plannerFor(idx, st);
         builtPins = PinManager.version();
         if (list == null) {
             list = new BookList(idx, st, BookRuntime.matcher());
@@ -819,7 +850,8 @@ public final class BookPanel {
             int cx = gridX + (slot % cols) * CELL + offset;
             int cy = gridY + (slot / cols) * CELL;
             boolean craftable = l.isEntryCraftable(e);
-            int recipe = displayedMember(l, e, craftable, step);
+            boolean via = !craftable && l.isEntryViaIntermediates(e);
+            int recipe = displayedMember(l, e, craftable, via, step);
             boolean many = l.entryLength(e) > 1;
             // the entry of an open popup stays hovered, otherwise the popup closes and reopens every frame
             boolean hover = (popupEntry < 0 || popupEntry == e) && in(mx, my, cx, cy, CELL, CELL) && offset == 0;
@@ -830,17 +862,22 @@ public final class BookPanel {
             if (isNew && bounce) {
                 bob = (int) Math.round(Math.sin((System.currentTimeMillis() % 1000) / 1000.0 * Math.PI * 2) * 1.5);
             }
-            g.blitSprite(craftable ? (many ? SLOT_MANY_OK : SLOT_OK) : (many ? SLOT_MANY_NO : SLOT_NO), cx, cy + bob, CELL, CELL);
+            boolean ok = craftable || via;
+            g.blitSprite(ok ? (many ? SLOT_MANY_OK : SLOT_OK) : (many ? SLOT_MANY_NO : SLOT_NO), cx, cy + bob, CELL, CELL);
             ItemStack stack = ResultStacks.get(idx, recipe);
             int ix = cx + 4;
             int iy = cy + 4 + bob;
             g.renderItem(stack, ix, iy);
             g.renderItemDecorations(font, stack, ix, iy);
 
-            boolean partial = !craftable && partialMarking && st.isPartial(recipe)
+            boolean partial = !craftable && !via && partialMarking && st.isPartial(recipe)
                     && (!onlyCarrying || (carriedItem >= 0 && usesItem(idx, recipe, carriedItem)));
             g.pose().pushPose();
             g.pose().translate(0, 0, 200);
+            if (via) {
+                // craftable via intermediates: colored frame inside the slot
+                border(g, cx + 1, cy + 1 + bob, CELL - 2, CELL - 2, viaColor());
+            }
             if (partial) {
                 // "you have some of the ingredients": amber corner
                 g.fill(cx + 2, cy + 2, cx + 7, cy + 4, 0xFFFFB000);
@@ -883,10 +920,30 @@ public final class BookPanel {
         }
     }
 
-    private int displayedMember(BookList l, int e, boolean craftable, int step) {
+    private static void border(GuiGraphics g, int x, int y, int w, int h, int color) {
+        g.fill(x, y, x + w, y + 1, color);
+        g.fill(x, y + h - 1, x + w, y + h, color);
+        g.fill(x, y + 1, x + 1, y + h - 1, color);
+        g.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
+    }
+
+    /** The alternative an entry shows and crafts right now. */
+    private int displayedMember(BookList l, int e, int step) {
+        boolean craftable = l.isEntryCraftable(e);
+        return displayedMember(l, e, craftable, !craftable && l.isEntryViaIntermediates(e), step);
+    }
+
+    private int displayedMember(BookList l, int e, boolean craftable, boolean via, int step) {
         int len = l.entryLength(e);
         if (len == 1) {
             return l.member(e, 0);
+        }
+        if (via && !CycleLock.isLocked()) {
+            for (int k = 0; k < len; k++) {
+                if (l.isRecipeViaIntermediates(l.member(e, k))) {
+                    return l.member(e, k);
+                }
+            }
         }
         if (craftable && !CycleLock.isLocked()) {
             return preferredCraftable(l, e);
@@ -920,7 +977,7 @@ public final class BookPanel {
             if (!l.isRecipeCraftable(r)) {
                 continue;
             }
-            if (isOwnRecipe(index, r)) {
+            if (RecipePreference.isOwnRecipe(index, r)) {
                 return r;
             }
             if (first < 0) {
@@ -928,30 +985,6 @@ public final class BookPanel {
             }
         }
         return first >= 0 ? first : l.member(e, 0);
-    }
-
-    private static RecipeIndex ownIndex;
-    private static byte[] own; // per recipe: 0 unknown, 1 own recipe, 2 not
-
-    static boolean isOwnRecipe(RecipeIndex idx, int r) {
-        if (ownIndex != idx) {
-            ownIndex = idx;
-            own = new byte[idx.recipeCount];
-        }
-        if (own[r] == 0) {
-            own[r] = (byte) (recipeNamespace(idx.recipeKey[r]).equals(idx.recipeModId[r]) ? 1 : 2);
-        }
-        return own[r] == 1;
-    }
-
-    /** Namespace of the recipe id in a key "category uid|namespace:path", or "" without one. */
-    static String recipeNamespace(String key) {
-        if (key == null) {
-            return "";
-        }
-        int bar = key.lastIndexOf('|');
-        int colon = key.indexOf(':', bar + 1);
-        return colon < 0 ? "" : key.substring(bar + 1, colon);
     }
 
     private static boolean usesItem(RecipeIndex idx, int recipe, int item) {
@@ -992,6 +1025,17 @@ public final class BookPanel {
         }
         if (incompatible && !bool(HIDE_INCOMPATIBLE_MARK)) {
             tooltip.add(Component.translatable("fastcraftbook.tooltip.incompatible").withStyle(ChatFormatting.RED));
+        } else if (!craftable && l.isRecipeViaIntermediates(recipe)) {
+            tooltip.add(Component.translatable("fastcraftbook.tooltip.intermediates").withStyle(ChatFormatting.LIGHT_PURPLE));
+            List<IntermediatePlanner.Step> plan = planner == null ? null : planner.plan(recipe, 1);
+            if (plan != null) {
+                for (int k = 0; k < plan.size() - 1; k++) {
+                    IntermediatePlanner.Step s = plan.get(k);
+                    tooltip.add(Component.translatable("fastcraftbook.tooltip.intermediateStep",
+                            s.times() * idx.recipeResultCount[s.recipe()], ResultStacks.get(idx, s.recipe()).getHoverName())
+                            .withStyle(ChatFormatting.GRAY));
+                }
+            }
         } else if (craftable) {
             tooltip.add(Component.translatable("fastcraftbook.tooltip.craftable").withStyle(ChatFormatting.GREEN));
             if (needsNetwork(recipe)) {
@@ -1262,7 +1306,7 @@ public final class BookPanel {
                     openPopup(e, gridX + (slot % cols) * CELL, gridY + (slot / cols) * CELL);
                     return true;
                 }
-                clickRecipe(displayedMember(list, e, list.isEntryCraftable(e), CycleLock.step()), button);
+                clickRecipe(displayedMember(list, e, CycleLock.step()), button);
             }
         }
         return true;
@@ -1305,6 +1349,9 @@ public final class BookPanel {
             return;
         }
         boolean max = Screen.hasShiftDown();
+        if (startChain(idx, recipe, max)) {
+            return;
+        }
         TransferService.Result result = TransferService.transfer(screen, recipe, max, true);
         if (result == TransferService.Result.TRANSFERRED) {
             GhostRecipeFiller.clear();
@@ -1319,6 +1366,28 @@ public final class BookPanel {
             GhostRecipeFiller.show(screen.getMenu(), idx.recipeHandle[recipe], true);
         }
         rememberPosition(); // written to disk when the screen closes, not on every click
+    }
+
+    /** A recipe craftable only via intermediates: craft them, then the recipe (M02). */
+    private boolean startChain(RecipeIndex idx, int recipe, boolean max) {
+        BookList l = list;
+        IntermediatePlanner pl = planner;
+        if (l == null || pl == null || l.isRecipeCraftable(recipe) || !l.isRecipeViaIntermediates(recipe)
+                || InstantCraftManager.findResultSlot(screen.getMenu()) < 0) {
+            return false;
+        }
+        int sets = max ? Math.max(1, pl.maxSets(recipe, 64)) : 1;
+        List<IntermediatePlanner.Step> plan = pl.plan(recipe, sets);
+        if (plan == null) {
+            return false;
+        }
+        GhostRecipeFiller.clear();
+        ChainCrafter.start(screen, plan, bool(INSTANT_CRAFT_ENABLED), max);
+        if (fullscreen) {
+            setFullscreen(false);
+        }
+        rememberPosition();
+        return true;
     }
 
     void toggle() {
@@ -1495,6 +1564,12 @@ public final class BookPanel {
         return list.member(e, 0);
     }
 
+    /** True if the entry at this position is craftable via intermediates (violet border). */
+    public boolean debugEntryViaIntermediates(int position) {
+        return list != null && position < list.size() && !list.isEntryCraftable(list.entryAt(position))
+                && list.isEntryViaIntermediates(list.entryAt(position));
+    }
+
     /** True if the entry's shown recipe is craftable only thanks to the storage network. */
     public boolean debugNeedsNetwork(int position) {
         return list != null && position < list.size() && needsNetwork(debugDisplayedRecipe(position));
@@ -1508,7 +1583,7 @@ public final class BookPanel {
     public int debugDisplayedRecipe(int position) {
         if (list == null || position >= list.size()) return -1;
         int e = list.entryAt(position);
-        return displayedMember(list, e, list.isEntryCraftable(e), CycleLock.step());
+        return displayedMember(list, e, CycleLock.step());
     }
 
     /** True if the hover popup belongs to the entry at this position. */

@@ -73,13 +73,21 @@ public final class InstantCraftManager {
             return; // server has not updated the result yet
         }
         if (BuiltInRegistries.ITEM.getId(result.getItem()) == expectedItem) {
-            if (!max && org.overengineer.fastcraftbook.compat.StorageNetworks.isTerminal(menu)) {
-                craftOnce(mc, menu, slot);
-            } else {
-                click(mc, menu, slot, ClickType.QUICK_MOVE);
-            }
+            takeResult(mc, menu, slot, max);
         }
         disarm();
+    }
+
+    /**
+     * Moves the crafted result into the inventory like a shift click; in storage terminals
+     * without {@code max} exactly one craft (they refill the grid from the network).
+     */
+    public static void takeResult(Minecraft mc, AbstractContainerMenu menu, int slot, boolean max) {
+        if (!max && org.overengineer.fastcraftbook.compat.StorageNetworks.isTerminal(menu)) {
+            craftOnce(mc, menu, slot);
+        } else {
+            click(mc, menu, slot, ClickType.QUICK_MOVE);
+        }
     }
 
     /**

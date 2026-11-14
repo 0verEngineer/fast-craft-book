@@ -53,6 +53,8 @@ public final class BookList {
         public int[] pinned = new int[0];
         /** Keeps craftable entries where they were first shown (one per open screen), null = base order. */
         public StickyOrder sticky;
+        /** Crafting intermediates at this station, null = off. */
+        public IntermediatePlanner intermediates;
 
         public Request copy() {
             Request r = new Request();
@@ -68,6 +70,7 @@ public final class BookList {
             r.craftableOnly = craftableOnly;
             r.pinned = pinned;
             r.sticky = sticky;
+            r.intermediates = intermediates;
             return r;
         }
     }
@@ -107,6 +110,7 @@ public final class BookList {
     private long[] craftableMask;
     private boolean craftableOnly;
     private StickyOrder sticky;
+    private IntermediatePlanner intermediates;
 
     // universe (base order of the station, before search) for prefix-reusing search
     private int[] universe = new int[0];
@@ -124,6 +128,8 @@ public final class BookList {
     private int[] pinnedList = new int[0]; // shown: all pinned, or only craftable ones
     private int[] front = new int[0];
     private int frontSize;
+    private int[] middle = new int[0]; // candidates via intermediates
+    private int middleSize;
     private int[] back = new int[0];
     private int backSize;
 
@@ -133,6 +139,12 @@ public final class BookList {
     private int[] demoted = new int[0];
     private int demotedSize;
     private int frontPointer;
+    // lazy check of the second queue (front entries that failed, then the middle) via intermediates
+    private int[] viaVerified = new int[0];
+    private int viaVerifiedSize;
+    private int[] viaFailed = new int[0];
+    private int viaFailedSize;
+    private int secondPointer;
     private long verifiedAtCounts = Long.MIN_VALUE;
     private long builtAtTypes = Long.MIN_VALUE;
 
@@ -169,10 +181,12 @@ public final class BookList {
         this.craftableMask = req.craftableMask;
         this.craftableOnly = req.craftableOnly && req.partition;
         this.sticky = req.sticky;
+        this.intermediates = req.partition ? req.intermediates : null;
         builtAtTypes = state.typesVersion();
         memberCount = 0;
         entryCount = 0;
         frontSize = 0;
+        middleSize = 0;
         backSize = 0;
 
         // 1) filter in base order
@@ -200,7 +214,7 @@ public final class BookList {
             for (int i = 0; i < passSize; i++) {
                 int r = pass[i];
                 boolean cand = req.partition && isCandidate(r);
-                place(addEntry(pass, i, 1, cand ? FLAG_FRONT : 0), cand);
+                place(addEntry(pass, i, 1, cand ? FLAG_FRONT : 0), cand ? FRONT : isViaCandidate(r) ? MIDDLE : BACK);
             }
         } else {
             groupInto(pass, passSize, req);
@@ -303,18 +317,21 @@ public final class BookList {
                 all = new int[len];
             }
             int c = 0;
+            boolean via = false;
             for (int k = from; k < to; k++) {
                 if (req.partition && isCandidate(sorted[k])) {
                     cand[c++] = sorted[k];
+                } else if (!via && isViaCandidate(sorted[k])) {
+                    via = true;
                 }
             }
             if (req.split == Split.OFF || c == 0 || c == len) {
                 boolean f = c > 0;
-                place(addEntry(sorted, from, len, f ? FLAG_FRONT : 0), f);
+                place(addEntry(sorted, from, len, f ? FLAG_FRONT : 0), f ? FRONT : via ? MIDDLE : BACK);
             } else {
                 // SELECTIVE: craftable members copied into their own entry in front, the full group stays
-                place(addEntry(cand, 0, c, FLAG_FRONT), true);
-                place(addEntry(sorted, from, len, 0), false);
+                place(addEntry(cand, 0, c, FLAG_FRONT), FRONT);
+                place(addEntry(sorted, from, len, 0), BACK);
             }
         }
     }
@@ -343,6 +360,31 @@ public final class BookList {
 
     private boolean isCandidate(int r) {
         return state.isCandidate(r) && (craftableMask == null || RecipeIndex.bit(craftableMask, r));
+    }
+
+    private boolean isViaCandidate(int r) {
+        return intermediates != null && intermediates.isCandidate(r)
+                && (craftableMask == null || RecipeIndex.bit(craftableMask, r));
+    }
+
+    /** Exact: craftable here via intermediates (and not directly), respecting the station's craftable mask. */
+    public boolean isRecipeViaIntermediates(int recipe) {
+        return intermediates != null && (craftableMask == null || RecipeIndex.bit(craftableMask, recipe))
+                && intermediates.canCraft(recipe);
+    }
+
+    /** Exact: some member craftable via intermediates. */
+    public boolean isEntryViaIntermediates(int entry) {
+        if (intermediates == null) {
+            return false;
+        }
+        int s = entryStart[entry];
+        for (int k = 0; k < entryLen[entry]; k++) {
+            if (isRecipeViaIntermediates(members[s + k])) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Exact check of a single recipe, respecting the station's craftable mask. */
@@ -386,10 +428,17 @@ public final class BookList {
         return entryCount++;
     }
 
-    private void place(int entry, boolean inFront) {
-        if (inFront) {
+    private static final int BACK = 0;
+    private static final int FRONT = 1;
+    private static final int MIDDLE = 2;
+
+    private void place(int entry, int section) {
+        if (section == FRONT) {
             if (frontSize == front.length) front = Arrays.copyOf(front, Math.max(64, frontSize * 2));
             front[frontSize++] = entry;
+        } else if (section == MIDDLE) {
+            if (middleSize == middle.length) middle = Arrays.copyOf(middle, Math.max(64, middleSize * 2));
+            middle[middleSize++] = entry;
         } else {
             if (backSize == back.length) back = Arrays.copyOf(back, Math.max(64, backSize * 2));
             back[backSize++] = entry;
@@ -405,21 +454,48 @@ public final class BookList {
         verifiedSize = 0;
         demotedSize = 0;
         frontPointer = 0;
+        int second = frontSize + middleSize;
+        if (viaVerified.length < second) {
+            viaVerified = new int[second];
+            viaFailed = new int[second];
+        }
+        viaVerifiedSize = 0;
+        viaFailedSize = 0;
+        secondPointer = 0;
         if (!craftableOnly) {
             pinnedList = pinnedAll;
             return;
         }
-        // craftable only: the size must be exact, so verify the whole front half now. Bounded by
-        // the type candidates, which is what "craftable first" verifies when paging to the end.
+        // craftable only: the size must be exact, so verify the whole front half and the second
+        // queue now. Bounded by the candidates, which is what paging to the end verifies anyway.
         verifyUpTo(frontSize);
+        verifySecondUpTo(second);
         int n = 0;
         int[] shown = new int[pinnedAll.length];
         for (int e : pinnedAll) {
-            if (isEntryCraftable(e)) {
+            if (isEntryCraftable(e) || isEntryViaIntermediates(e)) {
                 shown[n++] = e;
             }
         }
         pinnedList = Arrays.copyOf(shown, n);
+    }
+
+    /** Second queue: front entries that failed the exact check, then the middle. */
+    private int secondEntry(int k) {
+        return k < demotedSize ? demoted[k] : middle[k - demotedSize];
+    }
+
+    private void verifySecondUpTo(int count) {
+        verifyUpTo(frontSize); // the second queue starts after the whole front
+        int total = demotedSize + middleSize;
+        while (viaVerifiedSize < count && secondPointer < total) {
+            int e = secondEntry(secondPointer++);
+            if (isEntryViaIntermediates(e)) {
+                viaVerified[viaVerifiedSize++] = e;
+            } else {
+                viaFailed[viaFailedSize++] = e;
+            }
+        }
     }
 
     private void verifyUpTo(int count) {
@@ -453,9 +529,9 @@ public final class BookList {
     public int size() {
         if (craftableOnly) {
             sync();
-            return pinnedList.length + verifiedSize;
+            return pinnedList.length + verifiedSize + viaVerifiedSize;
         }
-        return pinnedList.length + frontSize + backSize;
+        return pinnedList.length + frontSize + middleSize + backSize;
     }
 
     public int[] universe() {
@@ -479,10 +555,31 @@ public final class BookList {
             return front[frontPointer + i]; // only reachable while verification is incomplete
         }
         i -= remainingFront;
-        if (i < demotedSize) {
-            return demoted[i];
+        // second queue: craftable via intermediates first, then what failed
+        if (intermediates == null) {
+            if (i < demotedSize) {
+                return demoted[i];
+            }
+            i -= demotedSize;
+            if (i < middleSize) {
+                return middle[i];
+            }
+            return back[i - middleSize];
         }
-        i -= demotedSize;
+        verifySecondUpTo(i + 1);
+        if (i < viaVerifiedSize) {
+            return viaVerified[i];
+        }
+        i -= viaVerifiedSize;
+        int remainingSecond = demotedSize + middleSize - secondPointer;
+        if (i < remainingSecond) {
+            return secondEntry(secondPointer + i);
+        }
+        i -= remainingSecond;
+        if (i < viaFailedSize) {
+            return viaFailed[i];
+        }
+        i -= viaFailedSize;
         return back[i];
     }
 

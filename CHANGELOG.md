@@ -4,6 +4,20 @@
 
 First version.
 
+### Crafting intermediates
+
+- Recipes whose missing ingredients can themselves be crafted at the same station from what you
+  have are listed after the craftable ones, with a colored frame (violet by default), up to
+  `intermediates.depth` levels deep (default 2: logs -> planks -> sticks -> torch). The tooltip
+  lists what will be crafted first. A click crafts the intermediates one set at a time and then
+  fills the grid with the recipe; with instant craft on it also crafts the result. Shift crafts
+  as many as everything together allows. It stops with a message as soon as something does not
+  match (another screen, a refused transfer, an unexpected result).
+- "Craftable only" includes these recipes. Only recipes of the open station are used as
+  intermediates; the plan is greedy (the item's own recipe first), uses every ingredient only
+  once, and treats component variants as their plain item.
+- Config: `intermediates.depth` (0-4, 0 = off) and `intermediates.color` (`#RRGGBB`).
+
 ### Storage networks (AE2, Refined Storage)
 
 - In AE2 terminals (crafting terminal, wireless and ExtendedAE variants) and Refined Storage

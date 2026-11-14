@@ -1,0 +1,164 @@
+package org.overengineer.fastcraftbook.query;
+
+import org.junit.jupiter.api.Test;
+import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.index.RecipeIndexBuilder;
+import org.overengineer.fastcraftbook.index.RecipeInput;
+import org.overengineer.fastcraftbook.state.CraftabilityState;
+import org.overengineer.fastcraftbook.state.ExactMatcher;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class IntermediatePlannerTest {
+    static final int LOG = 1, PLANK = 2, STICK = 3, COAL = 4, TORCH = 5, IRON = 6, BLOCK = 7, LADDER = 8, CHEST = 9;
+    static final int PLANKS = 0, STICKS = 1, TORCHES = 2, IRON_BLOCK = 3, INGOTS = 4, LADDERS = 5, CHESTS = 6;
+
+    RecipeIndex idx;
+    CraftabilityState st;
+    ExactMatcher m;
+
+    static RecipeInput r(int cat, int result, int count, String key, int[]... slots) {
+        return new RecipeInput(cat, slots, null, null, result, count, result, "r" + result, "minecraft",
+                "c|minecraft:" + key, null, true, true, false);
+    }
+
+    void setUp() {
+        RecipeIndexBuilder b = new RecipeIndexBuilder();
+        int c = b.category("c");
+        b.add(r(c, PLANK, 4, "plank", new int[]{LOG}));                                   // 0
+        b.add(r(c, STICK, 4, "stick", new int[]{PLANK}, new int[]{PLANK}));                // 1
+        b.add(r(c, TORCH, 4, "torch", new int[]{COAL}, new int[]{STICK}));                 // 2
+        int[] i = {IRON};
+        b.add(r(c, BLOCK, 1, "block", i, i, i, i, i, i, i, i, i));                         // 3
+        b.add(r(c, IRON, 9, "ingot", new int[]{BLOCK}));                                   // 4
+        int[] s = {STICK};
+        b.add(r(c, LADDER, 3, "ladder", s, s, s, s, s, s, s));                             // 5
+        int[] p = {PLANK};
+        b.add(r(c, CHEST, 1, "chest", p, p, p, p, p, p, p, p));                            // 6
+        idx = b.build(20);
+        st = new CraftabilityState(idx);
+        m = new ExactMatcher(st);
+    }
+
+    IntermediatePlanner planner(int depth) {
+        IntermediatePlanner pl = new IntermediatePlanner(idx, st, m, BookList.universe(idx, new int[]{0}), null, depth);
+        pl.refresh();
+        return pl;
+    }
+
+    void inv(int... pairs) {
+        int n = pairs.length / 2;
+        int[] ids = new int[n];
+        int[] am = new int[n];
+        for (int k = 0; k < n; k++) {
+            ids[k] = pairs[2 * k];
+            am[k] = pairs[2 * k + 1];
+        }
+        st.update(ids, am, n);
+    }
+
+    @Test
+    void torchFromLogsIsTwoLevelsDeep() {
+        setUp();
+        inv(LOG, 1, COAL, 1);
+        IntermediatePlanner two = planner(2);
+        assertTrue(two.isCandidate(TORCHES));
+        assertTrue(two.canCraft(TORCHES));
+        List<IntermediatePlanner.Step> plan = two.plan(TORCHES, 1);
+        assertEquals(List.of(new IntermediatePlanner.Step(PLANKS, 1), new IntermediatePlanner.Step(STICKS, 1),
+                new IntermediatePlanner.Step(TORCHES, 1)), plan, "planks, then sticks, then the torch");
+
+        IntermediatePlanner one = planner(1);
+        assertFalse(one.isCandidate(TORCHES), "sticks are two levels away from logs");
+        assertFalse(one.canCraft(TORCHES));
+        assertTrue(one.canCraft(STICKS), "sticks are one level away");
+        assertFalse(planner(0).canCraft(STICKS), "depth 0 switches it off");
+    }
+
+    @Test
+    void directlyCraftableIsNotViaIntermediates() {
+        setUp();
+        inv(PLANK, 2);
+        IntermediatePlanner pl = planner(2);
+        assertTrue(m.canCraft(STICKS));
+        assertFalse(pl.canCraft(STICKS), "craftable on its own, so not marked as via intermediates");
+        assertFalse(pl.isCandidate(STICKS));
+    }
+
+    @Test
+    void anIngredientIsNeverUsedTwice() {
+        setUp();
+        inv(LOG, 1); // 4 planks
+        IntermediatePlanner pl = planner(2);
+        assertFalse(pl.canCraft(CHESTS), "a chest needs 8 planks, one log gives 4");
+        inv(LOG, 2);
+        assertTrue(pl.canCraft(CHESTS));
+        assertEquals(List.of(new IntermediatePlanner.Step(PLANKS, 2), new IntermediatePlanner.Step(CHESTS, 1)),
+                pl.plan(CHESTS, 1));
+        // 7 sticks for a ladder: 2 stick crafts (8 sticks) need 4 planks, i.e. one log
+        inv(LOG, 1);
+        assertTrue(pl.canCraft(LADDERS));
+        assertEquals(List.of(new IntermediatePlanner.Step(PLANKS, 1), new IntermediatePlanner.Step(STICKS, 2),
+                new IntermediatePlanner.Step(LADDERS, 1)), pl.plan(LADDERS, 1));
+    }
+
+    @Test
+    void usesWhatIsThereBeforeCraftingMore() {
+        setUp();
+        inv(STICK, 5, PLANK, 2); // 2 more sticks needed for a ladder: one stick craft from the planks
+        IntermediatePlanner pl = planner(2);
+        assertEquals(List.of(new IntermediatePlanner.Step(STICKS, 1), new IntermediatePlanner.Step(LADDERS, 1)),
+                pl.plan(LADDERS, 1));
+    }
+
+    List<Integer> order(BookList list) {
+        List<Integer> out = new java.util.ArrayList<>();
+        for (int i = 0; i < list.size(); i++) {
+            out.add(list.member(list.entryAt(i), 0));
+        }
+        return out;
+    }
+
+    @Test
+    void bookListPutsIntermediatesBetweenCraftableAndTheRest() {
+        setUp();
+        inv(LOG, 1, COAL, 1);
+        BookList.Request req = new BookList.Request();
+        req.categories = new int[]{0};
+        req.split = BookList.Split.FULL;
+        req.intermediates = planner(2);
+        BookList list = new BookList(idx, st, m);
+        list.build(req, BookList.universe(idx, req.categories));
+        // planks directly; sticks, torch and ladder via intermediates; chest fails (needs 2 logs); the rest
+        assertEquals(List.of(PLANKS, STICKS, TORCHES, LADDERS, CHESTS, IRON_BLOCK, INGOTS), order(list));
+        assertTrue(list.isEntryCraftable(list.entryAt(0)));
+        assertTrue(list.isEntryViaIntermediates(list.entryAt(2)), "the torch is marked");
+        assertFalse(list.isEntryViaIntermediates(list.entryAt(4)), "the chest is not");
+
+        req.craftableOnly = true;
+        list.build(req, BookList.universe(idx, req.categories));
+        assertEquals(List.of(PLANKS, STICKS, TORCHES, LADDERS), order(list), "craftable only includes intermediates");
+
+        req.craftableOnly = false;
+        req.intermediates = null;
+        list.build(req, BookList.universe(idx, req.categories));
+        assertEquals(List.of(PLANKS, STICKS, TORCHES, IRON_BLOCK, INGOTS, LADDERS, CHESTS), order(list),
+                "without intermediates: craftable first, the rest in base order");
+    }
+
+    @Test
+    void cyclesEndAndMaxSetsCountsEverything() {
+        setUp();
+        inv(BLOCK, 1, IRON, 0);
+        IntermediatePlanner pl = planner(4);
+        assertNull(pl.plan(IRON_BLOCK, 2), "two blocks from one block cannot work (ingot <-> block cycle)");
+
+        inv(LOG, 1, COAL, 3);
+        // one log: 4 planks -> 2 stick crafts -> 8 sticks; coal limits the torches to 3 sets
+        assertEquals(3, pl.maxSets(TORCHES, 64));
+        inv(LOG, 1, COAL, 64);
+        assertEquals(8, pl.maxSets(TORCHES, 64), "8 sticks from one log");
+    }
+}

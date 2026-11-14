@@ -111,6 +111,16 @@ are created only when the mod is loaded (`StorageNetworks`). Never reference the
 code that runs without the mod. Instant craft clicks through the screen's own `slotClicked`
 (AE2 handles output clicks itself) and crafts once in terminals unless Shift is held.
 
+## Crafting intermediates (`query/IntermediatePlanner`, `feature/ChainCrafter`)
+
+Cheap part: a second `CraftabilityState` fed with "reachable" types (inventory plus results of
+the station's candidate recipes, level by level) gives the middle section of `BookList`. Exact
+part: a greedy plan on a simulated inventory (journal + undo), cached per recipe per counts
+version, only for what is shown. `BookList` order: pinned, verified craftable, then the "second
+queue" (front entries that failed + middle) split into via-intermediates and failed, then back.
+`ChainCrafter` runs a plan step by step (transfer one set, wait for the result, take it, check
+the count went up) and stops on anything unexpected.
+
 ## GUI details that bit before
 
 - Z-order inside the panel: the panel draws at +300 (fullscreen +400), grid items reach about

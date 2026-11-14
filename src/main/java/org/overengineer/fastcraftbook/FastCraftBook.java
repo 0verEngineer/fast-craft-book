@@ -13,6 +13,7 @@ import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 import org.overengineer.fastcraftbook.command.PageSoundCommand;
+import org.overengineer.fastcraftbook.feature.ChainCrafter;
 import org.overengineer.fastcraftbook.feature.InstantCraftManager;
 import org.overengineer.fastcraftbook.feature.PinManager;
 import org.overengineer.fastcraftbook.query.StationResolver;
@@ -37,11 +38,13 @@ public final class FastCraftBook {
             Minecraft mc = Minecraft.getInstance();
             BookRuntime.tick(mc);
             InstantCraftManager.tick(mc);
+            ChainCrafter.tick(mc);
             BookController.tick(mc);
         });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             BookRuntime.reset();
             InstantCraftManager.disarm();
+            ChainCrafter.stop();
             CreativeTabFilter.clear();
             BookController.reset();
         });
