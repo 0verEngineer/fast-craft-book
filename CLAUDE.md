@@ -1,0 +1,131 @@
+# Fast Craft Book: notes for working on this repository
+
+Read `README.md` first: what the mod does, keys, diagnostics fields, build commands, package
+layout. This file covers how to work on it. `CHANGELOG.md` explains why things are the way they
+are (each section names the problem a change fixed); read the relevant part before changing
+behaviour there. Machine-specific notes (local modpack, original brief) live in
+`CLAUDE.local.md` if it exists; it is not committed.
+
+## What it is, in one paragraph
+
+Client-only NeoForge 1.21.1 mod, a JEI 19 addon. A recipe book side panel next to every
+container screen that answers "what can I craft right now at this station". It replaces Better
+Recipe Book (Extended), which blocked the render thread for ~8 s per open in a 280k-recipe pack.
+The core idea is to invert the query: an inverted index (item -> ingredients -> recipes) plus a
+craftability state updated from the few dozen item types in the inventory, so opening the book
+is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 JEI categories).
+
+## Invariants that must not break
+
+- **Client only.** `@Mod(dist = Dist.CLIENT)`, `displayTest="IGNORE_ALL_VERSION"`. Nothing may
+  require the mod on the server.
+- **No mixins.** Everything goes through NeoForge events (`ScreenEvent.*`, ticks, network events).
+  The host screen is never moved or modified.
+- **`index/`, `state/` and `query/` (except `StationResolver`) import no Minecraft classes.** They
+  are tested headless with JUnit; keep it that way.
+- **Nothing O(recipes) on the render thread per frame or per open.** The index is built on a
+  background thread (`BookRuntime`), the client thread only adopts a finished one. Book list
+  builds are O(station recipes) with one bitmap test each and run only on item-type changes;
+  exact checks are lazy (visible page only).
+- **Quiet logs.** One info line per index build or cache load. Everything else only with
+  `-Dfastcraftbook.diag=true`, aggregated, never per recipe. The previous mod logged ~180k lines
+  per session; that is the thing to avoid.
+- **The disk cache key must cover everything baked into the index** (`IndexCacheStore.key`):
+  game version, language, includeHidden, item registry, mod versions, tag contents, recipe names
+  and recipe-manager contents. If you bake something new into the index, hash it too, and bump
+  the `fcb-cache-N` prefix when the format changes.
+- **Threads:** NeoForge fires `ModConfigEvent.Reloading` on its watcher thread: hop to the client
+  thread (`Minecraft.execute`) before touching UI or state. JEI categories' `setRecipe` runs on the
+  index thread (path 3 of `JeiRecipeExtractor`): a known, documented risk.
+
+## Performance targets (from the original brief)
+
+Measured in the real pack with `-Dfastcraftbook.diag=true`:
+
+| field | target | | field | target |
+|---|---|---|---|---|
+| `open` (own work) | < 5 ms | | `idx.build` | < 5000 ms, background |
+| `casc.delta` | < 5 ms | | `idx.cacheload` | < 200 ms |
+| `casc.full` | < 50 ms | | `idx.memory` | < 50 MB |
+| `page` | < 2 ms | | `search` | < 20 ms |
+
+**A target missed by more than a factor 2 is a design problem: report it back instead of
+polishing.** `open.wall` includes JEI and other mods and is not our target; `open` is.
+
+## Build, test, verify
+
+```
+./gradlew build                      # jar + unit tests + verifyReleaseJar
+./gradlew test                       # headless tests, incl. a 283k-recipe open benchmark
+./gradlew runTestClient              # automated in-game scenario (see below)
+./gradlew runTestClient -Psynthetic=280000   # same with synthetic JEI recipes (pack-sized load)
+./gradlew releaseNotes               # top CHANGELOG section -> build/release-notes.md
+```
+
+Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
+
+**Do not call a UI or behaviour change done before `runTestClient` ends with `RESULT OK`.**
+
+### The in-game test client (`src/devtest`)
+
+- Separate source set, never in the release jar (`verifyReleaseJar` checks that). It contains
+  the scenario (`Scenarios.java`), helpers (`DevTest.java`: `cmd`, `click`, `hover`,
+  screenshots), a synthetic recipe JEI plugin and test data (`src/devtest/resources/data/fcbtest`,
+  e.g. a pack-style "2 logs -> 16 sticks" recipe).
+- It creates a flat world, gives a fixed inventory, opens crafting table, inventory, furnace,
+  brewing stand and smithing table, clicks through NeoForge's event path (not the real mouse),
+  checks results and quits. Output: `run-test/fcb-devtest.log` (`PASS`/`FAIL` lines, timings,
+  `diag:` line, `RESULT OK` or `RESULT n FAILURE(S)`), screenshots in `run-test/screenshots/`.
+  Look at the screenshots for visual changes; the log alone does not show rendering bugs.
+- **It must not disturb the person at the computer** (`BackgroundWindow.java`): the window moves
+  to a secondary monitor, or is minimized without one (`-PdevtestWindow=minimize|keep`), never
+  grabs the mouse, and keeps running unfocused. Keep it that way when touching it.
+- `BookPanel` exposes `debug*` methods for the scenario. Add a hook there rather than reaching
+  into private state with reflection.
+- Add a scenario check for every fixed bug that can be reproduced in the dev world. For a fix,
+  ideally show that the check fails without it.
+- The test inventory has only ~2 free slots; `give` more item types and later steps (instant
+  craft) fail because results cannot be moved. Clear what you give.
+- Config changes inside the scenario: set them after the checks that depend on the old value
+  (`FastCraftBookConfig.set` saves and triggers an invalidate).
+
+### Real-pack testing
+
+The real numbers only come from the real pack: the jar is copied into the pack instance and the
+game started with `-Dfastcraftbook.diag=true`, ideally logging in twice (build, then cache
+load). The log lines to look for are listed in the README. If you cannot run the pack, ask for
+the log lines instead of guessing.
+
+## GUI details that bit before
+
+- Z-order inside the panel: the panel draws at +300 (fullscreen +400), grid items reach about
+  +160 above that and their count text +200. The alternatives popup sits `POPUP_Z` (300) above
+  the panel and the tooltip above the popup. Overlays drawn on top of items need a higher z or
+  `RenderType.guiOverlay()`.
+- The host screen still computes its hovered slot under the book; keys that act on it are
+  swallowed while the mouse is over the book (`BookPanel.actsOnHoveredSlot`).
+- A craftable group shows and crafts one fixed alternative (the item's own recipe first); the
+  list keeps craftable entries in place while a screen is open (`BookList.StickyOrder`). Both
+  came from real complaints: do not reintroduce rotation for craftable entries or a pure
+  base-order sort.
+
+## Commits, CHANGELOG, release
+
+- Commit messages in English, one logical change per commit, subject in imperative mood.
+- **No `Co-Authored-By` trailer and no AI attribution in commits or PRs.**
+- Do not push unless asked.
+- Every user-visible change gets a CHANGELOG entry in the top version section, describing the
+  problem and the fix. The top section must be `## [<mod_version>] - <date>`: `releaseNotes`
+  and the release workflow use it.
+- CI (`.github/workflows/build.yml`): build, unit tests, jar check on every push to master and
+  on pull requests. The in-game test is not in CI (needs a GPU): run it locally.
+- Release: set `mod_version` in `gradle.properties`, add the CHANGELOG section, commit, push a
+  tag `v<mod_version>`. `release.yml` creates the GitHub release; Modrinth/CurseForge uploads
+  run once their secrets and project-id variables are set (see the header of `release.yml`).
+
+## Tooling notes for Claude Code sessions
+
+- The user writes German; code, comments, docs and commit messages are English.
+- On this Windows setup, Bash heredocs that contain quotes or backslashes get mangled (strings
+  cut off, `'\\'` turned into `'\'`). For multi-line edits use the Edit/Write tools, or write a
+  small Python script with Write and run it; check `git diff` after bulk edits.

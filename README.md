@@ -10,6 +10,24 @@ tens of thousands of recipe collections whether it is craftable, it asks which r
 touched by the few dozen item types you are carrying. Opening the book costs O(inventory),
 not O(recipes).
 
+![The book next to the player inventory](docs/images/book-inventory.png)
+
+## Fast in big modpacks
+
+The book stays fast no matter how many recipes a pack has. After the one-time index build it
+is effectively instant, also in packs with hundreds of thousands of recipes:
+
+- **One-time build, in the background.** In ATM10 (about 283,000 recipes in 650 JEI
+  categories) the recipe index is built once in about six seconds on a background thread while you
+  play; the game never waits for it. It is cached on disk, so later starts load it in a fraction
+  of a second and only rebuild when mods, recipes, tags or the language change.
+- **Opening the book costs milliseconds.** Opening a screen with the book, flipping pages and
+  updating after an inventory change depend on the few dozen item types you carry, not on the
+  number of recipes. With 283,000 recipes the book's own work to open is a few milliseconds
+  (the predecessor needed about 8 seconds on every open in the same pack).
+- **Search as you type** in well under 20 ms, reusing the previous result while you type more.
+- **Quiet logs:** one line per index build, nothing per recipe.
+
 ## Requirements
 
 - Minecraft 1.21.1, NeoForge 21.1.x

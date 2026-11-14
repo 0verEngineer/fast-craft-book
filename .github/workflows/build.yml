@@ -7,10 +7,10 @@ name: Build
 on:
   push:
     branches: [master]
-    paths-ignore: ["README.md", "LICENSE", ".gitignore", ".gitattributes"]
+    paths-ignore: ["README.md", "CLAUDE.md", "docs/**", "LICENSE", ".gitignore", ".gitattributes"]
   pull_request:
     branches: [master]
-    paths-ignore: ["README.md", "LICENSE", ".gitignore", ".gitattributes"]
+    paths-ignore: ["README.md", "CLAUDE.md", "docs/**", "LICENSE", ".gitignore", ".gitattributes"]
   workflow_dispatch:
   workflow_call:
 
