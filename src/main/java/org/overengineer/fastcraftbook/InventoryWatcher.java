@@ -42,6 +42,10 @@ public final class InventoryWatcher {
     private @Nullable AbstractContainerMenu lastMenu;
     private long networkHash;
     private int pollIn;
+    // reused every tick (no allocation per tick)
+    private final Acc hashAcc = new Acc(false);
+    private final Acc collectAcc = new Acc(true);
+    private final Acc networkAcc = new Acc(false);
     private int[] netIds = new int[64];
     private int[] netAmounts = new int[64];
     private int netSize;
@@ -77,7 +81,7 @@ public final class InventoryWatcher {
             return;
         }
         lastHash = hash;
-        Acc acc = new Acc(true);
+        Acc acc = collectAcc.reset();
         collect(player, acc);
         if (stock != null) {
             netSize = 0;
@@ -116,7 +120,7 @@ public final class InventoryWatcher {
     }
 
     private long scan(Player player) {
-        Acc acc = new Acc(false);
+        Acc acc = hashAcc.reset();
         collect(player, acc);
         return acc.hash;
     }
@@ -181,7 +185,7 @@ public final class InventoryWatcher {
 
     /** Hashes the network's items; with an accumulator also adds them to it and to the network-only lists. */
     private long scanNetwork(NetworkStock stock, AbstractContainerMenu menu, @Nullable Acc into) {
-        Acc acc = into != null ? into : new Acc(false);
+        Acc acc = into != null ? into : networkAcc.reset();
         long before = acc.hash;
         acc.hash = 1;
         try {
@@ -221,6 +225,12 @@ public final class InventoryWatcher {
 
         Acc(boolean collect) {
             this.collect = collect;
+        }
+
+        Acc reset() {
+            hash = 1;
+            n = 0;
+            return this;
         }
 
         void add(ItemStack s, int count) {

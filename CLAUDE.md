@@ -36,7 +36,9 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
   the `fcb-cache-N` prefix when the format changes.
 - **Threads:** NeoForge fires `ModConfigEvent.Reloading` on its watcher thread: hop to the client
   thread (`Minecraft.execute`) before touching UI or state. JEI categories' `setRecipe` runs on the
-  index thread (path 3 of `JeiRecipeExtractor`): a known, documented risk.
+  index thread (path 3 of `JeiRecipeExtractor`); a category that throws there is continued on the
+  client thread in 3 ms slices (`BookRuntime.runSliced`), `mainThreadCategories` lists known
+  problem cases. Silent corruption off-thread remains an accepted, documented risk.
 
 ## Performance targets (from the original brief)
 

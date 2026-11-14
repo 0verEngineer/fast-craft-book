@@ -14,11 +14,14 @@ import java.util.Map;
 
 /**
  * "Recipe Book Is Pain" categories (plan 7.6): the creative inventory tabs used as book filters.
- * A tab's item set is resolved on first use only; building creative tab contents can be slow
- * in large packs, so it never happens on book open.
+ * Building creative tab contents can be slow in large packs, so after an index is ready the
+ * contents are prebuilt one tab per client tick ({@link #tick}). A book opened before that is done
+ * with a remembered tab still builds what it needs (all tabs at once, like vanilla).
  */
 public final class CreativeTabFilter {
     private static final Map<CreativeModeTab, long[]> ITEMS = new HashMap<>();
+    private static final java.util.Set<CreativeModeTab> SKIPPED = new java.util.HashSet<>();
+    private static boolean prebuild;
 
     private CreativeTabFilter() {
     }
@@ -80,5 +83,39 @@ public final class CreativeTabFilter {
 
     public static void clear() {
         ITEMS.clear();
+        SKIPPED.clear();
+        prebuild = false;
+    }
+
+    /** A new index is ready (or the world changed): prebuild the tab contents in the background. */
+    public static void schedulePrebuild() {
+        prebuild = true;
+    }
+
+    /** Client tick: builds the contents of one tab that is not known yet. */
+    public static void tick(Minecraft mc) {
+        if (!prebuild || mc.level == null || mc.player == null
+                || !org.overengineer.fastcraftbook.FastCraftBookConfig.bool(org.overengineer.fastcraftbook.FastCraftBookConfig.RBIP_ENABLE)) {
+            return;
+        }
+        for (CreativeModeTab tab : tabs()) {
+            if (ITEMS.containsKey(tab) || SKIPPED.contains(tab)) {
+                continue;
+            }
+            if (tab.getDisplayItems().isEmpty()) {
+                try {
+                    tab.buildContents(new CreativeModeTab.ItemDisplayParameters(mc.player.connection.enabledFeatures(),
+                            mc.options.operatorItemsTab().get() && mc.player.canUseGameMasterBlocks(),
+                            mc.level.registryAccess()));
+                } catch (RuntimeException e) {
+                    // a mod's tab that cannot be built this way: it is built on first use instead
+                    SKIPPED.add(tab);
+                    return;
+                }
+            }
+            bitmap(tab);
+            return; // one tab per tick
+        }
+        prebuild = false;
     }
 }

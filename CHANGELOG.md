@@ -4,6 +4,19 @@
 
 First version.
 
+### Index thread and creative tabs
+
+- JEI categories are written for the render thread, but their recipe layouts are read on the
+  index thread. A category that throws there is now continued on the client thread in 3 ms
+  slices per tick (the index thread waits), instead of being approximated as "always a
+  candidate". Known problem categories can be listed in `mainThreadCategories`. One log line
+  names the categories that were moved. A category that silently corrupts its own state off the
+  render thread still cannot be detected.
+- The creative tab contents for the tab filter are built one tab per tick after the index is
+  ready, so opening the book with a remembered tab no longer builds all tabs at once.
+- The inventory watcher no longer allocates per tick. Cache key prefix bumped (results of
+  categories read on the client thread differ from older caches).
+
 ### German translation
 
 - Every option in the settings screen now has an explanation in English and German (before,

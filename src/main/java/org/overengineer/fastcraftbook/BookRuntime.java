@@ -146,7 +146,7 @@ public final class BookRuntime {
         int gen = generation.incrementAndGet();
         JeiRecipeExtractor extractor = new JeiRecipeExtractor(runtime.getRecipeManager(),
                 runtime.getJeiHelpers().getFocusFactory().getEmptyFocusGroup(), access,
-                FastCraftBookConfig.includeHiddenRecipes());
+                FastCraftBookConfig.includeHiddenRecipes(), FastCraftBookConfig.mainThreadCategories());
         long c0 = System.nanoTime();
         List<JeiRecipeExtractor.CategoryRecipes> snapshot = extractor.collect();
         if (Diagnostics.ENABLED) {
@@ -185,7 +185,7 @@ public final class BookRuntime {
                 published = new Published(gen, index, cached.variants());
                 return;
             }
-            RecipeIndex index = extractor.build(snapshot, () -> generation.get() != gen);
+            RecipeIndex index = extractor.build(snapshot, () -> generation.get() != gen, BookRuntime::runSliced);
             long total = System.nanoTime() - t0 + extractor.stats.collectNanos;
             if (index == null || generation.get() != gen) {
                 superseded(); // JEI restarted or disconnected meanwhile
@@ -201,6 +201,10 @@ public final class BookRuntime {
                     s.path1, s.path3, s.path4,
                     recipes == 0 ? "0" : String.format(java.util.Locale.ROOT, "%.2f", 100.0 * s.path4 / recipes),
                     s.skipped, extractor.variants.size());
+            if (!s.clientThreadCategories.isEmpty()) {
+                Diagnostics.LOG.info("Recipe layouts of {} JEI categories were read on the client thread ({} ms in slices): {}",
+                        s.clientThreadCategories.size(), Diagnostics.ms(s.clientThreadNanos), s.clientThreadCategories);
+            }
             published = new Published(gen, index, extractor.variants);
             IndexCacheStore.save(key, index, extractor.sourcePositions, extractor.variants, access);
         } catch (Throwable t) {
@@ -214,8 +218,59 @@ public final class BookRuntime {
         }
     }
 
+    // work the index thread hands to the client thread, one slice per tick (see runSliced)
+    private static volatile java.util.function.@Nullable BooleanSupplier slicedStep;
+    private static volatile java.util.concurrent.@Nullable CompletableFuture<Boolean> slicedDone;
+
+    /**
+     * Index thread: runs {@code step} once per client tick until it returns true and waits for
+     * that. False if the build was cancelled (JEI restart, disconnect) meanwhile.
+     */
+    private static boolean runSliced(java.util.function.BooleanSupplier step, java.util.function.BooleanSupplier cancelled) {
+        java.util.concurrent.CompletableFuture<Boolean> done = new java.util.concurrent.CompletableFuture<>();
+        slicedDone = done;
+        slicedStep = step;
+        try {
+            while (true) {
+                try {
+                    return done.get(100, java.util.concurrent.TimeUnit.MILLISECONDS);
+                } catch (java.util.concurrent.TimeoutException e) {
+                    if (cancelled.getAsBoolean()) {
+                        return false;
+                    }
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (java.util.concurrent.ExecutionException e) {
+            Diagnostics.LOG.error("Reading recipe layouts on the client thread failed", e.getCause());
+            return false;
+        } finally {
+            slicedStep = null;
+        }
+    }
+
+    private static void runSlice() {
+        java.util.function.BooleanSupplier step = slicedStep;
+        java.util.concurrent.CompletableFuture<Boolean> done = slicedDone;
+        if (step == null || done == null || done.isDone()) {
+            return;
+        }
+        try {
+            if (step.getAsBoolean()) {
+                slicedStep = null;
+                done.complete(true);
+            }
+        } catch (Throwable t) {
+            slicedStep = null;
+            done.completeExceptionally(t);
+        }
+    }
+
     /** Client tick: adopt a freshly published index and feed inventory changes into the state. */
     public static void tick(Minecraft mc) {
+        runSlice();
         if (jei != null && builtLanguage != null && (!builtLanguage.equals(mc.options.languageCode)
                 || builtHidden != FastCraftBookConfig.includeHiddenRecipes())) {
             scheduleRebuild(); // search names are localized; hidden recipes are part of the index

@@ -44,6 +44,7 @@ public final class FastCraftBookConfig {
     public static final ModConfigSpec.BooleanValue NEW_RECIPES_ENABLE_BOUNCE;
 
     public static final ModConfigSpec.BooleanValue COUNT_NETWORK_STORAGE;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> MAIN_THREAD_CATEGORIES;
     public static final ModConfigSpec.IntValue INTERMEDIATES_DEPTH;
     public static final ModConfigSpec.ConfigValue<String> INTERMEDIATES_COLOR;
     public static final ModConfigSpec.BooleanValue INSTANT_CRAFT_ENABLED;
@@ -102,6 +103,10 @@ public final class FastCraftBookConfig {
         COUNT_NETWORK_STORAGE = b.comment("In AE2 and Refined Storage terminals with a crafting grid, also count the items",
                         "stored in the network (they are taken from there when you click a recipe).")
                 .define("countNetworkStorage", true);
+        MAIN_THREAD_CATEGORIES = b.comment("JEI recipe categories (uid, e.g. 'somemod:some_category') whose recipe layouts are read",
+                        "on the client thread in small slices instead of the background thread. Categories that fail",
+                        "in the background are moved there automatically; list known problem cases here.")
+                .defineListAllowEmpty("mainThreadCategories", java.util.List.of(), () -> "", o -> o instanceof String);
 
         b.push("panel");
         PANEL_SIDE = b.comment("Screen edge the book panel is attached to (JEI usually sits on the right).")
@@ -222,6 +227,17 @@ public final class FastCraftBookConfig {
 
     public static String string(ModConfigSpec.ConfigValue<String> v) {
         return SPEC.isLoaded() ? v.get() : v.getDefault();
+    }
+
+    public static java.util.Set<String> mainThreadCategories() {
+        if (!SPEC.isLoaded()) {
+            return java.util.Set.of();
+        }
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (Object o : MAIN_THREAD_CATEGORIES.get()) {
+            out.add(String.valueOf(o).trim());
+        }
+        return out;
     }
 
     /** Persists a boolean toggled from the UI (instant craft and craftable only switches). */

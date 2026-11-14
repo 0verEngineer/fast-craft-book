@@ -39,6 +39,7 @@ public final class FastCraftBook {
             BookRuntime.tick(mc);
             InstantCraftManager.tick(mc);
             ChainCrafter.tick(mc);
+            CreativeTabFilter.tick(mc);
             BookController.tick(mc);
         });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
@@ -54,6 +55,7 @@ public final class FastCraftBook {
             StationResolver.clear();
             PinManager.onIndexChanged();
             BookPanel.onIndexChanged();
+            CreativeTabFilter.schedulePrebuild();
             ModNameProvider.clear(); // the language may have changed
             BookController.invalidate();
         });
