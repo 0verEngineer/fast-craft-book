@@ -546,7 +546,8 @@ public final class BookPanel {
         if (fullscreen) {
             g.fill(0, 0, screen.width, screen.height, 0xC0101010);
         }
-        g.blitSprite(BG, x, y, w, h);
+        slots.addNineSlice(g, BG, x, y, w, h);
+        slots.draw(g);
         if (!fullscreen) {
             renderToggle(g, mx, my);
         }
@@ -657,7 +658,7 @@ public final class BookPanel {
                 IRecipeCategory<?> category = index != null ? TransferService.category(index, cat) : null;
                 ItemStack icon = categoryIcon(cat, category);
                 if (!icon.isEmpty()) {
-                    g.renderItem(icon, cx + 1, categoryRowY + 1);
+                    items.add(g, icon, cx + 1, categoryRowY + 1);
                 } else if (category != null && category.getIcon() != null) {
                     category.getIcon().draw(g, cx + 1, categoryRowY + 1);
                 }
@@ -665,6 +666,7 @@ public final class BookPanel {
             }
             cx += 20;
         }
+        items.draw(g);
     }
 
     private static RecipeIndex iconIndex;
@@ -698,6 +700,10 @@ public final class BookPanel {
         boolean arrows = !verticalTabs && !bool(RBIP_HIDE_TAB_PAGE_BUTTONS);
         int visible = tabsVisible(arrows);
         tabScroll = Math.max(0, Math.min(tabScroll, Math.max(0, tabs.size() + 1 - visible)));
+        int shaded = 0;
+        if (tabShade.length < visible) {
+            tabShade = new int[visible];
+        }
         for (int v = 0; v < visible; v++) {
             int i = tabScroll + v - 1; // -1 = all
             if (i >= tabs.size()) break;
@@ -710,11 +716,10 @@ public final class BookPanel {
                 g.drawCenteredString(font, "*", pos[0] + 9, pos[1] + 5, 0xFFFFFF);
                 if (hover) tooltip.add(Component.translatable("fastcraftbook.tab.all"));
             } else {
-                g.renderItem(CreativeTabFilter.icon(tab), pos[0] + 1, pos[1] + 1);
+                items.add(g, CreativeTabFilter.icon(tab), pos[0] + 1, pos[1] + 1);
                 boolean empty = isTabEmpty(tab);
                 if (empty) {
-                    // overlay render type: drawn over the item regardless of the item's depth
-                    g.fill(net.minecraft.client.renderer.RenderType.guiOverlay(), pos[0], pos[1], pos[0] + 18, pos[1] + 18, 0xC0303030);
+                    tabShade[shaded++] = v;
                 }
                 if (hover) {
                     tooltip.add(tab.getDisplayName());
@@ -723,6 +728,12 @@ public final class BookPanel {
                     }
                 }
             }
+        }
+        items.draw(g);
+        for (int k = 0; k < shaded; k++) {
+            int[] pos = tabPos(tabShade[k], arrows);
+            // overlay render type: drawn over the item regardless of the item's depth
+            g.fill(net.minecraft.client.renderer.RenderType.guiOverlay(), pos[0], pos[1], pos[0] + 18, pos[1] + 18, 0xC0303030);
         }
         if (arrows) {
             int ay = tabRowY + 4;
@@ -844,6 +855,14 @@ public final class BookPanel {
         boolean partialMarking = bool(PARTIAL_MARKING_ENABLED);
         boolean onlyCarrying = bool(PARTIAL_ONLY_WHEN_CARRYING);
         boolean bounce = bool(NEW_RECIPES_ENABLE_BOUNCE);
+        boolean hideIncompatibleMark = bool(HIDE_INCOMPATIBLE_MARK);
+        int n = end - start;
+        if (cellFlags.length < n) {
+            cellFlags = new int[n];
+            cellBob = new int[n];
+            cellStacks = new ItemStack[n];
+        }
+        // pass 1: slot backgrounds, icons into the batch, hover state
         for (int i = start; i < end; i++) {
             int e = l.entryAt(i);
             int slot = i - start;
@@ -863,40 +882,19 @@ public final class BookPanel {
                 bob = (int) Math.round(Math.sin((System.currentTimeMillis() % 1000) / 1000.0 * Math.PI * 2) * 1.5);
             }
             boolean ok = craftable || via;
-            g.blitSprite(ok ? (many ? SLOT_MANY_OK : SLOT_OK) : (many ? SLOT_MANY_NO : SLOT_NO), cx, cy + bob, CELL, CELL);
+            slots.add(g, ok ? (many ? SLOT_MANY_OK : SLOT_OK) : (many ? SLOT_MANY_NO : SLOT_NO), cx, cy + bob, CELL, CELL);
             ItemStack stack = ResultStacks.get(idx, recipe);
-            int ix = cx + 4;
-            int iy = cy + 4 + bob;
-            g.renderItem(stack, ix, iy);
-            g.renderItemDecorations(font, stack, ix, iy);
+            items.add(g, stack, cx + 4, cy + 4 + bob);
 
             boolean partial = !craftable && !via && partialMarking && st.isPartial(recipe)
                     && (!onlyCarrying || (carriedItem >= 0 && usesItem(idx, recipe, carriedItem)));
-            g.pose().pushPose();
-            g.pose().translate(0, 0, 200);
-            if (via) {
-                // craftable via intermediates: colored frame inside the slot
-                border(g, cx + 1, cy + 1 + bob, CELL - 2, CELL - 2, viaColor());
-            }
-            if (partial) {
-                // "you have some of the ingredients": amber corner
-                g.fill(cx + 2, cy + 2, cx + 7, cy + 4, 0xFFFFB000);
-                g.fill(cx + 2, cy + 4, cx + 4, cy + 7, 0xFFFFB000);
-            }
             boolean incompatible = isIncompatible(idx, recipe);
-            if (incompatible && !bool(HIDE_INCOMPATIBLE_MARK)) {
-                g.drawString(font, "✕", cx + CELL - 8, cy + 1, 0xFFFF5555, true);
-            }
-            if ((l.flags(e) & BookList.FLAG_PINNED) != 0) {
-                g.fill(cx + CELL - 5, cy + CELL - 5, cx + CELL - 2, cy + CELL - 2, 0xFF55AAFF);
-            }
-            if (isNew) {
-                g.fill(cx + 2, cy + CELL - 4, cx + 5, cy + CELL - 2, 0xFF55FF55);
-            }
-            if (hover) {
-                g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x40FFFFFF);
-            }
-            g.pose().popPose();
+            cellStacks[slot] = stack;
+            cellBob[slot] = bob;
+            cellFlags[slot] = (via ? CELL_VIA : 0) | (partial ? CELL_PARTIAL : 0)
+                    | (incompatible && !hideIncompatibleMark ? CELL_INCOMPATIBLE : 0)
+                    | ((l.flags(e) & BookList.FLAG_PINNED) != 0 ? CELL_PINNED : 0)
+                    | (isNew ? CELL_NEW : 0) | (hover ? CELL_HOVER : 0);
 
             if (hover) {
                 hoveredEntry = e;
@@ -915,10 +913,60 @@ public final class BookPanel {
                 }
             }
         }
+        // pass 2: slot backgrounds in one draw call, all icons with two flushes instead of one per
+        // item (vanilla's way cost several ms per frame on a full page)
+        slots.draw(g);
+        items.draw(g);
+        // pass 3: counts and markers, batched as well
+        int viaColor = viaColor();
+        g.drawManaged(() -> {
+            for (int slot = 0; slot < n; slot++) {
+                int cx = gridX + (slot % cols) * CELL + offset;
+                int cy = gridY + (slot / cols) * CELL;
+                int bob = cellBob[slot];
+                int f = cellFlags[slot];
+                g.renderItemDecorations(font, cellStacks[slot], cx + 4, cy + 4 + bob);
+                g.pose().pushPose();
+                g.pose().translate(0, 0, 200);
+                if ((f & CELL_VIA) != 0) {
+                    // craftable via intermediates: colored frame inside the slot
+                    border(g, cx + 1, cy + 1 + bob, CELL - 2, CELL - 2, viaColor);
+                }
+                if ((f & CELL_PARTIAL) != 0) {
+                    // "you have some of the ingredients": amber corner
+                    g.fill(cx + 2, cy + 2, cx + 7, cy + 4, 0xFFFFB000);
+                    g.fill(cx + 2, cy + 4, cx + 4, cy + 7, 0xFFFFB000);
+                }
+                if ((f & CELL_INCOMPATIBLE) != 0) {
+                    g.drawString(font, "✕", cx + CELL - 8, cy + 1, 0xFFFF5555, true);
+                }
+                if ((f & CELL_PINNED) != 0) {
+                    g.fill(cx + CELL - 5, cy + CELL - 5, cx + CELL - 2, cy + CELL - 2, 0xFF55AAFF);
+                }
+                if ((f & CELL_NEW) != 0) {
+                    g.fill(cx + 2, cy + CELL - 4, cx + 5, cy + CELL - 2, 0xFF55FF55);
+                }
+                if ((f & CELL_HOVER) != 0) {
+                    g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x40FFFFFF);
+                }
+                g.pose().popPose();
+            }
+        });
+        java.util.Arrays.fill(cellStacks, 0, n, null);
         if (offset != 0) {
             g.disableScissor();
         }
     }
+
+    // per visible cell, reused every frame (renderGrid draws in passes)
+    private static final int CELL_VIA = 1, CELL_PARTIAL = 2, CELL_INCOMPATIBLE = 4, CELL_PINNED = 8, CELL_NEW = 16,
+            CELL_HOVER = 32;
+    private int[] cellFlags = new int[0];
+    private int[] cellBob = new int[0];
+    private ItemStack[] cellStacks = new ItemStack[0];
+    private final ItemBatch items = new ItemBatch();
+    private final SpriteBatch slots = new SpriteBatch();
+    private int[] tabShade = new int[0];
 
     private static void border(GuiGraphics g, int x, int y, int w, int h, int color) {
         g.fill(x, y, x + w, y + 1, color);
@@ -1103,19 +1151,20 @@ public final class BookPanel {
         // grid items reach about +160 and their count text +200 above the panel: stay clear of both,
         // otherwise they show through the popup background
         g.pose().translate(0, 0, POPUP_Z);
-        g.blitSprite(BG, r[0], r[1], r[2], r[3]);
+        slots.addNineSlice(g, BG, r[0], r[1], r[2], r[3]);
+        slots.draw(g);
         int len = l.entryLength(popupEntry);
+        int hoveredCell = -1;
         for (int k = 0; k < len; k++) {
             int recipe = l.member(popupEntry, k);
             int cx = r[0] + 4 + (k % popupCols) * CELL;
             int cy = r[1] + 4 + (k / popupCols) * CELL;
             boolean ok = l.isRecipeCraftable(recipe);
-            g.blitSprite(ok ? SLOT_OK : SLOT_NO, cx, cy, CELL, CELL);
+            slots.add(g, ok ? SLOT_OK : SLOT_NO, cx, cy, CELL, CELL);
             ItemStack stack = ResultStacks.get(idx, recipe);
-            g.renderItem(stack, cx + 4, cy + 4);
-            g.renderItemDecorations(font, stack, cx + 4, cy + 4);
+            items.add(g, stack, cx + 4, cy + 4);
             if (in(mx, my, cx, cy, CELL, CELL)) {
-                g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x40FFFFFF);
+                hoveredCell = k;
                 hoveredEntry = popupEntry;
                 hoveredRecipe = recipe;
                 tooltip.clear();
@@ -1128,6 +1177,22 @@ public final class BookPanel {
                 }
             }
         }
+        slots.draw(g);
+        items.draw(g);
+        int hovered = hoveredCell;
+        g.drawManaged(() -> {
+            for (int k = 0; k < len; k++) {
+                int cx = r[0] + 4 + (k % popupCols) * CELL;
+                int cy = r[1] + 4 + (k / popupCols) * CELL;
+                g.renderItemDecorations(font, ResultStacks.get(idx, l.member(popupEntry, k)), cx + 4, cy + 4);
+                if (k == hovered) {
+                    g.pose().pushPose();
+                    g.pose().translate(0, 0, 200);
+                    g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x40FFFFFF);
+                    g.pose().popPose();
+                }
+            }
+        });
         g.pose().popPose();
         // close the hover popup when the mouse left both the popup and its entry
         if (bool(ALTERNATIVE_ON_HOVER) && !in(mx, my, r[0], r[1], r[2], r[3]) && hoveredEntry != popupEntry) {
@@ -1635,6 +1700,17 @@ public final class BookPanel {
 
     public void debugSearch(String text) {
         search.setValue(text);
+    }
+
+    public void debugSetOpen(boolean open) {
+        if (isOpen() != open) {
+            toggle();
+        }
+    }
+
+    /** Batched item and sprite drawing on or off (to compare the frame cost in the in-game test). */
+    public static void debugBatching(boolean on) {
+        ItemBatch.enabled = on;
     }
 
     public void debugSetFullscreen(boolean fs) {

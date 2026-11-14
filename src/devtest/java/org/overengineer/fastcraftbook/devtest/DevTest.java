@@ -73,6 +73,36 @@ public final class DevTest {
         }
     }
 
+    static long frames;
+    // GPU-synced time of the book's own render listener (normal priority) per frame
+    static long bookNanos;
+    static long bookFrames;
+    private static long bookStart;
+    static boolean measureBook;
+
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGH)
+    static void beforeBook(ScreenEvent.Render.Post e) {
+        if (measureBook) {
+            org.lwjgl.opengl.GL11.glFinish();
+            bookStart = System.nanoTime();
+        }
+    }
+
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOW)
+    static void afterBook(ScreenEvent.Render.Post e) {
+        if (measureBook) {
+            e.getGuiGraphics().flush();
+            org.lwjgl.opengl.GL11.glFinish();
+            bookNanos += System.nanoTime() - bookStart;
+            bookFrames++;
+        }
+    }
+
+    @SubscribeEvent
+    static void onFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) {
+        frames++;
+    }
+
     @SubscribeEvent
     static void onTick(ClientTickEvent.Post e) {
         if (SCENARIO == null) {

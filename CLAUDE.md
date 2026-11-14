@@ -142,6 +142,11 @@ the count went up) and stops on anything unexpected.
   +160 above that and their count text +200. The alternatives popup sits `POPUP_Z` (300) above
   the panel and the tooltip above the popup. Overlays drawn on top of items need a higher z or
   `RenderType.guiOverlay()`.
+- Drawing cost: vanilla's `renderItem` flushes per item and nine-sliced sprites (the book
+  background) are one draw call per tile. Draw icons through `ItemBatch` and sprites through
+  `SpriteBatch` (`renderGrid`, popup, tabs), overlays inside `g.drawManaged`; the grid draws in
+  passes (backgrounds, icons, decorations and markers) because the overlays must come after the
+  icons. `FpsTests` logs frame times with batching on and off.
 - The host screen still computes its hovered slot under the book; keys that act on it are
   swallowed while the mouse is over the book (`BookPanel.actsOnHoveredSlot`).
 - A craftable group shows and crafts one fixed alternative (the item's own recipe first); the

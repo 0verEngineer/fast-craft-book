@@ -4,6 +4,18 @@
 
 First version.
 
+### Frame rate with the book open
+
+- The open book lowered the frame rate noticeably (at a crafting table in the dev client from
+  about 130 to 90 fps, fullscreen to about 70). Not the recipe logic, but the drawing: vanilla
+  flushes all buffers and switches the lighting after every single item icon, and the book's
+  background sprite is nine-sliced, which vanilla draws as one draw call per 24 px tile, several
+  hundred in fullscreen. Icons are now drawn in batches (two flushes per page, items with their
+  own renderer still the vanilla way), slot backgrounds and the panel background as one draw
+  call each, counts and markers batched. The open side panel now costs about 0.8 ms per frame
+  instead of about 3 ms, fullscreen runs at about 130 instead of 85 fps. The in-game test logs
+  the frame times (`fps:` lines).
+
 ### Mekanism QIO and Sophisticated Storage
 
 - Mekanism QIO dashboards (block and portable) count like the other storage networks: the book
