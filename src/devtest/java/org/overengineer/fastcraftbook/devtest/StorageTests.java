@@ -166,7 +166,9 @@ final class StorageTests {
         // nether star would not do: the terminal refilled its grid with one, and the grid counts)
         boolean[] before = {false};
         s.run(n + ": end crystal search", mc -> Scenarios.panel().debugSearch("end crystal"));
-        s.sleep(5);
+        // the terminal's client list follows the crafts above asynchronously (AE2): wait up to 2 s
+        int[] waited = {0};
+        s.step(n + ": wait for the end crystal", 60, mc -> craftable(Scenarios.panel(), Items.END_CRYSTAL) || ++waited[0] >= 40);
         s.run(n + ": end crystal from the network", mc -> {
             before[0] = craftable(Scenarios.panel(), Items.END_CRYSTAL);
             s.check(before[0], n + ": end crystal craftable (ghast tear only in the network)");
