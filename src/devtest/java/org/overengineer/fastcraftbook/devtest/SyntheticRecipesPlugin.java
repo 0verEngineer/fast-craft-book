@@ -3,7 +3,16 @@ package org.overengineer.fastcraftbook.devtest;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
+import com.mojang.blaze3d.systems.RenderSystem;
+import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.drawable.IDrawable;
+import mezz.jei.api.recipe.IFocusGroup;
+import mezz.jei.api.recipe.RecipeIngredientRole;
+import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
@@ -43,9 +52,63 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
         return ResourceLocation.fromNamespaceAndPath("fastcraftbook", "devtest_synthetic");
     }
 
+    /** A recipe of the render-thread-only test category: one input, one output. */
+    public record RenderOnlyRecipe(Item input, Item output) {
+    }
+
+    public static final RecipeType<RenderOnlyRecipe> RENDER_ONLY =
+            RecipeType.create("fcbtest", "render_only", RenderOnlyRecipe.class);
+
+    /**
+     * Like a mod category that only works on the render thread: setRecipe throws elsewhere. The
+     * index must still read its layouts (on the client thread, M05) instead of approximating them.
+     */
+    private static final class RenderOnlyCategory implements IRecipeCategory<RenderOnlyRecipe> {
+        @Override
+        public RecipeType<RenderOnlyRecipe> getRecipeType() {
+            return RENDER_ONLY;
+        }
+
+        @Override
+        public Component getTitle() {
+            return Component.literal("Render thread only (test)");
+        }
+
+        @Override
+        public int getWidth() {
+            return 60;
+        }
+
+        @Override
+        public int getHeight() {
+            return 20;
+        }
+
+        @Override
+        public IDrawable getIcon() {
+            return null;
+        }
+
+        @Override
+        public void setRecipe(IRecipeLayoutBuilder builder, RenderOnlyRecipe recipe, IFocusGroup focuses) {
+            if (!RenderSystem.isOnRenderThread()) {
+                throw new IllegalStateException("this test category only works on the render thread");
+            }
+            builder.addSlot(RecipeIngredientRole.INPUT, 1, 1).addItemStack(new ItemStack(recipe.input()));
+            builder.addSlot(RecipeIngredientRole.OUTPUT, 40, 1).addItemStack(new ItemStack(recipe.output()));
+        }
+    }
+
+    @Override
+    public void registerCategories(IRecipeCategoryRegistration registration) {
+        registration.addRecipeCategories(new RenderOnlyCategory());
+    }
+
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         addDirectHolderRecipe(registration);
+        registration.addRecipes(RENDER_ONLY, List.of(new RenderOnlyRecipe(Items.DIAMOND, Items.EMERALD),
+                new RenderOnlyRecipe(Items.EMERALD, Items.DIAMOND), new RenderOnlyRecipe(Items.GOLD_INGOT, Items.IRON_INGOT)));
         if (COUNT <= 0) {
             return;
         }

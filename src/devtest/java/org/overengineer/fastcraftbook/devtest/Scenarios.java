@@ -44,6 +44,40 @@ final class Scenarios {
         });
         s.sleep(5);
         s.run("empty inventory", mc -> DevTest.logCandidates(s, "V3 empty inventory"));
+        s.run("render-thread-only category", mc -> {
+            // M05: a JEI category whose setRecipe fails off the render thread is read on the client thread
+            RecipeIndex idx = BookRuntime.index();
+            int cat = -1;
+            for (int c = 0; c < idx.categoryCount(); c++) {
+                if (idx.categoryUid[c].equals("fcbtest:render_only")) cat = c;
+            }
+            int exact = 0;
+            int diamond = id(Items.DIAMOND);
+            int[] order = cat < 0 ? new int[0] : idx.categoryOrder[cat];
+            for (int r : order) {
+                boolean hasDiamondOrOther = false;
+                for (int sl = idx.recipeSlotOffsets[r]; sl < idx.recipeSlotOffsets[r + 1]; sl++) {
+                    hasDiamondOrOther |= idx.ingItemOffsets[idx.recipeSlotIng[sl]] < idx.ingItemOffsets[idx.recipeSlotIng[sl] + 1];
+                }
+                if (!RecipeIndex.bit(idx.approximated, r) && hasDiamondOrOther) exact++;
+            }
+            s.check(order.length == 3 && exact == 3, "recipes of a render-thread-only JEI category are read exactly ("
+                    + exact + "/" + order.length + ")");
+            boolean diamondRecipe = false;
+            for (int r : order) {
+                for (int sl = idx.recipeSlotOffsets[r]; sl < idx.recipeSlotOffsets[r + 1]; sl++) {
+                    diamondRecipe |= idx.ingredientContainsItem(idx.recipeSlotIng[sl], diamond);
+                }
+            }
+            s.check(diamondRecipe, "its diamond ingredient is in the index");
+            // M05: the creative tab contents are prebuilt one per tick after the index is ready
+            int built = 0;
+            var tabs = org.overengineer.fastcraftbook.ui.CreativeTabFilter.tabs();
+            for (var tab : tabs) {
+                if (org.overengineer.fastcraftbook.ui.CreativeTabFilter.itemsIfBuilt(tab) != null) built++;
+            }
+            s.check(built == tabs.size(), "creative tab contents prebuilt before the book opens (" + built + "/" + tabs.size() + ")");
+        });
         phase0(s);
         ui(s);
         StorageTests.add(s); // only with -Pstorage (AE2 / Refined Storage in the dev runtime)
