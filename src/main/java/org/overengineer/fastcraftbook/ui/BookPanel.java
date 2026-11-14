@@ -53,6 +53,7 @@ import static org.overengineer.fastcraftbook.FastCraftBookConfig.*;
  */
 public final class BookPanel {
     static final int CELL = 25;
+    private static final int POPUP_Z = 300;
     static final int PAD = 5;
     static final int HEADER_H = 18;
     static final int ROW_H = 20;
@@ -530,7 +531,8 @@ public final class BookPanel {
         }
         if (!tooltip.isEmpty()) {
             g.pose().pushPose();
-            g.pose().translate(0, 0, fullscreen ? 400 : 300);
+            // above the popup and its items (see renderPopup)
+            g.pose().translate(0, 0, (fullscreen ? 400 : 300) + POPUP_Z + 100);
             g.renderComponentTooltip(font, tooltip, mx, my);
             g.pose().popPose();
         }
@@ -1006,7 +1008,9 @@ public final class BookPanel {
         }
         int[] r = popupRect();
         g.pose().pushPose();
-        g.pose().translate(0, 0, 100);
+        // grid items reach about +160 and their count text +200 above the panel: stay clear of both,
+        // otherwise they show through the popup background
+        g.pose().translate(0, 0, POPUP_Z);
         g.blitSprite(BG, r[0], r[1], r[2], r[3]);
         int len = l.entryLength(popupEntry);
         for (int k = 0; k < len; k++) {
