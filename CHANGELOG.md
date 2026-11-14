@@ -4,6 +4,11 @@
 
 First version.
 
+### Icon
+
+- Mod icon and in-game logo (`fastcraftbook.png`, a green recipe book with a lightning bolt, pixel
+  art drawn by `tools/icon.py`); gallery screenshots from the in-game test in `docs/images/gallery`.
+
 ### Index thread and creative tabs
 
 - JEI categories are written for the render thread, but their recipe layouts are read on the

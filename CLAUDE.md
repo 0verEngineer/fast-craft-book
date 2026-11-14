@@ -150,6 +150,13 @@ the count went up) and stops on anything unexpected.
   tag `v<mod_version>`. `release.yml` creates the GitHub release; Modrinth/CurseForge uploads
   run once their secrets and project-id variables are set (see the header of `release.yml`).
 
+## Images
+
+- `tools/icon.py` draws the icon (pixel art, 32x32 scaled to 512x512) into
+  `src/main/resources/fastcraftbook.png` (mod list logo, `logoFile`) and `docs/images/icon.png`.
+- `docs/images/gallery/` holds screenshots from the in-game test (`run-test/screenshots/`) for the
+  project page; refresh them from a `runTestClient -Pstorage` run when the UI changes.
+
 ## Translations
 
 `en_us` and `de_de` are complete and must keep the same keys. The other language files

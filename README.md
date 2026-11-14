@@ -1,3 +1,5 @@
+<img src="docs/images/icon.png" alt="Fast Craft Book icon: a green recipe book with a lightning bolt" width="96" align="right">
+
 # Fast Craft Book
 
 A fast, client-only recipe book for Minecraft 1.21.1 (NeoForge), built as a JEI addon.

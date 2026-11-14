@@ -8,6 +8,9 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="0verEngineer"
+logoFile="fastcraftbook.png"
+# pixel art: keep it sharp when scaled
+logoBlur=false
 # Client-only: never shown as a mismatch in the server list, whether or not the server has it.
 displayTest="IGNORE_ALL_VERSION"
 description='''

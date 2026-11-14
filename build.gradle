@@ -181,7 +181,7 @@ tasks.register('verifyReleaseJar') {
         }
         def allowed = [
                 ~/^META-INF\/(MANIFEST\.MF|neoforge\.mods\.toml)$/,
-                ~/^(pack\.mcmeta|LICENSE_fastcraftbook)$/,
+                ~/^(pack\.mcmeta|LICENSE_fastcraftbook|fastcraftbook\.png)$/,
                 ~/^org\/overengineer\/fastcraftbook\/.+\.class$/,
                 ~/^assets\/fastcraftbook\/.+\.(json|png|txt)$/,
         ]
