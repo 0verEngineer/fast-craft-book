@@ -128,9 +128,47 @@ final class StorageTests {
                     + beacons[0] + " -> " + now + ")");
             s.checkReal(menu.getCarried().isEmpty(), n + ": nothing left on the cursor");
             FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+        });
+        s.sleep(3);
+        // the network changes: no more ghast tears -> the end crystal is no longer craftable (the
+        // nether star would not do: the terminal refilled its grid with one, and the grid counts)
+        boolean[] before = {false};
+        s.run(n + ": end crystal search", mc -> Scenarios.panel().debugSearch("end crystal"));
+        s.sleep(5);
+        s.run(n + ": end crystal from the network", mc -> {
+            before[0] = craftable(Scenarios.panel(), Items.END_CRYSTAL);
+            s.check(before[0], n + ": end crystal craftable (ghast tear only in the network)");
+            Scenarios.panel().debugSearch("");
+        });
+        long[] taken = {0};
+        s.run(n + ": take the ghast tears out", mc -> {
+            mc.player.closeContainer();
+            server(mc, (p, level) -> taken[0] = net.extractAll(level, net.base(p), Items.GHAST_TEAR));
+        });
+        s.sleep(5);
+        s.run(n + ": reopen terminal", mc -> server(mc, (p, level) -> net.open(p, level, net.base(p))));
+        s.step(n + ": terminal again", 200, mc -> Scenarios.panel() != null && Scenarios.panel().debugListSize() > 0
+                && BookRuntime.networkCounts() != null);
+        s.run(n + ": search again", mc -> Scenarios.panel().debugSearch("end crystal"));
+        s.sleep(10);
+        s.run(n + ": book follows the network", mc -> {
+            boolean now = craftable(Scenarios.panel(), Items.END_CRYSTAL);
+            s.check(before[0] && taken[0] > 0 && !now, n + ": without ghast tears in the network the end crystal is no longer craftable ("
+                    + taken[0] + " taken out)");
             Scenarios.panel().debugSearch("");
         });
         s.sleep(3);
+    }
+
+    private static boolean craftable(BookPanel p, net.minecraft.world.item.Item item) {
+        RecipeIndex idx = BookRuntime.index();
+        boolean craftable = false;
+        for (int i = 0; i < Math.min(p.debugListSize(), 10); i++) {
+            if (idx.recipeResultItem[p.debugDisplayedRecipe(i)] == BuiltInRegistries.ITEM.getId(item)) {
+                craftable |= p.debugEntryCraftable(i);
+            }
+        }
+        return craftable;
     }
 
     /** Performance with the network's item types present (logged, not checked: see M01). */

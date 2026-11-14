@@ -80,6 +80,16 @@ final class RefinedStorageTestNetwork extends TestNetwork {
     }
 
     @Override
+    long extractAll(ServerLevel level, BlockPos base, Item item) {
+        if (!(level.getBlockEntity(base.east()) instanceof AbstractBaseNetworkNodeContainerBlockEntity<?> drive)
+                || drive.getNetworkForItem() == null) {
+            return -1;
+        }
+        return drive.getNetworkForItem().getComponent(StorageNetworkComponent.class)
+                .extract(new ItemResource(item), Long.MAX_VALUE, Action.EXECUTE, Actor.EMPTY);
+    }
+
+    @Override
     BlockPos terminalPos(BlockPos base) {
         return base.west();
     }

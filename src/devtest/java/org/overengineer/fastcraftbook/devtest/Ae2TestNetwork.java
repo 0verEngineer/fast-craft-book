@@ -76,6 +76,15 @@ final class Ae2TestNetwork extends TestNetwork {
     }
 
     @Override
+    long extractAll(ServerLevel level, BlockPos base, Item item) {
+        if (!(level.getBlockEntity(base) instanceof DriveBlockEntity drive) || drive.getMainNode().getGrid() == null) {
+            return -1;
+        }
+        return drive.getMainNode().getGrid().getStorageService().getInventory()
+                .extract(AEItemKey.of(item), Long.MAX_VALUE, Actionable.MODULATE, IActionSource.empty());
+    }
+
+    @Override
     BlockPos terminalPos(BlockPos base) {
         return base.west();
     }

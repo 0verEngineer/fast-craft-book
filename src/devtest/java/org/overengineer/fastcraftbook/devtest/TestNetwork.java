@@ -40,6 +40,9 @@ abstract class TestNetwork {
     /** Server thread, some ticks after build: inserts the items, returns the number of item types stored. */
     abstract int fill(ServerPlayer player, ServerLevel level, BlockPos base, List<Item> items);
 
+    /** Server thread: takes every stored item of this kind out of the network, returns how many. */
+    abstract long extractAll(ServerLevel level, BlockPos base, Item item);
+
     /** The block (and face) the player right-clicks to open the crafting terminal. */
     abstract BlockPos terminalPos(BlockPos base);
 
