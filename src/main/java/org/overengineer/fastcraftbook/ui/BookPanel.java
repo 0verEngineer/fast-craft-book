@@ -84,6 +84,19 @@ public final class BookPanel {
 
     private static final TagQuery TAGS = new TagQuery();
     private static final SearchEngine SEARCH = new SearchEngine(TAGS);
+
+    /** New index (also after /reload or joining another server): tag contents may differ. */
+    public static void onIndexChanged() {
+        TAGS.clear();
+        SEARCH.invalidate();
+        universeIndex = null;
+        UNIVERSES.clear();
+        ownIndex = null;
+        own = null;
+        iconIndex = null;
+        icons = new ItemStack[0];
+        ResultStacks.clear();
+    }
     /** Search text survives screen changes like the vanilla book. */
     private static String lastSearch = "";
 
@@ -202,6 +215,10 @@ public final class BookPanel {
     void setFullscreen(boolean fs) {
         fullscreen = fs;
         layout();
+        if (!isActive()) {
+            search.setFocused(false); // a hidden focused field would swallow every key, 'E' included
+            popupEntry = -1;
+        }
     }
 
     boolean isActive() {
@@ -213,15 +230,21 @@ public final class BookPanel {
     }
 
     void savePosition() {
+        if (rememberPosition()) {
+            PersistentState.save();
+        }
+    }
+
+    private boolean rememberPosition() {
         if (!bool(SAVE_RECIPE_BOOK_POSITION)) {
-            return;
+            return false;
         }
         PersistentState.Position p = new PersistentState.Position();
         p.page = page;
         p.category = selectedCategory;
         p.tab = selectedTab == null ? "" : tabId(selectedTab);
         PersistentState.get().positions.put(positionKey, p);
-        PersistentState.save();
+        return true;
     }
 
     private static String tabId(CreativeModeTab tab) {
@@ -600,7 +623,7 @@ public final class BookPanel {
             } else {
                 int cat = station.categories()[i];
                 IRecipeCategory<?> category = index != null ? TransferService.category(index, cat) : null;
-                ItemStack icon = categoryIcon(category);
+                ItemStack icon = categoryIcon(cat, category);
                 if (!icon.isEmpty()) {
                     g.renderItem(icon, cx + 1, categoryRowY + 1);
                 } else if (category != null && category.getIcon() != null) {
@@ -612,16 +635,30 @@ public final class BookPanel {
         }
     }
 
-    private ItemStack categoryIcon(@Nullable IRecipeCategory<?> category) {
-        if (category == null || BookRuntime.jei() == null) {
+    private static RecipeIndex iconIndex;
+    private static ItemStack[] icons = new ItemStack[0];
+
+    /** First catalyst of a category, looked up once per category and index. */
+    private ItemStack categoryIcon(int cat, @Nullable IRecipeCategory<?> category) {
+        if (category == null || BookRuntime.jei() == null || index == null) {
             return ItemStack.EMPTY;
         }
-        try {
-            return BookRuntime.jei().getRecipeManager().createRecipeCatalystLookup(category.getRecipeType())
-                    .getItemStack().findFirst().orElse(ItemStack.EMPTY);
-        } catch (RuntimeException e) {
+        if (iconIndex != index) {
+            iconIndex = index;
+            icons = new ItemStack[index.categoryCount()];
+        }
+        if (cat < 0 || cat >= icons.length) {
             return ItemStack.EMPTY;
         }
+        if (icons[cat] == null) {
+            try {
+                icons[cat] = BookRuntime.jei().getRecipeManager().createRecipeCatalystLookup(category.getRecipeType())
+                        .getItemStack().findFirst().orElse(ItemStack.EMPTY);
+            } catch (RuntimeException e) {
+                icons[cat] = ItemStack.EMPTY;
+            }
+        }
+        return icons[cat];
     }
 
     private void renderTabs(GuiGraphics g, int mx, int my) {
@@ -832,7 +869,7 @@ public final class BookPanel {
                 if (popupEntry != e) { // the popup has its own tooltips; this one would cover it
                     buildTooltip(idx, st, l, e, recipe, stack, craftable, partial, incompatible);
                 }
-                if (bool(AUTO_FILL_GHOST_RECIPE)) {
+                if (bool(AUTO_FILL_GHOST_RECIPE) && !incompatible) {
                     GhostRecipeFiller.show(screen.getMenu(), idx.recipeHandle[recipe], false);
                 }
                 if (many && bool(ALTERNATIVE_ON_HOVER) && enumValue(ALTERNATIVE_SPLIT_MODE) != SplitMode.FULL) {
@@ -1031,7 +1068,7 @@ public final class BookPanel {
                 if (st != null) {
                     buildTooltip(idx, st, l, popupEntry, recipe, stack, ok, false, isIncompatible(idx, recipe));
                 }
-                if (bool(AUTO_FILL_GHOST_RECIPE)) {
+                if (bool(AUTO_FILL_GHOST_RECIPE) && !isIncompatible(idx, recipe)) {
                     GhostRecipeFiller.show(screen.getMenu(), idx.recipeHandle[recipe], false);
                 }
             }
@@ -1150,7 +1187,8 @@ public final class BookPanel {
             int[] r = popupRect();
             if (in(mx, my, r[0], r[1], r[2], r[3])) {
                 int k = (int) ((mx - r[0] - 4) / CELL) + (int) ((my - r[1] - 4) / CELL) * popupCols;
-                if (list != null && k >= 0 && k < list.entryLength(popupEntry) && mx >= r[0] + 4 && my >= r[1] + 4) {
+                if (list != null && k >= 0 && k < list.entryLength(popupEntry) && mx >= r[0] + 4 && my >= r[1] + 4
+                        && mx < r[0] + 4 + popupCols * CELL) {
                     clickRecipe(list.member(popupEntry, k), button);
                 }
                 return true;
@@ -1265,13 +1303,11 @@ public final class BookPanel {
             if (fullscreen) {
                 setFullscreen(false);
             }
-        } else {
+        } else if (!isIncompatible(idx, recipe)) {
             // like vanilla: show what is missing as a ghost recipe that stays until the grid changes
             GhostRecipeFiller.show(screen.getMenu(), idx.recipeHandle[recipe], true);
         }
-        if (bool(SAVE_RECIPE_BOOK_POSITION)) {
-            savePosition();
-        }
+        rememberPosition(); // written to disk when the screen closes, not on every click
     }
 
     void toggle() {
@@ -1326,6 +1362,9 @@ public final class BookPanel {
     }
 
     boolean keyPressed(int key, int scan, int mods) {
+        if (search.isFocused() && !isActive()) {
+            search.setFocused(false);
+        }
         if (search.isFocused()) {
             if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER) {
                 search.setFocused(false);
@@ -1362,7 +1401,33 @@ public final class BookPanel {
             search.setFocused(true);
             return true;
         }
+        return isActive() && actsOnHoveredSlot(key, scan) && isMouseOver(mouseX(), mouseY());
+    }
+
+    /**
+     * Host keys that act on the slot under the mouse (drop, hotbar swap, offhand swap, pick). The
+     * host still computes its hovered slot under the book (fullscreen, popup), so over the book
+     * these keys are swallowed instead of throwing or swapping a stack the player cannot see.
+     */
+    private boolean actsOnHoveredSlot(int key, int scan) {
+        if (mc.options.keyDrop.matches(key, scan) || mc.options.keySwapOffhand.matches(key, scan)
+                || mc.options.keyPickItem.matches(key, scan)) {
+            return true;
+        }
+        for (var hotbar : mc.options.keyHotbarSlots) {
+            if (hotbar.matches(key, scan)) {
+                return true;
+            }
+        }
         return false;
+    }
+
+    private double mouseX() {
+        return mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / mc.getWindow().getScreenWidth();
+    }
+
+    private double mouseY() {
+        return mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getScreenHeight();
     }
 
     boolean charTyped(char c, int mods) {

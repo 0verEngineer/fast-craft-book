@@ -16,7 +16,9 @@ import org.overengineer.fastcraftbook.command.PageSoundCommand;
 import org.overengineer.fastcraftbook.feature.InstantCraftManager;
 import org.overengineer.fastcraftbook.feature.PinManager;
 import org.overengineer.fastcraftbook.query.StationResolver;
+import org.overengineer.fastcraftbook.feature.ModNameProvider;
 import org.overengineer.fastcraftbook.ui.BookController;
+import org.overengineer.fastcraftbook.ui.BookPanel;
 import org.overengineer.fastcraftbook.ui.CreativeTabFilter;
 import org.overengineer.fastcraftbook.ui.Keys;
 
@@ -35,6 +37,7 @@ public final class FastCraftBook {
             Minecraft mc = Minecraft.getInstance();
             BookRuntime.tick(mc);
             InstantCraftManager.tick(mc);
+            BookController.tick(mc);
         });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             BookRuntime.reset();
@@ -47,6 +50,8 @@ public final class FastCraftBook {
         BookRuntime.addIndexListener(() -> {
             StationResolver.clear();
             PinManager.onIndexChanged();
+            BookPanel.onIndexChanged();
+            ModNameProvider.clear(); // the language may have changed
             BookController.invalidate();
         });
     }

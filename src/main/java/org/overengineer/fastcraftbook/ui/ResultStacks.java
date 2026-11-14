@@ -25,6 +25,12 @@ public final class ResultStacks {
     private ResultStacks() {
     }
 
+    /** Drops the stacks of the old index (they hold registry objects of the last world). */
+    public static void clear() {
+        CACHE.clear();
+        cachedFor = null;
+    }
+
     public static ItemStack get(RecipeIndex idx, int recipe) {
         if (cachedFor != idx) {
             CACHE.clear();

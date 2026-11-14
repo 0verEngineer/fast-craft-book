@@ -25,6 +25,8 @@ import java.util.List;
  */
 public final class BookController {
     private static @Nullable BookPanel panel;
+    // the last mouse press went to the panel: its release and drags belong to the panel too
+    private static boolean pressConsumed;
 
     private BookController() {
     }
@@ -48,7 +50,7 @@ public final class BookController {
     /** JEI keeps its overlay out of these areas. */
     public static List<Rect2i> exclusionAreas() {
         BookPanel p = panel;
-        return p == null ? List.of() : p.exclusionAreas();
+        return p == null || p.screen() != Minecraft.getInstance().screen ? List.of() : p.exclusionAreas();
     }
 
     private static boolean applicable(Screen screen) {
@@ -90,21 +92,21 @@ public final class BookController {
 
     private static void onMouse(ScreenEvent.MouseButtonPressed.Pre e) {
         BookPanel p = current(e.getScreen());
-        if (p != null && p.mouseClicked(e.getMouseX(), e.getMouseY(), e.getButton())) {
+        pressConsumed = p != null && p.mouseClicked(e.getMouseX(), e.getMouseY(), e.getButton());
+        if (pressConsumed) {
             e.setCanceled(true);
         }
     }
 
     private static void onMouseReleased(ScreenEvent.MouseButtonReleased.Pre e) {
-        BookPanel p = current(e.getScreen());
-        if (p != null && p.isActive() && p.isMouseOver(e.getMouseX(), e.getMouseY())) {
+        if (pressConsumed && current(e.getScreen()) != null) {
             e.setCanceled(true);
         }
+        pressConsumed = false;
     }
 
     private static void onMouseDragged(ScreenEvent.MouseDragged.Pre e) {
-        BookPanel p = current(e.getScreen());
-        if (p != null && p.isActive() && p.isMouseOver(e.getMouseX(), e.getMouseY())) {
+        if (pressConsumed && current(e.getScreen()) != null) {
             e.setCanceled(true);
         }
     }
@@ -147,6 +149,14 @@ public final class BookController {
     static void openSettings(AbstractContainerScreen<?> parent) {
         ModList.get().getModContainerById(FastCraftBook.MOD_ID).ifPresent(container ->
                 Minecraft.getInstance().setScreen(new ConfigurationScreen(container, parent)));
+    }
+
+    /** Client tick: back in the game, the panel and its screen, menu and level can go. */
+    public static void tick(Minecraft mc) {
+        if (mc.screen == null && panel != null) {
+            panel = null;
+            pressConsumed = false;
+        }
     }
 
     /** Disconnect: drop the panel and with it the reference to the last screen. */
