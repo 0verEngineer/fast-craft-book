@@ -188,6 +188,7 @@ public final class IntermediatePlanner {
 
     /** Exact: craftable here via intermediates (and not directly). Cached until the counts change. */
     public boolean canCraft(int recipe) {
+        refresh(); // the producer filter in craftMissing reads the reachable types
         if (depth == 0 || !reach.isCandidate(recipe)) {
             return false;
         }
@@ -213,6 +214,7 @@ public final class IntermediatePlanner {
      * itself last. Null if not possible within the depth.
      */
     public List<Step> plan(int recipe, int sets) {
+        refresh();
         if (++availGen == Integer.MAX_VALUE) {
             Arrays.fill(availStamp, 0);
             availGen = 1;
@@ -352,7 +354,13 @@ public final class IntermediatePlanner {
         return amount - t;
     }
 
-    /** Crafts {@code amount} of some item accepted by the ingredient with a producer at this station. */
+    /**
+     * Crafts {@code amount} of some item accepted by the ingredient with a producer at this station.
+     * Only producers that can work at all are tried (and counted against the limit): with no level
+     * left all their ingredient types must be present, otherwise they must be reachable. Big packs
+     * have many recipes for common intermediates (string from wool, cobwebs, essences ...); the one
+     * that works with the inventory is often not among the first few.
+     */
     private boolean craftMissing(int ing, int amount, int levels) {
         int from = index.ingItemOffsets[ing];
         int to = index.ingItemOffsets[ing + 1];
@@ -363,25 +371,40 @@ public final class IntermediatePlanner {
             if (makers == null) {
                 continue;
             }
-            itemsTried++;
+            boolean any = false;
             int tried = 0;
-            for (int p : makers) {
-                if (tried++ >= MAX_PRODUCERS_TRIED) {
-                    break;
+            // pass 0: producers whose ingredient types are all present; pass 1: reachable via further levels
+            for (int pass = 0; pass < 2 && tried < MAX_PRODUCERS_TRIED; pass++) {
+                if (pass == 1 && levels <= 1) {
+                    break; // no level left for intermediates of the intermediate
                 }
-                if (onStack.contains(p)) {
-                    continue; // a cycle (block -> ingot -> block)
+                for (int p : makers) {
+                    if (tried >= MAX_PRODUCERS_TRIED) {
+                        break;
+                    }
+                    boolean direct = state.isCandidate(p);
+                    if (pass == 0 ? !direct : direct || !reach.isCandidate(p)) {
+                        continue;
+                    }
+                    if (onStack.contains(p)) {
+                        continue; // a cycle (block -> ingot -> block)
+                    }
+                    any = true;
+                    tried++;
+                    int per = index.recipeResultCount[p];
+                    int crafts = (amount + per - 1) / per;
+                    int journalMark = journalSize;
+                    int stepsMark = steps.size();
+                    if (need(p, crafts, levels - 1)) {
+                        // the leftovers stay in the simulated inventory for later ingredients
+                        setAvail(item, availOf(item) + crafts * per - amount);
+                        return true;
+                    }
+                    undo(journalMark, stepsMark);
                 }
-                int per = index.recipeResultCount[p];
-                int crafts = (amount + per - 1) / per;
-                int journalMark = journalSize;
-                int stepsMark = steps.size();
-                if (need(p, crafts, levels - 1)) {
-                    // the leftovers stay in the simulated inventory for later ingredients
-                    setAvail(item, availOf(item) + crafts * per - amount);
-                    return true;
-                }
-                undo(journalMark, stepsMark);
+            }
+            if (any) {
+                itemsTried++;
             }
         }
         return false;

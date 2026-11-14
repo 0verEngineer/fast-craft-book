@@ -161,4 +161,36 @@ class IntermediatePlannerTest {
         inv(LOG, 1, COAL, 64);
         assertEquals(8, pl.maxSets(TORCHES, 64), "8 sticks from one log");
     }
+
+    /**
+     * A pack with many recipes for the same intermediate (string from wool, cobwebs, ...): the one
+     * that works with the inventory (silk -> 2 string) comes after several that cannot work. The
+     * planner used to try only the first three producers and gave up.
+     */
+    @Test
+    void findsTheWorkingProducerBehindManyThatCannotWork() {
+        int string = 1, leather = 2, chest = 3, silk = 4, backpack = 5, wool = 10;
+        RecipeIndexBuilder b = new RecipeIndexBuilder();
+        int c = b.category("c");
+        for (int k = 0; k < 5; k++) {
+            b.add(new RecipeInput(c, new int[][]{{wool + k}}, null, null, string, 4, string, "w" + k, "othermod",
+                    "c|othermod:string_from_wool" + k, null, true, true, false));        // 0..4, none present
+        }
+        b.add(new RecipeInput(c, new int[][]{{silk}}, null, null, string, 2, string, "silk", "critters",
+                "c|critters:string_from_silk", null, true, true, false));               // 5
+        int[] s = {string};
+        int[] l = {leather};
+        b.add(new RecipeInput(c, new int[][]{s, l, s, s, new int[]{chest}, s, l, l, l}, null, null, backpack, 1, backpack,
+                "bp", "backpacks", "c|backpacks:backpack", null, true, true, false));    // 6
+        idx = b.build(20);
+        st = new CraftabilityState(idx);
+        m = new ExactMatcher(st);
+        inv(leather, 4, chest, 1, silk, 2);
+        IntermediatePlanner pl = planner(2);
+        assertTrue(pl.isCandidate(6));
+        assertTrue(pl.canCraft(6), "4 string from 2 silk, behind 5 string recipes that cannot work");
+        assertEquals(List.of(new IntermediatePlanner.Step(5, 2), new IntermediatePlanner.Step(6, 1)), pl.plan(6, 1));
+        inv(leather, 4, chest, 1, silk, 1);
+        assertFalse(pl.canCraft(6), "one silk gives only 2 of the 4 string");
+    }
 }

@@ -16,6 +16,16 @@ First version.
   instead of about 3 ms, fullscreen runs at about 130 instead of 85 fps. The in-game test logs
   the frame times (`fps:` lines).
 
+### Intermediates with many recipes for the same item
+
+- A recipe that needed an intermediate with many recipes in the pack was not found craftable
+  (e.g. a Sophisticated Backpacks backpack from leather, a chest and Critters and Companions
+  silk: ATM10 has many string recipes). The planner tried only the first three recipes for an
+  intermediate, the item's own ones first, without looking at whether they could work at all.
+  It now only tries recipes whose ingredients are present (or reachable through further
+  levels), directly craftable ones first. A unit test and an in-game test (five string recipes
+  that cannot work before one that can, for a lead and, with `-Pstorage`, the backpack) cover it.
+
 ### Search field
 
 - A small x at the right end of the search field clears the search (right click on the field
