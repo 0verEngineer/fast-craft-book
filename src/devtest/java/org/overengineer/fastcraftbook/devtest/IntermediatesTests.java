@@ -24,6 +24,70 @@ final class IntermediatesTests {
     static void add(Scenario s) {
         run(s, false);
         run(s, true);
+        // many producers for the intermediate: five string recipes from wool (devtest data, in the
+        // minecraft namespace, so they are tried first) that cannot work, and phantom membrane -> 2
+        // string (devtest data, a stand-in for a modded silk -> string recipe) that can
+        manyProducers(s, "lead", "minecraft:lead", "lead", "minecraft:phantom_membrane 2", "minecraft:slime_ball 1");
+        if (net.neoforged.fml.ModList.get().isLoaded("sophisticatedbackpacks")) {
+            // a custom recipe type with tag ingredients: 4 #c:strings, 4 #c:leathers, #c:chests/wooden
+            manyProducers(s, "backpack", "sophisticatedbackpacks:backpack", "backpack", "minecraft:phantom_membrane 2",
+                    "minecraft:leather 4", "minecraft:chest 1");
+        }
+    }
+
+    /** Instant craft on: the target is listed via intermediates and one click crafts it, string from membrane. */
+    private static void manyProducers(Scenario s, String name, String target, String search, String... give) {
+        String n = "intermediates (" + name + ")";
+        int targetId = BuiltInRegistries.ITEM.getId(BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(target)));
+        int[] pos = {-1};
+        s.run(n + ": reset", mc -> {
+            mc.player.closeContainer();
+            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, true);
+        });
+        s.sleep(5);
+        s.run(n + ": inventory", mc -> {
+            cmd(mc, "clear @p");
+            for (String g : give) {
+                cmd(mc, "give @p " + g);
+            }
+        });
+        s.sleep(10);
+        s.run(n + ": open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
+        s.step(n + ": crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
+                && Scenarios.panel().debugListSize() > 0);
+        s.run(n + ": search", mc -> Scenarios.panel().debugSearch(search));
+        s.sleep(5);
+        s.run(n + ": marked", mc -> {
+            BookPanel p = Scenarios.panel();
+            RecipeIndex idx = BookRuntime.index();
+            for (int i = 0; i < Math.min(p.debugListSize(), 10); i++) {
+                if (idx.recipeResultItem[p.debugDisplayedRecipe(i)] == targetId) {
+                    pos[0] = i;
+                    break;
+                }
+            }
+            s.check(pos[0] >= 0 && p.debugEntryViaIntermediates(pos[0]),
+                    n + ": craftable via intermediates although the working string recipe comes after five that cannot work");
+            if (pos[0] >= 0) {
+                int[] c = p.debugCellCenter(pos[0]);
+                DevTest.click(mc, c[0], c[1], 0);
+            }
+        });
+        s.sleep(80);
+        s.run(n + ": result", mc -> {
+            var inv = mc.player.getInventory();
+            int made = 0;
+            for (var stack : inv.items) {
+                if (!stack.isEmpty() && BuiltInRegistries.ITEM.getId(stack.getItem()) == targetId) {
+                    made += stack.getCount();
+                }
+            }
+            s.checkReal(made > 0 && inv.countItem(Items.PHANTOM_MEMBRANE) == 0,
+                    n + ": a click crafted string from both membranes and then the " + name + " (" + made + ")");
+            Scenarios.panel().debugSearch("");
+            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+        });
+        s.sleep(3);
     }
 
     private static void run(Scenario s, boolean instant) {

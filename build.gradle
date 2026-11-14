@@ -105,6 +105,7 @@ dependencies {
         devtestRuntimeOnly "maven.modrinth:mekanism:${mekanism_modrinth_version}"
         devtestRuntimeOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
         devtestRuntimeOnly "maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}"
+        devtestRuntimeOnly "maven.modrinth:sophisticated-backpacks:${sophisticatedbackpacks_modrinth_version}"
         // jars without a public maven (AE2 JEI Integration, which adds AE2's JEI transfer handlers):
         // copied from a pack instance into devmods/storage, not in git
         devtestRuntimeOnly fileTree(dir: 'devmods/storage', include: '*.jar')

@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [{"item": "minecraft:light_blue_wool"}],
+  "result": {"id": "minecraft:string", "count": 4}
+}
