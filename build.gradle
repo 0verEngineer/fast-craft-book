@@ -102,6 +102,7 @@ dependencies {
     }
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testImplementation 'com.google.code.gson:gson:2.11.0' // lang file checks
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

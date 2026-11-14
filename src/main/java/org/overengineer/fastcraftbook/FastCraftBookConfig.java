@@ -126,8 +126,10 @@ public final class FastCraftBookConfig {
         b.push("instantCraft");
         INSTANT_CRAFT_ENABLED = b.comment("State of the instant craft switch at the bottom of the book.",
                         "When on, clicking a recipe crafts it immediately and moves the result into your inventory.")
+                .translation("fastcraftbook.configuration.instantCraft.enabled")
                 .define("enabled", false);
         INSTANT_CRAFT_SHOW_BUTTON = b.comment("Show the instant craft switch at all.")
+                .translation("fastcraftbook.configuration.instantCraft.showButton")
                 .define("showButton", true);
         b.pop();
 
@@ -143,8 +145,10 @@ public final class FastCraftBookConfig {
         b.push("craftableOnly");
         CRAFTABLE_ONLY_ENABLED = b.comment("State of the 'craftable only' switch next to the instant craft switch.",
                         "When on, the book lists only recipes you can craft right now at this station.")
+                .translation("fastcraftbook.configuration.craftableOnly.enabled")
                 .define("enabled", false);
         CRAFTABLE_ONLY_SHOW_BUTTON = b.comment("Show the 'craftable only' switch at all.")
+                .translation("fastcraftbook.configuration.craftableOnly.showButton")
                 .define("showButton", true);
         b.pop();
 

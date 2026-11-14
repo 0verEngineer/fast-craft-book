@@ -4,6 +4,13 @@
 
 First version.
 
+### German translation
+
+- Every option in the settings screen now has an explanation in English and German (before,
+  the explanations came from the English config comments in every language). The instant craft
+  and craftable only switches got their own names instead of sharing "Enabled"/"Show switch".
+  A unit test keeps en_us and de_de in sync and checks that every option has both texts.
+
 ### Items in machine slots
 
 - The open station's own slots count as yours: a machine's input slots (a transferred ingredient
