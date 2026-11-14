@@ -146,9 +146,11 @@ the count went up) and stops on anything unexpected.
   and the release workflow use it.
 - CI (`.github/workflows/build.yml`): build, unit tests, jar check on every push to master and
   on pull requests. The in-game test is not in CI (needs a GPU): run it locally.
-- Release: set `mod_version` in `gradle.properties`, add the CHANGELOG section, commit, push a
-  tag `v<mod_version>`. `release.yml` creates the GitHub release; Modrinth/CurseForge uploads
-  run once their secrets and project-id variables are set (see the header of `release.yml`).
+- Release: see `RELEASING.md`. Published on GitHub and CurseForge only (no Modrinth). A tag
+  `v<mod_version>` runs `release.yml`: GitHub release plus CurseForge upload once
+  `CURSEFORGE_TOKEN` / `CURSEFORGE_PROJECT_ID` are set. The project description is
+  `docs/description.md`; `gradlew curseforgeDescription` makes the copy for CurseForge's editor
+  (no API for descriptions).
 
 ## Images
 

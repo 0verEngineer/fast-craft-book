@@ -254,4 +254,27 @@ tasks.register('releaseNotes') {
     }
 }
 
+// gradlew curseforgeDescription : docs/description.md with absolute image links (raw.githubusercontent.com,
+// the repository must be public) -> build/description-curseforge.md, to paste into the CurseForge project page
+// (CurseForge has no API for the description).
+def descriptionSource = file('docs/description.md')
+def descriptionBase = 'https://raw.githubusercontent.com/0verEngineer/fast-craft-book/master/docs/'
+tasks.register('curseforgeDescription') {
+    group = 'build'
+    description = 'Writes build/description-curseforge.md: docs/description.md with absolute image links'
+    inputs.file(descriptionSource)
+    def out = layout.buildDirectory.file('description-curseforge.md')
+    outputs.file(out)
+    doLast {
+        def text = descriptionSource.getText('UTF-8')
+        // ![alt](images/x.png) -> ![alt](https://raw.githubusercontent.com/.../docs/images/x.png)
+        text = text.replaceAll(/(!\[[^\]]*\]\()(?!https?:)([^)\s]+)\)/) { all, head, path -> "${head}${descriptionBase}${path})" }
+        if (text =~ /!\[[^\]]*\]\((?!https?:)/) throw new GradleException('relative image link left in the description')
+        def f = out.get().asFile
+        f.parentFile.mkdirs()
+        f.write(text, 'UTF-8')
+        logger.lifecycle("curseforgeDescription: ${f}")
+    }
+}
+
 tasks.named('check').configure { dependsOn 'verifyReleaseJar' }
