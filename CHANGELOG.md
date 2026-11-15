@@ -18,6 +18,9 @@ First version.
   via intermediates and the "almost craftable" ones right behind the craftable part. Reopening
   the screen sorts again. In the dev client, using up all gold moved 28 of the first 30 entries
   before, none now.
+- `stableOrder` (default `true`) switches this off: the list is then sorted again on every
+  inventory change, so it is always craftable first and by item, but entries move while you
+  craft.
 
 ### Frame rate with the book open
 

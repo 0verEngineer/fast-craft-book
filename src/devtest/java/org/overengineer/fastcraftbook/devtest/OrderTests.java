@@ -75,7 +75,17 @@ final class OrderTests {
             }
             s.check(lost > 0, "gold recipes on the first entries are no longer craftable (" + lost + ")");
             s.check(moved == 0, "no entry moved while the screen is open (" + moved + " of " + n + ")");
+            s.check(!craftablePrefix(p, n), "used up entries stay between the craftable ones");
+            FastCraftBookConfig.set(FastCraftBookConfig.STABLE_ORDER, false);
         });
+        s.sleep(3);
+        s.run("order: stableOrder off sorts at once", mc -> {
+            BookPanel p = Scenarios.panel();
+            s.check(craftablePrefix(p, Math.min(LOOK, p.debugListSize())),
+                    "stableOrder off: craftable entries first right away, without reopening");
+            FastCraftBookConfig.set(FastCraftBookConfig.STABLE_ORDER, true);
+        });
+        s.sleep(3);
         s.run("order: close", mc -> mc.player.closeContainer());
         s.sleep(5);
         open(s, "order: reopen crafting table");

@@ -373,7 +373,7 @@ public final class BookPanel {
         req.craftableOnly = bool(CRAFTABLE_ONLY_ENABLED);
         req.partition = bool(PARTIAL_CRAFTING_ENABLED) || req.craftableOnly;
         req.pinned = PinManager.pinned(idx);
-        req.sticky = sticky;
+        req.sticky = bool(STABLE_ORDER) ? sticky : null;
         req.intermediates = plannerFor(idx, st);
         builtPins = PinManager.version();
         if (list == null) {

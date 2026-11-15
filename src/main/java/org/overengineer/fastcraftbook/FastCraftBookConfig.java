@@ -25,6 +25,7 @@ public final class FastCraftBookConfig {
     public static final ModConfigSpec.BooleanValue SETTINGS_BUTTON;
     public static final ModConfigSpec.BooleanValue SHOW_ALL_RECIPES_IN_SURVIVAL;
     public static final ModConfigSpec.BooleanValue PARTIAL_CRAFTING_ENABLED;
+    public static final ModConfigSpec.BooleanValue STABLE_ORDER;
     public static final ModConfigSpec.BooleanValue PARTIAL_MARKING_ENABLED;
     public static final ModConfigSpec.BooleanValue PARTIAL_ONLY_WHEN_CARRYING;
     public static final ModConfigSpec.BooleanValue HIDE_INCOMPATIBLE_MARK;
@@ -82,6 +83,10 @@ public final class FastCraftBookConfig {
                 .define("showAllRecipesInSurvival", false);
         PARTIAL_CRAFTING_ENABLED = b.comment("Sort craftable recipes to the front. The 'craftable only' switch works regardless.")
                 .define("partialCraftingEnabled", true);
+        STABLE_ORDER = b.comment("While a screen is open, entries keep their place: what becomes craftable is appended to",
+                        "the craftable entries, what you can no longer craft stays where it is. Reopening sorts again.",
+                        "False: the list is sorted again on every inventory change.")
+                .define("stableOrder", true);
         PARTIAL_MARKING_ENABLED = b.comment("Mark recipes for which you have some but not all ingredients.")
                 .define("partialMarkingEnabled", true);
         PARTIAL_ONLY_WHEN_CARRYING = b.comment("Only show the partial marking while you carry an item on the cursor,",
