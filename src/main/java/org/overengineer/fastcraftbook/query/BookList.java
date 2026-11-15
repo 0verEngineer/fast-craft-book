@@ -76,27 +76,45 @@ public final class BookList {
     }
 
     /**
-     * The order in which recipes were first shown as craftable. Crafting one item often makes
-     * dozens of recipes craftable at once (planks: sticks, buttons, slabs...); sorted in base
-     * order they would be inserted in front of what the player is looking at and push it pages
-     * away. With this, entries already shown keep their order and new ones are appended to the
-     * craftable section. Ranks are only given to verified entries, i.e. ones actually looked at.
+     * The order in which recipes were first shown as craftable (directly or via intermediates).
+     * Crafting one item often makes dozens of recipes craftable at once (planks: sticks, buttons,
+     * slabs...); sorted in base order they would be inserted in front of what the player is
+     * looking at and push it pages away, and a recipe whose ingredients were used up would drop
+     * out of the craftable part and pull everything behind it forward. With this, entries already
+     * shown as craftable keep their place in their section (drawn as not craftable once they are
+     * not) and new ones are appended to it, until the screen is opened again. Ranks are only given
+     * to verified entries, i.e. ones actually looked at.
      */
     public static final class StickyOrder {
+        static final byte CRAFTABLE = 1;
+        static final byte VIA = 2;
+        /** Checked and not craftable (right behind the craftable ones), not kept in craftable only mode. */
+        static final byte FAILED = 3;
         private int[] rank = new int[0]; // per recipe, 0 = not shown as craftable yet
+        private byte[] section = new byte[0];
+        private int[] claimed = new int[0]; // per recipe: build stamp of the entry that took it
+        private int stamp;
         private int next = 1;
 
         int of(int recipe) {
             return recipe < rank.length ? rank[recipe] : 0;
         }
 
-        void assign(int recipe, int recipeCount) {
+        void assign(int recipe, int recipeCount, byte sec) {
             if (rank.length < recipeCount) {
                 rank = Arrays.copyOf(rank, recipeCount);
+                section = Arrays.copyOf(section, recipeCount);
             }
-            if (rank[recipe] == 0) {
+            // FAILED entries are not kept in craftable only mode, so they get checked there again:
+            // one that turned craftable moves into its new section from then on
+            if (rank[recipe] == 0 || (section[recipe] == FAILED && sec != FAILED)) {
                 rank[recipe] = next++;
+                section[recipe] = sec;
             }
+        }
+
+        boolean isEmpty() {
+            return next == 1;
         }
     }
 
@@ -132,6 +150,10 @@ public final class BookList {
     private int middleSize;
     private int[] back = new int[0];
     private int backSize;
+    // entries shown as craftable / via intermediates earlier while this screen is open, by rank
+    private int[] stickyFront = new int[0];
+    private int[] stickyVia = new int[0];
+    private int[] stickyFailed = new int[0];
 
     // lazy verification of the front half
     private int[] verified = new int[0];
@@ -219,52 +241,105 @@ public final class BookList {
         } else {
             groupInto(pass, passSize, req);
         }
-        if (sticky != null) {
-            applySticky();
+        stickyFront = new int[0];
+        stickyVia = new int[0];
+        stickyFailed = new int[0];
+        if (sticky != null && !sticky.isEmpty()) {
+            extractSticky();
         }
         resetVerification();
     }
 
-    /** Front half: entries already shown as craftable first (by rank), then the rest in base order. */
-    private void applySticky() {
-        long[] ranked = new long[frontSize];
-        int n = 0;
-        for (int i = 0; i < frontSize; i++) {
-            int r = entryRank(front[i]);
-            if (r > 0) {
-                ranked[n++] = ((long) r << 32) | i;
+    /**
+     * Takes the entries already shown as craftable (or via intermediates) out of the sections
+     * they fall into now and keeps them in their old order in front of their section, craftable
+     * or not. A recipe goes to the first entry that has it: the craftable copy of a split group
+     * (front) before the full group (back).
+     */
+    private void extractSticky() {
+        StickyOrder so = sticky;
+        if (so.claimed.length < so.rank.length) {
+            so.claimed = new int[so.rank.length];
+            so.stamp = 0;
+        }
+        if (++so.stamp == Integer.MAX_VALUE) {
+            Arrays.fill(so.claimed, 0);
+            so.stamp = 1;
+        }
+        long[] crafted = new long[16];
+        long[] via = new long[16];
+        long[] failed = new long[16];
+        int nc = 0;
+        int nv = 0;
+        int nf = 0;
+        boolean[] taken = new boolean[entryCount];
+        for (int sec = 0; sec < 3; sec++) {
+            int[] list = sec == 0 ? front : sec == 1 ? middle : back;
+            int size = sec == 0 ? frontSize : sec == 1 ? middleSize : backSize;
+            for (int i = 0; i < size; i++) {
+                int e = list[i];
+                int best = 0;
+                byte bestSection = 0;
+                int s = entryStart[e];
+                for (int k = 0; k < entryLen[e]; k++) {
+                    int r = members[s + k];
+                    int rank = so.of(r);
+                    if (rank > 0 && so.claimed[r] != so.stamp && (best == 0 || rank < best)) {
+                        best = rank;
+                        bestSection = so.section[r];
+                    }
+                }
+                if (best == 0 || (bestSection == StickyOrder.FAILED && craftableOnly)) {
+                    continue;
+                }
+                for (int k = 0; k < entryLen[e]; k++) {
+                    int r = members[s + k];
+                    if (r < so.claimed.length) {
+                        so.claimed[r] = so.stamp;
+                    }
+                }
+                taken[e] = true;
+                long key = ((long) best << 32) | e;
+                if (bestSection == StickyOrder.CRAFTABLE) {
+                    if (nc == crafted.length) crafted = Arrays.copyOf(crafted, nc * 2);
+                    crafted[nc++] = key;
+                } else if (bestSection == StickyOrder.VIA) {
+                    if (nv == via.length) via = Arrays.copyOf(via, nv * 2);
+                    via[nv++] = key;
+                } else {
+                    if (nf == failed.length) failed = Arrays.copyOf(failed, nf * 2);
+                    failed[nf++] = key;
+                }
             }
         }
-        if (n == 0) {
+        if (nc + nv + nf == 0) {
             return;
         }
-        Arrays.sort(ranked, 0, n);
-        int[] out = new int[front.length];
-        boolean[] taken = new boolean[frontSize];
-        for (int k = 0; k < n; k++) {
-            int i = (int) ranked[k];
-            out[k] = front[i];
-            taken[i] = true;
-        }
-        int m = n;
-        for (int i = 0; i < frontSize; i++) {
-            if (!taken[i]) {
-                out[m++] = front[i];
-            }
-        }
-        front = out;
+        stickyFront = byRank(crafted, nc);
+        stickyVia = byRank(via, nv);
+        stickyFailed = byRank(failed, nf);
+        frontSize = without(front, frontSize, taken);
+        middleSize = without(middle, middleSize, taken);
+        backSize = without(back, backSize, taken);
     }
 
-    private int entryRank(int entry) {
-        int best = 0;
-        int s = entryStart[entry];
-        for (int k = 0; k < entryLen[entry]; k++) {
-            int r = sticky.of(members[s + k]);
-            if (r > 0 && (best == 0 || r < best)) {
-                best = r;
+    private static int[] byRank(long[] keyed, int n) {
+        Arrays.sort(keyed, 0, n);
+        int[] out = new int[n];
+        for (int i = 0; i < n; i++) {
+            out[i] = (int) keyed[i];
+        }
+        return out;
+    }
+
+    private static int without(int[] list, int size, boolean[] taken) {
+        int m = 0;
+        for (int i = 0; i < size; i++) {
+            if (!taken[list[i]]) {
+                list[m++] = list[i];
             }
         }
-        return best;
+        return m;
     }
 
     private void groupInto(int[] pass, int passSize, Request req) {
@@ -492,8 +567,12 @@ public final class BookList {
             int e = secondEntry(secondPointer++);
             if (isEntryViaIntermediates(e)) {
                 viaVerified[viaVerifiedSize++] = e;
+                rank(e, StickyOrder.VIA);
             } else {
                 viaFailed[viaFailedSize++] = e;
+                if (!craftableOnly) {
+                    rank(e, StickyOrder.FAILED);
+                }
             }
         }
     }
@@ -503,14 +582,21 @@ public final class BookList {
             int e = front[frontPointer++];
             if (isEntryCraftable(e)) {
                 verified[verifiedSize++] = e;
-                if (sticky != null) {
-                    int s = entryStart[e];
-                    for (int k = 0; k < entryLen[e]; k++) {
-                        sticky.assign(members[s + k], index.recipeCount);
-                    }
-                }
+                rank(e, StickyOrder.CRAFTABLE);
             } else {
                 demoted[demotedSize++] = e;
+                if (intermediates == null && !craftableOnly) {
+                    rank(e, StickyOrder.FAILED); // with intermediates the second queue decides
+                }
+            }
+        }
+    }
+
+    private void rank(int entry, byte section) {
+        if (sticky != null) {
+            int s = entryStart[entry];
+            for (int k = 0; k < entryLen[entry]; k++) {
+                sticky.assign(members[s + k], index.recipeCount, section);
             }
         }
     }
@@ -529,9 +615,10 @@ public final class BookList {
     public int size() {
         if (craftableOnly) {
             sync();
-            return pinnedList.length + verifiedSize + viaVerifiedSize;
+            return pinnedList.length + stickyFront.length + verifiedSize + stickyVia.length + viaVerifiedSize;
         }
-        return pinnedList.length + frontSize + middleSize + backSize;
+        return pinnedList.length + stickyFront.length + frontSize + stickyVia.length + stickyFailed.length + middleSize
+                + backSize;
     }
 
     public int[] universe() {
@@ -545,6 +632,10 @@ public final class BookList {
             return pinnedList[i];
         }
         i -= pinnedList.length;
+        if (i < stickyFront.length) {
+            return stickyFront[i];
+        }
+        i -= stickyFront.length;
         verifyUpTo(i + 1);
         if (i < verifiedSize) {
             return verified[i];
@@ -555,8 +646,16 @@ public final class BookList {
             return front[frontPointer + i]; // only reachable while verification is incomplete
         }
         i -= remainingFront;
+        if (i < stickyVia.length) {
+            return stickyVia[i];
+        }
+        i -= stickyVia.length;
         // second queue: craftable via intermediates first, then what failed
         if (intermediates == null) {
+            if (i < stickyFailed.length) {
+                return stickyFailed[i];
+            }
+            i -= stickyFailed.length;
             if (i < demotedSize) {
                 return demoted[i];
             }
@@ -576,6 +675,10 @@ public final class BookList {
             return secondEntry(secondPointer + i);
         }
         i -= remainingSecond;
+        if (i < stickyFailed.length) {
+            return stickyFailed[i]; // the second queue is fully checked here, viaVerified is final
+        }
+        i -= stickyFailed.length;
         if (i < viaFailedSize) {
             return viaFailed[i];
         }

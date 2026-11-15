@@ -1,0 +1,110 @@
+package org.overengineer.fastcraftbook.devtest;
+
+import net.minecraft.client.gui.screens.inventory.CraftingScreen;
+import net.minecraft.world.level.block.Blocks;
+import org.overengineer.fastcraftbook.BookRuntime;
+import org.overengineer.fastcraftbook.FastCraftBookConfig;
+import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.ui.BookPanel;
+
+import static org.overengineer.fastcraftbook.devtest.DevTest.cmd;
+
+/**
+ * Order of the book: sorted by result item (not JEI's hash order of crafting recipes), and
+ * nothing moves while the screen is open when ingredients are used up, only on reopening.
+ */
+final class OrderTests {
+    private static final int LOOK = 30;
+
+    private OrderTests() {
+    }
+
+    static void add(Scenario s) {
+        int[] before = new int[LOOK];
+        boolean[] craftableBefore = new boolean[LOOK];
+        s.run("order: inventory", mc -> {
+            mc.player.closeContainer();
+            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            cmd(mc, "clear @p");
+            for (String g : new String[]{"stick 8", "gold_ingot 8", "cobblestone 16"}) {
+                cmd(mc, "give @p minecraft:" + g);
+            }
+        });
+        s.sleep(10);
+        open(s, "order: open crafting table");
+        s.run("order: by result item", mc -> {
+            BookPanel p = Scenarios.panel();
+            RecipeIndex idx = BookRuntime.index();
+            int n = Math.min(LOOK, p.debugListSize());
+            int craftable = 0;
+            int unsorted = 0;
+            int prev = -1;
+            for (int i = 0; i < n; i++) {
+                before[i] = p.debugEntryRecipe(i);
+                craftableBefore[i] = p.debugEntryCraftable(i);
+                if (!craftableBefore[i]) {
+                    continue;
+                }
+                craftable++;
+                int r = before[i];
+                if (prev >= 0 && idx.recipeCategoryId[prev] == idx.recipeCategoryId[r]
+                        && idx.recipeResultItem[prev] > idx.recipeResultItem[r]) {
+                    unsorted++;
+                }
+                prev = r;
+            }
+            s.check(craftable >= 5 && unsorted == 0, "craftable entries sorted by result item (" + craftable
+                    + " craftable, " + unsorted + " out of order)");
+            s.check(craftablePrefix(p, n), "a fresh book lists the craftable entries first");
+            s.screenshot(mc, "crafting-order");
+        });
+        s.run("order: use up gold", mc -> cmd(mc, "clear @p minecraft:gold_ingot"));
+        s.sleep(10);
+        s.run("order: nothing moved", mc -> {
+            BookPanel p = Scenarios.panel();
+            int n = Math.min(LOOK, p.debugListSize());
+            int moved = 0;
+            int lost = 0;
+            for (int i = 0; i < n; i++) {
+                if (p.debugEntryRecipe(i) != before[i]) {
+                    moved++;
+                }
+                if (craftableBefore[i] && !p.debugEntryCraftable(i)) {
+                    lost++;
+                }
+            }
+            s.check(lost > 0, "gold recipes on the first entries are no longer craftable (" + lost + ")");
+            s.check(moved == 0, "no entry moved while the screen is open (" + moved + " of " + n + ")");
+        });
+        s.run("order: close", mc -> mc.player.closeContainer());
+        s.sleep(5);
+        open(s, "order: reopen crafting table");
+        s.run("order: sorted again", mc -> {
+            BookPanel p = Scenarios.panel();
+            s.check(craftablePrefix(p, Math.min(LOOK, p.debugListSize())), "reopened: craftable entries first again");
+            mc.player.closeContainer();
+            cmd(mc, "clear @p");
+        });
+        s.sleep(5);
+    }
+
+    private static void open(Scenario s, String name) {
+        s.run(name, mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
+        s.step(name + ": screen", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
+                && Scenarios.panel().debugListSize() > 0);
+        s.sleep(5);
+    }
+
+    /** No craftable entry after a not craftable one among the first n. */
+    private static boolean craftablePrefix(BookPanel p, int n) {
+        boolean seenOther = false;
+        for (int i = 0; i < n; i++) {
+            boolean c = p.debugEntryCraftable(i);
+            if (c && seenOther) {
+                return false;
+            }
+            seenOther |= !c;
+        }
+        return true;
+    }
+}

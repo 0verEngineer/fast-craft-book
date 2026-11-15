@@ -12,6 +12,13 @@ First version.
   game registers the items (for Minecraft: building blocks first, then decoration, redstone,
   tools, ...); craftable entries still come first. Recipes for the same item keep JEI's order.
   The index cache is rebuilt once.
+- While a screen is open, entries now also keep their place when you can no longer craft them
+  (ingredients used up): they stay where they were, drawn as not craftable, instead of dropping
+  to the back and pulling everything behind them forward. The same holds for entries craftable
+  via intermediates and the "almost craftable" ones right behind the craftable part. Reopening
+  the screen sorts again. In the dev client, using up all gold moved 28 of the first 30 entries
+  before, none now.
+
 ### Frame rate with the book open
 
 - The open book lowered the frame rate noticeably (at a crafting table in the dev client from

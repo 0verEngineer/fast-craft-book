@@ -150,10 +150,11 @@ the count went up) and stops on anything unexpected.
 - The host screen still computes its hovered slot under the book; keys that act on it are
   swallowed while the mouse is over the book (`BookPanel.actsOnHoveredSlot`).
 - A craftable group shows and crafts one fixed alternative (the item's own recipe first); the
-  list keeps craftable entries in place while a screen is open (`BookList.StickyOrder`). Both
-  came from real complaints: do not reintroduce rotation for craftable entries or a pure
-  base-order sort. The base order is by result item id (`RecipeIndexBuilder.byResult`), not
-  JEI's order, which is a hash order for crafting.
+  list keeps entries shown as craftable, via intermediates or checked and failed in place while
+  a screen is open (`BookList.StickyOrder`), also once they are no longer craftable. Both came
+  from real complaints: do not reintroduce rotation for craftable entries or a pure base-order
+  sort. The base order is by result item id (`RecipeIndexBuilder.byResult`), not JEI's order,
+  which is a hash order for crafting.
 
 ## Commits, CHANGELOG, release
 

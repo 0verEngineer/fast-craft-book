@@ -199,6 +199,100 @@ class BookListTest {
     }
 
     @Test
+    void stickyOrderKeepsUsedUpEntriesInPlaceUntilReopened() {
+        BookList.Request req = new BookList.Request();
+        req.categories = new int[]{crafting};
+        req.split = BookList.Split.FULL;
+        req.sticky = new BookList.StickyOrder();
+        int[] universe = BookList.universe(idx, req.categories);
+        BookList list = new BookList(idx, st, m);
+
+        inv(IRON, 2, STICK, 1, GOLD, 2); // iron sword (0), gold sword (1), machine (4)
+        list.build(req, universe);
+        assertEquals(List.of(List.of(0), List.of(1), List.of(4)), entries(list).subList(0, 3));
+
+        inv(IRON, 2, STICK, 1); // gold used up: new types, rebuild
+        assertTrue(list.isStale());
+        list.build(req, universe);
+        List<List<Integer>> e = entries(list);
+        assertEquals(List.of(List.of(0), List.of(1), List.of(4)), e.subList(0, 3), "nothing moves");
+        assertEquals(List.of(List.of(0), List.of(1), List.of(4), List.of(3), List.of(2)), e,
+                "nothing moves, no entry twice");
+        assertFalse(list.isEntryCraftable(list.entryAt(1)), "the gold sword stays, drawn as not craftable");
+
+        req.craftableOnly = true;
+        list.build(req, universe);
+        assertEquals(List.of(List.of(0), List.of(1), List.of(4)), entries(list), "craftable only keeps them too");
+
+        req.craftableOnly = false;
+        req.sticky = new BookList.StickyOrder(); // reopened
+        list.build(req, universe);
+        assertEquals(List.of(List.of(0), List.of(3), List.of(1), List.of(2), List.of(4)), entries(list));
+    }
+
+    @Test
+    void stickyOrderKeepsCheckedNotCraftableEntriesInPlace() {
+        BookList.Request req = new BookList.Request();
+        req.categories = new int[]{crafting};
+        req.split = BookList.Split.FULL;
+        req.sticky = new BookList.StickyOrder();
+        int[] universe = BookList.universe(idx, req.categories);
+        BookList list = new BookList(idx, st, m);
+
+        inv(GOLD, 1, STICK, 1); // machine craftable; gold sword a candidate that fails (2 gold)
+        list.build(req, universe);
+        assertEquals(List.of(List.of(4), List.of(1), List.of(0), List.of(3), List.of(2)), entries(list));
+
+        inv(GOLD, 1); // stick gone: the gold sword is no candidate any more, but stays where it was
+        list.build(req, universe);
+        assertEquals(List.of(List.of(4), List.of(1), List.of(0), List.of(3), List.of(2)), entries(list));
+
+        req.craftableOnly = true; // not kept there
+        list.build(req, universe);
+        assertEquals(List.of(List.of(4)), entries(list));
+        inv(GOLD, 2, STICK, 1); // and listed once it is craftable
+        list.build(req, universe);
+        assertEquals(List.of(List.of(4), List.of(1)), entries(list));
+
+        req.sticky = new BookList.StickyOrder();
+        req.craftableOnly = false;
+        inv(GOLD, 1);
+        list.build(req, universe);
+        assertEquals(List.of(List.of(4), List.of(0), List.of(3), List.of(1), List.of(2)), entries(list), "reopened");
+    }
+
+    @Test
+    void stickyOrderKeepsTheCraftableCopyOfASplitGroup() {
+        RecipeIndexBuilder b = new RecipeIndexBuilder();
+        int c = b.category("c");
+        b.add(r(c, 10, "a", "m", new int[][]{{IRON}}, null)); // 0
+        b.add(r(c, 10, "a", "m", new int[][]{{GOLD}}, null)); // 1, alternative of 0
+        b.add(r(c, 11, "b", "m", new int[][]{{COAL}}, null)); // 2
+        idx = b.build(20);
+        st = new CraftabilityState(idx);
+        m = new ExactMatcher(st);
+        BookList.Request req = new BookList.Request();
+        req.categories = new int[]{c};
+        req.split = BookList.Split.SELECTIVE;
+        req.sticky = new BookList.StickyOrder();
+        int[] universe = BookList.universe(idx, req.categories);
+        BookList list = new BookList(idx, st, m);
+
+        inv(IRON, 1);
+        list.build(req, universe);
+        assertEquals(List.of(List.of(0), List.of(0, 1), List.of(2)), entries(list));
+
+        inv(IRON, 1, COAL, 1); // b becomes craftable: appended after the kept copy
+        list.build(req, universe);
+        assertEquals(List.of(List.of(0), List.of(2), List.of(0, 1)), entries(list),
+                "the copy keeps its place, the full group stays in the back and is not pulled up as well");
+
+        inv(COAL, 1); // iron used up: the copy is gone, the full group takes its place
+        list.build(req, universe);
+        assertEquals(List.of(List.of(0, 1), List.of(2)), entries(list));
+    }
+
+    @Test
     void stickyOrderAppendsNewlyCraftableInsteadOfInsertingInFront() {
         BookList.Request req = new BookList.Request();
         req.categories = new int[]{crafting};

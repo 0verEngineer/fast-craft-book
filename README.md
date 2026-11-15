@@ -76,9 +76,10 @@ the storage's slots and the upgrade's grid count, a click fills the upgrade's gr
 | Flip pages | mouse wheel over the panel or the arrows |
 
 Entries are sorted craftable first, then by item (grouped by mod, in the order the game registers
-the items). While a screen is open, craftable entries keep their place:
-what becomes craftable later (e.g. sticks and slabs after crafting planks) is added at the end of
-the craftable entries instead of pushing the others away. A craftable group of alternatives
+the items). While a screen is open, entries keep their place: what becomes craftable later (e.g.
+sticks and slabs after crafting planks) is added at the end of the craftable entries instead of
+pushing the others away, and what you can no longer craft stays where it is, shown as not
+craftable. Reopening the screen sorts again. A craftable group of alternatives
 always shows and crafts the same one: the item's own recipe (e.g. sticks from planks) before
 extra recipes a modpack adds (e.g. sticks from logs), otherwise the first craftable one;
 uncraftable groups rotate through their alternatives. A light slot means craftable, a red one not; an amber
