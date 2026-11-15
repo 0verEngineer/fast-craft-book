@@ -4,6 +4,14 @@
 
 First version.
 
+### Order of the book
+
+- The book listed recipes in the order JEI hands them over, which for crafting is the recipe
+  manager's hash order: a crafting table showed a smithing table, a sign, copper and a hoe next
+  to each other. Recipes are now sorted by their result item, grouped by mod in the order the
+  game registers the items (for Minecraft: building blocks first, then decoration, redstone,
+  tools, ...); craftable entries still come first. Recipes for the same item keep JEI's order.
+  The index cache is rebuilt once.
 ### Frame rate with the book open
 
 - The open book lowered the frame rate noticeably (at a crafting table in the dev client from

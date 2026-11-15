@@ -152,7 +152,8 @@ the count went up) and stops on anything unexpected.
 - A craftable group shows and crafts one fixed alternative (the item's own recipe first); the
   list keeps craftable entries in place while a screen is open (`BookList.StickyOrder`). Both
   came from real complaints: do not reintroduce rotation for craftable entries or a pure
-  base-order sort.
+  base-order sort. The base order is by result item id (`RecipeIndexBuilder.byResult`), not
+  JEI's order, which is a hash order for crafting.
 
 ## Commits, CHANGELOG, release
 

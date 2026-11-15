@@ -186,6 +186,19 @@ class BookListTest {
     }
 
     @Test
+    void baseOrderIsByResultItemNotByJeiOrder() {
+        // added as 0 (item 10), 1 (11), 2 (12), 3 (10), 4 (13): same-result recipes keep their order
+        assertArrayEquals(new int[]{0, 3, 1, 2, 4}, BookList.universe(idx, new int[]{crafting}));
+
+        RecipeIndexBuilder b = new RecipeIndexBuilder();
+        int c = b.category("c");
+        b.add(r(c, 15, "z", "m", new int[][]{{IRON}}, null));                  // 0
+        b.add(r(c, RecipeIndex.NO_ITEM, "fluid", "m", new int[][]{{IRON}}, null)); // 1
+        b.add(r(c, 11, "a", "m", new int[][]{{IRON}}, null));                  // 2
+        assertArrayEquals(new int[]{2, 0, 1}, b.build(20).categoryOrder[c], "no item result last");
+    }
+
+    @Test
     void stickyOrderAppendsNewlyCraftableInsteadOfInsertingInFront() {
         BookList.Request req = new BookList.Request();
         req.categories = new int[]{crafting};

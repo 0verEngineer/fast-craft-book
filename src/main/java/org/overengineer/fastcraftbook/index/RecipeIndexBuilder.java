@@ -198,7 +198,7 @@ public final class RecipeIndexBuilder {
 
         int[][] categoryOrder = new int[categoryUids.size()][];
         for (int c = 0; c < categoryOrder.length; c++) {
-            categoryOrder[c] = categoryRecipes.get(c).toArray();
+            categoryOrder[c] = byResult(categoryRecipes.get(c).toArray(), recipeResultItem);
         }
 
         // Static alternative groups: same category + same result key. Recipes without a result
@@ -275,6 +275,27 @@ public final class RecipeIndexBuilder {
         );
     }
 
+    /**
+     * A category's base order: by result item id, i.e. registry order (grouped by mod, each mod's
+     * items in the order it registers them), recipes without an item result last. JEI hands the
+     * recipes over in the recipe manager's order, which for crafting is a hash order and looks
+     * random in the book. Stable: recipes for the same item keep JEI's order.
+     */
+    static int[] byResult(int[] recipes, IntList results) {
+        long[] keyed = new long[recipes.length];
+        for (int i = 0; i < recipes.length; i++) {
+            int item = results.get(recipes[i]);
+            long key = item < 0 ? Integer.MAX_VALUE : item;
+            keyed[i] = (key << 32) | i;
+        }
+        Arrays.sort(keyed);
+        int[] out = new int[recipes.length];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = recipes[(int) keyed[i]];
+        }
+        return out;
+    }
+
     private static void prefixSum(int[] a) {
         for (int i = 1; i < a.length; i++) {
             a[i] += a[i - 1];
@@ -295,6 +316,10 @@ public final class RecipeIndexBuilder {
 
         int size() {
             return size;
+        }
+
+        int get(int i) {
+            return data[i];
         }
 
         int[] toArray() {

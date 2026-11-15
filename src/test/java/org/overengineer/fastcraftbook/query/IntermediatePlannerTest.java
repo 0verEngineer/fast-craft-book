@@ -132,7 +132,7 @@ class IntermediatePlannerTest {
         BookList list = new BookList(idx, st, m);
         list.build(req, BookList.universe(idx, req.categories));
         // planks directly; sticks, torch and ladder via intermediates; chest fails (needs 2 logs); the rest
-        assertEquals(List.of(PLANKS, STICKS, TORCHES, LADDERS, CHESTS, IRON_BLOCK, INGOTS), order(list));
+        assertEquals(List.of(PLANKS, STICKS, TORCHES, LADDERS, CHESTS, INGOTS, IRON_BLOCK), order(list));
         assertTrue(list.isEntryCraftable(list.entryAt(0)));
         assertTrue(list.isEntryViaIntermediates(list.entryAt(2)), "the torch is marked");
         assertFalse(list.isEntryViaIntermediates(list.entryAt(4)), "the chest is not");
@@ -144,8 +144,8 @@ class IntermediatePlannerTest {
         req.craftableOnly = false;
         req.intermediates = null;
         list.build(req, BookList.universe(idx, req.categories));
-        assertEquals(List.of(PLANKS, STICKS, TORCHES, IRON_BLOCK, INGOTS, LADDERS, CHESTS), order(list),
-                "without intermediates: craftable first, the rest in base order");
+        assertEquals(List.of(PLANKS, STICKS, TORCHES, INGOTS, IRON_BLOCK, LADDERS, CHESTS), order(list),
+                "without intermediates: craftable first, the rest in base order (by result item)");
     }
 
     @Test

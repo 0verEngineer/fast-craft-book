@@ -63,7 +63,7 @@ public final class IndexCacheStore {
     public static String key(List<JeiRecipeExtractor.CategoryRecipes> snapshot, String language, boolean includeHidden,
                              HolderLookup.Provider registries) {
         Hasher md = new Hasher();
-        update(md, "fcb-cache-4|" + SharedConstants.getCurrentVersion().getName() + "|" + language + "|" + includeHidden);
+        update(md, "fcb-cache-5|" + SharedConstants.getCurrentVersion().getName() + "|" + language + "|" + includeHidden);
         // numeric item ids are part of the cached data: hash the registry in id order
         int items = BuiltInRegistries.ITEM.size();
         update(md, "items:" + items);
