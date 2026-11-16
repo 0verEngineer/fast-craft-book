@@ -36,8 +36,11 @@ upload is skipped.
 3. Run the checks locally, including what CI cannot run:
    ```
    ./gradlew build releaseNotes            # unit tests, jar check, release notes
-   ./gradlew runTestClient                 # in-game scenario, must end with RESULT OK
-   ./gradlew runTestClient -Pstorage       # with AE2 and Refined Storage (needs devmods/storage, see README)
+   ./gradlew :neoforge:runTestClient       # in-game scenario on NeoForge, must end with RESULT OK
+   ./gradlew :fabric:runTestClient         # the same on Fabric (run-test-fabric/fcb-devtest.log)
+   ./gradlew :neoforge:runTestClient -Pstorage   # with AE2, Refined Storage, QIO, Sophisticated (needs devmods/storage)
+   ./gradlew :fabric:runTestClient -Pstorage     # with Refined Storage (the only one with a Fabric build)
+   # and with the other viewers: -Pviewer=emi, rei, jei+emi, jei+rei, none
    ```
 4. Commit, push, then tag and push the tag:
    ```
@@ -45,8 +48,10 @@ upload is skipped.
    git push origin v<mod_version>
    ```
 5. Watch the **Release** workflow (Actions). It runs the build and tests, checks that the tag matches
-   `mod_version`, builds the jar, creates the GitHub release with the jar and its SHA-256 and uploads
-   the jar to CurseForge (with JEI as required dependency).
+   `mod_version`, builds both jars (`fast-craft-book-neoforge-...` and `fast-craft-book-fabric-...`),
+   creates the GitHub release with both jars and their SHA-256 and uploads them as two files of the
+   same CurseForge project: loader NeoForge, and loader Fabric with Fabric API and Forge Config API
+   Port as required dependencies. JEI, EMI and REI are optional dependencies of both.
 
 A dry run without publishing: Actions > Release > Run workflow on `master`. The jar, the release
 notes and the CurseForge description come out as workflow artifacts.

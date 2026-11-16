@@ -17,6 +17,10 @@ dependencies {
     modCompileOnly "dev.emi:emi-xplat-intermediary:${emi_version}"
     modCompileOnly "me.shedaniel:RoughlyEnoughItems-api:${rei_version}"
     modCompileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin:${rei_version}"
+    // Refined Storage 2's loader-neutral classes (compat/RefinedStorageStock), from the NeoForge jar,
+    // which is in Mojang names like common
+    compileOnly "maven.modrinth:refined-storage:${refinedstorage_modrinth_version}"
+    compileOnly 'org.apiguardian:apiguardian-api:1.1.2'
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testImplementation 'com.google.code.gson:gson:2.11.0' // lang file checks

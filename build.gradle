@@ -20,7 +20,8 @@ subprojects {
     apply plugin: 'java-library'
 
     base {
-        archivesName = 'fast-craft-book'
+        // fast-craft-book-neoforge / fast-craft-book-fabric; common is never published
+        archivesName = "fast-craft-book-${project.name}"
     }
 
     java {
@@ -114,5 +115,133 @@ tasks.register('curseforgeDescription') {
         f.parentFile.mkdirs()
         f.write(text, 'UTF-8')
         logger.lifecycle("curseforgeDescription: ${f}")
+    }
+}
+
+// ---- shared by the loader modules (neoforge, fabric)
+
+// gradlew verifyReleaseJar [-PexpectedVersion=0.1.0] : checks each loader's release jar before it is published:
+//  - only our classes, assets/fastcraftbook, the mod descriptor, pack.mcmeta, the logo and the licence
+//  - nothing of the devtest source sets (test harness, synthetic recipes, test data), no file over 2 MB
+//  - the version in the descriptor is mod_version (and -PexpectedVersion, the tag without "v", if given)
+ext.verifyReleaseJar = { Project p, String descriptor ->
+    def verifyVersion = mod_version
+    def verifyModId = mod_id
+    def verifyExpected = providers.gradleProperty('expectedVersion')
+    def verifyDevClasses = p.sourceSets.devtest.output.classesDirs
+    def verifyJar = p.tasks.named('remapJar').flatMap { it.archiveFile }
+    def verifyJarName = "${p.base.archivesName.get()}-${minecraft_version}-${mod_version}.jar"
+    def report = p.layout.buildDirectory.file('verifyReleaseJar.txt')
+    p.tasks.register('verifyReleaseJar') {
+        group = 'verification'
+        description = 'Checks the release jar: no devtest classes or data, no foreign files, version matches'
+        dependsOn 'remapJar', 'devtestClasses'
+        inputs.file(verifyJar)
+        inputs.files(verifyDevClasses)
+        inputs.property('expectedVersion', verifyExpected.orElse(''))
+        outputs.file(report)
+        doLast {
+            def jarFile = verifyJar.get().asFile
+            def problems = []
+            def devNames = [] as Set
+            verifyDevClasses.files.each { root ->
+                if (root.isDirectory()) root.eachFileRecurse { f ->
+                    if (f.isFile() && f.name.endsWith('.class')) devNames << root.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+                }
+            }
+            def allowed = [
+                    ~/^META-INF\/(MANIFEST\.MF|neoforge\.mods\.toml)$/,
+                    ~/^(fabric\.mod\.json|fastcraftbook\.accesswidener)$/,
+                    ~/^(pack\.mcmeta|LICENSE_fastcraftbook|fastcraftbook\.png)$/,
+                    ~/^org\/overengineer\/fastcraftbook\/.+\.class$/,
+                    ~/^assets\/fastcraftbook\/.+\.(json|png|txt)$/,
+            ]
+            def text = null
+            def count = 0
+            def classes = 0
+            new java.util.zip.ZipFile(jarFile).withCloseable { zip ->
+                zip.entries().each { e ->
+                    if (e.directory) return
+                    count++
+                    def n = e.name
+                    if (n.endsWith('.class')) classes++
+                    if (!allowed.any { n ==~ it }) problems << "not allowed in the jar: ${n}".toString()
+                    if (n.startsWith('org/overengineer/fastcraftbook/devtest/') || devNames.contains(n)) problems << "devtest class: ${n}".toString()
+                    if (e.size > 2L * 1024 * 1024) problems << "bigger than 2 MB: ${n} (${e.size} bytes)".toString()
+                    if (n == descriptor) text = zip.getInputStream(e).getText('UTF-8')
+                }
+            }
+            if (text == null) problems << "${descriptor} missing".toString()
+            else {
+                def m = descriptor.endsWith('.json') ? (text =~ /"version"\s*:\s*"([^"]*)"/) : (text =~ /(?m)^version="([^"]*)"/)
+                def inJar = m.find() ? m.group(1) : null
+                if (inJar != verifyVersion) problems << "${descriptor} has version ${inJar}, mod_version is ${verifyVersion}".toString()
+                if (text.contains('${')) problems << "${descriptor} has an unexpanded placeholder".toString()
+                def idPattern = descriptor.endsWith('.json') ? "\"id\": \"${verifyModId}\"" : "modId=\"${verifyModId}\""
+                if (!text.contains(idPattern)) problems << "${descriptor} does not declare ${verifyModId}".toString()
+            }
+            def expected = verifyExpected.getOrElse('')
+            if (!expected.isEmpty() && expected != verifyVersion) {
+                problems << "expected version ${expected} (tag), but mod_version is ${verifyVersion}".toString()
+            }
+            if (jarFile.name != verifyJarName) problems << "unexpected jar name ${jarFile.name}, expected ${verifyJarName}".toString()
+            def out = report.get().asFile
+            out.parentFile.mkdirs()
+            out.write("${jarFile.name}: ${count} files, ${classes} classes, ${problems.size()} problem(s)\n" + problems.collect { "  ${it}\n" }.join(''), 'UTF-8')
+            if (!problems.isEmpty()) throw new GradleException("verifyReleaseJar: ${problems.size()} problem(s) in ${jarFile.name}:\n  " + problems.take(40).join('\n  '))
+            logger.lifecycle("verifyReleaseJar: ${jarFile.name} OK (${count} files, ${classes} classes, version ${verifyVersion})")
+        }
+    }
+    p.tasks.named('check').configure { dependsOn 'verifyReleaseJar' }
+}
+
+// runTestClient watchdog: if the game cannot load its mods (a missing dependency, a crash during
+// loading), the loader shows an error screen and never reaches the test, so the run would hang
+// until killed by hand. While the game starts, watch its log; on a loading error (or no test
+// start within 5 minutes) write RESULT STARTUP FAILURE into fcb-devtest.log and stop the game.
+ext.devtestWatchdog = { Project p, String runDir ->
+    def log = rootProject.file("${runDir}/logs/latest.log")
+    def result = rootProject.file("${runDir}/fcb-devtest.log")
+    p.tasks.matching { it.name == 'runTestClient' }.configureEach { task ->
+        task.doFirst {
+            long started = System.currentTimeMillis()
+            def markers = ['Error during pre-loading phase', 'Missing or unsupported mandatory dependencies',
+                           'Failed to wait for future Mod Construction', 'to a broken mod state', 'Crash report saved to',
+                           // Fabric
+                           'Incompatible mods found', 'Mod resolution encountered', 'Could not execute entrypoint stage']
+            def stopGame = {
+                // the game is a child of this (daemon) JVM; Windows does not reveal other processes'
+                // command lines, so look for it there
+                ProcessHandle.current().descendants()
+                        .filter { ph -> ph.info().command().map { it.toLowerCase().contains('java') }.orElse(false) }
+                        .forEach { it.destroyForcibly() }
+            }
+            Thread.startDaemon('fcb-devtest-watchdog') {
+                while (System.currentTimeMillis() - started < 300_000L) {
+                    Thread.sleep(2000)
+                    if (!log.isFile() || log.lastModified() < started) {
+                        continue
+                    }
+                    def text = log.getText('UTF-8')
+                    if (text.contains('[devtest] scenario=')) {
+                        return // the test is running; it ends by itself
+                    }
+                    def hit = markers.find { text.contains(it) }
+                    if (hit == null) {
+                        continue
+                    }
+                    def lines = text.readLines().findAll { l -> markers.any { l.contains(it) } || l.contains(' requires ') }.take(8)
+                    result.parentFile.mkdirs()
+                    result.text = "RESULT STARTUP FAILURE: the game could not load its mods\n" + lines.join('\n') + '\n'
+                    logger.error("runTestClient: mod loading failed, stopping the game:\n" + lines.join('\n'))
+                    stopGame()
+                    return
+                }
+                if (!log.isFile() || !log.getText('UTF-8').contains('[devtest] scenario=')) {
+                    result.text = 'RESULT STARTUP FAILURE: the test did not start within 5 minutes\n'
+                    stopGame()
+                }
+            }
+        }
     }
 }

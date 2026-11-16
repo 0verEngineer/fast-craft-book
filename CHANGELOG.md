@@ -41,6 +41,17 @@
   get no book at all. It now lists the crafting recipes and counts the storage as usual; a click
   does nothing there and the tooltip says that the viewer cannot move recipes into this screen.
 
+### Fabric
+
+- The mod now also runs on Fabric 1.21.1, as a second jar of the same version. It needs Fabric
+  API and Forge Config API Port (the same settings file and settings screen as on NeoForge,
+  reachable through Mod Menu) and one of JEI, EMI or REI. Everything works as on NeoForge; of the
+  storage mods only Refined Storage has a Fabric version for 1.21.1, and its grids are counted
+  and filled like on NeoForge.
+- Fabric API has no event for typed characters: the book's search field gets them through an
+  invisible, zero-size widget that a click into the book focuses (no mixin; the in-game test
+  types into the search field to check it).
+
 ### Brewing stand and smithing table without a viewer handler
 
 - EMI and REI cannot fill the brewing stand, EMI not the smithing table either, so the book did

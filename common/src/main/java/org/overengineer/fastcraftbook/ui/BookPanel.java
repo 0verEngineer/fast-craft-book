@@ -1760,6 +1760,15 @@ public final class BookPanel {
         return new int[]{gridX + (slot % cols) * CELL + CELL / 2, gridY + (slot / cols) * CELL + CELL / 2};
     }
 
+    /** A point inside the search field's text area (left of the clear button). */
+    public int[] debugSearchBoxPoint() {
+        return new int[]{searchBoxX + 8, searchBoxY + 7};
+    }
+
+    public boolean debugSearchFocused() {
+        return search.isFocused();
+    }
+
     public int[] debugSearchClearCenter() {
         return new int[]{searchBoxX + searchBoxW - SEARCH_CLEAR_W / 2 - 1, searchBoxY + 7};
     }

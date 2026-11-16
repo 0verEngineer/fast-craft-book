@@ -13,5 +13,5 @@ plugins {
 
 rootProject.name = 'fast-craft-book'
 
-// common: loader-independent code (Mojang mappings, no NeoForge/Fabric classes); neoforge: the NeoForge mod
-include 'common', 'neoforge'
+// common: loader-independent code (Mojang mappings, no NeoForge/Fabric classes); neoforge and fabric: the mods
+include 'common', 'neoforge', 'fabric'

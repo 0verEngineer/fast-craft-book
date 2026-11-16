@@ -11,11 +11,8 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.Diagnostics;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
@@ -26,9 +23,9 @@ import org.overengineer.fastcraftbook.state.ExactMatcher;
 /**
  * Automated in-game test driver. Active only with {@code -Dfastcraftbook.devtest=<scenario>}
  * (gradle task {@code runTestClient}). Creates/opens a flat test world, runs the scenario,
- * writes {@code run-test/fcb-devtest.log} and quits the client.
+ * writes {@code run-test/fcb-devtest.log} and quits the client. Loader-neutral: the loader's test
+ * glue forwards its events to the {@code on*} hooks.
  */
-@EventBusSubscriber(modid = "fastcraftbook_devtest", value = Dist.CLIENT)
 public final class DevTest {
     static final String SCENARIO = System.getProperty("fastcraftbook.devtest");
     static final String WORLD = "fcb-test";
@@ -38,9 +35,17 @@ public final class DevTest {
     private DevTest() {
     }
 
-    @SubscribeEvent
-    static void onScreenInit(ScreenEvent.Init.Post e) {
-        if (SCENARIO == null || worldRequested || !(e.getScreen() instanceof TitleScreen)) {
+    /** After a screen was initialised. */
+    public static void onScreenInit(Screen screen) {
+        if (SCENARIO != null && screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
+            // the very first start of a fresh run directory: skip the onboarding, go to the title screen
+            Minecraft mc = Minecraft.getInstance();
+            mc.options.onboardAccessibility = false;
+            mc.options.save();
+            mc.execute(() -> mc.setScreen(new TitleScreen()));
+            return;
+        }
+        if (SCENARIO == null || worldRequested || !(screen instanceof TitleScreen)) {
             return;
         }
         worldRequested = true;
@@ -71,31 +76,31 @@ public final class DevTest {
     private static long bookStart;
     static boolean measureBook;
 
-    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGH)
-    static void beforeBook(ScreenEvent.Render.Post e) {
+    /** Right before the book's render hook. */
+    public static void beforeBook() {
         if (measureBook) {
             org.lwjgl.opengl.GL11.glFinish();
             bookStart = System.nanoTime();
         }
     }
 
-    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOW)
-    static void afterBook(ScreenEvent.Render.Post e) {
+    /** Right after the book's render hook. */
+    public static void afterBook(GuiGraphics g) {
         if (measureBook) {
-            e.getGuiGraphics().flush();
+            g.flush();
             org.lwjgl.opengl.GL11.glFinish();
             bookNanos += System.nanoTime() - bookStart;
             bookFrames++;
         }
     }
 
-    @SubscribeEvent
-    static void onFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) {
+    /** After every rendered frame. */
+    public static void onFrame() {
         frames++;
     }
 
-    @SubscribeEvent
-    static void onTick(ClientTickEvent.Post e) {
+    /** End of every client tick. */
+    public static void onTick() {
         if (SCENARIO == null) {
             return;
         }
@@ -163,7 +168,7 @@ public final class DevTest {
     }
 
     static void click(Minecraft mc, int x, int y, int button) {
-        net.neoforged.neoforge.client.ClientHooks.onScreenMouseClickedPre(mc.screen, x, y, button);
+        DevHooks.get().click(mc.screen, x, y, button);
     }
 
     /** casc.full / casc.delta on a fresh state with the current player inventory. */

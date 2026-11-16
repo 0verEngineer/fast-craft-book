@@ -1,0 +1,5 @@
+accessWidener v2 named
+# Fabric has no getGuiLeft()/getGuiTop()/getXSize() like NeoForge: the book needs the container's position
+accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen leftPos I
+accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen topPos I
+accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen imageWidth I

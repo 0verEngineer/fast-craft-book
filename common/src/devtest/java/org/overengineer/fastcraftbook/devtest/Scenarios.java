@@ -491,6 +491,28 @@ final class Scenarios {
             DevTest.hover(mc, -100, -100);
             panel().debugSearch("");
         });
+        s.sleep(2);
+        // typing into the book's search field the way the keyboard does (on Fabric through the book's
+        // invisible character forwarder, there is no event for typed characters)
+        s.run("search field: click", mc -> {
+            int[] c = panel().debugSearchBoxPoint();
+            DevTest.click(mc, c[0], c[1], 0);
+        });
+        s.sleep(2);
+        s.run("search field: type", mc -> {
+            s.check(panel().debugSearchFocused(), "a click focuses the search field");
+            for (char ch : "torch".toCharArray()) {
+                DevHooks.get().type(mc.screen, ch);
+            }
+        });
+        s.sleep(3);
+        s.run("search field: typed", mc -> {
+            s.check(panel().debugSearchText().equals("torch"), "typed characters reach the search field ("
+                    + panel().debugSearchText() + ")");
+            panel().debugSearch("");
+            int[] c = panel().debugSearchClearCenter();
+            DevTest.click(mc, c[0] + 40, c[1] + 60, 0); // somewhere in the book, away from the field
+        });
         s.sleep(3);
     }
 

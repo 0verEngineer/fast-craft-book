@@ -1,0 +1,100 @@
+package org.overengineer.fastcraftbook.devtest;
+
+import net.minecraft.client.gui.screens.Screen;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.ClientHooks;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import org.overengineer.fastcraftbook.platform.Platform;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+
+/**
+ * NeoForge glue of the test harness: forwards NeoForge's events to {@link DevTest} and
+ * {@link BackgroundWindow} and provides {@link DevHooks}. Storage test networks for AE2, Mekanism
+ * and Sophisticated Storage live in this module (they import NeoForge-only mods).
+ */
+@EventBusSubscriber(modid = "fastcraftbook_devtest", value = Dist.CLIENT)
+final class NeoForgeDevTest implements DevHooks {
+    static {
+        DevHooks.set(new NeoForgeDevTest());
+    }
+
+    @Override
+    public void click(Screen screen, double x, double y, int button) {
+        ClientHooks.onScreenMouseClickedPre(screen, x, y, button);
+    }
+
+    @Override
+    public void type(Screen screen, char c) {
+        if (!ClientHooks.onScreenCharTypedPre(screen, c, 0)) {
+            screen.charTyped(c, 0);
+        }
+    }
+
+    @Override
+    public List<Supplier<TestNetwork>> storageNetworks() {
+        List<Supplier<TestNetwork>> out = new ArrayList<>();
+        Platform p = Platform.get();
+        if (p.isModLoaded("ae2")) {
+            out.add(() -> new Ae2TestNetwork());
+        }
+        if (p.isModLoaded("refinedstorage")) {
+            out.add(() -> new RefinedStorageTestNetwork());
+        }
+        if (p.isModLoaded("mekanism")) {
+            out.add(() -> new QioTestNetwork());
+        }
+        if (p.isModLoaded("sophisticatedstorage")) {
+            out.add(() -> new SophisticatedTestStorage());
+        }
+        return out;
+    }
+
+    @Override
+    public boolean measuresBook() {
+        return true;
+    }
+
+    @SubscribeEvent
+    static void onScreenInit(ScreenEvent.Init.Post e) {
+        DevTest.onScreenInit(e.getScreen());
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    static void beforeBook(ScreenEvent.Render.Post e) {
+        DevTest.beforeBook();
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    static void afterBook(ScreenEvent.Render.Post e) {
+        DevTest.afterBook(e.getGuiGraphics());
+    }
+
+    @SubscribeEvent
+    static void onFramePre(RenderFrameEvent.Pre e) {
+        BackgroundWindow.onFrame();
+    }
+
+    @SubscribeEvent
+    static void onFramePost(RenderFrameEvent.Post e) {
+        DevTest.onFrame();
+    }
+
+    @SubscribeEvent
+    static void onTickPre(ClientTickEvent.Pre e) {
+        BackgroundWindow.onTickPre();
+    }
+
+    @SubscribeEvent
+    static void onTick(ClientTickEvent.Post e) {
+        DevTest.onTick();
+        BackgroundWindow.onTick();
+    }
+}

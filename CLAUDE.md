@@ -87,14 +87,26 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
 - Dev runtime mods are added with `localRuntime`, not `modLocalRuntime`: NeoForge 1.21 mods are in
   Mojang names already, Loom's mod remapping undid JEI's relocated packages, and FML unpacks
   nested jars (jar-in-jar) itself only for unremapped mods.
-- The release jar is `neoforge`'s `remapJar` (shadow of common + neoforge), written to the root
-  `build/libs` where the workflows expect it.
+- The release jars are each loader's `remapJar` (shadow of common + the loader module), named
+  `fast-craft-book-<loader>-<mc>-<version>.jar` and written to the root `build/libs`. The shared
+  `verifyReleaseJar` and the `runTestClient` watchdog are functions in the root `build.gradle`.
+- Fabric (`fabric/`): Fabric API events, Forge Config API Port (`NeoForgeConfigRegistry`, the
+  ported `ConfigurationScreen`, shown by Mod Menu through Forge Config API Port's registry), an
+  access widener for `AbstractContainerScreen.leftPos/topPos/imageWidth`, viewer plugins as
+  entrypoints in `fabric.mod.json` (`jei_mod_plugin`, `emi`, `rei_client` -> common classes). No
+  event for typed characters: `CharForwarder`, an invisible zero-size child widget of container
+  screens, receives them while focused (a click into the book focuses it); it is the one place the
+  host screen gets something added. No drag event: the host sees drags after a press the book
+  consumed, harmless. `loom.ignoreDependencyLoomVersionValidation` in `fabric/gradle.properties`:
+  JEI's Fabric jars are built with a newer Fabric Loom than Architectury Loom's base.
+- Run directories: `run-test/` (NeoForge) and `run-test-fabric/`; always name the project
+  (`./gradlew :neoforge:runTestClient`, `:fabric:runTestClient`), a bare `runTestClient` runs both.
 
-### The in-game test client (`neoforge/src/devtest`)
+### The in-game test client (`common/src/devtest` + loader glue)
 
 - Separate source set, never in the release jar (`verifyReleaseJar` checks that). It contains
   the scenario (`Scenarios.java`), helpers (`DevTest.java`: `cmd`, `click`, `hover`,
-  screenshots), a synthetic recipe JEI plugin and test data (`neoforge/src/devtest/resources/data/fcbtest`,
+  screenshots), a synthetic recipe JEI plugin and test data (`common/src/devtest/resources/data/fcbtest`,
   e.g. a pack-style "2 logs -> 16 sticks" recipe).
 - It creates a flat world, gives a fixed inventory, opens crafting table, inventory, furnace,
   brewing stand and smithing table, clicks through NeoForge's event path (not the real mouse),

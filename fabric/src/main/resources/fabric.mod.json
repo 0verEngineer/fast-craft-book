@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "fastcraftbook",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "A fast, client-only recipe book for big modpacks: see what you can craft right now, at any station. For JEI, EMI and REI.",
+  "authors": [
+    "0verEngineer"
+  ],
+  "contact": {
+    "sources": "https://github.com/0verEngineer/fast-craft-book",
+    "issues": "https://github.com/0verEngineer/fast-craft-book/issues"
+  },
+  "license": "${mod_license}",
+  "icon": "fastcraftbook.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "org.overengineer.fastcraftbook.fabric.FastCraftBookFabric"
+    ],
+    "jei_mod_plugin": [
+      "org.overengineer.fastcraftbook.viewer.jei.JeiIntegration"
+    ],
+    "emi": [
+      "org.overengineer.fastcraftbook.viewer.emi.EmiIntegration"
+    ],
+    "rei_client": [
+      "org.overengineer.fastcraftbook.viewer.rei.ReiPlugin"
+    ]
+  },
+  "accessWidener": "fastcraftbook.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "forgeconfigapiport": ">=21.1.0"
+  },
+  "suggests": {
+    "jei": "*",
+    "emi": "*",
+    "roughlyenoughitems": "*",
+    "modmenu": "*"
+  }
+}

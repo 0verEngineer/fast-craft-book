@@ -1,11 +1,6 @@
 package org.overengineer.fastcraftbook.devtest;
 
 import net.minecraft.client.Minecraft;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.glfw.GLFW;
 import org.overengineer.fastcraftbook.Diagnostics;
@@ -23,7 +18,6 @@ import org.overengineer.fastcraftbook.Diagnostics;
  * </ul>
  * Screenshots read the game's own framebuffer and work on any monitor.
  */
-@EventBusSubscriber(modid = "fastcraftbook_devtest", value = Dist.CLIENT)
 public final class BackgroundWindow {
     private static final String MODE = System.getProperty("fastcraftbook.devtest.window", "auto");
     private static boolean placed;
@@ -31,8 +25,8 @@ public final class BackgroundWindow {
     private BackgroundWindow() {
     }
 
-    @SubscribeEvent
-    static void onFrame(RenderFrameEvent.Pre e) {
+    /** Before every frame (the loader glue calls this). */
+    public static void onFrame() {
         if (DevTest.SCENARIO == null) {
             return;
         }
@@ -88,16 +82,16 @@ public final class BackgroundWindow {
     }
 
     /** Never hold the mouse: Minecraft grabs it whenever no screen is open and the window is active. */
-    @SubscribeEvent
-    static void onTick(ClientTickEvent.Post e) {
+    /** End of every client tick. */
+    public static void onTick() {
         if (DevTest.SCENARIO == null) {
             return;
         }
         release();
     }
 
-    @SubscribeEvent
-    static void onTickPre(ClientTickEvent.Pre e) {
+    /** Start of every client tick. */
+    public static void onTickPre() {
         if (DevTest.SCENARIO != null) {
             release();
         }

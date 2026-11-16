@@ -64,7 +64,8 @@ All keys can be rebound, all options are in the mod's config screen.
 
 ## Requirements
 
-- Minecraft 1.21.1, NeoForge 21.1
+- Minecraft 1.21.1, NeoForge 21.1 or Fabric (with Fabric API and Forge Config API Port; Mod Menu
+  shows the settings)
 - One recipe viewer: JEI 19.52 or newer, EMI 1.1.20 or newer, or REI 16
 - **Client only.** Nothing is needed on the server.
 

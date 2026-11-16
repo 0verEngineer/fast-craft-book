@@ -16,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.compat.NetworkStock;
 import org.overengineer.fastcraftbook.neoforge.compat.Ae2Stock;
 import org.overengineer.fastcraftbook.neoforge.compat.MekanismQioStock;
-import org.overengineer.fastcraftbook.neoforge.compat.RefinedStorageStock;
+import org.overengineer.fastcraftbook.compat.RefinedStorageStock;
 import org.overengineer.fastcraftbook.neoforge.compat.SophisticatedStock;
 import org.overengineer.fastcraftbook.platform.Platform;
 

@@ -1,0 +1,69 @@
+package org.overengineer.fastcraftbook.fabric;
+
+import fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry;
+import fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.neoforged.fml.config.ModConfig;
+import org.overengineer.fastcraftbook.FastCraftBookClient;
+import org.overengineer.fastcraftbook.FastCraftBookConfig;
+import org.overengineer.fastcraftbook.command.PageSoundCommand;
+import org.overengineer.fastcraftbook.platform.Platform;
+import org.overengineer.fastcraftbook.ui.BookController;
+import org.overengineer.fastcraftbook.ui.Keys;
+
+/**
+ * Fabric entry point: installs {@link FabricPlatform}, registers the config through Forge Config
+ * API Port and forwards Fabric API's events. Fabric's screen events are per screen and
+ * registered when a screen is initialised; "allow" events returning false cancel.
+ */
+public final class FastCraftBookFabric implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        Platform.set(new FabricPlatform());
+        NeoForgeConfigRegistry.INSTANCE.register(FastCraftBookClient.MOD_ID, ModConfig.Type.CLIENT, FastCraftBookConfig.SPEC);
+        NeoForgeModConfigEvents.reloading(FastCraftBookClient.MOD_ID).register(config -> FastCraftBookClient.configReloaded());
+        FabricPlatform.registerConfigScreen();
+        Keys.all().forEach(KeyBindingHelper::registerKeyBinding);
+
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> FastCraftBookClient.tick());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> FastCraftBookClient.loggingOut());
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(
+                PageSoundCommand.<FabricClientCommandSource>build(FabricClientCommandSource::sendFeedback,
+                        FabricClientCommandSource::sendError)));
+
+        ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> {
+            BookController.onInit(screen);
+            if (!(screen instanceof AbstractContainerScreen<?>)) {
+                return;
+            }
+            CharForwarder chars = new CharForwarder(screen);
+            Screens.getButtons(screen).add(chars);
+            ScreenEvents.afterRender(screen).register((s, g, mouseX, mouseY, delta) -> BookController.onRender(s, g, mouseX, mouseY));
+            ScreenMouseEvents.allowMouseClick(screen).register((s, mouseX, mouseY, button) -> {
+                if (BookController.onMousePressed(s, mouseX, mouseY, button)) {
+                    s.setFocused(chars); // typed characters reach the book's search field
+                    return false;
+                }
+                return true;
+            });
+            ScreenMouseEvents.allowMouseRelease(screen).register((s, mouseX, mouseY, button) -> !BookController.onMouseReleased(s));
+            ScreenMouseEvents.allowMouseScroll(screen).register((s, mouseX, mouseY, h, v) ->
+                    !BookController.onScroll(s, mouseX, mouseY, v));
+            ScreenKeyboardEvents.allowKeyPress(screen).register((s, key, scancode, modifiers) ->
+                    !BookController.onKey(s, key, scancode, modifiers));
+            ScreenEvents.remove(screen).register(BookController::onClosing);
+        });
+
+        FastCraftBookClient.init();
+    }
+}

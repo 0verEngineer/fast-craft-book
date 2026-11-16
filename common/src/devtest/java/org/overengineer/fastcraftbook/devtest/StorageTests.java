@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.fml.ModList;
 import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.Diagnostics;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
@@ -33,17 +32,9 @@ final class StorageTests {
     }
 
     static void add(Scenario s) {
-        if (ModList.get().isLoaded("ae2")) {
-            network(s, () -> new Ae2TestNetwork());
-        }
-        if (ModList.get().isLoaded("refinedstorage")) {
-            network(s, () -> new RefinedStorageTestNetwork());
-        }
-        if (ModList.get().isLoaded("mekanism")) {
-            network(s, () -> new QioTestNetwork());
-        }
-        if (ModList.get().isLoaded("sophisticatedstorage")) {
-            network(s, () -> new SophisticatedTestStorage());
+        // the loader glue knows which storage mods exist on this loader and are loaded
+        for (java.util.function.Supplier<TestNetwork> factory : DevHooks.get().storageNetworks()) {
+            network(s, factory);
         }
     }
 

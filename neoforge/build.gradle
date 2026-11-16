@@ -10,7 +10,11 @@ architectury {
 
 sourceSets {
     // In-game test harness: only part of dev runs, never of the release jar.
+    // The loader-neutral part is in common/src/devtest, the NeoForge glue and the storage networks of
+    // NeoForge-only mods here.
     devtest {
+        java.srcDirs = [rootProject.file('common/src/devtest/java'), file('src/devtest/java')]
+        resources.srcDirs = [rootProject.file('common/src/devtest/resources'), file('src/devtest/resources')]
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
     }
@@ -191,122 +195,5 @@ tasks.named('jar', Jar).configure {
     archiveClassifier = 'dev'
 }
 
-// gradlew verifyReleaseJar [-PexpectedVersion=0.1.0] : checks the release jar before it is published:
-//  - only our classes, assets/fastcraftbook, mods.toml, pack.mcmeta and the licence
-//  - nothing of the devtest source set (test harness, synthetic recipes, test data), no file over 2 MB
-//  - the version in neoforge.mods.toml is mod_version (and -PexpectedVersion, the tag without "v", if given)
-def verifyVersion = mod_version
-def verifyModId = mod_id
-def verifyExpected = providers.gradleProperty('expectedVersion')
-def verifyDevClasses = sourceSets.devtest.output.classesDirs
-def verifyJar = tasks.named('remapJar').flatMap { it.archiveFile }
-def verifyJarName = "fast-craft-book-${minecraft_version}-${mod_version}.jar"
-tasks.register('verifyReleaseJar') {
-    group = 'verification'
-    description = 'Checks the release jar: no devtest classes or data, no foreign files, version matches'
-    dependsOn 'remapJar', 'devtestClasses'
-    inputs.file(verifyJar)
-    inputs.files(verifyDevClasses)
-    inputs.property('expectedVersion', verifyExpected.orElse(''))
-    def report = layout.buildDirectory.file('verifyReleaseJar.txt')
-    outputs.file(report)
-    doLast {
-        def jarFile = verifyJar.get().asFile
-        def problems = []
-        def devNames = [] as Set
-        verifyDevClasses.files.each { root ->
-            if (root.isDirectory()) root.eachFileRecurse { f ->
-                if (f.isFile() && f.name.endsWith('.class')) devNames << root.toPath().relativize(f.toPath()).toString().replace('\\', '/')
-            }
-        }
-        def allowed = [
-                ~/^META-INF\/(MANIFEST\.MF|neoforge\.mods\.toml)$/,
-                ~/^(pack\.mcmeta|LICENSE_fastcraftbook|fastcraftbook\.png)$/,
-                ~/^org\/overengineer\/fastcraftbook\/.+\.class$/,
-                ~/^assets\/fastcraftbook\/.+\.(json|png|txt)$/,
-        ]
-        def toml = null
-        def count = 0
-        def classes = 0
-        new java.util.zip.ZipFile(jarFile).withCloseable { zip ->
-            zip.entries().each { e ->
-                if (e.directory) return
-                count++
-                def n = e.name
-                if (n.endsWith('.class')) classes++
-                if (!allowed.any { n ==~ it }) problems << "not allowed in the jar: ${n}".toString()
-                if (n.startsWith('org/overengineer/fastcraftbook/devtest/') || devNames.contains(n)) problems << "devtest class: ${n}".toString()
-                if (e.size > 2L * 1024 * 1024) problems << "bigger than 2 MB: ${n} (${e.size} bytes)".toString()
-                if (n == 'META-INF/neoforge.mods.toml') toml = zip.getInputStream(e).getText('UTF-8')
-            }
-        }
-        if (toml == null) problems << 'META-INF/neoforge.mods.toml missing'
-        else {
-            def m = toml =~ /(?m)^version="([^"]*)"/
-            def inJar = m.find() ? m.group(1) : null
-            if (inJar != verifyVersion) problems << "neoforge.mods.toml has version ${inJar}, mod_version is ${verifyVersion}".toString()
-            if (toml.contains('${')) problems << 'neoforge.mods.toml has an unexpanded placeholder'
-            if (!toml.contains("modId=\"${verifyModId}\"")) problems << "neoforge.mods.toml does not declare ${verifyModId}".toString()
-        }
-        def expected = verifyExpected.getOrElse('')
-        if (!expected.isEmpty() && expected != verifyVersion) {
-            problems << "expected version ${expected} (tag), but mod_version is ${verifyVersion}".toString()
-        }
-        if (jarFile.name != verifyJarName) problems << "unexpected jar name ${jarFile.name}".toString()
-        def out = report.get().asFile
-        out.parentFile.mkdirs()
-        out.write("${jarFile.name}: ${count} files, ${classes} classes, ${problems.size()} problem(s)\n" + problems.collect { "  ${it}\n" }.join(''), 'UTF-8')
-        if (!problems.isEmpty()) throw new GradleException("verifyReleaseJar: ${problems.size()} problem(s) in ${jarFile.name}:\n  " + problems.take(40).join('\n  '))
-        logger.lifecycle("verifyReleaseJar: ${jarFile.name} OK (${count} files, ${classes} classes, version ${verifyVersion})")
-    }
-}
-
-tasks.named('check').configure { dependsOn 'verifyReleaseJar' }
-
-// runTestClient watchdog: if the game cannot load its mods (a missing dependency, a crash during
-// loading), NeoForge shows an error screen and never reaches the test, so the run would hang
-// until killed by hand. While the game starts, watch its log; on a loading error (or no test
-// start within 5 minutes) write RESULT STARTUP FAILURE into fcb-devtest.log and stop the game.
-tasks.matching { it.name == 'runTestClient' }.configureEach { task ->
-    task.doFirst {
-        def log = rootProject.file('run-test/logs/latest.log')
-        def result = rootProject.file('run-test/fcb-devtest.log')
-        long started = System.currentTimeMillis()
-        def markers = ['Error during pre-loading phase', 'Missing or unsupported mandatory dependencies',
-                       'Failed to wait for future Mod Construction', 'to a broken mod state', 'Crash report saved to']
-        Thread.startDaemon('fcb-devtest-watchdog') {
-            while (System.currentTimeMillis() - started < 300_000L) {
-                Thread.sleep(2000)
-                if (!log.isFile() || log.lastModified() < started) {
-                    continue
-                }
-                def text = log.getText('UTF-8')
-                if (text.contains('[devtest] scenario=')) {
-                    return // the test is running; it ends by itself
-                }
-                def hit = markers.find { text.contains(it) }
-                if (hit == null) {
-                    continue
-                }
-                def lines = text.readLines().findAll { l -> markers.any { l.contains(it) } || l.contains(' requires ') }.take(8)
-                result.parentFile.mkdirs()
-                result.text = "RESULT STARTUP FAILURE: the game could not load its mods\n" + lines.join('\n') + '\n'
-                logger.error("runTestClient: mod loading failed, stopping the game:\n" + lines.join('\n'))
-                // the game is a child of this (daemon) JVM; Windows does not reveal other processes'
-                // command lines, so look for it there
-                ProcessHandle.current().descendants()
-                        .filter { ph -> ph.info().command().map { it.toLowerCase().contains('java') }.orElse(false) }
-                        .forEach { it.destroyForcibly() }
-                return
-            }
-            if (!log.isFile() || !log.getText('UTF-8').contains('[devtest] scenario=')) {
-                result.text = 'RESULT STARTUP FAILURE: the test did not start within 5 minutes\n'
-                // the game is a child of this (daemon) JVM; Windows does not reveal other processes'
-                // command lines, so look for it there
-                ProcessHandle.current().descendants()
-                        .filter { ph -> ph.info().command().map { it.toLowerCase().contains('java') }.orElse(false) }
-                        .forEach { it.destroyForcibly() }
-            }
-        }
-    }
-}
+rootProject.ext.verifyReleaseJar(project, 'META-INF/neoforge.mods.toml')
+rootProject.ext.devtestWatchdog(project, 'run-test')

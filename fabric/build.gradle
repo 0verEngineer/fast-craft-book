@@ -1,0 +1,162 @@
+plugins {
+    id 'com.gradleup.shadow'
+}
+
+architectury {
+    injectInjectables = false
+    platformSetupLoomIde()
+    fabric()
+}
+
+base {
+    archivesName = 'fast-craft-book-fabric'
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/fastcraftbook.accesswidener')
+}
+
+sourceSets {
+    // In-game test harness: the loader-neutral part in common/src/devtest, the Fabric glue here.
+    // Only part of dev runs, never of the release jar.
+    devtest {
+        java.srcDirs = [rootProject.file('common/src/devtest/java'), file('src/devtest/java')]
+        resources.srcDirs = [rootProject.file('common/src/devtest/resources'), file('src/devtest/resources')]
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+// -Pviewer: recipe viewers in the dev runtime, '+'-separated (jei, emi, rei; none = without any)
+def viewers = providers.gradleProperty('viewer').getOrElse('jei').split('\\+') as List
+
+configurations {
+    common {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+    compileClasspath.extendsFrom common
+    runtimeClasspath.extendsFrom common
+    developmentFabric.extendsFrom common
+    shadowBundle {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+    devtestCompileClasspath.extendsFrom compileClasspath
+    devtestRuntimeClasspath.extendsFrom runtimeClasspath
+}
+
+loom.createRemapConfigurations(sourceSets.devtest)
+
+loom {
+    runs {
+        client {
+            client()
+            runDir = '../run-fabric'
+            property 'fastcraftbook.diag', 'true'
+            programArgs '--width', '1280', '--height', '760'
+        }
+        // Automated in-game scenario on Fabric. Quits by itself and writes run-test-fabric/fcb-devtest.log
+        testClient {
+            client()
+            source sourceSets.devtest
+            runDir = '../run-test-fabric'
+            programArgs '--width', '1280', '--height', '760'
+            property 'fastcraftbook.diag', 'true'
+            property 'fastcraftbook.devtest', providers.gradleProperty('devtestScenario').getOrElse('default')
+            property 'fastcraftbook.synthetic', providers.gradleProperty('synthetic').getOrElse('0')
+            property 'fastcraftbook.devtest.storageOnly', providers.gradleProperty('storageOnly').getOrElse('')
+            property 'fastcraftbook.devtest.window', providers.gradleProperty('devtestWindow').getOrElse('auto')
+        }
+    }
+}
+
+dependencies {
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    // NeoForge's config API on Fabric, also the settings screen (shown by Mod Menu)
+    modImplementation "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forgeconfigapiport_version}"
+
+    common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
+    shadowBundle project(path: ':common', configuration: 'transformProductionFabric')
+
+    // recipe viewers: optional at runtime
+    modCompileOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
+    modCompileOnly "maven.modrinth:emi:${emi_fabric_modrinth_version}"
+    modCompileOnly "maven.modrinth:rei:${rei_fabric_modrinth_version}"
+    modCompileOnly "maven.modrinth:architectury-api:${architectury_fabric_modrinth_version}"
+    modCompileOnly "maven.modrinth:cloth-config:${clothconfig_fabric_modrinth_version}"
+    modDevtestCompileOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
+    modDevtestCompileOnly "maven.modrinth:refined-storage:${refinedstorage_fabric_modrinth_version}"
+    devtestCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    if (viewers.contains('jei')) {
+        modLocalRuntime "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
+        // JEI's nested config library (Loom's dev runtime does not load jar-in-jar of dependencies)
+        modLocalRuntime "net.mezzdev.config:mezz_config-${minecraft_version}-fabric:${mezzconfig_version}"
+    }
+    if (viewers.contains('emi')) {
+        modLocalRuntime "maven.modrinth:emi:${emi_fabric_modrinth_version}"
+    }
+    if (viewers.contains('rei')) {
+        modLocalRuntime "maven.modrinth:rei:${rei_fabric_modrinth_version}"
+        modLocalRuntime "maven.modrinth:architectury-api:${architectury_fabric_modrinth_version}"
+        modLocalRuntime "maven.modrinth:cloth-config:${clothconfig_fabric_modrinth_version}"
+        // Cloth Config's nested math library (Loom's dev runtime does not load jar-in-jar of dependencies)
+        modLocalRuntime "me.shedaniel.cloth:basic-math:${clothmath_version}"
+    }
+    modLocalRuntime "maven.modrinth:modmenu:${modmenu_modrinth_version}"
+    // -Pstorage: Refined Storage is the only storage mod of the set with a Fabric build for 1.21.1
+    if (providers.gradleProperty('storage').isPresent()) {
+        modLocalRuntime "maven.modrinth:refined-storage:${refinedstorage_fabric_modrinth_version}"
+        // Refined Storage's own dependencies on Fabric
+        modLocalRuntime "maven.modrinth:cloth-config:${clothconfig_fabric_modrinth_version}"
+        modLocalRuntime "me.shedaniel.cloth:basic-math:${clothmath_version}"
+        modLocalRuntime("teamreborn:energy:${teamreborn_energy_version}") { transitive = false }
+        if (viewers.contains('jei')) {
+            modLocalRuntime "maven.modrinth:refined-storage-jei-integration:${refinedstorage_jei_fabric_modrinth_version}"
+        }
+        if (viewers.contains('emi')) {
+            modLocalRuntime "maven.modrinth:refined-storage-emi-integration:${refinedstorage_emi_fabric_modrinth_version}"
+        }
+        if (viewers.contains('rei')) {
+            modLocalRuntime "maven.modrinth:refined-storage-rei-integration:${refinedstorage_rei_fabric_modrinth_version}"
+        }
+    }
+}
+
+def replaceProperties = [
+        mod_id     : mod_id,
+        mod_name   : mod_name,
+        mod_version: mod_version,
+        mod_license: mod_license,
+]
+
+tasks.named('processResources', ProcessResources).configure {
+    inputs.properties replaceProperties
+    filesMatching('fabric.mod.json') {
+        expand replaceProperties
+    }
+}
+
+tasks.named('shadowJar').configure {
+    configurations = [project.configurations.shadowBundle]
+    archiveClassifier = 'dev-shadow'
+    inputs.properties replaceProperties
+    filesMatching('pack.mcmeta') {
+        expand replaceProperties
+    }
+    from(rootProject.file('LICENSE')) { rename { "LICENSE_${mod_id}" } }
+}
+
+tasks.named('remapJar').configure {
+    inputFile.set(tasks.named('shadowJar').flatMap { it.archiveFile })
+    archiveClassifier = null
+    destinationDirectory = rootProject.layout.buildDirectory.dir('libs')
+}
+
+tasks.named('jar', Jar).configure {
+    archiveClassifier = 'dev'
+}
+
+rootProject.ext.verifyReleaseJar(project, 'fabric.mod.json')
+rootProject.ext.devtestWatchdog(project, 'run-test-fabric')

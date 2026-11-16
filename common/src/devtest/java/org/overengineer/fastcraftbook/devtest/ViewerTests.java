@@ -2,7 +2,7 @@ package org.overengineer.fastcraftbook.devtest;
 
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.fml.ModList;
+import org.overengineer.fastcraftbook.platform.Platform;
 import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
 import org.overengineer.fastcraftbook.FastCraftBookConfig.RecipeViewerChoice;
@@ -22,7 +22,7 @@ final class ViewerTests {
     static String loaded() {
         StringBuilder sb = new StringBuilder();
         for (String[] m : new String[][]{{"jei", "jei"}, {"emi", "emi"}, {"rei", "roughlyenoughitems"}}) {
-            if (ModList.get().isLoaded(m[1])) {
+            if (Platform.get().isModLoaded(m[1])) {
                 sb.append(sb.isEmpty() ? "" : "+").append(m[0]);
             }
         }

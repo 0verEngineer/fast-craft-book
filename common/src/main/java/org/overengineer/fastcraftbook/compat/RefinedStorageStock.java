@@ -1,6 +1,5 @@
-package org.overengineer.fastcraftbook.neoforge.compat;
+package org.overengineer.fastcraftbook.compat;
 
-import org.overengineer.fastcraftbook.compat.NetworkStock;
 
 import com.refinedmods.refinedstorage.api.resource.ResourceKey;
 import com.refinedmods.refinedstorage.api.resource.list.ResourceList;

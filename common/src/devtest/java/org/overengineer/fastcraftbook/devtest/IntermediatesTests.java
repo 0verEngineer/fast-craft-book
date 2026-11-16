@@ -28,7 +28,7 @@ final class IntermediatesTests {
         // minecraft namespace, so they are tried first) that cannot work, and phantom membrane -> 2
         // string (devtest data, a stand-in for a modded silk -> string recipe) that can
         manyProducers(s, "lead", "minecraft:lead", "lead", "minecraft:phantom_membrane 2", "minecraft:slime_ball 1");
-        if (net.neoforged.fml.ModList.get().isLoaded("sophisticatedbackpacks")) {
+        if (org.overengineer.fastcraftbook.platform.Platform.get().isModLoaded("sophisticatedbackpacks")) {
             // a custom recipe type with tag ingredients: 4 #c:strings, 4 #c:leathers, #c:chests/wooden
             manyProducers(s, "backpack", "sophisticatedbackpacks:backpack", "backpack", "minecraft:phantom_membrane 2",
                     "minecraft:leather 4", "minecraft:chest 1");
