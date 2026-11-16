@@ -492,6 +492,23 @@ final class Scenarios {
             panel().debugSearch("");
         });
         s.sleep(2);
+        // a recipe tooltip lies over the neighbouring cells: their icons and counts must stay below it
+        s.run("tooltip over the grid: hover", mc -> {
+            BookPanel p = panel();
+            for (int i = 0; i < Math.min(p.debugListSize(), 8); i++) {
+                int[] c = p.debugCellCenter(i);
+                if (c != null && p.debugEntryLength(i) == 1) {
+                    DevTest.hover(mc, c[0], c[1]);
+                    return;
+                }
+            }
+        });
+        s.sleep(2);
+        s.run("tooltip over the grid", mc -> {
+            s.screenshot(mc, "crafting-tooltip");
+            DevTest.hover(mc, -100, -100);
+        });
+        s.sleep(2);
         // typing into the book's search field the way the keyboard does (on Fabric through the book's
         // invisible character forwarder, there is no event for typed characters)
         s.run("search field: click", mc -> {
