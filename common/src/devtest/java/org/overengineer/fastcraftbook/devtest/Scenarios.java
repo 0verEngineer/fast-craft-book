@@ -509,6 +509,41 @@ final class Scenarios {
             DevTest.hover(mc, -100, -100);
         });
         s.sleep(2);
+        // things the screen draws at its own depth over the side panel (the item on the cursor at +232,
+        // vanilla's and JEI's tooltips at +400) must cover the book's icons; they did not while the panel
+        // sat at +300 (icons at about +450)
+        final int[] probe = {-1, -1};
+        s.run("cursor item over the book: hover", mc -> {
+            int[] c = panel().debugCellCenter(0);
+            if (c == null) return;
+            probe[0] = c[0];
+            probe[1] = c[1];
+            mc.player.containerMenu.setCarried(new net.minecraft.world.item.ItemStack(Items.RED_WOOL));
+            DevTest.hover(mc, c[0], c[1]);
+        });
+        s.sleep(3);
+        s.run("cursor item over the book", mc -> {
+            if (probe[0] < 0) {
+                s.check(false, "a book cell to put the cursor item over");
+                return;
+            }
+            double scale = mc.getWindow().getGuiScale();
+            int px = (int) ((probe[0] + 2) * scale);
+            int py = (int) ((probe[1] + 2) * scale);
+            int rgba;
+            try (com.mojang.blaze3d.platform.NativeImage img =
+                         net.minecraft.client.Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+                rgba = img.getPixelRGBA(px, py); // ABGR
+            }
+            int r = rgba & 0xFF, gr = (rgba >> 8) & 0xFF, b = (rgba >> 16) & 0xFF;
+            // red wool (shaded side: about 66/16/14) instead of the grey diorite icon under it
+            s.check(r > 40 && r > 2 * gr && r > 2 * b,
+                    "the item on the cursor is drawn over the book's icons (pixel r=" + r + " g=" + gr + " b=" + b + ")");
+            s.screenshot(mc, "cursor-item-over-book");
+            mc.player.containerMenu.setCarried(net.minecraft.world.item.ItemStack.EMPTY);
+            DevTest.hover(mc, -100, -100);
+        });
+        s.sleep(2);
         // typing into the book's search field the way the keyboard does (on Fabric through the book's
         // invisible character forwarder, there is no event for typed characters)
         s.run("search field: click", mc -> {

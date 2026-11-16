@@ -76,6 +76,11 @@
   font characters (✔ ✕ ⤢ ⚙) that vanilla takes from its fallback font, which font mods and
   resource packs that replace the default font often leave out. They are now the mod's own
   sprites.
+- Tooltips of other mods lay under the book's icons: hovering an item in JEI's list showed a
+  tooltip over the book with the book's icons and counts drawn through it, and the item on the
+  cursor went under the icons too. The side panel was drawn far above the screen (its icons
+  ended up higher than the tooltips of vanilla and JEI); it now sits low enough that everything
+  the screen draws on top stays on top. The book's own tooltip and popup are still above it.
 
 ## [0.1.0-beta.1] - 2026-11-14
 

@@ -213,7 +213,9 @@ the count went up) and stops on anything unexpected.
 
 ## GUI details that bit before
 
-- Z-order inside the panel: the panel draws at +300 (fullscreen +400), grid items reach about
+- Z-order inside the panel: the side panel draws at +100 (`panelZ`, fullscreen +400), low enough
+  that its content stays below other mods' tooltips (+400) and the item on the cursor (+232 +
+  item); at +300 its icons showed through JEI's tooltips. Grid items reach about
   +160 above that and their count text +200. The alternatives popup sits `POPUP_Z` (300) above
   the panel and the tooltip above the popup. Overlays drawn on top of items need a higher z or
   `RenderType.guiOverlay()`.

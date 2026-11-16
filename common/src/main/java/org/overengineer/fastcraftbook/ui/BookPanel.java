@@ -555,7 +555,7 @@ public final class BookPanel {
         GhostRecipeFiller.render(g, screen, step);
 
         g.pose().pushPose();
-        g.pose().translate(0, 0, fullscreen ? 400 : 300);
+        g.pose().translate(0, 0, panelZ());
         if (!isActive()) {
             if (!fullscreen && index != null && !station.isEmpty()) {
                 renderToggle(g, mx, my);
@@ -615,11 +615,20 @@ public final class BookPanel {
         if (!tooltip.isEmpty()) {
             g.pose().pushPose();
             // above the popup and its items (see renderPopup)
-            g.pose().translate(0, 0, (fullscreen ? 400 : 300) + POPUP_Z + 100);
+            g.pose().translate(0, 0, panelZ() + POPUP_Z + 100);
             g.renderComponentTooltip(font, tooltip, mx, my);
             g.pose().popPose();
         }
         finishFrame();
+    }
+
+    /**
+     * Depth of the panel. The side panel stays low enough that its icons and counts (up to about +210 above
+     * it) remain below other tooltips (vanilla, JEI and EMI draw theirs at +400) and the item on the cursor
+     * (+232 plus the item's +150). Fullscreen covers everything and no other tooltip can show then.
+     */
+    private int panelZ() {
+        return fullscreen ? 400 : 100;
     }
 
     private void finishFrame() {
