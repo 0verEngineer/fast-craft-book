@@ -148,20 +148,90 @@ class BookListTest {
         assertEquals(1, list.size());
     }
 
-    @Test
-    void pinnedComeFirstAndFitsFilterApplies() {
+    BookList.Request favorites(int... items) {
         BookList.Request req = new BookList.Request();
         req.categories = new int[]{crafting};
         req.split = BookList.Split.FULL;
-        req.pinned = new int[]{4, 5};      // 5 is smelting -> not at this station
-        req.fits = idx.fits2x2;            // excludes torch (recipe 2)
+        req.favoriteItems = items;
+        return req;
+    }
+
+    BookList build(BookList.Request req) {
         BookList list = new BookList(idx, st, m);
         list.build(req, BookList.universe(idx, req.categories));
-        List<List<Integer>> e = entries(list);
-        assertEquals(List.of(4), e.get(0));
-        assertEquals(BookList.FLAG_PINNED, list.flags(list.entryAt(0)) & BookList.FLAG_PINNED);
-        assertFalse(e.contains(List.of(2)));
-        assertEquals(5, e.size()); // pinned 4 + 0,1,3,4
+        return list;
+    }
+
+    @Test
+    void favoritesComeFirstPerItemWithoutDuplicates() {
+        BookList.Request req = favorites(13, 14, 10); // 14 is smelting -> not at this station
+        req.fits = idx.fits2x2;                        // excludes torch (recipe 2)
+        BookList list = build(req);
+        // all recipes of a favorite item form one entry (also in FULL split mode), in add order
+        assertEquals(List.of(List.of(4), List.of(0, 3), List.of(1)), entries(list));
+        assertEquals(BookList.FLAG_FAVORITE, list.flags(list.entryAt(0)) & BookList.FLAG_FAVORITE);
+        assertEquals(BookList.FLAG_FAVORITE, list.flags(list.entryAt(1)) & BookList.FLAG_FAVORITE);
+        assertEquals(0, list.flags(list.entryAt(2)) & BookList.FLAG_FAVORITE);
+        assertEquals(2, list.favoriteCount());
+    }
+
+    @Test
+    void craftableFavoritesFirstThenAddOrder() {
+        inv(GOLD, 1); // machine (item 13) craftable
+        assertEquals(List.of(List.of(4), List.of(0, 3), List.of(1), List.of(2)), entries(build(favorites(10, 13))));
+        inv();
+        assertEquals(List.of(List.of(0, 3), List.of(4), List.of(1), List.of(2)), entries(build(favorites(10, 13))));
+    }
+
+    @Test
+    void favoritesFollowTabAndSearch() {
+        BookList.Request req = favorites(10, 13);
+        req.tabItems = RecipeIndex.newBitmap(20);
+        RecipeIndex.setBit(req.tabItems, 13);
+        RecipeIndex.setBit(req.tabItems, 11);
+        assertEquals(List.of(List.of(4), List.of(1)), entries(build(req)), "iron sword is not in this tab");
+        req = favorites(10, 13);
+        req.search = RecipeIndex.newBitmap(idx.recipeCount);
+        RecipeIndex.setBit(req.search, 0);
+        RecipeIndex.setBit(req.search, 1);
+        assertEquals(List.of(List.of(0), List.of(1)), entries(build(req)), "only the recipes matching the search");
+    }
+
+    @Test
+    void favoritesTabListsOnlyFavoritesUsableHere() {
+        BookList.Request req = favorites(12, 13, 14);
+        req.favoritesOnly = true;
+        assertEquals(List.of(List.of(2), List.of(4)), entries(build(req)), "no smelting favorite at the crafting table");
+        req.craftableMask = idx.fits2x2; // inventory with showAllRecipesInSurvival: the torch needs 3x3
+        assertEquals(List.of(List.of(4)), entries(build(req)));
+        inv(COAL, 1, STICK, 1);
+        req = favorites(12, 13);
+        req.favoritesOnly = true;
+        req.craftableOnly = true;
+        assertEquals(List.of(List.of(2)), entries(build(req)), "craftable only applies to the favorites tab too");
+    }
+
+    @Test
+    void stickyOrderKeepsFavoritesInPlaceWhileOpen() {
+        inv(GOLD, 1);
+        BookList.Request req = favorites(10, 13);
+        req.sticky = new BookList.StickyOrder();
+        BookList list = build(req);
+        assertEquals(List.of(List.of(4), List.of(0, 3)), entries(list).subList(0, 2), "craftable favorite first");
+        inv(IRON, 2, STICK, 1); // machine no longer, iron sword now craftable
+        assertTrue(list.isStale());
+        list.build(req, BookList.universe(idx, req.categories));
+        assertEquals(List.of(List.of(4), List.of(0, 3)), entries(list).subList(0, 2), "nothing moves while open");
+        req.favoriteItems = new int[]{10, 13, 11}; // added while open: appended
+        list.build(req, BookList.universe(idx, req.categories));
+        assertEquals(List.of(List.of(4), List.of(0, 3), List.of(1)), entries(list).subList(0, 3));
+        req.sticky = new BookList.StickyOrder(); // reopened: craftable first again
+        list.build(req, BookList.universe(idx, req.categories));
+        assertEquals(List.of(List.of(0, 3), List.of(4), List.of(1)), entries(list).subList(0, 3));
+        req.sticky = null; // stableOrder off: sorted on every change
+        inv(GOLD, 1);
+        list.build(req, BookList.universe(idx, req.categories));
+        assertEquals(List.of(List.of(4), List.of(0, 3), List.of(1)), entries(list).subList(0, 3));
     }
 
     @Test
@@ -171,18 +241,18 @@ class BookListTest {
         req.categories = new int[]{crafting};
         req.split = BookList.Split.FULL;
         req.craftableOnly = true;
-        req.pinned = new int[]{1, 4}; // gold sword is not craftable, machine is
+        req.favoriteItems = new int[]{11, 13}; // gold sword is not craftable, machine is
         BookList list = new BookList(idx, st, m);
         list.build(req, BookList.universe(idx, req.categories));
-        assertEquals(List.of(List.of(4), List.of(4)), entries(list), "pinned machine, then machine");
+        assertEquals(List.of(List.of(4)), entries(list), "favorite machine, not listed again");
 
         inv(IRON, 2, STICK, 1, GOLD, 2); // counts only: iron and gold sword become craftable
         assertFalse(list.isStale());
-        assertEquals(List.of(List.of(1), List.of(4), List.of(0), List.of(1), List.of(4)), entries(list));
+        assertEquals(List.of(List.of(1), List.of(4), List.of(0)), entries(list));
 
         req.partition = false; // craftable only needs the partition; without it nothing is filtered
         list.build(req, BookList.universe(idx, req.categories));
-        assertEquals(7, list.size());
+        assertEquals(5, list.size());
     }
 
     @Test

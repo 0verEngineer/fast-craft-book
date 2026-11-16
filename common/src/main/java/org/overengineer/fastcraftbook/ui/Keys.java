@@ -15,7 +15,8 @@ public final class Keys {
 
     public static final KeyMapping TOGGLE_BOOK = Platform.get().keyMapping("key.fastcraftbook.toggle", GLFW.GLFW_KEY_F8, false, CATEGORY);
     public static final KeyMapping FULLSCREEN = Platform.get().keyMapping("key.fastcraftbook.fullscreen", GLFW.GLFW_KEY_F8, true, CATEGORY);
-    public static final KeyMapping PIN = Platform.get().keyMapping("key.fastcraftbook.pin", GLFW.GLFW_KEY_A, false, CATEGORY);
+    /** Id "pin" from the time favorites were pins: keeps existing bindings. */
+    public static final KeyMapping FAVORITE = Platform.get().keyMapping("key.fastcraftbook.pin", GLFW.GLFW_KEY_A, false, CATEGORY);
     public static final KeyMapping CYCLE_LOCK = Platform.get().keyMapping("key.fastcraftbook.cycle_lock", GLFW.GLFW_KEY_LEFT_ALT, false, CATEGORY);
     public static final KeyMapping RECIPE_VIEW = Platform.get().keyMapping("key.fastcraftbook.recipe_view", GLFW.GLFW_KEY_R, false, CATEGORY);
     public static final KeyMapping USAGE_VIEW = Platform.get().keyMapping("key.fastcraftbook.usage_view", GLFW.GLFW_KEY_U, false, CATEGORY);
@@ -25,7 +26,7 @@ public final class Keys {
 
     /** All mappings, for the loader to register. */
     public static java.util.List<KeyMapping> all() {
-        return java.util.List.of(TOGGLE_BOOK, FULLSCREEN, PIN, CYCLE_LOCK, RECIPE_VIEW, USAGE_VIEW);
+        return java.util.List.of(TOGGLE_BOOK, FULLSCREEN, FAVORITE, CYCLE_LOCK, RECIPE_VIEW, USAGE_VIEW);
     }
 
     public static boolean matches(KeyMapping key, int keyCode, int scanCode) {

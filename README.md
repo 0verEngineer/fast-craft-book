@@ -76,7 +76,7 @@ the storage's slots and the upgrade's grid count, a click fills the upgrade's gr
 | Toggle the side panel | book button at the top left, or **F8** |
 | Fullscreen mode | button in the panel header, or **Shift+F8**; a click transfers and closes |
 | Transfer a recipe | left click, **Shift** + click for as many as possible |
-| Pin / unpin | **A** over an entry (pinned recipes are listed first) |
+| Favorite / unfavorite | **A** or middle click over an entry (see below) |
 | Show recipe / usages in the viewer | **R** / **U** over an entry |
 | Choose another alternative | hold **Left Alt**; the mouse wheel then steps through them |
 | Search | see below; Ctrl+F focuses the field, right click clears it |
@@ -95,6 +95,16 @@ corner means you have some of the ingredients, a red cross that the recipe canno
 this station. The switch at the bottom right toggles **instant craft**: a click then crafts
 the recipe and moves the result into your inventory. The checkbox next to it shows
 **craftable only**: just the recipes you can make right now with your inventory.
+
+### Favorites
+
+**A** or a middle click over an entry makes its result item a favorite: all recipes for that item
+are listed as one entry at the top, marked with a small star, craftable favorites first, then the
+others in the order they were added (they keep their place while the screen is open). Favorites
+at the top follow the selected creative tab and the search. The star tab at the far left of the
+tab strip lists only the favorites that can be made at this station. `favoriteStar` (off by
+default) adds a clickable star to the corner of the entry under the mouse. Pins of earlier
+versions become favorites of their recipe's item.
 
 ### Search
 
@@ -194,13 +204,13 @@ Packages in `common/src/main/java/org/overengineer/fastcraftbook`:
 platform/  Platform: what common needs from the loader (mod list, paths, keys, config screen, ...)
 index/     immutable inverted index (CSR int arrays), builder, disk cache format   - headless
 state/     craftability state, inventory cascade, exact matcher                     - headless
-query/     book list (partition, groups, pins), search, station resolution
+query/     book list (partition, groups, favorites), search, station resolution
 viewer/    recipe viewer interface and selection, component variants, cache store
 viewer/jei/  JEI backend: recipe extraction, transfer handlers with our own context, lookups
 viewer/emi/  EMI backend; viewer/rei/  REI backend
 transfer/  transfer through the viewer, click fallback (brewing stand, smithing table), vanilla
            place-recipe fallback
-feature/   instant craft, ghost recipe, pins, rotation lock, mod names
+feature/   instant craft, ghost recipe, favorites, rotation lock, mod names
 ui/        overlay panel and the screen event glue
 ```
 

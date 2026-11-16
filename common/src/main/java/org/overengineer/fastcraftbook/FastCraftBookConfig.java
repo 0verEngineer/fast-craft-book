@@ -34,6 +34,7 @@ public final class FastCraftBookConfig {
     public static final ModConfigSpec.BooleanValue AUTO_FILL_GHOST_RECIPE;
     public static final ModConfigSpec.BooleanValue PINYIN_SEARCH;
     public static final ModConfigSpec.BooleanValue INCLUDE_HIDDEN_RECIPES;
+    public static final ModConfigSpec.BooleanValue FAVORITE_STAR;
 
     public static final ModConfigSpec.EnumValue<PanelSide> PANEL_SIDE;
     public static final ModConfigSpec.IntValue PANEL_OFFSET_SIDE;
@@ -110,6 +111,9 @@ public final class FastCraftBookConfig {
                 .define("saveRecipeBookPosition", true);
         AUTO_FILL_GHOST_RECIPE = b.comment("Show a ghost recipe in the crafting grid while hovering a recipe.")
                 .define("autoFillGhostRecipe", true);
+        FAVORITE_STAR = b.comment("Show a star in the corner of the entry under the mouse; a click on it adds or removes the",
+                        "favorite. The favorite key (A) and a middle click work regardless.")
+                .define("favoriteStar", false);
         PINYIN_SEARCH = b.comment("Match Chinese item names by pinyin. Only offered for zh_* languages.")
                 .define("pinyinSearch", false);
         RECIPE_VIEWER = b.comment("Recipe viewer the book reads its recipes from. AUTO: JEI if it runs (EMI replaces it when both",

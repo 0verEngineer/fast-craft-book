@@ -25,6 +25,8 @@
   "fastcraftbook.settings": "Einstellungen",
   "fastcraftbook.category.all": "Alle Kategorien",
   "fastcraftbook.tab.all": "Alle Items",
+  "fastcraftbook.tab.favorites": "Favoriten",
+  "fastcraftbook.tab.favorites.empty": "Hier gibt es noch keine Favoriten. %s oder die mittlere Maustaste über einem Eintrag macht sein Item zum Favoriten.",
   "fastcraftbook.tab.empty": "Hier keine Rezepte",
   "fastcraftbook.tooltip.craftable": "Herstellbar",
   "fastcraftbook.tooltip.intermediates": "Über Zwischenprodukte herstellbar:",
@@ -39,8 +41,8 @@
   "fastcraftbook.tooltip.missing": "Zutaten fehlen",
   "fastcraftbook.tooltip.incompatible": "Hier nicht herstellbar",
   "fastcraftbook.tooltip.alternatives": "%s alternative Rezepte",
-  "fastcraftbook.tooltip.pinned": "Angepinnt",
-  "fastcraftbook.tooltip.keys": "%s: anpinnen, %s: Rezept zeigen, %s: Verwendungen, %s halten: Rotation anhalten",
+  "fastcraftbook.tooltip.favorite": "Favorit",
+  "fastcraftbook.tooltip.keys": "%s oder mittlere Maustaste: Favorit, %s: Rezept zeigen, %s: Verwendungen, %s halten: Rotation anhalten",
   "fastcraftbook.instant.on": "Sofort herstellen: AN",
   "fastcraftbook.instant.off": "Sofort herstellen: AUS",
   "fastcraftbook.instant.explain": "Wenn an, stellt ein Klick auf ein Rezept es sofort her und legt das Ergebnis ins Inventar. Shift halten stellt so viel wie möglich her.",
@@ -56,7 +58,7 @@
   "key.categories.fastcraftbook": "Fast Craft Book",
   "key.fastcraftbook.toggle": "Rezeptbuch umschalten",
   "key.fastcraftbook.fullscreen": "Rezeptbuch im Vollbild",
-  "key.fastcraftbook.pin": "Rezept anpinnen",
+  "key.fastcraftbook.pin": "Favorit (hinzufügen oder entfernen)",
   "key.fastcraftbook.cycle_lock": "Halten: Rotation der Alternativen anhalten",
   "key.fastcraftbook.recipe_view": "Rezept in JEI zeigen",
   "key.fastcraftbook.usage_view": "Verwendungen in JEI zeigen",
@@ -162,5 +164,7 @@
   "fastcraftbook.configuration.creativeTabSearchMode": "% Creative-Tab",
   "fastcraftbook.configuration.creativeTabSearchMode.tooltip": "Name des Creative-Tabs, in dem ein Item steht. ENABLED: Ein Wort ohne Präfix sucht auch dort. REQUIRE_PREFIX: nur mit dem Präfix. DISABLED: Das Präfix ist ein normales Zeichen.",
   "fastcraftbook.configuration.syncViewerSearch": "Suche mit dem Viewer teilen",
-  "fastcraftbook.configuration.syncViewerSearch.tooltip": "Was du ins Suchfeld des Buchs tippst, landet auch im Suchfeld von JEI, EMI oder REI, und umgekehrt."
+  "fastcraftbook.configuration.syncViewerSearch.tooltip": "Was du ins Suchfeld des Buchs tippst, landet auch im Suchfeld von JEI, EMI oder REI, und umgekehrt.",
+  "fastcraftbook.configuration.favoriteStar": "Anklickbarer Stern",
+  "fastcraftbook.configuration.favoriteStar.tooltip": "Zeigt in der Ecke des Eintrags unter der Maus einen Stern; ein Klick darauf fügt den Favoriten hinzu oder entfernt ihn. Taste und mittlere Maustaste gehen unabhängig davon."
 }

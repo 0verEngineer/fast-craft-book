@@ -25,6 +25,8 @@
   "fastcraftbook.settings": "Settings",
   "fastcraftbook.category.all": "All categories",
   "fastcraftbook.tab.all": "All items",
+  "fastcraftbook.tab.favorites": "Favorites",
+  "fastcraftbook.tab.favorites.empty": "No favorites here yet. %s or a middle click over an entry makes its item a favorite.",
   "fastcraftbook.tab.empty": "No recipes here",
   "fastcraftbook.tooltip.craftable": "Craftable",
   "fastcraftbook.tooltip.intermediates": "Craftable via intermediates:",
@@ -39,8 +41,8 @@
   "fastcraftbook.tooltip.missing": "Missing ingredients",
   "fastcraftbook.tooltip.incompatible": "Cannot be crafted here",
   "fastcraftbook.tooltip.alternatives": "%s alternative recipes",
-  "fastcraftbook.tooltip.pinned": "Pinned",
-  "fastcraftbook.tooltip.keys": "%s: pin, %s: show recipe, %s: show usages, hold %s: stop rotation",
+  "fastcraftbook.tooltip.favorite": "Favorite",
+  "fastcraftbook.tooltip.keys": "%s or middle click: favorite, %s: show recipe, %s: show usages, hold %s: stop rotation",
   "fastcraftbook.instant.on": "Instant craft: ON",
   "fastcraftbook.instant.off": "Instant craft: OFF",
   "fastcraftbook.instant.explain": "When on, clicking a recipe crafts it right away and moves the result into your inventory. Hold Shift to craft as many as possible.",
@@ -56,7 +58,7 @@
   "key.categories.fastcraftbook": "Fast Craft Book",
   "key.fastcraftbook.toggle": "Toggle recipe book",
   "key.fastcraftbook.fullscreen": "Fullscreen recipe book",
-  "key.fastcraftbook.pin": "Pin recipe",
+  "key.fastcraftbook.pin": "Favorite (add or remove)",
   "key.fastcraftbook.cycle_lock": "Hold to stop alternative rotation",
   "key.fastcraftbook.recipe_view": "Show recipe in JEI",
   "key.fastcraftbook.usage_view": "Show usages in JEI",
@@ -162,5 +164,7 @@
   "fastcraftbook.configuration.creativeTabSearchMode": "% Creative tab",
   "fastcraftbook.configuration.creativeTabSearchMode.tooltip": "Name of the creative tab an item is in. ENABLED: a word without prefix is searched there too. REQUIRE_PREFIX: only with the prefix. DISABLED: the prefix is a normal character.",
   "fastcraftbook.configuration.syncViewerSearch": "Share search with the viewer",
-  "fastcraftbook.configuration.syncViewerSearch.tooltip": "What you type into the book's search field also goes into the search field of JEI, EMI or REI, and the other way round."
+  "fastcraftbook.configuration.syncViewerSearch.tooltip": "What you type into the book's search field also goes into the search field of JEI, EMI or REI, and the other way round.",
+  "fastcraftbook.configuration.favoriteStar": "Clickable star",
+  "fastcraftbook.configuration.favoriteStar.tooltip": "Show a star in the corner of the entry under the mouse; a click on it adds or removes the favorite. The key and a middle click work regardless."
 }

@@ -39,7 +39,7 @@ which recipes are touched by the few dozen item types you carry?
 - **Machines.** Items in a furnace's input and output slots count; results can be used right away.
 - **Alternatives** of the same result are grouped; the item's own recipe is preferred over extra
   recipes a pack adds.
-- **Pins, fullscreen mode, creative tab filters, ghost recipes, recipe and usage lookup in your viewer.**
+- **Favorites** (own tab, on top of every tab), **fullscreen mode, creative tab filters, ghost recipes, recipe and usage lookup in your viewer.**
 - English and German, every option explained in the settings screen.
 
 ![Fullscreen mode with the craftable recipes of a crafting table](images/gallery/fullscreen.png)
@@ -57,7 +57,7 @@ which recipes are touched by the few dozen item types you carry?
 | Toggle the panel | **F8** or the book button |
 | Fullscreen | **Shift+F8** or the button in the panel header |
 | Transfer a recipe | left click, **Shift** + click for as many as possible |
-| Pin / unpin | **A** over an entry |
+| Favorite / unfavorite | **A** or middle click over an entry |
 | Recipe / usages in the viewer | **R** / **U** over an entry |
 | Choose another alternative | hold **Left Alt** and use the mouse wheel |
 

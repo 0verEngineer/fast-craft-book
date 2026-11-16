@@ -13,7 +13,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
-import org.overengineer.fastcraftbook.feature.PinManager;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.state.CraftabilityState;
 import org.overengineer.fastcraftbook.ui.BookController;
@@ -265,20 +264,7 @@ final class Scenarios {
             p.debugSearch("");
         });
         SearchTests.add(s);
-        s.run("pin", mc -> {
-            BookPanel p = panel();
-            RecipeIndex idx = BookRuntime.index();
-            int last = p.debugEntryRecipe(p.debugListSize() - 1);
-            PinManager.toggle(idx, last);
-        });
-        s.sleep(2);
-        s.run("pin checks", mc -> {
-            BookPanel p = panel();
-            RecipeIndex idx = BookRuntime.index();
-            s.check(PinManager.pinned(idx).length == 1, "one recipe pinned");
-            s.check((p.debugEntryFlags(0) & 1) != 0, "pinned recipe is listed first");
-            PinManager.toggle(idx, PinManager.pinned(idx)[0]);
-        });
+        FavoriteTests.add(s);
         s.run("fullscreen", mc -> panel().debugSetFullscreen(true));
         s.sleep(5);
         s.run("fullscreen shot", mc -> s.screenshot(mc, "crafting-fullscreen"));

@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 import org.overengineer.fastcraftbook.feature.ChainCrafter;
 import org.overengineer.fastcraftbook.feature.InstantCraftManager;
 import org.overengineer.fastcraftbook.feature.ModNameProvider;
-import org.overengineer.fastcraftbook.feature.PinManager;
+import org.overengineer.fastcraftbook.feature.FavoriteManager;
 import org.overengineer.fastcraftbook.platform.Platform;
 import org.overengineer.fastcraftbook.query.StationResolver;
 import org.overengineer.fastcraftbook.ui.BookController;
@@ -29,7 +29,7 @@ public final class FastCraftBookClient {
         }
         BookRuntime.addIndexListener(() -> {
             StationResolver.clear();
-            PinManager.onIndexChanged();
+            FavoriteManager.onIndexChanged();
             BookPanel.onIndexChanged();
             CreativeTabFilter.schedulePrebuild();
             ModNameProvider.clear(); // the language may have changed

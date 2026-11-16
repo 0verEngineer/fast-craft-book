@@ -17,7 +17,7 @@ import java.util.Set;
 
 /**
  * Small JSON file for UI state that is not configuration: whether the book is open, the last
- * position per station (saveRecipeBookPosition) and the pinned recipes.
+ * position per station (saveRecipeBookPosition) and the favorite items.
  * Stored in {@code config/fastcraftbook-state.json}. Written on change, read once.
  */
 public final class PersistentState {
@@ -30,6 +30,7 @@ public final class PersistentState {
     public static final class Data {
         public boolean open = true;
         public Map<String, Position> positions = new HashMap<>();
+        /** Favorite items ("minecraft:stick"); older versions stored pinned recipes ("category|id") here. */
         public Set<String> pins = new LinkedHashSet<>();
         /** brbe behaviour: pinyin search is switched on the first time a zh_* language is used. */
         public boolean pinyinDefaulted;

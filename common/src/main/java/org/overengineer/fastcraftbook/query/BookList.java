@@ -46,11 +46,17 @@ public final class BookList {
         public boolean merge;
         public boolean partition = true;
         /**
-         * List only entries that pass the exact check (pinned ones included). Needs
+         * List only entries that pass the exact check (favorites included). Needs
          * {@link #partition}: the whole front half is verified, the back half is never shown.
          */
         public boolean craftableOnly;
-        public int[] pinned = new int[0];
+        /**
+         * Favorite result items (item ids) in the order they were added. All recipes of such an item
+         * that pass the filters form one entry at the top, and are not listed again further down.
+         */
+        public int[] favoriteItems = new int[0];
+        /** List only the favorites (the favorites tab); recipes outside {@link #craftableMask} are left out. */
+        public boolean favoritesOnly;
         /** Keeps craftable entries where they were first shown (one per open screen), null = base order. */
         public StickyOrder sticky;
         /** Crafting intermediates at this station, null = off. */
@@ -68,7 +74,8 @@ public final class BookList {
             r.merge = merge;
             r.partition = partition;
             r.craftableOnly = craftableOnly;
-            r.pinned = pinned;
+            r.favoriteItems = favoriteItems;
+            r.favoritesOnly = favoritesOnly;
             r.sticky = sticky;
             r.intermediates = intermediates;
             return r;
@@ -95,6 +102,9 @@ public final class BookList {
         private int[] claimed = new int[0]; // per recipe: build stamp of the entry that took it
         private int stamp;
         private int next = 1;
+        // favorite items in the order they were first shown
+        private int[] favorites = new int[0];
+        private boolean favoritesKnown;
 
         int of(int recipe) {
             return recipe < rank.length ? rank[recipe] : 0;
@@ -118,7 +128,7 @@ public final class BookList {
         }
     }
 
-    public static final int FLAG_PINNED = 1;
+    public static final int FLAG_FAVORITE = 1;
     public static final int FLAG_FRONT = 2;
 
     private final RecipeIndex index;
@@ -142,8 +152,10 @@ public final class BookList {
     private int entryCount;
 
     // ordered lists of entry ids
-    private int[] pinnedAll = new int[0];
-    private int[] pinnedList = new int[0]; // shown: all pinned, or only craftable ones
+    private int[] favoriteAll = new int[0]; // one entry per favorite item, in add order
+    private int[] favoriteItemOf = new int[0]; // item of each favoriteAll entry
+    private int[] favoriteList = new int[0]; // shown: ordered, in craftable only mode only craftable ones
+    private boolean favoritesOnly;
     private int[] front = new int[0];
     private int frontSize;
     private int[] middle = new int[0]; // candidates via intermediates
@@ -204,6 +216,7 @@ public final class BookList {
         this.craftableOnly = req.craftableOnly && req.partition;
         this.sticky = req.sticky;
         this.intermediates = req.partition ? req.intermediates : null;
+        this.favoritesOnly = req.favoritesOnly;
         builtAtTypes = state.typesVersion();
         memberCount = 0;
         entryCount = 0;
@@ -215,21 +228,16 @@ public final class BookList {
         int[] pass = new int[universe.length];
         int passSize = 0;
         for (int r : universe) {
-            if (accepts(req, r)) {
+            if (accepts(req, r) && (!req.favoritesOnly || req.craftableMask == null || RecipeIndex.bit(req.craftableMask, r))) {
                 pass[passSize++] = r;
             }
         }
 
-        // 2) pinned entries
-        pinnedAll = new int[req.pinned.length];
-        int pinnedSize = 0;
-        for (int r : req.pinned) {
-            if (r >= 0 && r < index.recipeCount && inCategories(req.categories, index.recipeCategoryId[r])
-                    && (req.fits == null || RecipeIndex.bit(req.fits, r))) {
-                pinnedAll[pinnedSize++] = addEntry(new int[]{r}, 0, 1, FLAG_PINNED);
-            }
+        // 2) favorites: all recipes of a favorite item in one entry, taken out of the rest
+        passSize = extractFavorites(req.favoriteItems, pass, passSize);
+        if (req.favoritesOnly) {
+            passSize = 0;
         }
-        pinnedAll = Arrays.copyOf(pinnedAll, pinnedSize);
 
         // 3) group and partition
         if (req.split == Split.FULL) {
@@ -248,6 +256,104 @@ public final class BookList {
             extractSticky();
         }
         resetVerification();
+    }
+
+    private int extractFavorites(int[] favoriteItems, int[] pass, int passSize) {
+        favoriteAll = new int[0];
+        favoriteItemOf = new int[0];
+        if (favoriteItems.length == 0) {
+            return passSize;
+        }
+        long[] isFavorite = RecipeIndex.newBitmap(index.itemCount);
+        for (int item : favoriteItems) {
+            if (item >= 0 && item < index.itemCount) {
+                RecipeIndex.setBit(isFavorite, item);
+            }
+        }
+        int[] favRecipes = new int[16];
+        int favCount = 0;
+        int kept = 0;
+        for (int i = 0; i < passSize; i++) {
+            int r = pass[i];
+            int item = index.recipeResultItem[r];
+            if (item >= 0 && item < index.itemCount && RecipeIndex.bit(isFavorite, item)) {
+                if (favCount == favRecipes.length) favRecipes = Arrays.copyOf(favRecipes, favCount * 2);
+                favRecipes[favCount++] = r;
+            } else {
+                pass[kept++] = r;
+            }
+        }
+        if (favCount > 0) {
+            int[] group = new int[favCount];
+            favoriteAll = new int[favoriteItems.length];
+            favoriteItemOf = new int[favoriteItems.length];
+            int n = 0;
+            for (int item : favoriteItems) {
+                int len = 0;
+                for (int k = 0; k < favCount; k++) {
+                    if (index.recipeResultItem[favRecipes[k]] == item) {
+                        group[len++] = favRecipes[k];
+                    }
+                }
+                if (len > 0) {
+                    favoriteItemOf[n] = item;
+                    favoriteAll[n++] = addEntry(group, 0, len, FLAG_FAVORITE);
+                }
+            }
+            favoriteAll = Arrays.copyOf(favoriteAll, n);
+            favoriteItemOf = Arrays.copyOf(favoriteItemOf, n);
+        }
+        return kept;
+    }
+
+    /**
+     * Favorites in display order: craftable ones (directly or via intermediates) first, then the
+     * rest, each in the order they were added. With a {@link StickyOrder} the order of the first
+     * time is kept while the screen is open; favorites added meanwhile come last.
+     */
+    private void orderFavorites() {
+        int n = favoriteAll.length;
+        int[] shown = new int[n];
+        int m = 0;
+        boolean[] ok = new boolean[n];
+        for (int i = 0; i < n; i++) {
+            ok[i] = isEntryCraftable(favoriteAll[i]) || isEntryViaIntermediates(favoriteAll[i]);
+        }
+        StickyOrder so = sticky;
+        if (so != null && so.favoritesKnown) {
+            boolean[] placed = new boolean[n];
+            for (int item : so.favorites) {
+                for (int i = 0; i < n; i++) {
+                    if (!placed[i] && favoriteItemOf[i] == item) {
+                        placed[i] = true;
+                        if (ok[i] || !craftableOnly) shown[m++] = favoriteAll[i];
+                    }
+                }
+            }
+            for (int i = 0; i < n; i++) {
+                if (!placed[i]) {
+                    so.favorites = Arrays.copyOf(so.favorites, so.favorites.length + 1);
+                    so.favorites[so.favorites.length - 1] = favoriteItemOf[i];
+                    if (ok[i] || !craftableOnly) shown[m++] = favoriteAll[i];
+                }
+            }
+        } else {
+            int[] items = new int[n];
+            int k = 0;
+            for (int pass = 0; pass < 2; pass++) {
+                for (int i = 0; i < n; i++) {
+                    if (ok[i] == (pass == 0)) {
+                        items[k++] = favoriteItemOf[i];
+                        if (ok[i] || !craftableOnly) shown[m++] = favoriteAll[i];
+                    }
+                }
+            }
+            if (so != null && n > 0) {
+                so.favorites = items;
+                so.favoritesKnown = true;
+            }
+        }
+        favoriteList = Arrays.copyOf(shown, m);
     }
 
     /**
@@ -537,22 +643,14 @@ public final class BookList {
         viaVerifiedSize = 0;
         viaFailedSize = 0;
         secondPointer = 0;
+        orderFavorites(); // few entries: checked right away
         if (!craftableOnly) {
-            pinnedList = pinnedAll;
             return;
         }
         // craftable only: the size must be exact, so verify the whole front half and the second
         // queue now. Bounded by the candidates, which is what paging to the end verifies anyway.
         verifyUpTo(frontSize);
         verifySecondUpTo(second);
-        int n = 0;
-        int[] shown = new int[pinnedAll.length];
-        for (int e : pinnedAll) {
-            if (isEntryCraftable(e) || isEntryViaIntermediates(e)) {
-                shown[n++] = e;
-            }
-        }
-        pinnedList = Arrays.copyOf(shown, n);
     }
 
     /** Second queue: front entries that failed the exact check, then the middle. */
@@ -613,12 +711,23 @@ public final class BookList {
     }
 
     public int size() {
-        if (craftableOnly) {
+        if (favoritesOnly || craftableOnly) {
             sync();
-            return pinnedList.length + stickyFront.length + verifiedSize + stickyVia.length + viaVerifiedSize;
         }
-        return pinnedList.length + stickyFront.length + frontSize + stickyVia.length + stickyFailed.length + middleSize
+        if (favoritesOnly) {
+            return favoriteList.length;
+        }
+        if (craftableOnly) {
+            return favoriteList.length + stickyFront.length + verifiedSize + stickyVia.length + viaVerifiedSize;
+        }
+        return favoriteList.length + stickyFront.length + frontSize + stickyVia.length + stickyFailed.length + middleSize
                 + backSize;
+    }
+
+    /** Number of favorite entries at the top of the list (all of it in favorites only mode). */
+    public int favoriteCount() {
+        sync();
+        return favoriteList.length;
     }
 
     public int[] universe() {
@@ -628,10 +737,10 @@ public final class BookList {
     /** Returns the entry at display position i, verifying the front half up to i on demand. */
     public int entryAt(int i) {
         sync();
-        if (i < pinnedList.length) {
-            return pinnedList[i];
+        if (i < favoriteList.length) {
+            return favoriteList[i];
         }
-        i -= pinnedList.length;
+        i -= favoriteList.length;
         if (i < stickyFront.length) {
             return stickyFront[i];
         }

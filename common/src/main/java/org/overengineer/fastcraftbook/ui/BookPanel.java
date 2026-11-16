@@ -25,7 +25,7 @@ import org.overengineer.fastcraftbook.feature.CycleLock;
 import org.overengineer.fastcraftbook.feature.GhostRecipeFiller;
 import org.overengineer.fastcraftbook.feature.InstantCraftManager;
 import org.overengineer.fastcraftbook.feature.ModNameProvider;
-import org.overengineer.fastcraftbook.feature.PinManager;
+import org.overengineer.fastcraftbook.feature.FavoriteManager;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.feature.ChainCrafter;
 import org.overengineer.fastcraftbook.query.BookList;
@@ -100,6 +100,11 @@ public final class BookPanel {
     private static final ResourceLocation ICON_CLOSE = ownSprite("icon_close");
     private static final ResourceLocation ICON_FULLSCREEN = ownSprite("icon_fullscreen");
     private static final ResourceLocation ICON_SETTINGS = ownSprite("icon_settings");
+    private static final ResourceLocation STAR = ownSprite("star");
+    private static final ResourceLocation STAR_SMALL = ownSprite("star_small");
+    private static final ResourceLocation STAR_SMALL_OFF = ownSprite("star_small_off");
+    /** Saved tab id of the favorites tab (not a creative tab). */
+    private static final String FAVORITES_TAB = "fastcraftbook:favorites";
     private static final ItemStack CRAFTABLE_ONLY_ICON = new ItemStack(net.minecraft.world.item.Items.HOPPER);
 
     private static final ItemSearch ITEM_SEARCH = new ItemSearch();
@@ -171,9 +176,10 @@ public final class BookPanel {
     private StationResolver.Station station = new StationResolver.Station(new int[0], StationResolver.Grid.ANY);
     private int[] universe = new int[0];
     private @Nullable BookList list;
-    private long builtPins = -1;
+    private long builtFavorites = -1;
     private int selectedCategory = -1; // index into station.categories, -1 = all
     private @Nullable CreativeModeTab selectedTab;
+    private boolean favoritesTab; // the favorites tab is selected (selectedTab is null then)
     private int tabScroll;
     private int page;
     // open measurement: own work (constructor, list build, our render calls) until the first
@@ -241,6 +247,7 @@ public final class BookPanel {
             if (p != null) {
                 page = p.page;
                 selectedCategory = p.category;
+                favoritesTab = p.tab.equals(FAVORITES_TAB);
                 if (!p.tab.isEmpty()) {
                     for (CreativeModeTab tab : CreativeTabFilter.tabs()) {
                         if (tabId(tab).equals(p.tab)) {
@@ -303,7 +310,7 @@ public final class BookPanel {
         PersistentState.Position p = new PersistentState.Position();
         p.page = page;
         p.category = selectedCategory;
-        p.tab = selectedTab == null ? "" : tabId(selectedTab);
+        p.tab = favoritesTab ? FAVORITES_TAB : selectedTab == null ? "" : tabId(selectedTab);
         PersistentState.get().positions.put(positionKey, p);
         return true;
     }
@@ -340,7 +347,7 @@ public final class BookPanel {
         if (index == null || !isActive()) {
             return; // a closed book costs nothing beyond the station lookup
         }
-        if (list == null || list.isStale() || builtPins != PinManager.version()) {
+        if (list == null || list.isStale() || builtFavorites != FavoriteManager.version()) {
             rebuild(true);
         }
     }
@@ -387,6 +394,7 @@ public final class BookPanel {
         if (selectedTab != null && bool(RBIP_ENABLE)) {
             req.tabItems = CreativeTabFilter.items(selectedTab);
         }
+        req.favoritesOnly = favoritesTab && bool(RBIP_ENABLE);
         if (!bool(NEW_RECIPES_UNLOCK_ALL)) {
             req.allowed = unlockedBitmap(idx);
         }
@@ -398,10 +406,10 @@ public final class BookPanel {
         req.merge = bool(ALTERNATIVE_MERGE_SAME_RESULT) && req.split != BookList.Split.FULL;
         req.craftableOnly = bool(CRAFTABLE_ONLY_ENABLED);
         req.partition = bool(PARTIAL_CRAFTING_ENABLED) || req.craftableOnly;
-        req.pinned = PinManager.pinned(idx);
+        req.favoriteItems = FavoriteManager.favoriteItems(idx);
         req.sticky = bool(STABLE_ORDER) ? sticky : null;
         req.intermediates = plannerFor(idx, st);
-        builtPins = PinManager.version();
+        builtFavorites = FavoriteManager.version();
         if (list == null) {
             list = new BookList(idx, st, BookRuntime.matcher());
         }
@@ -417,6 +425,7 @@ public final class BookPanel {
             // computed on first use only (see isTabEmpty): a second pass over the station's recipes
             tabRequest = req.copy();
             tabRequest.tabItems = null;
+            tabRequest.favoritesOnly = false;
         }
         if (!keepPage) {
             page = 0;
@@ -837,20 +846,32 @@ public final class BookPanel {
         List<CreativeModeTab> tabs = CreativeTabFilter.tabs();
         boolean arrows = !verticalTabs && !bool(RBIP_HIDE_TAB_PAGE_BUTTONS);
         int visible = tabsVisible(arrows);
-        tabScroll = Math.max(0, Math.min(tabScroll, Math.max(0, tabs.size() + 1 - visible)));
+        tabScroll = Math.max(0, Math.min(tabScroll, Math.max(0, tabs.size() + 2 - visible)));
         int shaded = 0;
         if (tabShade.length < visible) {
             tabShade = new int[visible];
         }
         for (int v = 0; v < visible; v++) {
-            int i = tabScroll + v - 1; // -1 = all
+            int i = tabScroll + v - 2; // -2 = favorites, -1 = all
             if (i >= tabs.size()) break;
             int[] pos = tabPos(v, arrows);
             CreativeModeTab tab = i < 0 ? null : tabs.get(i);
-            boolean selected = tab == selectedTab;
+            boolean selected = i == -2 ? favoritesTab : !favoritesTab && tab == selectedTab;
             boolean hover = in(mx, my, pos[0], pos[1], 18, 18);
             g.fill(pos[0], pos[1], pos[0] + 18, pos[1] + 18, selected ? 0xFF8B8B8B : hover ? 0xFF6B6B6B : 0xFF4A4A4A);
-            if (tab == null) {
+            if (i == -2) {
+                marks.add(g, STAR, pos[0] + 4, pos[1] + 4, 10, 10);
+                boolean empty = favoritesEmpty();
+                if (empty) {
+                    tabShade[shaded++] = v;
+                }
+                if (hover) {
+                    tooltip.add(Component.translatable("fastcraftbook.tab.favorites"));
+                    if (empty) {
+                        tooltip.add(Component.translatable("fastcraftbook.tab.empty").withStyle(ChatFormatting.GRAY));
+                    }
+                }
+            } else if (tab == null) {
                 g.drawCenteredString(font, "*", pos[0] + 9, pos[1] + 5, 0xFFFFFF);
                 if (hover) tooltip.add(Component.translatable("fastcraftbook.tab.all"));
             } else {
@@ -868,6 +889,7 @@ public final class BookPanel {
             }
         }
         items.draw(g);
+        marks.draw(g);
         for (int k = 0; k < shaded; k++) {
             int[] pos = tabPos(tabShade[k], arrows);
             // overlay render type: drawn over the item regardless of the item's depth
@@ -876,8 +898,31 @@ public final class BookPanel {
         if (arrows) {
             int ay = tabRowY + 4;
             g.drawString(font, "<", x + PAD + 1, ay, tabScroll > 0 ? 0xFFFFFF : 0x606060);
-            g.drawString(font, ">", x + w - PAD - 6, ay, tabScroll + visible < tabs.size() + 1 ? 0xFFFFFF : 0x606060);
+            g.drawString(font, ">", x + w - PAD - 6, ay, tabScroll + visible < tabs.size() + 2 ? 0xFFFFFF : 0x606060);
         }
+    }
+
+    /** True if no favorite passes the filters here (station, search); false while that is unknown. */
+    private boolean favoritesEmpty() {
+        if (tabRequest == null || list == null || index == null) {
+            return false;
+        }
+        Boolean known = tabEmpty.get(null);
+        if (known != null) {
+            return known;
+        }
+        if (tabResults == null) {
+            tabResults = list.acceptedResults(tabRequest, universe);
+        }
+        boolean empty = true;
+        for (int item : FavoriteManager.favoriteItems(index)) {
+            if (item >= 0 && (item >>> 6) < tabResults.length && RecipeIndex.bit(tabResults, item)) {
+                empty = false;
+                break;
+            }
+        }
+        tabEmpty.put(null, empty); // the favorites tab under the key null
+        return empty;
     }
 
     /** True if no listed recipe here has a result in this tab; false while that is unknown. */
@@ -928,6 +973,15 @@ public final class BookPanel {
         int cx = gridX + width / 2;
         BookList.Request req = lastRequest;
         if (req == null) {
+            return;
+        }
+        if (req.favoritesOnly) {
+            int ty = gridY + 6;
+            for (var line : font.split(Component.translatable("fastcraftbook.tab.favorites.empty",
+                    Keys.FAVORITE.getTranslatedKeyMessage()), width - 6)) {
+                g.drawString(font, line, cx - font.width(line) / 2, ty, 0xC0C0C0);
+                ty += 10;
+            }
             return;
         }
         if (SEARCH.lastPending() && ITEM_SEARCH.tooltipProgress() >= 0) {
@@ -1040,7 +1094,8 @@ public final class BookPanel {
             cellBob[slot] = bob;
             cellFlags[slot] = (via ? CELL_VIA : 0) | (partial ? CELL_PARTIAL : 0)
                     | (incompatible && !hideIncompatibleMark ? CELL_INCOMPATIBLE : 0)
-                    | ((l.flags(e) & BookList.FLAG_PINNED) != 0 ? CELL_PINNED : 0)
+                    | ((l.flags(e) & BookList.FLAG_FAVORITE) != 0 ? CELL_FAVORITE : 0)
+                    | (hover && bool(FAVORITE_STAR) ? CELL_STAR_BUTTON : 0)
                     | (isNew ? CELL_NEW : 0) | (hover ? CELL_HOVER : 0);
 
             if (hover) {
@@ -1087,8 +1142,10 @@ public final class BookPanel {
                 if ((f & CELL_INCOMPATIBLE) != 0) {
                     marks.add(g, SWITCH_CROSS, cx + CELL - 9, cy + 2, 8, 6);
                 }
-                if ((f & CELL_PINNED) != 0) {
-                    g.fill(cx + CELL - 5, cy + CELL - 5, cx + CELL - 2, cy + CELL - 2, 0xFF55AAFF);
+                if ((f & CELL_FAVORITE) != 0) {
+                    marks.add(g, STAR_SMALL, cx + CELL - 7, cy + CELL - 7, 6, 6);
+                } else if ((f & CELL_STAR_BUTTON) != 0) {
+                    marks.add(g, STAR_SMALL_OFF, cx + CELL - 7, cy + CELL - 7, 6, 6);
                 }
                 if ((f & CELL_NEW) != 0) {
                     g.fill(cx + 2, cy + CELL - 4, cx + 5, cy + CELL - 2, 0xFF55FF55);
@@ -1110,8 +1167,8 @@ public final class BookPanel {
     }
 
     // per visible cell, reused every frame (renderGrid draws in passes)
-    private static final int CELL_VIA = 1, CELL_PARTIAL = 2, CELL_INCOMPATIBLE = 4, CELL_PINNED = 8, CELL_NEW = 16,
-            CELL_HOVER = 32;
+    private static final int CELL_VIA = 1, CELL_PARTIAL = 2, CELL_INCOMPATIBLE = 4, CELL_FAVORITE = 8, CELL_NEW = 16,
+            CELL_HOVER = 32, CELL_STAR_BUTTON = 64;
     private int[] cellFlags = new int[0];
     private int[] cellBob = new int[0];
     private ItemStack[] cellStacks = new ItemStack[0];
@@ -1264,11 +1321,11 @@ public final class BookPanel {
                 tooltip.add(Component.literal(ModNameProvider.name(ns)).withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC));
             }
         }
-        if (PinManager.isPinned(idx, recipe)) {
-            tooltip.add(Component.translatable("fastcraftbook.tooltip.pinned").withStyle(ChatFormatting.AQUA));
+        if (FavoriteManager.isFavorite(idx, recipe)) {
+            tooltip.add(Component.translatable("fastcraftbook.tooltip.favorite").withStyle(ChatFormatting.YELLOW));
         }
         if (Screen.hasShiftDown()) {
-            tooltip.add(Component.translatable("fastcraftbook.tooltip.keys", Keys.PIN.getTranslatedKeyMessage(),
+            tooltip.add(Component.translatable("fastcraftbook.tooltip.keys", Keys.FAVORITE.getTranslatedKeyMessage(),
                     Keys.RECIPE_VIEW.getTranslatedKeyMessage(), Keys.USAGE_VIEW.getTranslatedKeyMessage(),
                     Keys.CYCLE_LOCK.getTranslatedKeyMessage()).withStyle(ChatFormatting.DARK_GRAY));
         }
@@ -1492,7 +1549,11 @@ public final class BookPanel {
                 int k = (int) ((mx - r[0] - 4) / CELL) + (int) ((my - r[1] - 4) / CELL) * popupCols;
                 if (list != null && k >= 0 && k < list.entryLength(popupEntry) && mx >= r[0] + 4 && my >= r[1] + 4
                         && mx < r[0] + 4 + popupCols * CELL) {
-                    clickRecipe(list.member(popupEntry, k), button);
+                    if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+                        toggleFavorite(list.member(popupEntry, k));
+                    } else {
+                        clickRecipe(list.member(popupEntry, k), button);
+                    }
                 }
                 return true;
             }
@@ -1554,6 +1615,13 @@ public final class BookPanel {
             int position = page * pageSize() + slot;
             if (position < list.size()) {
                 int e = list.entryAt(position);
+                int cellX = gridX + (slot % cols) * CELL;
+                int cellY = gridY + (slot / cols) * CELL;
+                if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE
+                        || (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && bool(FAVORITE_STAR) && overStar(mx, my, cellX, cellY))) {
+                    toggleFavorite(displayedMember(list, e, CycleLock.step()));
+                    return true;
+                }
                 if (list.entryLength(e) > 1 && !bool(ALTERNATIVE_ON_HOVER)
                         && enumValue(ALTERNATIVE_SPLIT_MODE) != SplitMode.FULL) {
                     openPopup(e, gridX + (slot % cols) * CELL, gridY + (slot / cols) * CELL);
@@ -1563,6 +1631,18 @@ public final class BookPanel {
             }
         }
         return true;
+    }
+
+    /** The clickable star in the bottom right corner of a cell (option favoriteStar). */
+    private static boolean overStar(double mx, double my, int cellX, int cellY) {
+        return in(mx, my, cellX + CELL - 10, cellY + CELL - 10, 9, 9);
+    }
+
+    private void toggleFavorite(int recipe) {
+        if (index != null) {
+            FavoriteManager.toggle(index, recipe);
+            popupEntry = -1;
+        }
     }
 
     private int slotAt(double mx, double my) {
@@ -1584,10 +1664,11 @@ public final class BookPanel {
             }
         }
         for (int v = 0; v < visible; v++) {
-            int i = tabScroll + v - 1;
+            int i = tabScroll + v - 2;
             if (i >= tabs.size()) break;
             int[] pos = tabPos(v, arrows);
             if (in(mx, my, pos[0], pos[1], 18, 18)) {
+                favoritesTab = i == -2;
                 selectedTab = i < 0 ? null : tabs.get(i);
                 rebuild(false);
                 return true;
@@ -1751,8 +1832,8 @@ public final class BookPanel {
             return true;
         }
         if (hoveredRecipe >= 0 && index != null && isActive()) {
-            if (Keys.matches(Keys.PIN, key, scan)) {
-                PinManager.toggle(index, hoveredRecipe);
+            if (Keys.matches(Keys.FAVORITE, key, scan)) {
+                toggleFavorite(hoveredRecipe);
                 return true;
             }
             if (Keys.matches(Keys.RECIPE_VIEW, key, scan)) {
@@ -1824,7 +1905,15 @@ public final class BookPanel {
         return new int[]{craftableOnlyButtonX() + craftableOnlyButtonW() / 2, footerY + 2 + 8};
     }
 
+    /** Test hooks read the list like the next frame would see it (a config reload drops it in between). */
+    private void debugEnsureList() {
+        if (list == null) {
+            ensureList();
+        }
+    }
+
     public int debugListSize() {
+        debugEnsureList();
         return list == null ? -1 : list.size();
     }
 
@@ -1850,6 +1939,7 @@ public final class BookPanel {
     }
 
     public int debugEntryRecipe(int position) {
+        debugEnsureList();
         if (list == null || position >= list.size()) return -1;
         int e = list.entryAt(position);
         return list.member(e, 0);
@@ -1866,12 +1956,21 @@ public final class BookPanel {
         return list != null && position < list.size() && needsNetwork(debugDisplayedRecipe(position));
     }
 
+    public int debugPageSize() {
+        return pageSize();
+    }
+
+    public int debugEntryMember(int position, int k) {
+        return list == null || position >= list.size() ? -1 : list.member(list.entryAt(position), k);
+    }
+
     public int debugEntryLength(int position) {
         return list == null || position >= list.size() ? 0 : list.entryLength(list.entryAt(position));
     }
 
     /** The alternative the entry shows right now, i.e. the one a click would craft. */
     public int debugDisplayedRecipe(int position) {
+        debugEnsureList();
         if (list == null || position >= list.size()) return -1;
         int e = list.entryAt(position);
         return displayedMember(list, e, CycleLock.step());
@@ -1903,6 +2002,38 @@ public final class BookPanel {
 
     public int[] debugSearchClearCenter() {
         return new int[]{searchBoxX + searchBoxW - SEARCH_CLEAR_W / 2 - 1, searchBoxY + 7};
+    }
+
+    /** Centre of a tab of the strip (-2 favorites, -1 all, else creative tab index), or null if not shown. */
+    public int[] debugTabCenter(int i) {
+        if (!bool(RBIP_ENABLE) || !isActive()) return null;
+        boolean arrows = !verticalTabs && !bool(RBIP_HIDE_TAB_PAGE_BUTTONS);
+        int v = i + 2 - tabScroll;
+        if (v < 0 || v >= tabsVisible(arrows)) return null;
+        int[] pos = tabPos(v, arrows);
+        return new int[]{pos[0] + 9, pos[1] + 9};
+    }
+
+    /** Selects a creative tab (null: all items) like a click on it would. */
+    public void debugSelectTab(@Nullable CreativeModeTab tab) {
+        favoritesTab = false;
+        selectedTab = tab;
+        rebuild(false);
+    }
+
+    public boolean debugFavoritesTab() {
+        return favoritesTab;
+    }
+
+    /** Number of favorite entries at the top of the list. */
+    public int debugFavoriteCount() {
+        debugEnsureList();
+        return list == null ? -1 : list.favoriteCount();
+    }
+
+    /** A point on the clickable star of a cell of the current page. */
+    public int[] debugStarPoint(int slot) {
+        return new int[]{gridX + (slot % cols) * CELL + CELL - 4, gridY + (slot / cols) * CELL + CELL - 4};
     }
 
     /** True while the last search waits for item tooltips to be read. */
@@ -1995,6 +2126,7 @@ public final class BookPanel {
     }
 
     public int debugEntryFlags(int position) {
+        debugEnsureList();
         return list == null || position >= list.size() ? 0 : list.flags(list.entryAt(position));
     }
 }

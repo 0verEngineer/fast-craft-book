@@ -6,7 +6,9 @@ Writes common/src/main/resources/assets/fastcraftbook/textures/gui/sprites/:
   (nine-slice, see the .png.mcmeta files) so the same sprite serves the compact 16 px button;
 - switch_check.png / switch_cross.png: the on/off mark, drawn on top of the frame (the cross also marks
   recipes that do not fit the 2x2 grid);
-- icon_close.png, icon_fullscreen.png, icon_settings.png: header buttons and the search field's clear button.
+- icon_close.png, icon_fullscreen.png, icon_settings.png: header buttons and the search field's clear button;
+- star.png: the favorites tab; star_small.png: the favorite mark in a cell, star_small_off.png: the clickable
+  star of a cell that is not a favorite (option favoriteStar).
 The item icon (a hopper for "craftable only") is drawn by the code next to the mark.
 These are sprites, not font glyphs (U+2714, U+2715, U+2922, U+2699): vanilla takes those from its unifont
 fallback, which font mods and resource packs that replace the default font often do not have.
@@ -72,6 +74,28 @@ SETTINGS = [
     '.#####.',
     '..#.#..',
 ]
+STAR = [
+    '....#....',
+    '....#....',
+    '...###...',
+    '#########',
+    '.#######.',
+    '..#####..',
+    '..##.##..',
+    '.##...##.',
+    '.#.....#.',
+]
+STAR_SMALL = [
+    '..#..',
+    '.###.',
+    '#####',
+    '.###.',
+    '.#.#.',
+]
+YELLOW = (255, 210, 50, 255)
+YELLOW_D = (110, 70, 0, 255)
+GREY = (190, 190, 190, 255)
+GREY_D = (60, 60, 60, 255)
 WHITE = (255, 255, 255, 255)
 WHITE_SHADOW = (63, 63, 63, 255)
 GREEN = (128, 184, 71, 255)
@@ -129,6 +153,9 @@ def main():
     save(mark(CLOSE, WHITE, WHITE_SHADOW), 'icon_close')
     save(mark(FULLSCREEN, WHITE, WHITE_SHADOW), 'icon_fullscreen')
     save(mark(SETTINGS, WHITE, WHITE_SHADOW), 'icon_settings')
+    save(mark(STAR, YELLOW, YELLOW_D), 'star')
+    save(mark(STAR_SMALL, YELLOW, YELLOW_D), 'star_small')
+    save(mark(STAR_SMALL, GREY, GREY_D), 'star_small_off')
 
 
 if __name__ == '__main__':

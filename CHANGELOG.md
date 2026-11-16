@@ -2,6 +2,22 @@
 
 ## [0.2.0-beta.1] - 2026-11-16
 
+### Favorites
+
+- Pins only put single recipes at the top: in every creative tab and with any search, and the
+  pinned recipe was listed a second time further down. They are now favorites per result item:
+  A or a middle click over an entry makes its item a favorite, and all its recipes at this station
+  form one entry at the top, marked with a star (instead of the blue square) and not repeated
+  below. Craftable favorites come first, then the others, each in the order they were added;
+  while the screen is open they keep their place like the rest of the list.
+- Favorites at the top follow the creative tab and the search: a tab that does not contain the
+  item does not show it.
+- A star tab at the far left of the tab strip lists only the favorites usable at this station
+  (in the inventory only 2x2 ones). Without the tab strip there is no such tab; favorites are
+  still on top.
+- New option `favoriteStar` (off): a clickable star in the corner of the entry under the mouse.
+- Existing pins are kept: each becomes a favorite of its recipe's result item.
+
 ### Search like the recipe viewer
 
 - The search only knew names, `@` with the mod id and `#tag`: `@applied` found nothing for AE2

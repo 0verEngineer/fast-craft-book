@@ -202,14 +202,14 @@ shows a hint and the log one warning line.
   (`ClickTransfer`). A storage terminal without any handler still lists crafting, with
   `Station.transfer() == false` (no clicks, tooltip hint).
 - REI's category ids are mapped to JEI's ("minecraft:plugins/crafting" -> "minecraft:crafting",
-  `ReiRecipeExtractor.uid`); keep category uids the same across viewers, pins and checks use them.
+  `ReiRecipeExtractor.uid`); keep category uids the same across viewers, recipe keys and checks use them.
 
 ## Crafting intermediates (`query/IntermediatePlanner`, `feature/ChainCrafter`)
 
 Cheap part: a second `CraftabilityState` fed with "reachable" types (inventory plus results of
 the station's candidate recipes, level by level) gives the middle section of `BookList`. Exact
 part: a greedy plan on a simulated inventory (journal + undo), cached per recipe per counts
-version, only for what is shown. `BookList` order: pinned, verified craftable, then the "second
+version, only for what is shown. `BookList` order: favorites (per result item, one entry each, taken out of the rest), verified craftable, then the "second
 queue" (front entries that failed + middle) split into via-intermediates and failed, then back.
 `ChainCrafter` runs a plan step by step (transfer one set, wait for the result, take it, check
 the count went up) and stops on anything unexpected.
