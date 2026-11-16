@@ -2,6 +2,12 @@
 
 ## [0.2.0-beta.1] - 2026-11-16
 
+### Settings file
+
+- Toggling a switch in the book (instant craft, craftable only) could throw when Windows refused to
+  replace the settings file at that moment (seen once in the in-game test on Fabric). The book now
+  tries again once and otherwise keeps the value until the game closes, with a warning in the log.
+
 ### Recipe viewer as an exchangeable part
 
 - Preparation for EMI and REI support: the book reads recipes, moves ingredients and opens

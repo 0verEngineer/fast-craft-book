@@ -255,21 +255,45 @@ public final class FastCraftBookConfig {
     public static void set(ModConfigSpec.BooleanValue v, boolean value) {
         if (SPEC.isLoaded()) {
             v.set(value);
-            SPEC.save();
+            save();
         }
     }
 
     public static <T> void setValue(ModConfigSpec.ConfigValue<T> v, T value) {
         if (SPEC.isLoaded()) {
             v.set(value);
-            SPEC.save();
+            save();
         }
     }
 
     public static void setString(ModConfigSpec.ConfigValue<String> v, String value) {
         if (SPEC.isLoaded()) {
             v.set(value);
-            SPEC.save();
+            save();
+        }
+    }
+
+    /**
+     * Writes the config file. On Windows the atomic replace can fail while the config watcher or
+     * another process has the file open; one retry, otherwise the value stays set in memory.
+     */
+    private static void save() {
+        for (int attempt = 0; ; attempt++) {
+            try {
+                SPEC.save();
+                return;
+            } catch (RuntimeException e) {
+                if (attempt >= 1) {
+                    Diagnostics.LOG.warn("Could not write the config file, the change is kept until the game closes", e);
+                    return;
+                }
+                try {
+                    Thread.sleep(20);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
         }
     }
 
