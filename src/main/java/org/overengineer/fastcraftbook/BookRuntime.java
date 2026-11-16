@@ -283,6 +283,7 @@ public final class BookRuntime {
     /** Client tick: adopt a freshly published index and feed inventory changes into the state. */
     public static void tick(Minecraft mc) {
         runSlice();
+        Viewers.tick();
         RecipeViewer source = Viewers.source();
         if (source != null && builtViewer != null && (builtViewer != source || builtLanguage != null
                 && (!builtLanguage.equals(mc.options.languageCode) || builtHidden != FastCraftBookConfig.includeHiddenRecipes()))) {

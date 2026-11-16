@@ -101,8 +101,14 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
   Classes that import a storage mod must only be loaded when the mod is present.
 - The test world is kept between runs; `TestNetwork.clear` removes what the previous run's
   blocks drop, otherwise the player picks it up and later steps fail on a full inventory.
-- `-Pviewer=none` runs without JEI (`NoViewerTests`: the game starts, the book shows the "no
-  viewer" hint). Keep JEI types out of method signatures of `DevTest` and other event subscriber
+- `-Pviewer=jei|emi|rei|jei+emi|jei+rei|none` picks the recipe viewers in the dev runtime (default
+  jei; with -Pstorage the storage mods' matching integrations come along). The scenario adapts:
+  JEI-only checks are skipped without a JEI index, `ViewerTests` checks AUTO's choice and, with
+  two running viewers, switches the source by config and back. `none` runs `NoViewerTests` (the
+  game starts, the book shows the "no viewer" hint).
+- A watchdog in `build.gradle` stops `runTestClient` when the game cannot load its mods (missing
+  dependency, loading crash) and writes `RESULT STARTUP FAILURE` with the reason into
+  `fcb-devtest.log`, instead of waiting at NeoForge's error screen. Keep JEI types out of method signatures of `DevTest` and other event subscriber
   classes: NeoForge reads all their methods, and a missing class stops the start. JEI-only
   checks live in `JeiChecks`.
 
@@ -132,9 +138,9 @@ ids in `gradle.properties`). Their adapters (`Ae2Stock`, `RefinedStorageStock`,
 
 ## Recipe viewers (`viewer/`)
 
-The index, transfer and lookups talk to a `RecipeViewer`; JEI (`viewer/jei/`) is the only backend
-so far, EMI and REI are planned. JEI is an optional dependency: without any viewer the book shows
-a hint and the log one warning line.
+The index, transfer and lookups talk to a `RecipeViewer`: JEI (`viewer/jei/`), EMI
+(`viewer/emi/`) and REI (`viewer/rei/`), all optional dependencies. Without any viewer the book
+shows a hint and the log one warning line.
 
 - A backend registers itself from its mod's plugin entry point (`JeiIntegration` calls
   `Viewers.register`), so its classes are only loaded when the mod is there. Never reference a
@@ -146,6 +152,20 @@ a hint and the log one warning line.
   (`BookRuntime.viewer()`); only pass them back to that viewer. Across viewers, recipes are found
   by `recipeKey` ("category|id").
 - `RecipeSnapshot` is taken on the client thread and built on the index thread, like before.
+  The vanilla path (plain `Recipe` objects) and the `RecipeInput` assembly are shared
+  (`RecipeInputs`).
+- EMI and REI have no readiness event: `Viewers.tick` polls `isReady()` for backends that return
+  false from `announcesReadiness()`. EMI's fill and reload state come from its internal
+  `EmiRecipeFiller` / `EmiReloadManager` (no public API for them).
+- With EMI installed, JEI's runtime never reaches JEI plugins (EMI loads them itself, "JEMI"),
+  so EMI is the source then even under AUTO.
+- Stations: a category belongs to a station if the viewer has a handler for (screen, category);
+  EMI and REI decide per recipe, so a spread sample of each category is asked
+  (`RecipeViewer.samplePositions`). Brewing stand and smithing table also work without a handler
+  (`ClickTransfer`). A storage terminal without any handler still lists crafting, with
+  `Station.transfer() == false` (no clicks, tooltip hint).
+- REI's category ids are mapped to JEI's ("minecraft:plugins/crafting" -> "minecraft:crafting",
+  `ReiRecipeExtractor.uid`); keep category uids the same across viewers, pins and checks use them.
 
 ## Crafting intermediates (`query/IntermediatePlanner`, `feature/ChainCrafter`)
 

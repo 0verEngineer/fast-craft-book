@@ -1,9 +1,9 @@
 # Fast Craft Book
 
-**A fast, client-only recipe book for big modpacks: see what you can craft right now, at any station. JEI addon.**
+**A fast, client-only recipe book for big modpacks: see what you can craft right now, at any station. For JEI, EMI and REI.**
 
-Fast Craft Book adds a recipe book panel next to every container screen JEI can move ingredients
-into: crafting table, inventory, furnaces, brewing stand, smithing table, AE2 terminals, Refined
+Fast Craft Book adds a recipe book panel next to every container screen your recipe viewer (JEI,
+EMI or REI) can move ingredients into: crafting table, inventory, furnaces, brewing stand, smithing table, AE2 terminals, Refined
 Storage grids, Mekanism QIO dashboards, Sophisticated Storage crafting upgrades and other mod
 GUIs. It answers one question: *what can I craft right now, here?*
 
@@ -38,7 +38,7 @@ which recipes are touched by the few dozen item types you carry?
 - **Machines.** Items in a furnace's input and output slots count; results can be used right away.
 - **Alternatives** of the same result are grouped; the item's own recipe is preferred over extra
   recipes a pack adds.
-- **Pins, fullscreen mode, creative tab filters, ghost recipes, JEI recipe and usage lookup.**
+- **Pins, fullscreen mode, creative tab filters, ghost recipes, recipe and usage lookup in your viewer.**
 - English and German, every option explained in the settings screen.
 
 ![Fullscreen mode with the craftable recipes of a crafting table](images/gallery/fullscreen.png)
@@ -57,7 +57,7 @@ which recipes are touched by the few dozen item types you carry?
 | Fullscreen | **Shift+F8** or the button in the panel header |
 | Transfer a recipe | left click, **Shift** + click for as many as possible |
 | Pin / unpin | **A** over an entry |
-| Recipe / usages in JEI | **R** / **U** over an entry |
+| Recipe / usages in the viewer | **R** / **U** over an entry |
 | Choose another alternative | hold **Left Alt** and use the mouse wheel |
 
 All keys can be rebound, all options are in the mod's config screen.
@@ -65,7 +65,7 @@ All keys can be rebound, all options are in the mod's config screen.
 ## Requirements
 
 - Minecraft 1.21.1, NeoForge 21.1
-- JEI 19.52 or newer
+- One recipe viewer: JEI 19.52 or newer, EMI 1.1.20 or newer, or REI 16
 - **Client only.** Nothing is needed on the server.
 
 ## Links

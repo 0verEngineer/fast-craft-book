@@ -66,8 +66,15 @@ final class OrderTests {
             int moved = 0;
             int lost = 0;
             for (int i = 0; i < n; i++) {
-                if (p.debugEntryRecipe(i) != before[i]) {
-                    moved++;
+                // the same item at the same place; the entry itself may change from the craftable copy
+                // of a group to the whole group (EMI lists repair recipes next to golden tools)
+                RecipeIndex idx = BookRuntime.index();
+                int now = p.debugEntryRecipe(i);
+                if (now < 0 || idx.recipeResultItem[now] != idx.recipeResultItem[before[i]]) {
+                    if (moved++ < 5) {
+                        s.log("  moved at " + i + ": " + name(idx, before[i]) + " (craftable " + craftableBefore[i] + ") -> "
+                                + name(idx, p.debugEntryRecipe(i)) + " len=" + p.debugEntryLength(i));
+                    }
                 }
                 if (craftableBefore[i] && !p.debugEntryCraftable(i)) {
                     lost++;
@@ -96,6 +103,10 @@ final class OrderTests {
             cmd(mc, "clear @p");
         });
         s.sleep(5);
+    }
+
+    private static String name(RecipeIndex idx, int r) {
+        return r < 0 ? "-" : idx.recipeSearchName[r] + "#" + r + "@" + idx.categoryUid[idx.recipeCategoryId[r]];
     }
 
     private static void open(Scenario s, String name) {

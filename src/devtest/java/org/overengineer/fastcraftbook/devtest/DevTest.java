@@ -157,6 +157,11 @@ public final class DevTest {
         }
     }
 
+    /** True if the active index was read from JEI (JEI-only checks). */
+    static boolean jeiSource() {
+        return BookRuntime.viewer() != null && BookRuntime.viewer().id().equals("jei");
+    }
+
     static void click(Minecraft mc, int x, int y, int button) {
         net.neoforged.neoforge.client.ClientHooks.onScreenMouseClickedPre(mc.screen, x, y, button);
     }

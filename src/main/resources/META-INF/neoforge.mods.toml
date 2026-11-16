@@ -40,3 +40,17 @@ type="optional"
 versionRange="${jei_range}"
 ordering="AFTER"
 side="CLIENT"
+
+[[dependencies.${mod_id}]]
+modId="emi"
+type="optional"
+versionRange="${emi_range}"
+ordering="AFTER"
+side="CLIENT"
+
+[[dependencies.${mod_id}]]
+modId="roughlyenoughitems"
+type="optional"
+versionRange="${rei_range}"
+ordering="AFTER"
+side="CLIENT"

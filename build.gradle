@@ -76,6 +76,9 @@ neoForge {
     }
 }
 
+// -Pviewer: recipe viewers in the dev runtime, see dependencies
+def viewers = providers.gradleProperty('viewer').getOrElse('jei').split('\\+') as List
+
 configurations {
     localRuntime
     runtimeClasspath.extendsFrom localRuntime
@@ -86,9 +89,23 @@ configurations {
 dependencies {
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
-    // -Pviewer=none: run without any recipe viewer (the in-game test then checks the "no viewer" hint)
-    if (providers.gradleProperty('viewer').getOrElse('jei') != 'none') {
+    // EMI and REI: compiled against (backends in viewer/emi, viewer/rei), optional at runtime
+    compileOnly "maven.modrinth:emi:${emi_modrinth_version}"
+    compileOnly "maven.modrinth:rei:${rei_modrinth_version}"
+    compileOnly "maven.modrinth:architectury-api:${architectury_modrinth_version}"
+    compileOnly "maven.modrinth:cloth-config:${clothconfig_modrinth_version}"
+    // -Pviewer: recipe viewers in the dev runtime, '+'-separated (jei, emi, rei; none = without any).
+    // Default jei. The in-game test adapts to what is loaded.
+    if (viewers.contains('jei')) {
         localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    }
+    if (viewers.contains('emi')) {
+        localRuntime "maven.modrinth:emi:${emi_modrinth_version}"
+    }
+    if (viewers.contains('rei')) {
+        localRuntime "maven.modrinth:rei:${rei_modrinth_version}"
+        localRuntime "maven.modrinth:architectury-api:${architectury_modrinth_version}"
+        localRuntime "maven.modrinth:cloth-config:${clothconfig_modrinth_version}"
     }
 
     // Storage network integrations: compiled against, never required at runtime
@@ -104,14 +121,25 @@ dependencies {
         devtestRuntimeOnly "maven.modrinth:ae2:${ae2_modrinth_version}"
         devtestRuntimeOnly "maven.modrinth:guideme:${guideme_modrinth_version}"
         devtestRuntimeOnly "maven.modrinth:refined-storage:${refinedstorage_modrinth_version}"
-        devtestRuntimeOnly "maven.modrinth:refined-storage-jei-integration:${refinedstorage_jei_modrinth_version}"
+        // each storage mod's integration for the viewers in the runtime (AE2 brings EMI and REI support itself)
+        if (viewers.contains('jei')) {
+            devtestRuntimeOnly "maven.modrinth:refined-storage-jei-integration:${refinedstorage_jei_modrinth_version}"
+        }
+        if (viewers.contains('emi')) {
+            devtestRuntimeOnly "maven.modrinth:refined-storage-emi-integration:${refinedstorage_emi_modrinth_version}"
+        }
+        if (viewers.contains('rei')) {
+            devtestRuntimeOnly "maven.modrinth:refined-storage-rei-integration:${refinedstorage_rei_modrinth_version}"
+        }
         devtestRuntimeOnly "maven.modrinth:mekanism:${mekanism_modrinth_version}"
         devtestRuntimeOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
         devtestRuntimeOnly "maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}"
         devtestRuntimeOnly "maven.modrinth:sophisticated-backpacks:${sophisticatedbackpacks_modrinth_version}"
         // jars without a public maven (AE2 JEI Integration, which adds AE2's JEI transfer handlers):
         // copied from a pack instance into devmods/storage, not in git
-        devtestRuntimeOnly fileTree(dir: 'devmods/storage', include: '*.jar')
+        if (viewers.contains('jei')) {
+            devtestRuntimeOnly fileTree(dir: 'devmods/storage', include: '*.jar')
+        }
     }
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
@@ -128,6 +156,8 @@ def replaceProperties = [
         minecraft_range: minecraft_range,
         neoforge_range : neoforge_range,
         jei_range      : jei_range,
+        emi_range      : emi_range,
+        rei_range      : rei_range,
 ]
 
 tasks.named('processResources', ProcessResources).configure {

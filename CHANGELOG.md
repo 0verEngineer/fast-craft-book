@@ -11,9 +11,46 @@
   shows "No recipe viewer installed. Install JEI, EMI or REI." and the log one warning line,
   instead of the game refusing to start.
 - New option `recipeViewer` (AUTO, JEI, EMI, REI): which viewer the recipes come from. AUTO
-  reads them from JEI if it is installed and opens "show recipe" and "show usages" in the visible
-  viewer (EMI, then REI, then JEI). EMI and REI follow in the next versions.
+  reads them from JEI if it is running, else from EMI, else from REI, and opens "show recipe" and
+  "show usages" in the visible viewer (EMI, then REI, then JEI).
 - The index cache is rebuilt once (the viewer is now part of the key).
+
+### EMI
+
+- Packs that use EMI instead of JEI had no recipe book: the mod needed JEI. The book now reads
+  recipes from EMI, finds stations through EMI's recipe handlers, fills grids the way EMI's own
+  fill button does (Shift: as many as possible) and opens "show recipe" and "show usages" in
+  EMI. With EMI and JEI both installed, EMI takes JEI's place and loads the JEI plugins itself
+  (JEI's own runtime never starts), so the book reads from EMI then, the JEI plugins' recipes
+  included.
+- EMI lists a few more recipes than JEI (in the dev client 1,054 instead of 973 crafting
+  recipes: EMI adds the tool repair recipes and other special recipes to crafting, and 277
+  instead of 248 brewing recipes) and no anvil or grindstone category; neither is a station the
+  book fills. In the in-game test with AE2, Refined Storage (with its EMI integration), Mekanism
+  QIO and Sophisticated Storage every terminal fills through EMI.
+
+### REI
+
+- The same for REI: recipes, stations and transfers through REI's displays and transfer
+  handlers, lookups through REI's views (REI opens views by item, so "show recipe" shows the
+  result's recipes with the recipe's category first). REI's category ids are mapped to the ones
+  JEI and EMI use ("minecraft:plugins/crafting" is "minecraft:crafting").
+- A storage terminal the viewer has no handler for (Mekanism's QIO dashboard under REI) used to
+  get no book at all. It now lists the crafting recipes and counts the storage as usual; a click
+  does nothing there and the tooltip says that the viewer cannot move recipes into this screen.
+
+### Brewing stand and smithing table without a viewer handler
+
+- EMI and REI cannot fill the brewing stand, EMI not the smithing table either, so the book did
+  not show up there. Both are now filled by simulated clicks from the index (the same path the
+  brewing stand already used when JEI refused a recipe for a missing third bottle): the
+  ingredient and as many bottles as there are, or template, base and addition.
+
+### Creative tab filters without JEI or EMI
+
+- The creative tab filters only worked because JEI and EMI build the creative tabs' contents at
+  startup. The book's own prebuild only looked at tabs that were built already, so with REI (or
+  no viewer) the tab row stayed empty. It now builds all category tabs, one per tick.
 
 ## [0.1.0-beta.1] - 2026-11-14
 

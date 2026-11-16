@@ -2,9 +2,9 @@
 
 # Fast Craft Book
 
-A fast, client-only recipe book for Minecraft 1.21.1 (NeoForge), built as a JEI addon.
-It answers one question: **what can I craft right now, at this station?**
-It works in every container screen for which JEI knows how to move ingredients: crafting
+A fast, client-only recipe book for Minecraft 1.21.1 (NeoForge), built on top of a recipe viewer
+(JEI, EMI or REI). It answers one question: **what can I craft right now, at this station?**
+It works in every container screen the viewer knows how to move ingredients into: crafting
 table, inventory, furnaces, brewing stand, smithing table, AE2 terminals, Refined Storage grids,
 Mekanism QIO dashboards, Sophisticated Storage crafting upgrades and other mod GUIs.
 
@@ -58,8 +58,10 @@ the storage's slots and the upgrade's grid count, a click fills the upgrade's gr
 ## Requirements
 
 - Minecraft 1.21.1, NeoForge 21.1.x
-- JEI 19.52 or newer (developed against 19.64.0.455). Without a recipe viewer the book only shows
-  a hint that one is missing.
+- A recipe viewer: JEI 19.52 or newer (developed against 19.64.0.455), EMI 1.1.20 or newer
+  (1.1.24) or REI 16 (16.0.799). Without one the book only shows a hint that one is missing.
+  With EMI installed next to JEI, EMI replaces JEI's runtime and the book reads from EMI;
+  `recipeViewer` in the config picks one explicitly.
 - Client only. Nothing needs to be installed on the server. JEI on the server enables JEI's
   own transfer handlers; without it the vanilla recipe-book packet is used where possible.
 
@@ -71,7 +73,7 @@ the storage's slots and the upgrade's grid count, a click fills the upgrade's gr
 | Fullscreen mode | button in the panel header, or **Shift+F8**; a click transfers and closes |
 | Transfer a recipe | left click, **Shift** + click for as many as possible |
 | Pin / unpin | **A** over an entry (pinned recipes are listed first) |
-| Show recipe / usages in JEI | **R** / **U** over an entry |
+| Show recipe / usages in the viewer | **R** / **U** over an entry |
 | Choose another alternative | hold **Left Alt**; the mouse wheel then steps through them |
 | Search | name, `@mod`, `#tag`; Ctrl+F focuses the field, right click clears it |
 | Flip pages | mouse wheel over the panel or the arrows |
@@ -131,7 +133,7 @@ items or the language change.
 ./gradlew runTestClient -Psynthetic=100000   # same with 100k extra JEI recipes
 ./gradlew runTestClient -Pstorage            # adds AE2, Refined Storage, Mekanism QIO and Sophisticated Storage
 ./gradlew runTestClient -Pstorage -PstorageOnly=qio   # only one of them (ae2, refinedstorage, qio, sophisticated)
-./gradlew runTestClient -Pviewer=none        # without any recipe viewer: checks the "no viewer" hint
+./gradlew runTestClient -Pviewer=emi         # with EMI instead of JEI (also rei, jei+emi, jei+rei, none)
 ```
 
 `-Pstorage` loads AE2, GuideME, Refined Storage and its JEI integration, Mekanism, Sophisticated
@@ -151,9 +153,10 @@ index/     immutable inverted index (CSR int arrays), builder, disk cache format
 state/     craftability state, inventory cascade, exact matcher                     - headless
 query/     book list (partition, groups, pins), search, station resolution
 viewer/    recipe viewer interface and selection, component variants, cache store
-viewer/jei/  JEI backend: recipe extraction, transfer handlers with our own context, brewing
-             stand fallback, lookups
-transfer/  transfer through the viewer, vanilla place-recipe fallback
+viewer/jei/  JEI backend: recipe extraction, transfer handlers with our own context, lookups
+viewer/emi/  EMI backend; viewer/rei/  REI backend
+transfer/  transfer through the viewer, click fallback (brewing stand, smithing table), vanilla
+           place-recipe fallback
 feature/   instant craft, ghost recipe, pins, rotation lock, mod names
 ui/        overlay panel and the screen event glue
 ```

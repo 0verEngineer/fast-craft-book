@@ -104,7 +104,8 @@ public final class FastCraftBookConfig {
                 .define("autoFillGhostRecipe", true);
         PINYIN_SEARCH = b.comment("Match Chinese item names by pinyin. Only offered for zh_* languages.")
                 .define("pinyinSearch", false);
-        RECIPE_VIEWER = b.comment("Recipe viewer the book reads its recipes from. AUTO: JEI if installed, else EMI, else REI;",
+        RECIPE_VIEWER = b.comment("Recipe viewer the book reads its recipes from. AUTO: JEI if it runs (EMI replaces it when both",
+                        "are installed), else EMI, else REI;",
                         "'show recipe' and 'show usages' then open the visible viewer (EMI, else REI, else JEI).",
                         "A specific viewer is used for everything, if it is installed.")
                 .defineEnum("recipeViewer", RecipeViewerChoice.AUTO);
@@ -252,6 +253,13 @@ public final class FastCraftBookConfig {
 
     /** Persists a boolean toggled from the UI (instant craft and craftable only switches). */
     public static void set(ModConfigSpec.BooleanValue v, boolean value) {
+        if (SPEC.isLoaded()) {
+            v.set(value);
+            SPEC.save();
+        }
+    }
+
+    public static <T> void setValue(ModConfigSpec.ConfigValue<T> v, T value) {
         if (SPEC.isLoaded()) {
             v.set(value);
             SPEC.save();

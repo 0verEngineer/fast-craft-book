@@ -33,6 +33,15 @@ public interface RecipeViewer {
     boolean isReady();
 
     /**
+     * True if the backend reports readiness changes itself ({@code BookRuntime.onViewerAvailable}
+     * and {@code onViewerUnavailable}, like JEI's runtime callbacks); false to have
+     * {@link Viewers#tick} poll {@link #isReady()} once per client tick.
+     */
+    default boolean announcesReadiness() {
+        return true;
+    }
+
+    /**
      * Client thread: a cheap snapshot of all categories and recipes (no per-recipe work), from
      * which an index is built in the background.
      */
@@ -67,6 +76,24 @@ public interface RecipeViewer {
      */
     TransferService.Result transfer(AbstractContainerScreen<?> screen, Object categoryHandle, Object recipeHandle,
                                     boolean max, boolean doTransfer);
+
+    /**
+     * Positions to ask a per-recipe handler about when deciding whether a category belongs to a
+     * station: the first few and the rest spread over the whole list (the first recipes of a big
+     * category can all be special ones a handler refuses).
+     */
+    static int[] samplePositions(int size) {
+        int first = Math.min(size, 16);
+        int spread = Math.min(Math.max(0, size - first), 48);
+        int[] out = new int[first + spread];
+        for (int i = 0; i < first; i++) {
+            out[i] = i;
+        }
+        for (int k = 0; k < spread; k++) {
+            out[first + k] = first + (int) ((long) (size - first) * k / spread);
+        }
+        return out;
+    }
 
     // ---- lookups
 

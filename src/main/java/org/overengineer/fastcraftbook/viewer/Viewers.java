@@ -2,6 +2,7 @@ package org.overengineer.fastcraftbook.viewer;
 
 import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
+import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
 import org.overengineer.fastcraftbook.FastCraftBookConfig.RecipeViewerChoice;
 
@@ -13,7 +14,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *
  * <ul>
  *   <li>{@link #source()}: where the index reads its recipes from. AUTO prefers JEI, the path
- *       measured in large packs, then EMI, then REI.</li>
+ *       measured in large packs, then EMI, then REI. With EMI installed JEI's runtime never
+ *       starts for plugins (EMI loads them itself), so EMI is the source then.</li>
  *   <li>{@link #lookup()}: which viewer "show recipe" and "show usages" open. AUTO prefers the
  *       one players see: EMI (often installed together with JEI for its plugins), then REI,
  *       then JEI.</li>
@@ -29,6 +31,8 @@ public final class Viewers {
     private static final String[][] MOD_IDS = {{"jei", "jei"}, {"emi", "emi"}, {"rei", "roughlyenoughitems"}};
 
     private static final List<RecipeViewer> REGISTERED = new CopyOnWriteArrayList<>();
+    // client thread: last polled readiness of viewers that do not announce it
+    private static final java.util.Map<RecipeViewer, Boolean> POLLED = new java.util.IdentityHashMap<>();
 
     private Viewers() {
     }
@@ -41,6 +45,27 @@ public final class Viewers {
             }
         }
         REGISTERED.add(viewer);
+    }
+
+    /**
+     * Client tick: reports readiness changes of viewers that do not announce them (EMI finishes
+     * its reload on a worker thread and has no event for it).
+     */
+    public static void tick() {
+        for (RecipeViewer v : REGISTERED) {
+            if (v.announcesReadiness()) {
+                continue;
+            }
+            boolean ready = v.isReady();
+            Boolean was = POLLED.put(v, ready);
+            if (was == null ? ready : was != ready) {
+                if (ready) {
+                    BookRuntime.onViewerAvailable(v);
+                } else {
+                    BookRuntime.onViewerUnavailable(v);
+                }
+            }
+        }
     }
 
     /** The viewer to read recipes from, or null while none is ready. */

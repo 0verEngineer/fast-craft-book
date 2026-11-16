@@ -112,7 +112,7 @@
   "fastcraftbook.configuration.autoFillGhostRecipe.tooltip": "Beim Überfahren eines Rezepts ein Geisterrezept im Herstellungsraster anzeigen.",
   "fastcraftbook.configuration.pinyinSearch.tooltip": "Chinesische Item-Namen per Pinyin finden. Wirkt nur bei chinesischen Sprachen.",
   "fastcraftbook.configuration.includeHiddenRecipes.tooltip": "Auch Rezepte anzeigen, die in JEI ausgeblendet sind.",
-  "fastcraftbook.configuration.recipeViewer.tooltip": "Aus welchem Rezept-Viewer das Buch seine Rezepte liest. AUTO: JEI, wenn installiert, sonst EMI, sonst REI; „Rezept anzeigen“ und „Verwendungen“ öffnen dann den sichtbaren Viewer (EMI, sonst REI, sonst JEI). Ein bestimmter Viewer wird für alles genutzt, sofern er installiert ist.",
+  "fastcraftbook.configuration.recipeViewer.tooltip": "Aus welchem Rezept-Viewer das Buch seine Rezepte liest. AUTO: JEI, wenn es läuft (ist EMI installiert, ersetzt EMI JEI), sonst EMI, sonst REI; „Rezept anzeigen“ und „Verwendungen“ öffnen dann den sichtbaren Viewer (EMI, sonst REI, sonst JEI). Ein bestimmter Viewer wird für alles genutzt, sofern er installiert ist.",
   "fastcraftbook.configuration.mainThreadCategories.tooltip": "JEI-Rezeptkategorien (ID, z. B. somemod:some_category), deren Rezepte in kleinen Schritten im Haupt-Thread statt im Hintergrund gelesen werden. Kategorien, die im Hintergrund fehlschlagen, wandern automatisch dorthin; bekannte Problemfälle hier eintragen.",
   "fastcraftbook.configuration.countNetworkStorage.tooltip": "In AE2- und Refined-Storage-Terminals mit Herstellungsraster auch die Items im Netzwerk mitzählen. Ein Klick nimmt die Zutaten von dort.",
   "fastcraftbook.configuration.side.tooltip": "Bildschirmrand, an dem die Buchleiste sitzt (JEI ist meist rechts).",

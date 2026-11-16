@@ -30,7 +30,7 @@ final class Scenarios {
     }
 
     static Scenario create(String name) {
-        if (!net.neoforged.fml.ModList.get().isLoaded("jei")) {
+        if (!org.overengineer.fastcraftbook.viewer.Viewers.anyInstalled()) {
             return NoViewerTests.create(); // -Pviewer=none
         }
         Scenario s = new Scenario();
@@ -47,8 +47,14 @@ final class Scenarios {
         });
         s.sleep(5);
         s.run("empty inventory", mc -> DevTest.logCandidates(s, "V3 empty inventory"));
+        ViewerTests.source(s);
         s.run("render-thread-only category", mc -> {
             // M05: a JEI category whose setRecipe fails off the render thread is read on the client thread
+            if (!DevTest.jeiSource()) {
+                s.log("SKIP render-thread-only category (JEI plugin category, the index comes from "
+                        + BookRuntime.viewer().id() + ")");
+                return;
+            }
             RecipeIndex idx = BookRuntime.index();
             int cat = -1;
             for (int c = 0; c < idx.categoryCount(); c++) {
@@ -73,7 +79,10 @@ final class Scenarios {
                 }
             }
             s.check(diamondRecipe, "its diamond ingredient is in the index");
-            // M05: the creative tab contents are prebuilt one per tick after the index is ready
+        });
+        s.run("creative tabs prebuilt", mc -> {
+            // M05: the creative tab contents are prebuilt one per tick after the index is ready (also
+            // with REI, which does not build them itself)
             int built = 0;
             var tabs = org.overengineer.fastcraftbook.ui.CreativeTabFilter.tabs();
             for (var tab : tabs) {
@@ -88,12 +97,19 @@ final class Scenarios {
         IntermediatesTests.add(s); // from here on the inventory is replaced
         MachineSlotTests.add(s);
         OrderTests.add(s);
+        ViewerTests.switchSource(s); // with JEI and EMI both loaded: rebuild from EMI and back
         return s;
     }
 
     /** Phase 0: V1 and V3 numbers in the dev client. */
     static void phase0(Scenario s) {
-        s.run("V1", mc -> JeiChecks.measureLayoutDrawables(s, 2000));
+        s.run("V1", mc -> {
+            if (DevTest.jeiSource()) {
+                JeiChecks.measureLayoutDrawables(s, 2000);
+            } else {
+                s.log("SKIP V1 (JEI layouts, the index comes from " + BookRuntime.viewer().id() + ")");
+            }
+        });
         s.run("give realistic inventory", mc -> {
             String[] items = {"oak_log 32", "oak_planks 64", "stick 32", "cobblestone 64", "iron_ingot 20", "coal 16",
                     "redstone 30", "string 10", "gold_ingot 8", "diamond 3", "glass 16", "sand 32", "leather 6",
