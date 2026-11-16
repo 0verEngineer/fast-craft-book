@@ -98,8 +98,11 @@ public final class CreativeTabFilter {
                 || !org.overengineer.fastcraftbook.FastCraftBookConfig.bool(org.overengineer.fastcraftbook.FastCraftBookConfig.RBIP_ENABLE)) {
             return;
         }
-        for (CreativeModeTab tab : tabs()) {
-            if (ITEMS.containsKey(tab) || SKIPPED.contains(tab)) {
+        // all category tabs, not tabs(): that one only lists tabs whose contents are built already
+        // (shouldDisplay), which is what this builds. JEI and EMI build all tabs when they start,
+        // REI does not.
+        for (CreativeModeTab tab : CreativeModeTabs.allTabs()) {
+            if (tab.getType() != CreativeModeTab.Type.CATEGORY || ITEMS.containsKey(tab) || SKIPPED.contains(tab)) {
                 continue;
             }
             if (tab.getDisplayItems().isEmpty()) {
