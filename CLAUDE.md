@@ -19,8 +19,11 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
 
 - **Client only.** `@Mod(dist = Dist.CLIENT)`, `displayTest="IGNORE_ALL_VERSION"`. Nothing may
   require the mod on the server.
-- **No mixins.** Everything goes through NeoForge events (`ScreenEvent.*`, ticks, network events).
-  The host screen is never moved or modified.
+- **No mixins.** Everything goes through loader events (NeoForge `ScreenEvent.*`, Fabric API
+  screen events, ticks, network events). The host screen is never moved or modified. One accepted
+  exception (decided 2026-11-16): on Fabric, `CharForwarder` adds an invisible zero-size widget to
+  container screens, because Fabric API has no event for typed characters; the alternative would
+  be a mixin. Do not add more such widgets.
 - **`index/`, `state/` and `query/` (except `StationResolver`) import no Minecraft classes.** They
   are tested headless with JUnit; keep it that way.
 - **Nothing O(recipes) on the render thread per frame or per open.** The index is built on a
