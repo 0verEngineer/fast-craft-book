@@ -70,7 +70,8 @@ jobs:
           version=$(grep '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '\r')
           mc=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2 | tr -d '\r')
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "jar=fast-craft-book-$mc-$version.jar" >> "$GITHUB_OUTPUT"
+          echo "neoforge_jar=fast-craft-book-neoforge-$mc-$version.jar" >> "$GITHUB_OUTPUT"
+          echo "fabric_jar=fast-craft-book-fabric-$mc-$version.jar" >> "$GITHUB_OUTPUT"
           case "$version" in
             *-alpha*) type=alpha ;;
             *-beta*|*-rc*) type=beta ;;
@@ -91,10 +92,11 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assemble verifyReleaseJar releaseNotes curseforgeDescription ${{ steps.version.outputs.expected }} $GRADLE_ARGS
-          cat build/verifyReleaseJar.txt
-          jar="build/libs/${{ steps.version.outputs.jar }}"
-          test -f "$jar"
-          (cd build/libs && sha256sum "$(basename "$jar")" > "$(basename "$jar").sha256")
+          cat neoforge/build/verifyReleaseJar.txt fabric/build/verifyReleaseJar.txt
+          for jar in "${{ steps.version.outputs.neoforge_jar }}" "${{ steps.version.outputs.fabric_jar }}"; do
+            test -f "build/libs/$jar"
+            (cd build/libs && sha256sum "$jar" > "$jar.sha256")
+          done
           cat build/libs/*.sha256
           echo "----- release notes -----"
           cat build/release-notes.md
@@ -104,8 +106,10 @@ jobs:
         with:
           name: fast-craft-book-${{ steps.version.outputs.version }}
           path: |
-            build/libs/${{ steps.version.outputs.jar }}
-            build/libs/${{ steps.version.outputs.jar }}.sha256
+            build/libs/${{ steps.version.outputs.neoforge_jar }}
+            build/libs/${{ steps.version.outputs.neoforge_jar }}.sha256
+            build/libs/${{ steps.version.outputs.fabric_jar }}
+            build/libs/${{ steps.version.outputs.fabric_jar }}.sha256
             build/release-notes.md
             build/description-curseforge.md
           if-no-files-found: error
@@ -118,25 +122,53 @@ jobs:
           name: Fast Craft Book ${{ steps.version.outputs.version }}
           body_path: build/release-notes.md
           files: |
-            build/libs/${{ steps.version.outputs.jar }}
-            build/libs/${{ steps.version.outputs.jar }}.sha256
+            build/libs/${{ steps.version.outputs.neoforge_jar }}
+            build/libs/${{ steps.version.outputs.neoforge_jar }}.sha256
+            build/libs/${{ steps.version.outputs.fabric_jar }}
+            build/libs/${{ steps.version.outputs.fabric_jar }}.sha256
           prerelease: ${{ steps.version.outputs.type != 'release' }}
           make_latest: ${{ steps.version.outputs.type == 'release' }}
           fail_on_unmatched_files: true
 
-      - name: Publish to CurseForge
+      # Two files in the same CurseForge project, one per loader. The recipe viewers are optional
+      # (one of JEI, EMI or REI is needed); the Fabric file needs Fabric API and Forge Config API Port.
+      - name: Publish to CurseForge (NeoForge)
         if: env.IS_TAG == 'true' && env.CURSEFORGE_TOKEN != '' && env.CURSEFORGE_PROJECT_ID != ''
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           curseforge-id: ${{ env.CURSEFORGE_PROJECT_ID }}
           curseforge-token: ${{ env.CURSEFORGE_TOKEN }}
           curseforge-dependencies: |
-            jei(required)
-          files: build/libs/${{ steps.version.outputs.jar }}
-          name: Fast Craft Book ${{ steps.version.outputs.version }}
-          version: ${{ steps.version.outputs.version }}
+            jei(optional)
+            emi(optional)
+            roughly-enough-items(optional)
+          files: build/libs/${{ steps.version.outputs.neoforge_jar }}
+          name: Fast Craft Book ${{ steps.version.outputs.version }} (NeoForge)
+          version: ${{ steps.version.outputs.version }}+neoforge
           version-type: ${{ steps.version.outputs.type }}
           changelog-file: build/release-notes.md
           loaders: neoforge
+          game-versions: "1.21.1"
+          java: "21"
+
+      - name: Publish to CurseForge (Fabric)
+        if: env.IS_TAG == 'true' && env.CURSEFORGE_TOKEN != '' && env.CURSEFORGE_PROJECT_ID != ''
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          curseforge-id: ${{ env.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ env.CURSEFORGE_TOKEN }}
+          curseforge-dependencies: |
+            fabric-api(required)
+            forge-config-api-port-fabric(required)
+            jei(optional)
+            emi(optional)
+            roughly-enough-items(optional)
+            modmenu(optional)
+          files: build/libs/${{ steps.version.outputs.fabric_jar }}
+          name: Fast Craft Book ${{ steps.version.outputs.version }} (Fabric)
+          version: ${{ steps.version.outputs.version }}+fabric
+          version-type: ${{ steps.version.outputs.type }}
+          changelog-file: build/release-notes.md
+          loaders: fabric
           game-versions: "1.21.1"
           java: "21"

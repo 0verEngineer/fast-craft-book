@@ -55,7 +55,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew build releaseNotes $GRADLE_ARGS
-          cat build/verifyReleaseJar.txt
+          cat neoforge/build/verifyReleaseJar.txt fabric/build/verifyReleaseJar.txt
 
       - name: Upload jar
         uses: actions/upload-artifact@v7
