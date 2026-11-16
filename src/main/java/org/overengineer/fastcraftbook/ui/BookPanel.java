@@ -1104,6 +1104,11 @@ public final class BookPanel {
                               boolean craftable, boolean partial, boolean incompatible) {
         tooltipStack = stack;
         tooltip.addAll(Screen.getTooltipFromItem(mc, stack));
+        if (!station.transfer()) {
+            RecipeViewer v = BookRuntime.viewer();
+            tooltip.add(Component.translatable("fastcraftbook.tooltip.noTransfer", v == null ? "" : v.displayName())
+                    .withStyle(ChatFormatting.GOLD));
+        }
         if (station.categories().length > 1) {
             RecipeViewer viewer = BookRuntime.viewer();
             Object cat = idx.categoryHandle[idx.recipeCategoryId[recipe]];
@@ -1465,8 +1470,8 @@ public final class BookPanel {
 
     private void clickRecipe(int recipe, int button) {
         RecipeIndex idx = index;
-        if (idx == null || button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            return;
+        if (idx == null || button != GLFW.GLFW_MOUSE_BUTTON_LEFT || !station.transfer()) {
+            return; // no transfer here: the tooltip says why
         }
         boolean max = Screen.hasShiftDown();
         if (startChain(idx, recipe, max)) {
@@ -1836,6 +1841,11 @@ public final class BookPanel {
 
     public int[] debugStationCategories() {
         return station.categories();
+    }
+
+    /** False if clicks cannot move recipes into this screen (the viewer has no handler for it). */
+    public boolean debugStationTransfer() {
+        return station.transfer();
     }
 
     public int debugEntryFlags(int position) {

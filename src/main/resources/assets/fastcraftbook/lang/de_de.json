@@ -20,6 +20,7 @@
   "fastcraftbook.tab.empty": "Hier keine Rezepte",
   "fastcraftbook.tooltip.craftable": "Herstellbar",
   "fastcraftbook.tooltip.intermediates": "Über Zwischenprodukte herstellbar:",
+  "fastcraftbook.tooltip.noTransfer": "Herstellen per Klick geht hier nicht: %s kann keine Rezepte in dieses Fenster legen.",
   "fastcraftbook.tooltip.intermediateStep": "  %s %s",
   "fastcraftbook.chain.stopped": "Herstellen der Zwischenprodukte abgebrochen",
   "fastcraftbook.configuration.intermediates": "Zwischenprodukte",

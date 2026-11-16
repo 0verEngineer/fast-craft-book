@@ -127,10 +127,19 @@ final class StorageTests {
             }
         });
         s.sleep(20);
+        boolean[] transfer = {true};
         s.run(n + ": transfer from the network", mc -> {
             AbstractContainerMenu menu = mc.player.containerMenu;
             int slot = InstantCraftManager.findResultSlot(menu);
             ItemStack result = slot < 0 ? ItemStack.EMPTY : menu.getSlot(slot).getItem();
+            transfer[0] = Scenarios.panel().debugStationTransfer();
+            if (!transfer[0]) {
+                // the recipe viewer has no handler for this terminal: the book counts, clicks do nothing
+                s.log(n + ": " + BookRuntime.viewer().id() + " has no transfer handler for this terminal");
+                s.check(result.isEmpty(), n + ": without a handler a click does not touch the grid (result " + result + ")");
+                s.screenshot(mc, n + "-transfer");
+                return;
+            }
             s.checkReal(result.is(Items.BEACON), n + ": clicking takes the ingredients from the network (result " + result + ")");
             s.screenshot(mc, n + "-transfer");
         });
@@ -149,6 +158,12 @@ final class StorageTests {
         s.run(n + ": instant craft result", mc -> {
             AbstractContainerMenu menu = mc.player.containerMenu;
             int now = BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BEACON));
+            if (!transfer[0]) {
+                s.check(now == beacons[0], n + ": without a handler instant craft crafts nothing (beacons " + beacons[0] + " -> "
+                        + now + ")");
+                FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+                return;
+            }
             // terminals refill the grid from the network, so the result slot is not empty again
             s.checkReal(now == beacons[0] + 1, n + ": instant craft without shift crafts once in the terminal (beacons "
                     + beacons[0] + " -> " + now + ")");

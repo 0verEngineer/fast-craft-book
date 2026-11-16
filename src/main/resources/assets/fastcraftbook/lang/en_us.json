@@ -20,6 +20,7 @@
   "fastcraftbook.tab.empty": "No recipes here",
   "fastcraftbook.tooltip.craftable": "Craftable",
   "fastcraftbook.tooltip.intermediates": "Craftable via intermediates:",
+  "fastcraftbook.tooltip.noTransfer": "Click to craft is not available here: %s has no way to move recipes into this screen.",
   "fastcraftbook.tooltip.intermediateStep": "  %s %s",
   "fastcraftbook.chain.stopped": "Crafting the intermediates stopped",
   "fastcraftbook.configuration.intermediates": "Intermediates",

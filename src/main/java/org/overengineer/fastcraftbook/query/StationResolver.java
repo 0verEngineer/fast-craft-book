@@ -25,7 +25,15 @@ public final class StationResolver {
         ANY
     }
 
-    public record Station(int[] categories, Grid grid) {
+    /**
+     * @param transfer false: the recipe viewer cannot move recipes into this screen (a storage
+     *                 terminal without a handler for it); the book only shows and counts
+     */
+    public record Station(int[] categories, Grid grid, boolean transfer) {
+        public Station(int[] categories, Grid grid) {
+            this(categories, grid, true);
+        }
+
         public boolean isEmpty() {
             return categories.length == 0;
         }
@@ -59,8 +67,27 @@ public final class StationResolver {
         } else if (menu instanceof RecipeBookMenu<?, ?> book && book.getGridWidth() == 2 && book.getGridHeight() == 2) {
             grid = Grid.SMALL;
         }
-        Station s = new Station(java.util.Arrays.copyOf(cats, n), grid);
+        boolean transfer = true;
+        if (n == 0 && org.overengineer.fastcraftbook.compat.StorageNetworks.isTerminal(menu)) {
+            // a storage terminal the recipe viewer has no handler for (Mekanism's QIO under REI):
+            // still list crafting and count the storage, but clicks cannot fill the grid
+            for (int c = 0; c < idx.categoryCount(); c++) {
+                if (idx.categoryUid[c].equals("minecraft:crafting")) {
+                    cats[n++] = c;
+                    transfer = false;
+                }
+            }
+        }
+        Station s = new Station(java.util.Arrays.copyOf(cats, n), grid, transfer);
         CACHE.put(menu.getClass(), s);
+        if (org.overengineer.fastcraftbook.Diagnostics.ENABLED) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < n; i++) {
+                sb.append(i == 0 ? "" : " ").append(idx.categoryUid[cats[i]]);
+            }
+            org.overengineer.fastcraftbook.Diagnostics.LOG.info("[diag] station {}: {} categories [{}]{}",
+                    menu.getClass().getSimpleName(), n, sb, transfer ? "" : " (no transfer)");
+        }
         return s;
     }
 
