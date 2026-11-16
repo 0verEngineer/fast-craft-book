@@ -19,6 +19,7 @@ import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.index.RecipeIndexBuilder;
 import org.overengineer.fastcraftbook.index.RecipeInput;
 import org.overengineer.fastcraftbook.viewer.ItemVariants;
+import org.overengineer.fastcraftbook.viewer.RecipeInputs;
 import org.overengineer.fastcraftbook.viewer.RecipeSnapshot;
 
 import java.util.ArrayList;
@@ -55,6 +56,7 @@ public final class JeiRecipeExtractor {
     private final IRecipeManager recipeManager;
     private final IFocusGroup emptyFocus;
     private final RegistryAccess registryAccess;
+    private final RecipeInputs inputs;
     private final boolean includeHidden;
     public final Stats stats = new Stats();
     public final ItemVariants variants = new ItemVariants();
@@ -86,6 +88,7 @@ public final class JeiRecipeExtractor {
         this.recipeManager = recipeManager;
         this.emptyFocus = emptyFocus;
         this.registryAccess = registryAccess;
+        this.inputs = new RecipeInputs(registryAccess);
         this.includeHidden = includeHidden;
         this.clientThreadCategoryUids = clientThreadCategories;
     }
@@ -230,8 +233,8 @@ public final class JeiRecipeExtractor {
         }
 
         // Path 1
-        if (vanilla != null && isPlainVanilla(vanilla)) {
-            RecipeInput in = fromVanilla(vanilla, catId, key, rawRecipe, fits2, fits3);
+        if (vanilla != null && RecipeInputs.isPlainVanilla(vanilla)) {
+            RecipeInput in = inputs.fromVanilla(vanilla, catId, key, rawRecipe, fits2, fits3);
             if (in != null) {
                 stats.path1++;
                 return in;
@@ -264,8 +267,8 @@ public final class JeiRecipeExtractor {
 
         // Path 4: one unresolvable pseudo ingredient -> always candidate
         stats.path4++;
-        ItemStack result = vanilla != null ? safeResult(vanilla) : ItemStack.EMPTY;
-        return input(catId, new int[][]{null}, new boolean[]{true}, null, result, key, rawRecipe, fits2, fits3, true);
+        ItemStack result = vanilla != null ? inputs.safeResult(vanilla) : ItemStack.EMPTY;
+        return inputs.input(catId, new int[][]{null}, new boolean[]{true}, null, result, key, rawRecipe, fits2, fits3, true);
     }
 
     private static final ResourceLocation BREWING = ResourceLocation.withDefaultNamespace("brewing");
@@ -277,40 +280,6 @@ public final class JeiRecipeExtractor {
             }
         }
         return false;
-    }
-
-    private static boolean isPlainVanilla(Recipe<?> recipe) {
-        if (recipe.isSpecial()) {
-            return false;
-        }
-        return recipe instanceof CraftingRecipe || recipe instanceof AbstractCookingRecipe || recipe instanceof SingleItemRecipe;
-    }
-
-    private RecipeInput fromVanilla(Recipe<?> recipe, int catId, String key, Object handle, boolean fits2, boolean fits3) {
-        List<Ingredient> ingredients = recipe.getIngredients();
-        List<int[]> slots = new ArrayList<>(ingredients.size());
-        List<Boolean> always = new ArrayList<>(ingredients.size());
-        for (Ingredient ingredient : ingredients) {
-            if (ingredient.isEmpty()) {
-                continue; // blank position in a shaped recipe
-            }
-            ItemStack[] items = ingredient.getItems();
-            int[] ids = new int[items.length];
-            for (int i = 0; i < items.length; i++) {
-                ids[i] = itemId(items[i]);
-            }
-            slots.add(ids);
-            always.add(ingredient.isCustom() || ids.length == 0);
-        }
-        if (slots.isEmpty()) {
-            return null; // let JEI's layout decide
-        }
-        ItemStack result = safeResult(recipe);
-        boolean[] al = new boolean[always.size()];
-        for (int i = 0; i < al.length; i++) {
-            al[i] = always.get(i);
-        }
-        return input(catId, slots.toArray(new int[0][]), al, null, result, key, handle, fits2, fits3, false);
     }
 
     /**
@@ -358,38 +327,7 @@ public final class JeiRecipeExtractor {
             al[i] = always.get(i);
             am[i] = amounts.get(i);
         }
-        return input(catId, slots.toArray(new int[0][]), al, am, result, key, handle, fits2, fits3, false);
+        return inputs.input(catId, slots.toArray(new int[0][]), al, am, result, key, handle, fits2, fits3, false);
     }
 
-    private RecipeInput input(int catId, int[][] slots, boolean[] always, int[] amounts, ItemStack result, String key,
-                              Object handle, boolean fits2, boolean fits3, boolean approx) {
-        int resultItem = result.isEmpty() ? RecipeIndex.NO_ITEM : itemId(result);
-        String name = "";
-        String mod = "";
-        int resultKey = 0;
-        if (!result.isEmpty()) {
-            try {
-                name = result.getHoverName().getString().toLowerCase(Locale.ROOT);
-            } catch (RuntimeException ignored) {
-                name = "";
-            }
-            mod = BuiltInRegistries.ITEM.getKey(result.getItem()).getNamespace();
-            resultKey = ItemStack.hashItemAndComponents(result);
-        }
-        return new RecipeInput(catId, slots, always, amounts, resultItem, result.getCount(), resultKey, name, mod, key,
-                handle, fits2, fits3, approx);
-    }
-
-    private ItemStack safeResult(Recipe<?> recipe) {
-        try {
-            ItemStack stack = recipe.getResultItem(registryAccess);
-            return stack == null ? ItemStack.EMPTY : stack;
-        } catch (RuntimeException e) {
-            return ItemStack.EMPTY;
-        }
-    }
-
-    static int itemId(ItemStack stack) {
-        return BuiltInRegistries.ITEM.getId(stack.getItem());
-    }
 }
