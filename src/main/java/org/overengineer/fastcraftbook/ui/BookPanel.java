@@ -1,6 +1,5 @@
 package org.overengineer.fastcraftbook.ui;
 
-import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -25,7 +24,6 @@ import org.overengineer.fastcraftbook.PersistentState;
 import org.overengineer.fastcraftbook.feature.CycleLock;
 import org.overengineer.fastcraftbook.feature.GhostRecipeFiller;
 import org.overengineer.fastcraftbook.feature.InstantCraftManager;
-import org.overengineer.fastcraftbook.feature.JeiLookup;
 import org.overengineer.fastcraftbook.feature.ModNameProvider;
 import org.overengineer.fastcraftbook.feature.PinManager;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
@@ -40,6 +38,8 @@ import org.overengineer.fastcraftbook.search.TagQuery;
 import org.overengineer.fastcraftbook.state.CraftabilityState;
 import org.overengineer.fastcraftbook.state.ExactMatcher;
 import org.overengineer.fastcraftbook.transfer.TransferService;
+import org.overengineer.fastcraftbook.viewer.RecipeViewer;
+import org.overengineer.fastcraftbook.viewer.Viewers;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -565,7 +565,16 @@ public final class BookPanel {
         renderHeaderButtons(g, mx, my);
 
         if (index == null || list == null) {
-            g.drawCenteredString(font, Component.translatable("fastcraftbook.indexing"), x + w / 2, gridY + 20, 0xFFFFFF);
+            if (Viewers.anyInstalled()) {
+                g.drawCenteredString(font, Component.translatable("fastcraftbook.indexing"), x + w / 2, gridY + 20, 0xFFFFFF);
+            } else {
+                // no JEI, EMI or REI: say so instead of "building" forever
+                int ty = gridY + 20;
+                for (var line : font.split(Component.translatable("fastcraftbook.noViewer"), w - 2 * PAD)) {
+                    g.drawString(font, line, x + (w - font.width(line)) / 2, ty, 0xFF404040, false); // like vanilla labels
+                    ty += font.lineHeight + 1;
+                }
+            }
             g.pose().popPose();
             return;
         }
@@ -683,14 +692,15 @@ public final class BookPanel {
                 if (hover) tooltip.add(Component.translatable("fastcraftbook.category.all"));
             } else {
                 int cat = station.categories()[i];
-                IRecipeCategory<?> category = index != null ? TransferService.category(index, cat) : null;
-                ItemStack icon = categoryIcon(cat, category);
+                RecipeViewer viewer = BookRuntime.viewer();
+                Object category = index != null && viewer != null ? index.categoryHandle[cat] : null;
+                ItemStack icon = categoryIcon(cat, viewer, category);
                 if (!icon.isEmpty()) {
                     items.add(g, icon, cx + 1, categoryRowY + 1);
-                } else if (category != null && category.getIcon() != null) {
-                    category.getIcon().draw(g, cx + 1, categoryRowY + 1);
+                } else if (category != null) {
+                    viewer.drawCategoryIcon(g, category, cx + 1, categoryRowY + 1);
                 }
-                if (hover && category != null) tooltip.add(category.getTitle());
+                if (hover && category != null) tooltip.add(viewer.categoryTitle(category));
             }
             cx += 20;
         }
@@ -701,8 +711,8 @@ public final class BookPanel {
     private static ItemStack[] icons = new ItemStack[0];
 
     /** First catalyst of a category, looked up once per category and index. */
-    private ItemStack categoryIcon(int cat, @Nullable IRecipeCategory<?> category) {
-        if (category == null || BookRuntime.jei() == null || index == null) {
+    private ItemStack categoryIcon(int cat, @Nullable RecipeViewer viewer, @Nullable Object category) {
+        if (category == null || viewer == null || index == null) {
             return ItemStack.EMPTY;
         }
         if (iconIndex != index) {
@@ -714,8 +724,7 @@ public final class BookPanel {
         }
         if (icons[cat] == null) {
             try {
-                icons[cat] = BookRuntime.jei().getRecipeManager().createRecipeCatalystLookup(category.getRecipeType())
-                        .getItemStack().findFirst().orElse(ItemStack.EMPTY);
+                icons[cat] = viewer.categoryCatalyst(category);
             } catch (RuntimeException e) {
                 icons[cat] = ItemStack.EMPTY;
             }
@@ -1096,8 +1105,11 @@ public final class BookPanel {
         tooltipStack = stack;
         tooltip.addAll(Screen.getTooltipFromItem(mc, stack));
         if (station.categories().length > 1) {
-            IRecipeCategory<?> cat = TransferService.category(idx, recipe);
-            if (cat != null) tooltip.add(cat.getTitle().copy().withStyle(ChatFormatting.DARK_GRAY));
+            RecipeViewer viewer = BookRuntime.viewer();
+            Object cat = idx.categoryHandle[idx.recipeCategoryId[recipe]];
+            if (viewer != null && cat != null) {
+                tooltip.add(viewer.categoryTitle(cat).copy().withStyle(ChatFormatting.DARK_GRAY));
+            }
         }
         if (incompatible && !bool(HIDE_INCOMPATIBLE_MARK)) {
             tooltip.add(Component.translatable("fastcraftbook.tooltip.incompatible").withStyle(ChatFormatting.RED));
@@ -1611,10 +1623,12 @@ public final class BookPanel {
                 return true;
             }
             if (Keys.matches(Keys.RECIPE_VIEW, key, scan)) {
-                return JeiLookup.showRecipe(index, hoveredRecipe);
+                RecipeViewer viewer = Viewers.lookup();
+                return viewer != null && viewer.showRecipe(index, hoveredRecipe);
             }
             if (Keys.matches(Keys.USAGE_VIEW, key, scan)) {
-                return JeiLookup.showUsages(ResultStacks.get(index, hoveredRecipe));
+                RecipeViewer viewer = Viewers.lookup();
+                return viewer != null && viewer.showUsages(ResultStacks.get(index, hoveredRecipe));
             }
         }
         if (isActive() && key == GLFW.GLFW_KEY_F && Screen.hasControlDown()) {

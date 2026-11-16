@@ -2,6 +2,19 @@
 
 ## [0.2.0-beta.1] - 2026-11-16
 
+### Recipe viewer as an exchangeable part
+
+- Preparation for EMI and REI support: the book reads recipes, moves ingredients and opens
+  lookups through an interface, with JEI as its first implementation. Nothing changes with JEI;
+  the in-game test gives the same recipe and category counts as before.
+- JEI is no longer a hard dependency. Without a recipe viewer the game now starts, the book
+  shows "No recipe viewer installed. Install JEI, EMI or REI." and the log one warning line,
+  instead of the game refusing to start.
+- New option `recipeViewer` (AUTO, JEI, EMI, REI): which viewer the recipes come from. AUTO
+  reads them from JEI if it is installed and opens "show recipe" and "show usages" in the visible
+  viewer (EMI, then REI, then JEI). EMI and REI follow in the next versions.
+- The index cache is rebuilt once (the viewer is now part of the key).
+
 ## [0.1.0-beta.1] - 2026-11-14
 
 First version.

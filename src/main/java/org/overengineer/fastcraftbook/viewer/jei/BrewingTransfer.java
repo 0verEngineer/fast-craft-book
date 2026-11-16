@@ -1,4 +1,4 @@
-package org.overengineer.fastcraftbook.transfer;
+package org.overengineer.fastcraftbook.viewer.jei;
 
 import mezz.jei.api.recipe.vanilla.IJeiBrewingRecipe;
 import net.minecraft.client.Minecraft;

@@ -30,6 +30,9 @@ final class Scenarios {
     }
 
     static Scenario create(String name) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("jei")) {
+            return NoViewerTests.create(); // -Pviewer=none
+        }
         Scenario s = new Scenario();
         s.log("scenario=" + name);
         s.step("wait for index", 20 * 180, mc -> BookRuntime.state() != null);
@@ -90,7 +93,7 @@ final class Scenarios {
 
     /** Phase 0: V1 and V3 numbers in the dev client. */
     static void phase0(Scenario s) {
-        s.run("V1", mc -> DevTest.measureLayoutDrawables(s, 2000));
+        s.run("V1", mc -> JeiChecks.measureLayoutDrawables(s, 2000));
         s.run("give realistic inventory", mc -> {
             String[] items = {"oak_log 32", "oak_planks 64", "stick 32", "cobblestone 64", "iron_ingot 20", "coal 16",
                     "redstone 30", "string 10", "gold_ingot 8", "diamond 3", "glass 16", "sand 32", "leather 6",

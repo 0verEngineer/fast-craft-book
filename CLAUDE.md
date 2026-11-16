@@ -31,12 +31,12 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
   `-Dfastcraftbook.diag=true`, aggregated, never per recipe. The previous mod logged ~180k lines
   per session; that is the thing to avoid.
 - **The disk cache key must cover everything baked into the index** (`IndexCacheStore.key`):
-  game version, language, includeHidden, item registry, mod versions, tag contents, recipe names
-  and recipe-manager contents. If you bake something new into the index, hash it too, and bump
+  game version, language, includeHidden, the recipe viewer, item registry, mod versions, tag
+  contents, recipe names and recipe-manager contents (the viewer's `RecipeSnapshot.hashRecipes`). If you bake something new into the index, hash it too, and bump
   the `fcb-cache-N` prefix when the format changes.
 - **Threads:** NeoForge fires `ModConfigEvent.Reloading` on its watcher thread: hop to the client
   thread (`Minecraft.execute`) before touching UI or state. JEI categories' `setRecipe` runs on the
-  index thread (path 3 of `JeiRecipeExtractor`); a category that throws there is continued on the
+  index thread (path 3 of `viewer/jei/JeiRecipeExtractor`); a category that throws there is continued on the
   client thread in 3 ms slices (`BookRuntime.runSliced`), `mainThreadCategories` lists known
   problem cases. Silent corruption off-thread remains an accepted, documented risk.
 
@@ -101,6 +101,10 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
   Classes that import a storage mod must only be loaded when the mod is present.
 - The test world is kept between runs; `TestNetwork.clear` removes what the previous run's
   blocks drop, otherwise the player picks it up and later steps fail on a full inventory.
+- `-Pviewer=none` runs without JEI (`NoViewerTests`: the game starts, the book shows the "no
+  viewer" hint). Keep JEI types out of method signatures of `DevTest` and other event subscriber
+  classes: NeoForge reads all their methods, and a missing class stops the start. JEI-only
+  checks live in `JeiChecks`.
 
 ### Real-pack testing
 
@@ -125,6 +129,23 @@ ids in `gradle.properties`). Their adapters (`Ae2Stock`, `RefinedStorageStock`,
   `menu.getSlot(i)`, not `menu.slots.get(i)`, for a result slot index.
 - Instant craft clicks through the screen's own `slotClicked` (AE2 handles output clicks itself)
   and crafts once in terminals and storages unless Shift is held (their grids refill).
+
+## Recipe viewers (`viewer/`)
+
+The index, transfer and lookups talk to a `RecipeViewer`; JEI (`viewer/jei/`) is the only backend
+so far, EMI and REI are planned. JEI is an optional dependency: without any viewer the book shows
+a hint and the log one warning line.
+
+- A backend registers itself from its mod's plugin entry point (`JeiIntegration` calls
+  `Viewers.register`), so its classes are only loaded when the mod is there. Never reference a
+  viewer mod's classes outside its package.
+- `Viewers.source()` is where the index reads its recipes (config `recipeViewer`, AUTO: JEI,
+  then EMI, then REI); `Viewers.lookup()` is what "show recipe" and "show usages" open (AUTO: the
+  visible viewer, EMI, then REI, then JEI).
+- The index' `categoryHandle` and `recipeHandle` are objects of the viewer it was built from
+  (`BookRuntime.viewer()`); only pass them back to that viewer. Across viewers, recipes are found
+  by `recipeKey` ("category|id").
+- `RecipeSnapshot` is taken on the client thread and built on the index thread, like before.
 
 ## Crafting intermediates (`query/IntermediatePlanner`, `feature/ChainCrafter`)
 

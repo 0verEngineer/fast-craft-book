@@ -10,7 +10,7 @@ import java.util.Map;
  * Assembles a {@link RecipeIndex} from recipes that are already reduced to item ids.
  *
  * <p>Headless: knows nothing about JEI or Minecraft. The JEI-facing extraction lives in
- * {@code org.overengineer.fastcraftbook.jei}. Intended to run once on a background thread.
+ * {@code org.overengineer.fastcraftbook.viewer}. Intended to run once on a background thread.
  */
 public final class RecipeIndexBuilder {
     private final IngredientInterner interner = new IngredientInterner();

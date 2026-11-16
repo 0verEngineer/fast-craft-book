@@ -1,4 +1,4 @@
-package org.overengineer.fastcraftbook.jei;
+package org.overengineer.fastcraftbook.viewer.jei;
 
 import org.jetbrains.annotations.Nullable;
 import mezz.jei.api.recipe.IFocusGroup;
@@ -18,6 +18,8 @@ import net.minecraft.world.item.crafting.SingleItemRecipe;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.index.RecipeIndexBuilder;
 import org.overengineer.fastcraftbook.index.RecipeInput;
+import org.overengineer.fastcraftbook.viewer.ItemVariants;
+import org.overengineer.fastcraftbook.viewer.RecipeSnapshot;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -60,14 +62,6 @@ public final class JeiRecipeExtractor {
     public int[] sourcePositions = new int[0];
 
     private final java.util.Set<String> clientThreadCategoryUids;
-
-    /**
-     * Runs work on the client thread in slices: {@code step} is called once per client tick until
-     * it returns true. Blocks the calling (index) thread until then; false if cancelled meanwhile.
-     */
-    public interface ClientThread {
-        boolean runSliced(java.util.function.BooleanSupplier step, java.util.function.BooleanSupplier cancelled);
-    }
 
     /** Thrown by path 3 on the index thread: the category goes to the client thread. */
     private static final class NeedsClientThread extends RuntimeException {
@@ -136,7 +130,7 @@ public final class JeiRecipeExtractor {
      * result is no longer wanted (JEI restarted, /reload), so superseded builds do not pile up.
      */
     public @Nullable RecipeIndex build(List<CategoryRecipes> categories, java.util.function.BooleanSupplier cancelled,
-                                       @Nullable ClientThread clientThread) {
+                                       @Nullable RecipeSnapshot.ClientThread clientThread) {
         long t0 = System.nanoTime();
         RecipeIndexBuilder builder = new RecipeIndexBuilder();
         int total = 0;

@@ -86,7 +86,10 @@ configurations {
 dependencies {
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
-    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    // -Pviewer=none: run without any recipe viewer (the in-game test then checks the "no viewer" hint)
+    if (providers.gradleProperty('viewer').getOrElse('jei') != 'none') {
+        localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    }
 
     // Storage network integrations: compiled against, never required at runtime
     compileOnly "maven.modrinth:ae2:${ae2_modrinth_version}"

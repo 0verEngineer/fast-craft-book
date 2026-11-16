@@ -34,8 +34,9 @@ ordering="NONE"
 side="CLIENT"
 
 [[dependencies.${mod_id}]]
+# one of JEI, EMI or REI is needed; without any the book shows a hint (see Viewers)
 modId="jei"
-type="required"
+type="optional"
 versionRange="${jei_range}"
 ordering="AFTER"
 side="CLIENT"

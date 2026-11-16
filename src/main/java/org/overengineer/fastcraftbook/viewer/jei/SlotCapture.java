@@ -1,4 +1,4 @@
-package org.overengineer.fastcraftbook.jei;
+package org.overengineer.fastcraftbook.viewer.jei;
 
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;

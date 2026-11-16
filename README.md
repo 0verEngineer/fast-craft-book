@@ -58,7 +58,8 @@ the storage's slots and the upgrade's grid count, a click fills the upgrade's gr
 ## Requirements
 
 - Minecraft 1.21.1, NeoForge 21.1.x
-- JEI 19.52 or newer (developed against 19.64.0.455)
+- JEI 19.52 or newer (developed against 19.64.0.455). Without a recipe viewer the book only shows
+  a hint that one is missing.
 - Client only. Nothing needs to be installed on the server. JEI on the server enables JEI's
   own transfer handlers; without it the vanilla recipe-book packet is used where possible.
 
@@ -130,6 +131,7 @@ items or the language change.
 ./gradlew runTestClient -Psynthetic=100000   # same with 100k extra JEI recipes
 ./gradlew runTestClient -Pstorage            # adds AE2, Refined Storage, Mekanism QIO and Sophisticated Storage
 ./gradlew runTestClient -Pstorage -PstorageOnly=qio   # only one of them (ae2, refinedstorage, qio, sophisticated)
+./gradlew runTestClient -Pviewer=none        # without any recipe viewer: checks the "no viewer" hint
 ```
 
 `-Pstorage` loads AE2, GuideME, Refined Storage and its JEI integration, Mekanism, Sophisticated
@@ -148,9 +150,11 @@ the `devtest` source set and is not part of the release jar.
 index/     immutable inverted index (CSR int arrays), builder, disk cache format   - headless
 state/     craftability state, inventory cascade, exact matcher                     - headless
 query/     book list (partition, groups, pins), search, station resolution
-jei/       recipe extraction from JEI, component variants, cache store
-transfer/  JEI transfer handlers with our own context, brewing stand fallback
-feature/   instant craft, ghost recipe, pins, rotation lock, JEI lookup, mod names
+viewer/    recipe viewer interface and selection, component variants, cache store
+viewer/jei/  JEI backend: recipe extraction, transfer handlers with our own context, brewing
+             stand fallback, lookups
+transfer/  transfer through the viewer, vanilla place-recipe fallback
+feature/   instant craft, ghost recipe, pins, rotation lock, mod names
 ui/        overlay panel and the screen event glue
 ```
 

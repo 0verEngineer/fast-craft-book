@@ -1,4 +1,4 @@
-package org.overengineer.fastcraftbook.jei;
+package org.overengineer.fastcraftbook.viewer;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
@@ -22,7 +22,7 @@ public final class ItemVariants {
     private int restoredSize;
 
     /** Id to use for a recipe slot stack: variant id if it carries components, else the item id. */
-    int idForRecipe(ItemStack stack) {
+    public int idForRecipe(ItemStack stack) {
         if (stack.getComponentsPatch().isEmpty()) {
             return BuiltInRegistries.ITEM.getId(stack.getItem());
         }

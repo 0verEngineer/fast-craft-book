@@ -1,17 +1,14 @@
 package org.overengineer.fastcraftbook.ui;
 
-import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.category.IRecipeCategory;
-import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.viewer.RecipeViewer;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -42,27 +39,23 @@ public final class ResultStacks {
         return CACHE.computeIfAbsent(recipe, r -> resolve(idx, r));
     }
 
-    @SuppressWarnings("unchecked")
-    private static <T> ItemStack resolve(RecipeIndex idx, int recipe) {
+    private static ItemStack resolve(RecipeIndex idx, int recipe) {
         Object handle = idx.recipeHandle[recipe];
+        Object category = idx.categoryHandle[idx.recipeCategoryId[recipe]];
+        RecipeViewer viewer = BookRuntime.viewer();
         Minecraft mc = Minecraft.getInstance();
         try {
-            if (handle instanceof RecipeHolder<?> holder && mc.level != null) {
+            RecipeHolder<?> holder = viewer == null || handle == null ? null : viewer.vanillaRecipe(handle);
+            if (holder != null && mc.level != null) {
                 ItemStack s = holder.value().getResultItem(mc.level.registryAccess());
                 if (s != null && !s.isEmpty()) {
                     return s;
                 }
             }
-            IJeiRuntime jei = BookRuntime.jei();
-            if (jei != null && idx.categoryHandle[idx.recipeCategoryId[recipe]] instanceof IRecipeCategory<?> cat) {
-                List<ItemStack> outs = jei.getRecipeManager()
-                        .getRecipeIngredients((IRecipeCategory<T>) cat, (T) handle)
-                        .getIngredients(RecipeIngredientRole.OUTPUT).stream()
-                        .map(t -> t.getItemStack().orElse(ItemStack.EMPTY))
-                        .filter(s -> !s.isEmpty())
-                        .toList();
-                if (!outs.isEmpty()) {
-                    return outs.getFirst();
+            if (viewer != null && handle != null && category != null) {
+                ItemStack s = viewer.resultStack(category, handle);
+                if (!s.isEmpty()) {
+                    return s;
                 }
             }
         } catch (RuntimeException ignored) {

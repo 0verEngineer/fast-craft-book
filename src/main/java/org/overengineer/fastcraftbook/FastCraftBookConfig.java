@@ -54,6 +54,7 @@ public final class FastCraftBookConfig {
     public static final ModConfigSpec.BooleanValue CRAFTABLE_ONLY_SHOW_BUTTON;
 
     public static final ModConfigSpec.EnumValue<SplitMode> ALTERNATIVE_SPLIT_MODE;
+    public static final ModConfigSpec.EnumValue<RecipeViewerChoice> RECIPE_VIEWER;
     public static final ModConfigSpec.BooleanValue ALTERNATIVE_ON_HOVER;
     public static final ModConfigSpec.BooleanValue ALTERNATIVE_MERGE_SAME_RESULT;
 
@@ -103,6 +104,10 @@ public final class FastCraftBookConfig {
                 .define("autoFillGhostRecipe", true);
         PINYIN_SEARCH = b.comment("Match Chinese item names by pinyin. Only offered for zh_* languages.")
                 .define("pinyinSearch", false);
+        RECIPE_VIEWER = b.comment("Recipe viewer the book reads its recipes from. AUTO: JEI if installed, else EMI, else REI;",
+                        "'show recipe' and 'show usages' then open the visible viewer (EMI, else REI, else JEI).",
+                        "A specific viewer is used for everything, if it is installed.")
+                .defineEnum("recipeViewer", RecipeViewerChoice.AUTO);
         INCLUDE_HIDDEN_RECIPES = b.comment("Include recipes that are hidden in JEI.")
                 .define("includeHiddenRecipes", true);
         COUNT_NETWORK_STORAGE = b.comment("In AE2 and Refined Storage terminals with a crafting grid, also count the items",
@@ -266,5 +271,9 @@ public final class FastCraftBookConfig {
 
     public enum SplitMode {
         FULL, SELECTIVE, OFF
+    }
+
+    public enum RecipeViewerChoice {
+        AUTO, JEI, EMI, REI
     }
 }

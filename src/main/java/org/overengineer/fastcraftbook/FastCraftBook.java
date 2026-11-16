@@ -51,6 +51,9 @@ public final class FastCraftBook {
         });
         NeoForge.EVENT_BUS.addListener(PageSoundCommand::register);
         BookController.register();
+        if (!org.overengineer.fastcraftbook.viewer.Viewers.anyInstalled()) {
+            Diagnostics.LOG.warn("No recipe viewer installed (JEI, EMI or REI): the book has no recipes to show");
+        }
         BookRuntime.addIndexListener(() -> {
             StationResolver.clear();
             PinManager.onIndexChanged();
