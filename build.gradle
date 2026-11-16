@@ -291,3 +291,51 @@ tasks.register('curseforgeDescription') {
 }
 
 tasks.named('check').configure { dependsOn 'verifyReleaseJar' }
+
+// runTestClient watchdog: if the game cannot load its mods (a missing dependency, a crash during
+// loading), NeoForge shows an error screen and never reaches the test, so the run would hang
+// until killed by hand. While the game starts, watch its log; on a loading error (or no test
+// start within 5 minutes) write RESULT STARTUP FAILURE into fcb-devtest.log and stop the game.
+tasks.matching { it.name == 'runTestClient' }.configureEach { task ->
+    task.doFirst {
+        def log = project.file('run-test/logs/latest.log')
+        def result = project.file('run-test/fcb-devtest.log')
+        long started = System.currentTimeMillis()
+        def markers = ['Error during pre-loading phase', 'Missing or unsupported mandatory dependencies',
+                       'Failed to wait for future Mod Construction', 'to a broken mod state', 'Crash report saved to']
+        Thread.startDaemon('fcb-devtest-watchdog') {
+            while (System.currentTimeMillis() - started < 300_000L) {
+                Thread.sleep(2000)
+                if (!log.isFile() || log.lastModified() < started) {
+                    continue
+                }
+                def text = log.getText('UTF-8')
+                if (text.contains('[devtest] scenario=')) {
+                    return // the test is running; it ends by itself
+                }
+                def hit = markers.find { text.contains(it) }
+                if (hit == null) {
+                    continue
+                }
+                def lines = text.readLines().findAll { l -> markers.any { l.contains(it) } || l.contains(' requires ') }.take(8)
+                result.parentFile.mkdirs()
+                result.text = "RESULT STARTUP FAILURE: the game could not load its mods\n" + lines.join('\n') + '\n'
+                logger.error("runTestClient: mod loading failed, stopping the game:\n" + lines.join('\n'))
+                // the game is a child of this (daemon) JVM; Windows does not reveal other processes'
+                // command lines, so look for it there
+                ProcessHandle.current().descendants()
+                        .filter { ph -> ph.info().command().map { it.toLowerCase().contains('java') }.orElse(false) }
+                        .forEach { it.destroyForcibly() }
+                return
+            }
+            if (!log.isFile() || !log.getText('UTF-8').contains('[devtest] scenario=')) {
+                result.text = 'RESULT STARTUP FAILURE: the test did not start within 5 minutes\n'
+                // the game is a child of this (daemon) JVM; Windows does not reveal other processes'
+                // command lines, so look for it there
+                ProcessHandle.current().descendants()
+                        .filter { ph -> ph.info().command().map { it.toLowerCase().contains('java') }.orElse(false) }
+                        .forEach { it.destroyForcibly() }
+            }
+        }
+    }
+}
