@@ -291,4 +291,18 @@ public final class JeiViewer implements RecipeViewer {
                 .createFocus(RecipeIngredientRole.INPUT, VanillaTypes.ITEM_STACK, stack));
         return true;
     }
+
+    @Override
+    public @Nullable String searchText() {
+        IJeiRuntime jei = runtime;
+        return jei == null ? null : jei.getIngredientFilter().getFilterText();
+    }
+
+    @Override
+    public void setSearchText(String text) {
+        IJeiRuntime jei = runtime;
+        if (jei != null) {
+            jei.getIngredientFilter().setFilterText(text);
+        }
+    }
 }

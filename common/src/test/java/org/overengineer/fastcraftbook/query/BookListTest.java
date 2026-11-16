@@ -360,7 +360,9 @@ class BookListTest {
     void searchByNameModAndTagWithPrefixReuse() {
         long[] ironTag = RecipeIndex.newBitmap(20);
         RecipeIndex.setBit(ironTag, 10);
-        SearchEngine search = new SearchEngine(tok -> tok.equals("swords") ? ironTag : RecipeIndex.newBitmap(20));
+        SearchEngine search = new SearchEngine(
+                (field, tok) -> field == SearchQuery.Field.TAG && tok.equals("swords") ? ironTag : RecipeIndex.newBitmap(20),
+                (mod, text) -> false);
         int[] universe = BookList.universe(idx, new int[]{crafting});
 
         assertNull(search.search(idx, universe, "  "));

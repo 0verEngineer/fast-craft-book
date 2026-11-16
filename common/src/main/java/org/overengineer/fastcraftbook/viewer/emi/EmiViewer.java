@@ -220,4 +220,14 @@ public final class EmiViewer implements RecipeViewer {
         EmiApi.displayUses(EmiStack.of(stack));
         return true;
     }
+
+    @Override
+    public @Nullable String searchText() {
+        return EmiApi.getSearchText();
+    }
+
+    @Override
+    public void setSearchText(String text) {
+        EmiApi.setSearchText(text);
+    }
 }

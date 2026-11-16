@@ -259,10 +259,12 @@ final class Scenarios {
                 allTorch &= idx.recipeSearchName[p.debugEntryRecipe(i)].contains("torch");
             }
             s.check(allTorch, "search 'torch' lists only torch recipes (" + p.debugListSize() + ")");
-            p.debugSearch("@minecraft #planks");
-            s.check(p.debugListSize() > 0, "search '@minecraft #planks' finds plank recipes (" + p.debugListSize() + ")");
+            char tag = org.overengineer.fastcraftbook.search.ItemSearch.syntax().tag(); // REI: $
+            p.debugSearch("@minecraft " + tag + "planks");
+            s.check(p.debugListSize() > 0, "search '@minecraft " + tag + "planks' finds plank recipes (" + p.debugListSize() + ")");
             p.debugSearch("");
         });
+        SearchTests.add(s);
         s.run("pin", mc -> {
             BookPanel p = panel();
             RecipeIndex idx = BookRuntime.index();

@@ -2,6 +2,25 @@
 
 ## [0.2.0-beta.1] - 2026-11-16
 
+### Search like the recipe viewer
+
+- The search only knew names, `@` with the mod id and `#tag`: `@applied` found nothing for AE2
+  (its id is `ae2`), and there was no way to exclude a word. It now understands the syntax of JEI,
+  EMI and REI: `@` matches the mod's name and id (`@"applied energistics"` with quotes),
+  `$tooltip` searches item tooltips, `&id` the item id and `%tab` the creative tab name; `-word`
+  excludes, `a|b` finds either and `"two words"` is one term.
+- The prefix characters follow the viewer the book reads from: REI uses `$` for tags and `#` for
+  tooltips, JEI and EMI the other way round (option `searchSyntax`).
+- Like in JEI, every prefix has a mode (`ENABLED`, `REQUIRE_PREFIX`, `DISABLED`). Defaults as in
+  JEI (mod and tag with prefix, id and creative tab off), except tooltips, which are searched only
+  with their prefix, so a plain word finds what it found before.
+- Tooltips are read once, a few milliseconds per tick, the first time they are searched (about
+  10 ms for the 1,300 items of the test world); until then the book says that it is reading them.
+- New option `syncViewerSearch` (off): the book's search text and the search field of JEI, EMI
+  or REI follow each other.
+- The search stays far below its 20 ms target: about 4 ms at 283,000 recipes with exclusions and
+  alternatives (which cannot reuse the previous result), well under 1 ms in the test world.
+
 ### Settings file
 
 - Toggling a switch in the book (instant craft, craftable only) could throw when Windows refused to

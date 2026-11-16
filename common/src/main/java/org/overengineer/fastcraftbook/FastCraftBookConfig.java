@@ -66,6 +66,14 @@ public final class FastCraftBookConfig {
     public static final ModConfigSpec.ConfigValue<String> PAGE_FLIP_SOUND;
     public static final ModConfigSpec.DoubleValue PAGE_FLIP_VOLUME;
 
+    public static final ModConfigSpec.EnumValue<SearchSyntax> SEARCH_SYNTAX;
+    public static final ModConfigSpec.EnumValue<org.overengineer.fastcraftbook.query.SearchQuery.Mode> MOD_SEARCH_MODE;
+    public static final ModConfigSpec.EnumValue<org.overengineer.fastcraftbook.query.SearchQuery.Mode> TAG_SEARCH_MODE;
+    public static final ModConfigSpec.EnumValue<org.overengineer.fastcraftbook.query.SearchQuery.Mode> TOOLTIP_SEARCH_MODE;
+    public static final ModConfigSpec.EnumValue<org.overengineer.fastcraftbook.query.SearchQuery.Mode> ID_SEARCH_MODE;
+    public static final ModConfigSpec.EnumValue<org.overengineer.fastcraftbook.query.SearchQuery.Mode> TAB_SEARCH_MODE;
+    public static final ModConfigSpec.BooleanValue SYNC_VIEWER_SEARCH;
+
     public static final ModConfigSpec.BooleanValue RBIP_ENABLE;
     public static final ModConfigSpec.BooleanValue RBIP_ENABLE_TAB_PAGE;
     public static final ModConfigSpec.BooleanValue RBIP_HIDE_TAB_PAGE_BUTTONS;
@@ -197,6 +205,26 @@ public final class FastCraftBookConfig {
                 .defineInRange("pageFlipVolume", 1.0, 0.0, 4.0);
         b.pop();
 
+        b.push("search");
+        SEARCH_SYNTAX = b.comment("Prefix characters of the search. AUTO: those of the recipe viewer the book reads from",
+                        "(JEI and EMI: # tag, $ tooltip; REI: $ tag, # tooltip). JEI or REI: always those.")
+                .defineEnum("searchSyntax", SearchSyntax.AUTO);
+        String modes = "ENABLED: a word without prefix is searched there too. REQUIRE_PREFIX: only with the prefix. DISABLED: the prefix is a normal character.";
+        MOD_SEARCH_MODE = b.comment("Mod name and id (prefix @). " + modes)
+                .defineEnum("modSearchMode", org.overengineer.fastcraftbook.query.SearchQuery.Mode.REQUIRE_PREFIX);
+        TAG_SEARCH_MODE = b.comment("Item tags (prefix # with JEI and EMI, $ with REI). " + modes)
+                .defineEnum("tagSearchMode", org.overengineer.fastcraftbook.query.SearchQuery.Mode.REQUIRE_PREFIX);
+        TOOLTIP_SEARCH_MODE = b.comment("Item tooltips (prefix $ with JEI and EMI, # with REI). They are read once, in small steps,",
+                        "the first time they are searched. " + modes)
+                .defineEnum("tooltipSearchMode", org.overengineer.fastcraftbook.query.SearchQuery.Mode.REQUIRE_PREFIX);
+        ID_SEARCH_MODE = b.comment("Item id such as minecraft:stick (prefix &). " + modes)
+                .defineEnum("idSearchMode", org.overengineer.fastcraftbook.query.SearchQuery.Mode.DISABLED);
+        TAB_SEARCH_MODE = b.comment("Creative tab name (prefix %). " + modes)
+                .defineEnum("creativeTabSearchMode", org.overengineer.fastcraftbook.query.SearchQuery.Mode.DISABLED);
+        SYNC_VIEWER_SEARCH = b.comment("Share the search text with the recipe viewer's search field (JEI, EMI or REI), both ways.")
+                .define("syncViewerSearch", false);
+        b.pop();
+
         b.push("rbip");
         RBIP_ENABLE = b.comment("'Recipe Book Is Pain': filter the book by creative inventory tabs.")
                 .define("enableRecipeBookIsPain", true);
@@ -307,5 +335,9 @@ public final class FastCraftBookConfig {
 
     public enum RecipeViewerChoice {
         AUTO, JEI, EMI, REI
+    }
+
+    public enum SearchSyntax {
+        AUTO, JEI, REI
     }
 }

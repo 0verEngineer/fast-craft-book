@@ -19,7 +19,8 @@ which recipes are touched by the few dozen item types you carry?
   play. It is cached on disk, so later starts load it in a fraction of a second.
 - **Opening the book costs milliseconds.** Opening, paging and updating after an inventory change
   depend on what you carry, not on how many recipes the pack has.
-- **Search as you type**, by name, `@mod` or `#tag`.
+- **Search as you type** with the syntax of your recipe viewer: names, `@mod` (name or id),
+  `#tag`, `$tooltip`, `-word` to exclude, `a|b` for either and `"quoted words"`.
 - **Quiet logs:** one line per index build, nothing per recipe.
 
 ## Features

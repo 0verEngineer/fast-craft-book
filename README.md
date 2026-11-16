@@ -28,7 +28,8 @@ is effectively instant, also in packs with hundreds of thousands of recipes:
   updating after an inventory change depend on the few dozen item types you carry, not on the
   number of recipes. With 283,000 recipes the book's own work to open is a few milliseconds
   (the predecessor needed about 8 seconds on every open in the same pack).
-- **Search as you type** in well under 20 ms, reusing the previous result while you type more.
+- **Search as you type** in well under 20 ms, with the syntax of JEI, EMI and REI (mod names,
+  tags, tooltips, `-word`, `a|b`), reusing the previous result while you type more.
 - **Quiet logs:** one line per index build, nothing per recipe.
 
 ## Items in machines
@@ -78,7 +79,7 @@ the storage's slots and the upgrade's grid count, a click fills the upgrade's gr
 | Pin / unpin | **A** over an entry (pinned recipes are listed first) |
 | Show recipe / usages in the viewer | **R** / **U** over an entry |
 | Choose another alternative | hold **Left Alt**; the mouse wheel then steps through them |
-| Search | name, `@mod`, `#tag`; Ctrl+F focuses the field, right click clears it |
+| Search | see below; Ctrl+F focuses the field, right click clears it |
 | Flip pages | mouse wheel over the panel or the arrows |
 
 Entries are sorted craftable first, then by item (grouped by mod, in the order the game registers
@@ -94,6 +95,29 @@ corner means you have some of the ingredients, a red cross that the recipe canno
 this station. The switch at the bottom right toggles **instant craft**: a click then crafts
 the recipe and moves the result into your inventory. The checkbox next to it shows
 **craftable only**: just the recipes you can make right now with your inventory.
+
+### Search
+
+The search understands the syntax of JEI, EMI and REI. Words must all match; a word without
+prefix searches the name.
+
+| | finds |
+|---|---|
+| `iron sword` | names containing "iron" and "sword" |
+| `@applied` | recipes of a mod, by its name or id (`@ae2`, `@"applied energistics"`) |
+| `#planks` | items with a tag whose id contains "planks" (REI: `$planks`) |
+| `$charge` | items whose tooltip contains "charge" (REI: `#charge`) |
+| `&minecraft:stick` | items by id (off by default, like in JEI) |
+| `%combat` | items of a creative tab (off by default, like in JEI) |
+| `-word` | excludes; works with prefixes too (`-@minecraft`) |
+| `a\|b` | either; `iron sword\|gold` is (iron and sword) or gold |
+| `"two words"` | one term with a space |
+
+The prefix characters follow the viewer the book reads from (REI swaps `#` and `$`), or are set
+with `searchSyntax`. As in JEI, each prefix has a mode in the config (`search`): `ENABLED` (a word
+without prefix searches there too), `REQUIRE_PREFIX` or `DISABLED`. Tooltips are read once, in
+small steps over a few ticks, the first time they are searched. `syncViewerSearch` (off by
+default) keeps the book's search text and the viewer's search field the same, both ways.
 
 All keys can be rebound in the controls menu. All options are in the mod's config screen
 (Mods list or the gear in the panel header), see `config/fastcraftbook-client.toml`.

@@ -214,6 +214,17 @@ queue" (front entries that failed + middle) split into via-intermediates and fai
 `ChainCrafter` runs a plan step by step (transfer one set, wait for the result, take it, check
 the count went up) and stops on anything unexpected.
 
+## Search (`query/SearchQuery`, `query/SearchEngine`, `search/ItemSearch`)
+
+`SearchQuery` parses the viewers' syntax (terms AND, `|` alternatives, `-` exclusion, quotes,
+prefixes per `Syntax`; REI swaps `#` and `$`). `SearchEngine` resolves every term that depends
+only on the result item (tag, tooltip, id, creative tab) once per query to an item bitmap through
+`ItemLookup`, a mod term to a set of mod ordinals; per recipe that leaves a bit test and, for
+words, the name comparison. Prefix reuse (filtering the previous result) only for monotone queries
+(no `-`, no `|`). `recipeModId` is the result item's namespace. Tooltips exist only on the client
+thread: `ItemSearch` reads them for all items in 3 ms slices per client tick on first use; until
+then a tooltip term matches nothing and `lastPending()` is true (the empty page says so).
+
 ## GUI details that bit before
 
 - Z-order inside the panel: the side panel draws at +100 (`panelZ`, fullscreen +400), low enough

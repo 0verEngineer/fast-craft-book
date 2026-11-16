@@ -34,7 +34,8 @@ import org.overengineer.fastcraftbook.query.RecipePreference;
 import org.overengineer.fastcraftbook.query.SearchEngine;
 import org.overengineer.fastcraftbook.query.StationResolver;
 import org.overengineer.fastcraftbook.search.PinyinSearch;
-import org.overengineer.fastcraftbook.search.TagQuery;
+import org.overengineer.fastcraftbook.search.ItemSearch;
+import org.overengineer.fastcraftbook.query.SearchQuery;
 import org.overengineer.fastcraftbook.state.CraftabilityState;
 import org.overengineer.fastcraftbook.state.ExactMatcher;
 import org.overengineer.fastcraftbook.transfer.TransferService;
@@ -101,8 +102,20 @@ public final class BookPanel {
     private static final ResourceLocation ICON_SETTINGS = ownSprite("icon_settings");
     private static final ItemStack CRAFTABLE_ONLY_ICON = new ItemStack(net.minecraft.world.item.Items.HOPPER);
 
-    private static final TagQuery TAGS = new TagQuery();
-    private static final SearchEngine SEARCH = new SearchEngine(TAGS);
+    private static final ItemSearch ITEM_SEARCH = new ItemSearch();
+    private static final SearchEngine SEARCH = new SearchEngine(ITEM_SEARCH, ITEM_SEARCH);
+
+    static {
+        ITEM_SEARCH.onTooltipsReady(() -> {
+            SEARCH.invalidate(); // tooltip terms matched nothing while they were read
+            BookController.invalidate();
+        });
+    }
+
+    /** Client tick: reads item tooltips in slices while a search needs them. */
+    public static void tickSearch(Minecraft mc) {
+        ITEM_SEARCH.tick(mc);
+    }
 
     // intermediates at the station of the open screen (shared: rebuilding the producer map costs O(station recipes))
     private static IntermediatePlanner planner;
@@ -134,7 +147,7 @@ public final class BookPanel {
     /** New index (also after /reload or joining another server): tag contents may differ. */
     public static void onIndexChanged() {
         planner = null;
-        TAGS.clear();
+        ITEM_SEARCH.clear();
         SEARCH.invalidate();
         universeIndex = null;
         UNIVERSES.clear();
@@ -212,12 +225,13 @@ public final class BookPanel {
         this.readyNanos = createdNanos;
         this.indexAtCreate = BookRuntime.index() != null;
         this.search = new EditBox(font, 0, 0, 80, 14, Component.translatable("fastcraftbook.search"));
-        this.search.setMaxLength(64);
+        this.search.setMaxLength(256);
         this.search.setBordered(false); // the panel draws the field, with room for the clear button
         this.search.setHint(Component.translatable("fastcraftbook.search.hint").withStyle(ChatFormatting.ITALIC, ChatFormatting.GRAY));
         this.search.setValue(lastSearch);
         this.search.setResponder(text -> {
             lastSearch = text;
+            pushViewerSearch(text);
             long t0 = System.nanoTime();
             rebuild(false);
             Diagnostics.search(System.nanoTime() - t0);
@@ -368,6 +382,7 @@ public final class BookPanel {
                 req.fits = idx.fits2x2;
             }
         }
+        SEARCH.configure(ItemSearch.syntax(), ItemSearch.modes());
         req.search = SEARCH.search(idx, universe, search.getValue());
         if (selectedTab != null && bool(RBIP_ENABLE)) {
             req.tabItems = CreativeTabFilter.items(selectedTab);
@@ -572,6 +587,7 @@ public final class BookPanel {
         if (!fullscreen) {
             renderToggle(g, mx, my);
         }
+        pullViewerSearch();
         renderSearch(g, mx, my);
         renderHeaderButtons(g, mx, my);
 
@@ -670,7 +686,69 @@ public final class BookPanel {
         if (overClear) {
             tooltip.add(Component.translatable("fastcraftbook.search.clear"));
         } else if (in(mx, my, searchBoxX, searchBoxY, searchBoxW, 14) && !search.isFocused()) {
-            tooltip.add(Component.translatable("fastcraftbook.search.syntax"));
+            addSyntaxHelp(tooltip);
+        }
+    }
+
+    /** The search syntax with the prefix characters and fields in use. */
+    private static void addSyntaxHelp(List<Component> out) {
+        SearchQuery.Syntax syntax = ItemSearch.syntax();
+        SearchQuery.Mode[] modes = ItemSearch.modes();
+        StringBuilder fields = new StringBuilder();
+        for (SearchQuery.Field f : SearchQuery.Field.values()) {
+            if (modes[f.ordinal()] != SearchQuery.Mode.DISABLED) {
+                fields.append(", ").append(syntax.prefix(f)).append(net.minecraft.client.resources.language.I18n.get(
+                        "fastcraftbook.search.field." + f.name().toLowerCase(java.util.Locale.ROOT)));
+            }
+        }
+        out.add(Component.translatable("fastcraftbook.search.syntax", fields.toString()));
+        out.add(Component.translatable("fastcraftbook.search.operators").withStyle(ChatFormatting.GRAY));
+        out.add(Component.translatable("fastcraftbook.search.clearHint").withStyle(ChatFormatting.GRAY));
+    }
+
+    // ---- option syncViewerSearch: the book's search text and the viewer's, both ways
+    private static @Nullable String viewerSearchSeen;
+
+    private static void pushViewerSearch(String text) {
+        if (!bool(SYNC_VIEWER_SEARCH)) {
+            return;
+        }
+        RecipeViewer v = Viewers.lookup();
+        if (v != null && !text.equals(viewerSearchSeen)) {
+            try {
+                v.setSearchText(text);
+                viewerSearchSeen = text;
+            } catch (RuntimeException e) {
+                // the viewer's overlay is not there (yet): try again on the next change
+            }
+        }
+    }
+
+    /** Once per frame: the viewer's text changed, take it; first time: align them. */
+    private void pullViewerSearch() {
+        if (!bool(SYNC_VIEWER_SEARCH)) {
+            viewerSearchSeen = null;
+            return;
+        }
+        RecipeViewer v = Viewers.lookup();
+        String text;
+        try {
+            text = v == null ? null : v.searchText();
+        } catch (RuntimeException e) {
+            text = null;
+        }
+        if (text == null) {
+            return;
+        }
+        if (viewerSearchSeen == null && text.isEmpty() && !search.getValue().isEmpty()) {
+            pushViewerSearch(search.getValue()); // switched on with text in the book: the book's wins
+            return;
+        }
+        if (!text.equals(viewerSearchSeen)) {
+            viewerSearchSeen = text;
+            if (!text.equals(search.getValue())) {
+                search.setValue(text);
+            }
         }
     }
 
@@ -850,6 +928,15 @@ public final class BookPanel {
         int cx = gridX + width / 2;
         BookList.Request req = lastRequest;
         if (req == null) {
+            return;
+        }
+        if (SEARCH.lastPending() && ITEM_SEARCH.tooltipProgress() >= 0) {
+            int pct = (int) (ITEM_SEARCH.tooltipProgress() * 100);
+            int ty = gridY + 6;
+            for (var line : font.split(Component.translatable("fastcraftbook.search.readingTooltips", pct), width - 6)) {
+                g.drawString(font, line, cx - font.width(line) / 2, ty, 0xC0C0C0);
+                ty += 10;
+            }
             return;
         }
         if (emptyCraftable == null) {
@@ -1816,6 +1903,11 @@ public final class BookPanel {
 
     public int[] debugSearchClearCenter() {
         return new int[]{searchBoxX + searchBoxW - SEARCH_CLEAR_W / 2 - 1, searchBoxY + 7};
+    }
+
+    /** True while the last search waits for item tooltips to be read. */
+    public boolean debugSearchPending() {
+        return SEARCH.lastPending();
     }
 
     public String debugSearchText() {

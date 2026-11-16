@@ -44,6 +44,7 @@ public final class FastCraftBookClient {
         InstantCraftManager.tick(mc);
         ChainCrafter.tick(mc);
         CreativeTabFilter.tick(mc);
+        BookPanel.tickSearch(mc);
         BookController.tick(mc);
     }
 

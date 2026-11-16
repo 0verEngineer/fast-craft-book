@@ -105,4 +105,15 @@ public interface RecipeViewer {
 
     /** Opens the viewer on the usages of a stack. */
     boolean showUsages(ItemStack stack);
+
+    // ---- search field (option syncViewerSearch)
+
+    /** The text of the viewer's own search field, or null if it has none or it cannot be read. */
+    default @Nullable String searchText() {
+        return null;
+    }
+
+    /** Sets the viewer's own search field. */
+    default void setSearchText(String text) {
+    }
 }

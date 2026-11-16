@@ -222,4 +222,18 @@ public final class ReiViewer implements RecipeViewer {
         return ViewSearchBuilder.builder().addUsagesFor(EntryStacks.of(stack)).open();
     }
 
+    @Override
+    public @Nullable String searchText() {
+        var field = me.shedaniel.rei.api.client.REIRuntime.getInstance().getSearchTextField();
+        return field == null ? null : field.getText();
+    }
+
+    @Override
+    public void setSearchText(String text) {
+        var field = me.shedaniel.rei.api.client.REIRuntime.getInstance().getSearchTextField();
+        if (field != null) {
+            field.setText(text);
+        }
+    }
+
 }
