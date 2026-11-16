@@ -1,0 +1,34 @@
+// Loader-independent code: compiled against vanilla Minecraft (Mojang mappings) and the
+// loader-neutral APIs of the recipe viewers. No NeoForge or Fabric classes; ModConfigSpec comes
+// from Forge Config API Port's NeoForge API (on NeoForge, NeoForge itself provides these classes).
+architectury {
+    // no @ExpectPlatform: nothing of the Architectury plugin's runtime helpers goes into the jar
+    injectInjectables = false
+    common(rootProject.enabled_platforms.split(','))
+}
+
+dependencies {
+    // provides @Nullable etc. like the loaders do
+    compileOnly 'org.jetbrains:annotations:24.1.0'
+    modCompileOnly "fuzs.forgeconfigapiport:forgeconfigapiport-common-neoforgeapi:${forgeconfigapiport_version}"
+
+    // recipe viewers: loader-neutral APIs
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    modCompileOnly "dev.emi:emi-xplat-intermediary:${emi_version}"
+    modCompileOnly "me.shedaniel:RoughlyEnoughItems-api:${rei_version}"
+    modCompileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin:${rei_version}"
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testImplementation 'com.google.code.gson:gson:2.11.0' // lang file checks
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    maxHeapSize = '2G'
+    testLogging {
+        events 'failed'
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+}

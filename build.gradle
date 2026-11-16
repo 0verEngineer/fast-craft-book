@@ -1,266 +1,63 @@
 plugins {
-    id 'java-library'
-    id 'idea'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'architectury-plugin' version '3.5.170'
+    id 'dev.architectury.loom' version '1.17.493' apply false
+    id 'com.gradleup.shadow' version '9.6.1' apply false
 }
 
-group = mod_group_id
-version = "${minecraft_version}-${mod_version}"
-
-base {
-    archivesName = 'fast-craft-book'
+// Built with Architectury Loom (common + loader modules); no Architectury API at runtime.
+architectury {
+    minecraft = minecraft_version
 }
 
-java {
-    toolchain.languageVersion = JavaLanguageVersion.of(21)
+allprojects {
+    group = mod_group_id
+    version = "${minecraft_version}-${mod_version}"
 }
 
-sourceSets {
-    // In-game test harness: only part of dev runs, never of the release jar.
-    devtest {
-        compileClasspath += sourceSets.main.output
-        runtimeClasspath += sourceSets.main.output
-    }
-}
+subprojects {
+    apply plugin: 'dev.architectury.loom'
+    apply plugin: 'architectury-plugin'
+    apply plugin: 'java-library'
 
-repositories {
-    mavenCentral()
-    maven { url = 'https://maven.blamejared.com/' }
-    // AE2 and Refined Storage (optional integrations), pinned Modrinth version ids
-    exclusiveContent {
-        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
-        filter { includeGroup 'maven.modrinth' }
-    }
-}
-
-neoForge {
-    version = neoforge_version
-
-    parchment {
-        mappingsVersion = parchment_version
-        minecraftVersion = parchment_minecraft_version
+    base {
+        archivesName = 'fast-craft-book'
     }
 
-    addModdingDependenciesTo(sourceSets.devtest)
+    java {
+        toolchain.languageVersion = JavaLanguageVersion.of(21)
+    }
 
-    runs {
-        configureEach {
-            logLevel = org.slf4j.event.Level.INFO
-            programArguments.addAll '--width', '1280', '--height', '760'
-        }
-        client {
-            client()
-            gameDirectory = project.file('run')
-            systemProperty 'fastcraftbook.diag', 'true'
-        }
-        // Automated in-game scenario, see src/devtest. Quits by itself and writes run-test/fcb-devtest.log
-        testClient {
-            client()
-            sourceSet = sourceSets.devtest
-            gameDirectory = project.file('run-test')
-            systemProperty 'fastcraftbook.diag', 'true'
-            systemProperty 'fastcraftbook.devtest', providers.gradleProperty('devtestScenario').getOrElse('default')
-            systemProperty 'fastcraftbook.synthetic', providers.gradleProperty('synthetic').getOrElse('0')
-            // -PstorageOnly=qio: with -Pstorage, run only the storage test of that name (ae2, refinedstorage, qio, sophisticated)
-            systemProperty 'fastcraftbook.devtest.storageOnly', providers.gradleProperty('storageOnly').getOrElse('')
-            // auto = secondary monitor, else minimized; minimize; keep
-            systemProperty 'fastcraftbook.devtest.window', providers.gradleProperty('devtestWindow').getOrElse('auto')
+    loom {
+        silentMojangMappingsLicense()
+    }
+
+    repositories {
+        mavenCentral()
+        maven { url = 'https://maven.parchmentmc.org' }
+        maven { url = 'https://maven.blamejared.com/' }
+        maven { url = 'https://maven.terraformersmc.com/releases/' }
+        maven { url = 'https://maven.shedaniel.me/' }
+        maven { url = 'https://maven.neoforged.net/releases' }
+        maven { url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/' }
+        // optional integrations, pinned Modrinth version ids
+        exclusiveContent {
+            forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+            filter { includeGroup 'maven.modrinth' }
         }
     }
 
-    mods {
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
-            sourceSet(sourceSets.devtest)
-        }
-    }
-}
-
-// -Pviewer: recipe viewers in the dev runtime, see dependencies
-def viewers = providers.gradleProperty('viewer').getOrElse('jei').split('\\+') as List
-
-configurations {
-    localRuntime
-    runtimeClasspath.extendsFrom localRuntime
-    devtestCompileOnly.extendsFrom compileOnly
-    devtestRuntimeClasspath.extendsFrom localRuntime
-}
-
-dependencies {
-    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
-    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
-    // EMI and REI: compiled against (backends in viewer/emi, viewer/rei), optional at runtime
-    compileOnly "maven.modrinth:emi:${emi_modrinth_version}"
-    compileOnly "maven.modrinth:rei:${rei_modrinth_version}"
-    compileOnly "maven.modrinth:architectury-api:${architectury_modrinth_version}"
-    compileOnly "maven.modrinth:cloth-config:${clothconfig_modrinth_version}"
-    // -Pviewer: recipe viewers in the dev runtime, '+'-separated (jei, emi, rei; none = without any).
-    // Default jei. The in-game test adapts to what is loaded.
-    if (viewers.contains('jei')) {
-        localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
-    }
-    if (viewers.contains('emi')) {
-        localRuntime "maven.modrinth:emi:${emi_modrinth_version}"
-    }
-    if (viewers.contains('rei')) {
-        localRuntime "maven.modrinth:rei:${rei_modrinth_version}"
-        localRuntime "maven.modrinth:architectury-api:${architectury_modrinth_version}"
-        localRuntime "maven.modrinth:cloth-config:${clothconfig_modrinth_version}"
-    }
-
-    // Storage network integrations: compiled against, never required at runtime
-    compileOnly "maven.modrinth:ae2:${ae2_modrinth_version}"
-    compileOnly "maven.modrinth:refined-storage:${refinedstorage_modrinth_version}"
-    compileOnly 'org.apiguardian:apiguardian-api:1.1.2' // annotations used in Refined Storage's API
-    compileOnly "maven.modrinth:mekanism:${mekanism_modrinth_version}"
-    compileOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
-    // the test world builds a Sophisticated Storage barrel
-    devtestCompileOnly "maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}"
-    // -Pstorage: the in-game test runs with AE2, Refined Storage, Mekanism and Sophisticated Storage (storage scenario)
-    if (providers.gradleProperty('storage').isPresent()) {
-        devtestRuntimeOnly "maven.modrinth:ae2:${ae2_modrinth_version}"
-        devtestRuntimeOnly "maven.modrinth:guideme:${guideme_modrinth_version}"
-        devtestRuntimeOnly "maven.modrinth:refined-storage:${refinedstorage_modrinth_version}"
-        // each storage mod's integration for the viewers in the runtime (AE2 brings EMI and REI support itself)
-        if (viewers.contains('jei')) {
-            devtestRuntimeOnly "maven.modrinth:refined-storage-jei-integration:${refinedstorage_jei_modrinth_version}"
-        }
-        if (viewers.contains('emi')) {
-            devtestRuntimeOnly "maven.modrinth:refined-storage-emi-integration:${refinedstorage_emi_modrinth_version}"
-        }
-        if (viewers.contains('rei')) {
-            devtestRuntimeOnly "maven.modrinth:refined-storage-rei-integration:${refinedstorage_rei_modrinth_version}"
-        }
-        devtestRuntimeOnly "maven.modrinth:mekanism:${mekanism_modrinth_version}"
-        devtestRuntimeOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
-        devtestRuntimeOnly "maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}"
-        devtestRuntimeOnly "maven.modrinth:sophisticated-backpacks:${sophisticatedbackpacks_modrinth_version}"
-        // jars without a public maven (AE2 JEI Integration, which adds AE2's JEI transfer handlers):
-        // copied from a pack instance into devmods/storage, not in git
-        if (viewers.contains('jei')) {
-            devtestRuntimeOnly fileTree(dir: 'devmods/storage', include: '*.jar')
+    dependencies {
+        minecraft "com.mojang:minecraft:${minecraft_version}"
+        mappings loom.layered() {
+            officialMojangMappings()
+            parchment("org.parchmentmc.data:parchment-${parchment_minecraft_version}:${parchment_version}@zip")
         }
     }
 
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
-    testImplementation 'com.google.code.gson:gson:2.11.0' // lang file checks
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-}
-
-def replaceProperties = [
-        mod_id         : mod_id,
-        mod_name       : mod_name,
-        mod_version    : mod_version,
-        mod_license    : mod_license,
-        loader_range   : loader_range,
-        minecraft_range: minecraft_range,
-        neoforge_range : neoforge_range,
-        jei_range      : jei_range,
-        emi_range      : emi_range,
-        rei_range      : rei_range,
-]
-
-tasks.named('processResources', ProcessResources).configure {
-    inputs.properties replaceProperties
-    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
-        expand replaceProperties
-    }
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-    options.compilerArgs << '-Xlint:deprecation'
-}
-
-tasks.named('test', Test).configure {
-    useJUnitPlatform()
-    maxHeapSize = '2G'
-    testLogging {
-        events 'failed'
-        showStandardStreams = true
-        exceptionFormat = 'full'
-    }
-}
-
-idea {
-    module {
-        downloadSources = true
-    }
-}
-
-// MIT: the licence text goes into the jar
-def licenseModId = mod_id
-tasks.named('jar', Jar).configure {
-    from('LICENSE') { rename { "LICENSE_${licenseModId}" } }
-}
-
-// gradlew verifyReleaseJar [-PexpectedVersion=0.1.0] : checks the release jar before it is published:
-//  - only our classes, assets/fastcraftbook, mods.toml, pack.mcmeta and the licence
-//  - nothing of the devtest source set (test harness, synthetic recipes, test data), no file over 2 MB
-//  - the version in neoforge.mods.toml is mod_version (and -PexpectedVersion, the tag without "v", if given)
-def verifyVersion = mod_version
-def verifyModId = mod_id
-def verifyExpected = providers.gradleProperty('expectedVersion')
-def verifyDevClasses = sourceSets.devtest.output.classesDirs
-def verifyJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
-def verifyJarName = "fast-craft-book-${minecraft_version}-${mod_version}.jar"
-tasks.register('verifyReleaseJar') {
-    group = 'verification'
-    description = 'Checks the release jar: no devtest classes or data, no foreign files, version matches'
-    dependsOn 'jar', 'devtestClasses'
-    inputs.file(verifyJar)
-    inputs.files(verifyDevClasses)
-    inputs.property('expectedVersion', verifyExpected.orElse(''))
-    def report = layout.buildDirectory.file('verifyReleaseJar.txt')
-    outputs.file(report)
-    doLast {
-        def jarFile = verifyJar.get().asFile
-        def problems = []
-        def devNames = [] as Set
-        verifyDevClasses.files.each { root ->
-            if (root.isDirectory()) root.eachFileRecurse { f ->
-                if (f.isFile() && f.name.endsWith('.class')) devNames << root.toPath().relativize(f.toPath()).toString().replace('\\', '/')
-            }
-        }
-        def allowed = [
-                ~/^META-INF\/(MANIFEST\.MF|neoforge\.mods\.toml)$/,
-                ~/^(pack\.mcmeta|LICENSE_fastcraftbook|fastcraftbook\.png)$/,
-                ~/^org\/overengineer\/fastcraftbook\/.+\.class$/,
-                ~/^assets\/fastcraftbook\/.+\.(json|png|txt)$/,
-        ]
-        def toml = null
-        def count = 0
-        def classes = 0
-        new java.util.zip.ZipFile(jarFile).withCloseable { zip ->
-            zip.entries().each { e ->
-                if (e.directory) return
-                count++
-                def n = e.name
-                if (n.endsWith('.class')) classes++
-                if (!allowed.any { n ==~ it }) problems << "not allowed in the jar: ${n}".toString()
-                if (n.startsWith('org/overengineer/fastcraftbook/devtest/') || devNames.contains(n)) problems << "devtest class: ${n}".toString()
-                if (e.size > 2L * 1024 * 1024) problems << "bigger than 2 MB: ${n} (${e.size} bytes)".toString()
-                if (n == 'META-INF/neoforge.mods.toml') toml = zip.getInputStream(e).getText('UTF-8')
-            }
-        }
-        if (toml == null) problems << 'META-INF/neoforge.mods.toml missing'
-        else {
-            def m = toml =~ /(?m)^version="([^"]*)"/
-            def inJar = m.find() ? m.group(1) : null
-            if (inJar != verifyVersion) problems << "neoforge.mods.toml has version ${inJar}, mod_version is ${verifyVersion}".toString()
-            if (toml.contains('${')) problems << 'neoforge.mods.toml has an unexpanded placeholder'
-            if (!toml.contains("modId=\"${verifyModId}\"")) problems << "neoforge.mods.toml does not declare ${verifyModId}".toString()
-        }
-        def expected = verifyExpected.getOrElse('')
-        if (!expected.isEmpty() && expected != verifyVersion) {
-            problems << "expected version ${expected} (tag), but mod_version is ${verifyVersion}".toString()
-        }
-        if (jarFile.name != verifyJarName) problems << "unexpected jar name ${jarFile.name}".toString()
-        def out = report.get().asFile
-        out.parentFile.mkdirs()
-        out.write("${jarFile.name}: ${count} files, ${classes} classes, ${problems.size()} problem(s)\n" + problems.collect { "  ${it}\n" }.join(''), 'UTF-8')
-        if (!problems.isEmpty()) throw new GradleException("verifyReleaseJar: ${problems.size()} problem(s) in ${jarFile.name}:\n  " + problems.take(40).join('\n  '))
-        logger.lifecycle("verifyReleaseJar: ${jarFile.name} OK (${count} files, ${classes} classes, version ${verifyVersion})")
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = 21
+        options.compilerArgs << '-Xlint:deprecation'
     }
 }
 
@@ -317,55 +114,5 @@ tasks.register('curseforgeDescription') {
         f.parentFile.mkdirs()
         f.write(text, 'UTF-8')
         logger.lifecycle("curseforgeDescription: ${f}")
-    }
-}
-
-tasks.named('check').configure { dependsOn 'verifyReleaseJar' }
-
-// runTestClient watchdog: if the game cannot load its mods (a missing dependency, a crash during
-// loading), NeoForge shows an error screen and never reaches the test, so the run would hang
-// until killed by hand. While the game starts, watch its log; on a loading error (or no test
-// start within 5 minutes) write RESULT STARTUP FAILURE into fcb-devtest.log and stop the game.
-tasks.matching { it.name == 'runTestClient' }.configureEach { task ->
-    task.doFirst {
-        def log = project.file('run-test/logs/latest.log')
-        def result = project.file('run-test/fcb-devtest.log')
-        long started = System.currentTimeMillis()
-        def markers = ['Error during pre-loading phase', 'Missing or unsupported mandatory dependencies',
-                       'Failed to wait for future Mod Construction', 'to a broken mod state', 'Crash report saved to']
-        Thread.startDaemon('fcb-devtest-watchdog') {
-            while (System.currentTimeMillis() - started < 300_000L) {
-                Thread.sleep(2000)
-                if (!log.isFile() || log.lastModified() < started) {
-                    continue
-                }
-                def text = log.getText('UTF-8')
-                if (text.contains('[devtest] scenario=')) {
-                    return // the test is running; it ends by itself
-                }
-                def hit = markers.find { text.contains(it) }
-                if (hit == null) {
-                    continue
-                }
-                def lines = text.readLines().findAll { l -> markers.any { l.contains(it) } || l.contains(' requires ') }.take(8)
-                result.parentFile.mkdirs()
-                result.text = "RESULT STARTUP FAILURE: the game could not load its mods\n" + lines.join('\n') + '\n'
-                logger.error("runTestClient: mod loading failed, stopping the game:\n" + lines.join('\n'))
-                // the game is a child of this (daemon) JVM; Windows does not reveal other processes'
-                // command lines, so look for it there
-                ProcessHandle.current().descendants()
-                        .filter { ph -> ph.info().command().map { it.toLowerCase().contains('java') }.orElse(false) }
-                        .forEach { it.destroyForcibly() }
-                return
-            }
-            if (!log.isFile() || !log.getText('UTF-8').contains('[devtest] scenario=')) {
-                result.text = 'RESULT STARTUP FAILURE: the test did not start within 5 minutes\n'
-                // the game is a child of this (daemon) JVM; Windows does not reveal other processes'
-                // command lines, so look for it there
-                ProcessHandle.current().descendants()
-                        .filter { ph -> ph.info().command().map { it.toLowerCase().contains('java') }.orElse(false) }
-                        .forEach { it.destroyForcibly() }
-            }
-        }
     }
 }

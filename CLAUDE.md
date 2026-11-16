@@ -68,11 +68,33 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
 
 **Do not call a UI or behaviour change done before `runTestClient` ends with `RESULT OK`.**
 
-### The in-game test client (`src/devtest`)
+### Project layout (multiloader)
+
+- Architectury Loom builds `common/` (loader-independent, Mojang names) and `neoforge/`; only the
+  Gradle plugin, no Architectury API at runtime, and `injectInjectables = false` keeps the plugin's
+  helper class out of the jar (`verifyReleaseJar` would flag it).
+- `common` must not import loader classes (only `ModConfigSpec`, from Forge Config API Port's
+  NeoForge API). Everything the loader provides goes through `platform/Platform`: mod list and
+  names, game and config dir, key mappings (NeoForge's `KeyModifier`/`isActiveAndMatches`), the
+  bound key, the container's `leftPos`/`topPos`/`imageWidth` (NeoForge's `getGuiLeft()` etc. are
+  extensions), custom ingredients, the config screen, the storage adapters. Events go the other
+  way: `neoforge/FastCraftBookNeoForge` subscribes and calls `FastCraftBookClient` and the
+  `BookController.on*` hooks (a hook returning true = cancel the event).
+- Viewer backends stay in common, compiled against the loader-neutral APIs (JEI common API,
+  `emi-xplat`, REI api); only REI's `@REIPluginClient` class is NeoForge-specific
+  (`neoforge/ReiIntegration`). The storage adapters import NeoForge-only mods and live in
+  `neoforge/compat`.
+- Dev runtime mods are added with `localRuntime`, not `modLocalRuntime`: NeoForge 1.21 mods are in
+  Mojang names already, Loom's mod remapping undid JEI's relocated packages, and FML unpacks
+  nested jars (jar-in-jar) itself only for unremapped mods.
+- The release jar is `neoforge`'s `remapJar` (shadow of common + neoforge), written to the root
+  `build/libs` where the workflows expect it.
+
+### The in-game test client (`neoforge/src/devtest`)
 
 - Separate source set, never in the release jar (`verifyReleaseJar` checks that). It contains
   the scenario (`Scenarios.java`), helpers (`DevTest.java`: `cmd`, `click`, `hover`,
-  screenshots), a synthetic recipe JEI plugin and test data (`src/devtest/resources/data/fcbtest`,
+  screenshots), a synthetic recipe JEI plugin and test data (`neoforge/src/devtest/resources/data/fcbtest`,
   e.g. a pack-style "2 logs -> 16 sticks" recipe).
 - It creates a flat world, gives a fixed inventory, opens crafting table, inventory, furnace,
   brewing stand and smithing table, clicks through NeoForge's event path (not the real mouse),
@@ -216,7 +238,7 @@ the count went up) and stops on anything unexpected.
 ## Images
 
 - `tools/icon.py` draws the icon (pixel art, 32x32 scaled to 512x512) into
-  `src/main/resources/fastcraftbook.png` (mod list logo, `logoFile`) and `docs/images/icon.png`.
+  `common/src/main/resources/fastcraftbook.png` (mod list logo, `logoFile`) and `docs/images/icon.png`.
 - `docs/images/gallery/` holds screenshots from the in-game test (`run-test/screenshots/`) for the
   project page; refresh them from a `runTestClient -Pstorage` run when the UI changes.
 

@@ -1,0 +1,169 @@
+package org.overengineer.fastcraftbook.ui;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.renderer.Rect2i;
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.client.gui.GuiGraphics;
+import org.overengineer.fastcraftbook.FastCraftBookConfig;
+import org.overengineer.fastcraftbook.platform.Platform;
+import org.overengineer.fastcraftbook.feature.GhostRecipeFiller;
+
+import java.util.List;
+
+/**
+ * Glue between the loader's screen events and the {@link BookPanel} (plan 6.2). The loader modules
+ * call the {@code on*} hooks; a hook returning true means the event is consumed (cancelled). Attaches to every
+ * {@link AbstractContainerScreen} through events only: no mixin, no widget inside the host
+ * screen, no change to its position. Input over the panel is consumed and cancelled so the
+ * host never sees it (e.g. no item drop when clicking outside the host GUI).
+ */
+public final class BookController {
+    private static @Nullable BookPanel panel;
+    // the last mouse press went to the panel: its release and drags belong to the panel too
+    private static boolean pressConsumed;
+
+    private BookController() {
+    }
+
+    public static @Nullable BookPanel panel() {
+        return panel;
+    }
+
+    /** JEI keeps its overlay out of these areas. */
+    public static List<Rect2i> exclusionAreas() {
+        BookPanel p = panel;
+        return p == null || p.screen() != Minecraft.getInstance().screen ? List.of() : p.exclusionAreas();
+    }
+
+    private static boolean applicable(Screen screen) {
+        return screen instanceof AbstractContainerScreen<?>
+                && !(screen instanceof CreativeModeInventoryScreen)
+                && FastCraftBookConfig.bool(FastCraftBookConfig.ENABLE_BOOK);
+    }
+
+    /** After a screen was initialised (also on resize). */
+    public static void onInit(Screen screen) {
+        if (!applicable(screen)) {
+            if (!(screen instanceof AbstractContainerScreen<?>)) {
+                return; // e.g. JEI's recipe screen on top keeps the panel for when we come back
+            }
+            panel = null;
+            return;
+        }
+        AbstractContainerScreen<?> acs = (AbstractContainerScreen<?>) screen;
+        BookPanel p = panel;
+        if (p != null && p.screen() == acs) {
+            // resize, or back from JEI / the settings screen where options may have changed
+            p.invalidate();
+            return;
+        }
+        panel = new BookPanel(acs);
+    }
+
+    private static @Nullable BookPanel current(Screen screen) {
+        BookPanel p = panel;
+        return p != null && p.screen() == screen ? p : null;
+    }
+
+    /** After the screen rendered. */
+    public static void onRender(Screen screen, GuiGraphics g, int mouseX, int mouseY) {
+        BookPanel p = current(screen);
+        if (p != null) {
+            p.render(g, mouseX, mouseY);
+        }
+    }
+
+    /** Before the screen handles a mouse press; true = consumed. */
+    public static boolean onMousePressed(Screen screen, double mouseX, double mouseY, int button) {
+        BookPanel p = current(screen);
+        pressConsumed = p != null && p.mouseClicked(mouseX, mouseY, button);
+        return pressConsumed;
+    }
+
+    /** Before the screen handles a mouse release; true = consumed (the press went to the book). */
+    public static boolean onMouseReleased(Screen screen) {
+        if (pressConsumed && current(screen) != null) {
+            return true;
+        }
+        pressConsumed = false;
+        return false;
+    }
+
+    /** Before the screen handles a drag; true = consumed. */
+    public static boolean onMouseDragged(Screen screen) {
+        if (pressConsumed && current(screen) != null) {
+            return true;
+        }
+        return false;
+    }
+
+    /** Before the screen handles a scroll; true = consumed. */
+    public static boolean onScroll(Screen screen, double mouseX, double mouseY, double deltaY) {
+        BookPanel p = current(screen);
+        if (p != null && p.mouseScrolled(mouseX, mouseY, deltaY)) {
+            return true;
+        }
+        return false;
+    }
+
+    /** Before the screen handles a key press; true = consumed. */
+    public static boolean onKey(Screen screen, int keyCode, int scanCode, int modifiers) {
+        BookPanel p = current(screen);
+        if (p != null && p.keyPressed(keyCode, scanCode, modifiers)) {
+            return true;
+        }
+        return false;
+    }
+
+    /** Before the screen handles a typed character; true = consumed. */
+    public static boolean onChar(Screen screen, char codePoint, int modifiers) {
+        BookPanel p = current(screen);
+        if (p != null && p.charTyped(codePoint, modifiers)) {
+            return true;
+        }
+        return false;
+    }
+
+    /** A screen is about to close. */
+    public static void onClosing(Screen screen) {
+        BookPanel p = current(screen);
+        if (p != null) {
+            p.savePosition();
+            GhostRecipeFiller.clear();
+            Minecraft mc = Minecraft.getInstance();
+            // keep the panel object if a non-container screen (JEI, settings) opens on top;
+            // a new container screen replaces it in onInit
+            if (mc.player == null) {
+                panel = null;
+            }
+        }
+    }
+
+    static void openSettings(AbstractContainerScreen<?> parent) {
+        Platform.get().openConfigScreen(parent);
+    }
+
+    /** Client tick: back in the game, the panel and its screen, menu and level can go. */
+    public static void tick(Minecraft mc) {
+        if (mc.screen == null && panel != null) {
+            panel = null;
+            pressConsumed = false;
+        }
+    }
+
+    /** Disconnect: drop the panel and with it the reference to the last screen. */
+    public static void reset() {
+        panel = null;
+    }
+
+    /** Called when the index changed or config was reloaded. */
+    public static void invalidate() {
+        BookPanel p = panel;
+        if (p != null) {
+            p.invalidate();
+        }
+    }
+}

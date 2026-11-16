@@ -22,7 +22,9 @@
   fill button does (Shift: as many as possible) and opens "show recipe" and "show usages" in
   EMI. With EMI and JEI both installed, EMI takes JEI's place and loads the JEI plugins itself
   (JEI's own runtime never starts), so the book reads from EMI then, the JEI plugins' recipes
-  included.
+  included. Under AUTO the book waits for EMI in that case instead of reading JEI first:
+  whether JEI's runtime reaches plugins at all depends on the load order, and its lists are
+  empty or incomplete under EMI.
 - EMI lists a few more recipes than JEI (in the dev client 1,054 instead of 973 crafting
   recipes: EMI adds the tool repair recipes and other special recipes to crafting, and 277
   instead of 248 brewing recipes) and no anvil or grindstone category; neither is a station the

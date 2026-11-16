@@ -1,0 +1,34 @@
+package org.overengineer.fastcraftbook.ui;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import org.overengineer.fastcraftbook.platform.Platform;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * Key bindings (plan 6.2, 7.3, 7.4, 7.7). All live in the GUI context. R and U are JEI's
+ * defaults; we only react to them while hovering a book entry, so there is no conflict.
+ * F8 / Shift+F8 are unbound in the pack (F6 is taken by Ars Nouveau).
+ */
+public final class Keys {
+    public static final String CATEGORY = "key.categories.fastcraftbook";
+
+    public static final KeyMapping TOGGLE_BOOK = Platform.get().keyMapping("key.fastcraftbook.toggle", GLFW.GLFW_KEY_F8, false, CATEGORY);
+    public static final KeyMapping FULLSCREEN = Platform.get().keyMapping("key.fastcraftbook.fullscreen", GLFW.GLFW_KEY_F8, true, CATEGORY);
+    public static final KeyMapping PIN = Platform.get().keyMapping("key.fastcraftbook.pin", GLFW.GLFW_KEY_A, false, CATEGORY);
+    public static final KeyMapping CYCLE_LOCK = Platform.get().keyMapping("key.fastcraftbook.cycle_lock", GLFW.GLFW_KEY_LEFT_ALT, false, CATEGORY);
+    public static final KeyMapping RECIPE_VIEW = Platform.get().keyMapping("key.fastcraftbook.recipe_view", GLFW.GLFW_KEY_R, false, CATEGORY);
+    public static final KeyMapping USAGE_VIEW = Platform.get().keyMapping("key.fastcraftbook.usage_view", GLFW.GLFW_KEY_U, false, CATEGORY);
+
+    private Keys() {
+    }
+
+    /** All mappings, for the loader to register. */
+    public static java.util.List<KeyMapping> all() {
+        return java.util.List.of(TOGGLE_BOOK, FULLSCREEN, PIN, CYCLE_LOCK, RECIPE_VIEW, USAGE_VIEW);
+    }
+
+    public static boolean matches(KeyMapping key, int keyCode, int scanCode) {
+        return Platform.get().keyMatches(key, keyCode, scanCode);
+    }
+}

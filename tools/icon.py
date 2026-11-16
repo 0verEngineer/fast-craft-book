@@ -1,7 +1,7 @@
 """Draws the Fast Craft Book icon: a green recipe book with a golden lightning bolt (pixel art).
 
 Usage: python tools/icon.py            (needs Pillow)
-Writes src/main/resources/fastcraftbook.png (512x512, in-game mod list logo) and
+Writes common/src/main/resources/fastcraftbook.png (512x512, in-game mod list logo) and
 docs/images/icon.png (512x512, project icon) from a 32x32 drawing scaled with nearest neighbour.
 """
 import os
@@ -82,7 +82,7 @@ def draw():
 def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     big = draw().resize((512, 512), Image.NEAREST)
-    for rel in ('src/main/resources/fastcraftbook.png', 'docs/images/icon.png'):
+    for rel in ('common/src/main/resources/fastcraftbook.png', 'docs/images/icon.png'):
         path = os.path.join(root, rel)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         big.save(path, optimize=True)

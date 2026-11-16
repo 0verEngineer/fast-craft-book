@@ -1,7 +1,8 @@
-# Gradle
-/.gradle/
-/build/
+# Gradle (root and the common/neoforge/fabric subprojects)
+.gradle/
+build/
 /run/
+/run-fabric/
 /runs/
 /logs/
 /out/
@@ -20,6 +21,7 @@
 .DS_Store
 Thumbs.db
 /run-test/
+/run-test-fabric/
 
 # local mod jars for the in-game test (see CLAUDE.md)
 /devmods/

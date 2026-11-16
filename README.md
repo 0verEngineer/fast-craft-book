@@ -127,7 +127,7 @@ items or the language change.
 ## Building and testing
 
 ```
-./gradlew build            # mod jar in build/libs
+./gradlew build            # mod jar in build/libs (built by neoforge/, includes common/)
 ./gradlew test             # headless engine tests incl. 100k-recipe benchmarks
 ./gradlew runTestClient    # automated in-game scenario, writes run-test/fcb-devtest.log
 ./gradlew runTestClient -Psynthetic=100000   # same with 100k extra JEI recipes
@@ -148,7 +148,19 @@ the `devtest` source set and is not part of the release jar.
 
 ## Layout
 
+The build uses Architectury Loom (Gradle only; no Architectury API at runtime):
+
+- `common/`: everything that does not depend on the loader, compiled against vanilla
+  Minecraft in Mojang names. The headless engine tests live here.
+- `neoforge/`: the NeoForge mod (entry point, `NeoForgePlatform`, storage adapters for AE2,
+  Refined Storage, Mekanism and Sophisticated, REI's NeoForge plugin class) and the in-game test
+  client (`neoforge/src/devtest`, a dev-only mod `fastcraftbook_devtest`). Its jar contains
+  common too.
+
+Packages in `common/src/main/java/org/overengineer/fastcraftbook`:
+
 ```
+platform/  Platform: what common needs from the loader (mod list, paths, keys, config screen, ...)
 index/     immutable inverted index (CSR int arrays), builder, disk cache format   - headless
 state/     craftability state, inventory cascade, exact matcher                     - headless
 query/     book list (partition, groups, pins), search, station resolution
@@ -162,6 +174,8 @@ ui/        overlay panel and the screen event glue
 ```
 
 `index/` and `state/` do not import Minecraft classes and are tested without a game.
+`common` imports no NeoForge classes except `ModConfigSpec`, which comes from Forge Config API
+Port's NeoForge API at compile time (NeoForge provides it at runtime).
 
 ## License
 
