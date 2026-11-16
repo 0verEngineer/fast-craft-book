@@ -154,7 +154,7 @@ ext.verifyReleaseJar = { Project p, String descriptor ->
                     ~/^(fabric\.mod\.json|fastcraftbook\.accesswidener)$/,
                     ~/^(pack\.mcmeta|LICENSE_fastcraftbook|fastcraftbook\.png)$/,
                     ~/^org\/overengineer\/fastcraftbook\/.+\.class$/,
-                    ~/^assets\/fastcraftbook\/.+\.(json|png|txt)$/,
+                    ~/^assets\/fastcraftbook\/.+\.(json|png|png\.mcmeta|txt)$/,
             ]
             def text = null
             def count = 0

@@ -87,7 +87,18 @@ public final class BookPanel {
     private int searchBoxX;
     private int searchBoxY;
     private int searchBoxW = 80;
-    private static final int FOOTER_SWITCH_W = 16; // the footer of a narrow panel has no room for more
+    private static final int SWITCH_W = 26; // vanilla's filter switch, also the instant craft switch
+    private static final int SWITCH_COMPACT_W = 16; // the footer of a narrow panel has no room for more
+    private static final ResourceLocation OWN_SWITCH_ON = ownSprite("switch_enabled");
+    private static final ResourceLocation OWN_SWITCH_ON_HL = ownSprite("switch_enabled_highlighted");
+    private static final ResourceLocation OWN_SWITCH_OFF = ownSprite("switch_disabled");
+    private static final ResourceLocation OWN_SWITCH_OFF_HL = ownSprite("switch_disabled_highlighted");
+    private static final ResourceLocation SWITCH_CHECK = ownSprite("switch_check");
+    private static final ResourceLocation SWITCH_CROSS = ownSprite("switch_cross");
+    // icons as sprites, not font glyphs: font mods and resource packs often lack vanilla's unifont fallback
+    private static final ResourceLocation ICON_CLOSE = ownSprite("icon_close");
+    private static final ResourceLocation ICON_FULLSCREEN = ownSprite("icon_fullscreen");
+    private static final ResourceLocation ICON_SETTINGS = ownSprite("icon_settings");
     private static final ItemStack CRAFTABLE_ONLY_ICON = new ItemStack(net.minecraft.world.item.Items.HOPPER);
 
     private static final TagQuery TAGS = new TagQuery();
@@ -641,8 +652,11 @@ public final class BookPanel {
         search.render(g, mx, my, 0);
         boolean overClear = overSearchClear(mx, my);
         if (!search.getValue().isEmpty()) {
-            g.drawString(font, "\u2715", searchBoxX + searchBoxW - SEARCH_CLEAR_W, searchBoxY + 3,
-                    overClear ? 0xFFFFFF : 0x909090, false);
+            if (!overClear) {
+                g.setColor(0.565f, 0.565f, 0.565f, 1f);
+            }
+            g.blitSprite(ICON_CLOSE, searchBoxX + searchBoxW - SEARCH_CLEAR_W, searchBoxY + 3, 8, 8);
+            g.setColor(1f, 1f, 1f, 1f);
         }
         if (overClear) {
             tooltip.add(Component.translatable("fastcraftbook.search.clear"));
@@ -661,23 +675,23 @@ public final class BookPanel {
         int bx = x + w - PAD - 12;
         int by = y + PAD + 3;
         // fullscreen / close
-        smallButton(g, mx, my, bx, by, fullscreen ? "✕" : "⤢");
+        smallButton(g, mx, my, bx, by, fullscreen ? ICON_CLOSE : ICON_FULLSCREEN);
         if (in(mx, my, bx, by, 12, 12)) {
             tooltip.add(Component.translatable(fullscreen ? "fastcraftbook.fullscreen.close" : "fastcraftbook.fullscreen.open"));
         }
         if (bool(SETTINGS_BUTTON)) {
             bx -= 14;
-            smallButton(g, mx, my, bx, by, "⚙");
+            smallButton(g, mx, my, bx, by, ICON_SETTINGS);
             if (in(mx, my, bx, by, 12, 12)) {
                 tooltip.add(Component.translatable("fastcraftbook.settings"));
             }
         }
     }
 
-    private void smallButton(GuiGraphics g, int mx, int my, int bx, int by, String glyph) {
+    private void smallButton(GuiGraphics g, int mx, int my, int bx, int by, ResourceLocation icon) {
         boolean hover = in(mx, my, bx, by, 12, 12);
         g.blitSprite(hover ? BUTTON_HL : BUTTON, bx, by, 12, 12);
-        g.drawCenteredString(font, glyph, bx + 6, by + 2, 0xFFFFFF);
+        g.blitSprite(icon, bx + 2, by + 2, 8, 8);
     }
 
     private void renderCategoryRow(GuiGraphics g, int mx, int my) {
@@ -975,7 +989,7 @@ public final class BookPanel {
                     g.fill(cx + 2, cy + 4, cx + 4, cy + 7, 0xFFFFB000);
                 }
                 if ((f & CELL_INCOMPATIBLE) != 0) {
-                    g.drawString(font, "✕", cx + CELL - 8, cy + 1, 0xFFFF5555, true);
+                    marks.add(g, SWITCH_CROSS, cx + CELL - 9, cy + 2, 8, 6);
                 }
                 if ((f & CELL_PINNED) != 0) {
                     g.fill(cx + CELL - 5, cy + CELL - 5, cx + CELL - 2, cy + CELL - 2, 0xFF55AAFF);
@@ -989,6 +1003,10 @@ public final class BookPanel {
                 g.pose().popPose();
             }
         });
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 200); // above the icons, like the other markers
+        marks.draw(g);
+        g.pose().popPose();
         java.util.Arrays.fill(cellStacks, 0, n, null);
         if (offset != 0) {
             g.disableScissor();
@@ -1003,6 +1021,7 @@ public final class BookPanel {
     private ItemStack[] cellStacks = new ItemStack[0];
     private final ItemBatch items = new ItemBatch();
     private final SpriteBatch slots = new SpriteBatch();
+    private final SpriteBatch marks = new SpriteBatch();
     private int[] tabShade = new int[0];
 
     private static void border(GuiGraphics g, int x, int y, int w, int h, int color) {
@@ -1262,17 +1281,23 @@ public final class BookPanel {
         if (bool(CRAFTABLE_ONLY_SHOW_BUTTON)) {
             int cx = craftableOnlyButtonX();
             boolean on = bool(CRAFTABLE_ONLY_ENABLED);
-            boolean hover = in(mx, my, cx, fy, FOOTER_SWITCH_W, 16);
-            // a filter icon (hopper) with a green check or a red cross, like the instant craft switch
-            g.blitSprite(hover ? BUTTON_HL : BUTTON, cx, fy, FOOTER_SWITCH_W, 16);
+            int cw = craftableOnlyButtonW();
+            boolean hover = in(mx, my, cx, fy, cw, 16);
+            // styled like the instant craft switch: the same frame, the mark on the left, the icon (hopper) on
+            // the right; mark and frame are sprites, font glyphs for them are missing with some font mods
+            g.blitSprite(on ? (hover ? OWN_SWITCH_ON_HL : OWN_SWITCH_ON) : (hover ? OWN_SWITCH_OFF_HL : OWN_SWITCH_OFF),
+                    cx, fy, cw, 16);
+            boolean compact = cw < SWITCH_W;
             g.pose().pushPose();
-            g.pose().translate(cx + 3, fy + 1, 0);
+            g.pose().translate(cx + (compact ? 2 : 11), fy + 1.5f, 0);
             g.pose().scale(0.8125f, 0.8125f, 1);
             g.renderItem(CRAFTABLE_ONLY_ICON, 0, 0);
             g.pose().popPose();
             g.pose().pushPose();
-            g.pose().translate(0, 0, 200); // above the item
-            g.drawString(font, on ? "\u2714" : "\u2715", cx + (on ? 8 : 1), fy + (on ? 8 : 1), on ? 0xFF55FF55 : 0xFFFF5555, true);
+            g.pose().translate(0, 0, 200); // above the item (compact: drawn over its corner)
+            int markW = on ? 9 : 8;
+            g.blitSprite(on ? SWITCH_CHECK : SWITCH_CROSS, compact ? cx + cw - markW - 1 : cx + 2,
+                    compact ? fy + 16 - 7 : fy + 5, markW, 6);
             g.pose().popPose();
             if (hover) {
                 tooltip.add(Component.translatable(on ? "fastcraftbook.craftableOnly.on" : "fastcraftbook.craftableOnly.off"));
@@ -1280,10 +1305,10 @@ public final class BookPanel {
             }
         }
         if (bool(INSTANT_CRAFT_SHOW_BUTTON)) {
-            int sx = x + w - PAD - 26;
+            int sx = x + w - PAD - SWITCH_W;
             boolean on = bool(INSTANT_CRAFT_ENABLED);
-            boolean hover = in(mx, my, sx, fy, 26, 16);
-            g.blitSprite(on ? (hover ? SWITCH_ON_HL : SWITCH_ON) : (hover ? SWITCH_OFF_HL : SWITCH_OFF), sx, fy, 26, 16);
+            boolean hover = in(mx, my, sx, fy, SWITCH_W, 16);
+            g.blitSprite(on ? (hover ? SWITCH_ON_HL : SWITCH_ON) : (hover ? SWITCH_OFF_HL : SWITCH_OFF), sx, fy, SWITCH_W, 16);
             if (hover) {
                 tooltip.add(Component.translatable(on ? "fastcraftbook.instant.on" : "fastcraftbook.instant.off"));
                 tooltip.add(Component.translatable("fastcraftbook.instant.explain").withStyle(ChatFormatting.GRAY));
@@ -1295,14 +1320,21 @@ public final class BookPanel {
     private int pagerTextWidth() {
         int wide = font.width("999/999");
         int right = bool(CRAFTABLE_ONLY_SHOW_BUTTON) ? craftableOnlyButtonX()
-                : bool(INSTANT_CRAFT_SHOW_BUTTON) ? x + w - PAD - 26 : x + w - PAD;
+                : bool(INSTANT_CRAFT_SHOW_BUTTON) ? x + w - PAD - SWITCH_W : x + w - PAD;
         int room = right - 2 - (x + PAD + 16 + 4 + 12);
         return Math.max(font.width("9/9"), Math.min(wide, room));
     }
 
     /** Left of the instant craft switch (or in its place when that one is hidden). */
     private int craftableOnlyButtonX() {
-        return x + w - PAD - FOOTER_SWITCH_W - (bool(INSTANT_CRAFT_SHOW_BUTTON) ? 26 + 3 : 0);
+        return x + w - PAD - craftableOnlyButtonW() - (bool(INSTANT_CRAFT_SHOW_BUTTON) ? SWITCH_W + 3 : 0);
+    }
+
+    /** As wide as the instant craft switch, unless the footer then leaves the pager too little room. */
+    private int craftableOnlyButtonW() {
+        int switches = SWITCH_W + (bool(INSTANT_CRAFT_SHOW_BUTTON) ? 3 + SWITCH_W : 0);
+        int pager = 12 + 4 + font.width("99/99") + 4 + 12 + 2;
+        return w - 2 * PAD - switches >= pager ? SWITCH_W : SWITCH_COMPACT_W;
     }
 
     void toggleCraftableOnly() {
@@ -1405,11 +1437,11 @@ public final class BookPanel {
             return true;
         }
         int fy = footerY + 2;
-        if (bool(CRAFTABLE_ONLY_SHOW_BUTTON) && in(mx, my, craftableOnlyButtonX(), fy, FOOTER_SWITCH_W, 16)) {
+        if (bool(CRAFTABLE_ONLY_SHOW_BUTTON) && in(mx, my, craftableOnlyButtonX(), fy, craftableOnlyButtonW(), 16)) {
             toggleCraftableOnly();
             return true;
         }
-        if (bool(INSTANT_CRAFT_SHOW_BUTTON) && in(mx, my, x + w - PAD - 26, fy, 26, 16)) {
+        if (bool(INSTANT_CRAFT_SHOW_BUTTON) && in(mx, my, x + w - PAD - SWITCH_W, fy, SWITCH_W, 16)) {
             FastCraftBookConfig.set(INSTANT_CRAFT_ENABLED, !bool(INSTANT_CRAFT_ENABLED));
             return true;
         }
@@ -1687,9 +1719,13 @@ public final class BookPanel {
         return ResourceLocation.withDefaultNamespace(path);
     }
 
+    private static ResourceLocation ownSprite(String path) {
+        return ResourceLocation.fromNamespaceAndPath(org.overengineer.fastcraftbook.FastCraftBookClient.MOD_ID, path);
+    }
+
     // test hooks (devtest)
     public int[] debugCraftableOnlyButtonCenter() {
-        return new int[]{craftableOnlyButtonX() + FOOTER_SWITCH_W / 2, footerY + 2 + 8};
+        return new int[]{craftableOnlyButtonX() + craftableOnlyButtonW() / 2, footerY + 2 + 8};
     }
 
     public int debugListSize() {

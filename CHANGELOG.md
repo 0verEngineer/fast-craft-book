@@ -65,6 +65,18 @@
   startup. The book's own prebuild only looked at tabs that were built already, so with REI (or
   no viewer) the tab row stayed empty. It now builds all category tabs, one per tick.
 
+### Buttons and icons
+
+- The "craftable only" switch looked unlike the instant craft switch next to it (a grey button
+  with a hopper and a text check mark). It now has the same frame (green when on, grey when off,
+  blue under the mouse) with the mark beside the hopper; in a panel too narrow for that it stays
+  compact, with the mark over the hopper's corner.
+- Some players saw no symbols on the settings, fullscreen and close buttons, the search field's
+  clear button, the "craftable only" switch and the "does not fit the 2x2 grid" mark. They were
+  font characters (✔ ✕ ⤢ ⚙) that vanilla takes from its fallback font, which font mods and
+  resource packs that replace the default font often leave out. They are now the mod's own
+  sprites.
+
 ## [0.1.0-beta.1] - 2026-11-14
 
 First version.
