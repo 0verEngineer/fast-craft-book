@@ -14,9 +14,9 @@ import org.overengineer.fastcraftbook.viewer.RecipeViewer;
  *
  * <p>Primary path: the transfer handler of the recipe viewer the index was read from (JEI: the
  * handler registered for this menu and category, which covers every mod GUI with JEI
- * integration, including the AE2 terminal and the brewing stand). Fallback for vanilla
- * recipe-book menus without a usable handler: the vanilla place-recipe packet, which works
- * client-only.
+ * integration, including the AE2 terminal and the brewing stand). Fallbacks without a usable
+ * handler: simulated clicks for the brewing stand and the smithing table ({@link ClickTransfer})
+ * and the vanilla place-recipe packet for recipe-book menus; both work client-only.
  */
 public final class TransferService {
     public enum Result {
@@ -36,7 +36,8 @@ public final class TransferService {
         if (viewer == null || idx == null || idx.categoryHandle[category] == null) {
             return false;
         }
-        return viewer.hasTransferHandler(menu, idx.categoryHandle[category]);
+        return viewer.hasTransferHandler(menu, idx.categoryHandle[category])
+                || ClickTransfer.supports(menu, idx.categoryUid[category]);
     }
 
     /**
@@ -56,6 +57,9 @@ public final class TransferService {
         Result r = cat == null ? Result.NO_HANDLER : viewer.transfer(screen, cat, handle, max, doTransfer);
         if (r != Result.NO_HANDLER) {
             return r;
+        }
+        if (ClickTransfer.supports(menu, idx.categoryUid[idx.recipeCategoryId[recipe]])) {
+            return ClickTransfer.transfer(menu, idx, recipe, doTransfer);
         }
         RecipeHolder<?> holder = handle == null ? null : viewer.vanillaRecipe(handle);
         if (menu instanceof RecipeBookMenu<?, ?> && holder != null) {

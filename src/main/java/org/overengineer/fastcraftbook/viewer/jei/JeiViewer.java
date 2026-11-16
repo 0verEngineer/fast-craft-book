@@ -23,6 +23,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.Diagnostics;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.transfer.ClickTransfer;
 import org.overengineer.fastcraftbook.transfer.TransferService.Result;
 import org.overengineer.fastcraftbook.viewer.RecipeSnapshot;
 import org.overengineer.fastcraftbook.viewer.RecipeViewer;
@@ -170,7 +171,8 @@ public final class JeiViewer implements RecipeViewer {
             if (!doTransfer) {
                 return Result.TRANSFERRED;
             }
-            return BrewingTransfer.transfer(brewing, brewingRecipe) ? Result.TRANSFERRED : Result.REFUSED;
+            return ClickTransfer.brew(brewing, s -> matches(s, brewingRecipe.getIngredients()),
+                    s -> matches(s, brewingRecipe.getPotionInputs())) ? Result.TRANSFERRED : Result.REFUSED;
         }
         return r;
     }
@@ -217,6 +219,15 @@ public final class JeiViewer implements RecipeViewer {
             }
             return Result.ERROR;
         }
+    }
+
+    private static boolean matches(ItemStack stack, List<ItemStack> wanted) {
+        for (ItemStack w : wanted) {
+            if (ItemStack.isSameItemSameComponents(stack, w)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ---- lookups
