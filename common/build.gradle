@@ -1,6 +1,6 @@
 // Loader-independent code: compiled against vanilla Minecraft (Mojang mappings) and the
-// loader-neutral APIs of the recipe viewers. No NeoForge or Fabric classes; ModConfigSpec comes
-// from Forge Config API Port's NeoForge API (on NeoForge, NeoForge itself provides these classes).
+// loader-neutral APIs of the recipe viewers. No Forge or Fabric classes; ForgeConfigSpec comes
+// from Forge Config API Port (on Forge, Forge itself provides these classes).
 architectury {
     // no @ExpectPlatform: nothing of the Architectury plugin's runtime helpers goes into the jar
     injectInjectables = false
@@ -10,17 +10,14 @@ architectury {
 dependencies {
     // provides @Nullable etc. like the loaders do
     compileOnly 'org.jetbrains:annotations:24.1.0'
-    modCompileOnly "fuzs.forgeconfigapiport:forgeconfigapiport-common-neoforgeapi:${forgeconfigapiport_version}"
+    // Forge's ForgeConfigSpec (Forge provides it, Forge Config API Port on Fabric)
+    modCompileOnly "fuzs.forgeconfigapiport:forgeconfigapiport-common:${forgeconfigapiport_version}"
 
     // recipe viewers: loader-neutral APIs
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     modCompileOnly "dev.emi:emi-xplat-intermediary:${emi_version}"
     modCompileOnly "me.shedaniel:RoughlyEnoughItems-api:${rei_version}"
     modCompileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin:${rei_version}"
-    // Refined Storage 2's loader-neutral classes (compat/RefinedStorageStock), from the NeoForge jar,
-    // which is in Mojang names like common
-    compileOnly "maven.modrinth:refined-storage:${refinedstorage_modrinth_version}"
-    compileOnly 'org.apiguardian:apiguardian-api:1.1.2'
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testImplementation 'com.google.code.gson:gson:2.11.0' // lang file checks

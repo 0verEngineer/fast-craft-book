@@ -11,7 +11,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.index.RecipeIndexBuilder;
@@ -158,13 +157,13 @@ final class EmiRecipeExtractor {
 
     private @Nullable RecipeInput extract(EmiRecipeCategory category, EmiRecipe recipe, int catId, boolean offThread) {
         String key = key(category, recipe);
-        RecipeHolder<?> backing = null;
+        Recipe<?> backing = null;
         try {
             backing = recipe.getBackingRecipe();
         } catch (RuntimeException ignored) {
             // treated as a recipe without a vanilla object
         }
-        Recipe<?> vanilla = backing == null ? null : backing.value();
+        Recipe<?> vanilla = backing == null ? null : backing;
         boolean fits2 = true;
         boolean fits3 = true;
         try {

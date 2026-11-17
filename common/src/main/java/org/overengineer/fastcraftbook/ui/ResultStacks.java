@@ -3,7 +3,7 @@ package org.overengineer.fastcraftbook.ui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.viewer.RecipeViewer;
@@ -45,9 +45,9 @@ public final class ResultStacks {
         RecipeViewer viewer = BookRuntime.viewer();
         Minecraft mc = Minecraft.getInstance();
         try {
-            RecipeHolder<?> holder = viewer == null || handle == null ? null : viewer.vanillaRecipe(handle);
+            Recipe<?> holder = viewer == null || handle == null ? null : viewer.vanillaRecipe(handle);
             if (holder != null && mc.level != null) {
-                ItemStack s = holder.value().getResultItem(mc.level.registryAccess());
+                ItemStack s = holder.getResultItem(mc.level.registryAccess());
                 if (s != null && !s.isEmpty()) {
                     return s;
                 }

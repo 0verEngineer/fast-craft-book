@@ -7,7 +7,7 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.Diagnostics;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
@@ -41,11 +41,11 @@ final class JeiChecks {
         java.util.Map<String, Integer> mismatchByCat = new java.util.TreeMap<>();
         for (int r = 0; r < idx.recipeCount && measured < sample; r++) {
             Object handle = idx.recipeHandle[r];
-            if (handle instanceof RecipeHolder<?>) {
+            if (handle instanceof Recipe<?>) {
                 continue;
             }
             nonHolder++;
-            Optional<RecipeType<?>> type = rm.getRecipeType(ResourceLocation.parse(idx.categoryUid[idx.recipeCategoryId[r]]));
+            Optional<RecipeType<?>> type = rm.getRecipeType(new ResourceLocation(idx.categoryUid[idx.recipeCategoryId[r]]));
             if (type.isEmpty()) {
                 continue;
             }
@@ -62,7 +62,7 @@ final class JeiChecks {
                 if (idx.categoryUid[idx.recipeCategoryId[r]].equals("minecraft:brewing")) {
                     // the three bottle slots are deliberately folded into one
                     nonEmpty = layout.get().getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT).stream()
-                            .filter(v -> !v.isEmpty()).map(v -> v.getItemStacks().map(net.minecraft.world.item.ItemStack::hashItemAndComponents).toList())
+                            .filter(v -> !v.isEmpty()).map(v -> v.getItemStacks().map(org.overengineer.fastcraftbook.viewer.ItemStacks::hashItemAndTag).toList())
                             .distinct().count();
                 }
                 if (nonEmpty != ours && !RecipeIndex.bit(idx.approximated, r)) {

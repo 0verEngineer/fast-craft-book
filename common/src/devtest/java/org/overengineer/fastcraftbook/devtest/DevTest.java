@@ -37,6 +37,9 @@ public final class DevTest {
 
     /** After a screen was initialised. */
     public static void onScreenInit(Screen screen) {
+        if (SCENARIO != null && !worldRequested) {
+            org.overengineer.fastcraftbook.Diagnostics.LOG.info("[devtest] screen {}", screen.getClass().getName());
+        }
         if (SCENARIO != null && screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
             // the very first start of a fresh run directory: skip the onboarding, go to the title screen
             Minecraft mc = Minecraft.getInstance();
@@ -55,7 +58,7 @@ public final class DevTest {
 
     private static void openOrCreateWorld(Minecraft mc) {
         if (mc.getLevelSource().levelExists(WORLD)) {
-            mc.createWorldOpenFlows().openWorld(WORLD, () -> mc.setScreen(new TitleScreen()));
+            mc.createWorldOpenFlows().loadLevel(new TitleScreen(), WORLD);
         } else {
             GameRules rules = new GameRules();
             rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
@@ -64,8 +67,7 @@ public final class DevTest {
                     WorldDataConfiguration.DEFAULT);
             mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(1L, false, false),
                     access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()
-                            .createWorldDimensions(),
-                    new TitleScreen());
+                            .createWorldDimensions());
         }
     }
 
@@ -131,7 +133,7 @@ public final class DevTest {
             throw new IllegalStateException("no integrated server");
         }
         server.execute(() -> {
-            net.minecraft.server.level.ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+            net.minecraft.server.level.ServerPlayer p = server.getPlayerList().getPlayers().get(0);
             net.minecraft.server.level.ServerLevel level = p.serverLevel();
             net.minecraft.core.BlockPos pos = p.blockPosition().offset(dx, 0, 2);
             level.setBlockAndUpdate(pos, block.defaultBlockState());

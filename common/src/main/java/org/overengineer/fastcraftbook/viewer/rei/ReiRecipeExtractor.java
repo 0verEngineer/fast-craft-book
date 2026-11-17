@@ -12,7 +12,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.index.RecipeIndexBuilder;
@@ -175,8 +174,8 @@ final class ReiRecipeExtractor {
     }
 
     /** The vanilla recipe a display was made from, if any. */
-    static @Nullable RecipeHolder<?> backing(Display display, @Nullable Object origin) {
-        if (origin instanceof RecipeHolder<?> h) {
+    static @Nullable Recipe<?> backing(Display display, @Nullable Object origin) {
+        if (origin instanceof Recipe<?> h) {
             return h;
         }
         try {
@@ -192,8 +191,8 @@ final class ReiRecipeExtractor {
     private @Nullable RecipeInput extract(CategoryRecipes cr, int pos, int catId, boolean offThread) {
         Display display = cr.displays().get(pos);
         String key = key(cr.uid(), display);
-        RecipeHolder<?> backing = backing(display, cr.origins().get(pos));
-        Recipe<?> vanilla = backing == null ? null : backing.value();
+        Recipe<?> backing = backing(display, cr.origins().get(pos));
+        Recipe<?> vanilla = backing == null ? null : backing;
         boolean fits2 = true;
         boolean fits3 = true;
         try {

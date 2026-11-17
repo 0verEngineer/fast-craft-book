@@ -1,6 +1,6 @@
 package org.overengineer.fastcraftbook;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 /**
  * Client config. Field names follow brbe's {@code BrbeConfig} 1:1 where a counterpart exists
@@ -19,70 +19,70 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * </ul>
  */
 public final class FastCraftBookConfig {
-    public static final ModConfigSpec SPEC;
+    public static final ForgeConfigSpec SPEC;
 
-    public static final ModConfigSpec.BooleanValue ENABLE_BOOK;
-    public static final ModConfigSpec.BooleanValue SETTINGS_BUTTON;
-    public static final ModConfigSpec.BooleanValue SHOW_ALL_RECIPES_IN_SURVIVAL;
-    public static final ModConfigSpec.BooleanValue PARTIAL_CRAFTING_ENABLED;
-    public static final ModConfigSpec.BooleanValue STABLE_ORDER;
-    public static final ModConfigSpec.BooleanValue PARTIAL_MARKING_ENABLED;
-    public static final ModConfigSpec.BooleanValue PARTIAL_ONLY_WHEN_CARRYING;
-    public static final ModConfigSpec.BooleanValue HIDE_INCOMPATIBLE_MARK;
-    public static final ModConfigSpec.BooleanValue SHOW_MOD_NAME;
-    public static final ModConfigSpec.BooleanValue SAVE_RECIPE_BOOK_POSITION;
-    public static final ModConfigSpec.BooleanValue AUTO_FILL_GHOST_RECIPE;
-    public static final ModConfigSpec.BooleanValue PINYIN_SEARCH;
-    public static final ModConfigSpec.BooleanValue INCLUDE_HIDDEN_RECIPES;
-    public static final ModConfigSpec.BooleanValue FAVORITE_STAR;
+    public static final ForgeConfigSpec.BooleanValue ENABLE_BOOK;
+    public static final ForgeConfigSpec.BooleanValue SETTINGS_BUTTON;
+    public static final ForgeConfigSpec.BooleanValue SHOW_ALL_RECIPES_IN_SURVIVAL;
+    public static final ForgeConfigSpec.BooleanValue PARTIAL_CRAFTING_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue STABLE_ORDER;
+    public static final ForgeConfigSpec.BooleanValue PARTIAL_MARKING_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue PARTIAL_ONLY_WHEN_CARRYING;
+    public static final ForgeConfigSpec.BooleanValue HIDE_INCOMPATIBLE_MARK;
+    public static final ForgeConfigSpec.BooleanValue SHOW_MOD_NAME;
+    public static final ForgeConfigSpec.BooleanValue SAVE_RECIPE_BOOK_POSITION;
+    public static final ForgeConfigSpec.BooleanValue AUTO_FILL_GHOST_RECIPE;
+    public static final ForgeConfigSpec.BooleanValue PINYIN_SEARCH;
+    public static final ForgeConfigSpec.BooleanValue INCLUDE_HIDDEN_RECIPES;
+    public static final ForgeConfigSpec.BooleanValue FAVORITE_STAR;
 
-    public static final ModConfigSpec.EnumValue<PanelSide> PANEL_SIDE;
-    public static final ModConfigSpec.IntValue PANEL_OFFSET_SIDE;
-    public static final ModConfigSpec.IntValue PANEL_OFFSET_TOP;
-    public static final ModConfigSpec.IntValue PANEL_OFFSET_BOTTOM;
-    public static final ModConfigSpec.IntValue PANEL_COLUMNS;
+    public static final ForgeConfigSpec.EnumValue<PanelSide> PANEL_SIDE;
+    public static final ForgeConfigSpec.IntValue PANEL_OFFSET_SIDE;
+    public static final ForgeConfigSpec.IntValue PANEL_OFFSET_TOP;
+    public static final ForgeConfigSpec.IntValue PANEL_OFFSET_BOTTOM;
+    public static final ForgeConfigSpec.IntValue PANEL_COLUMNS;
 
-    public static final ModConfigSpec.BooleanValue NEW_RECIPES_UNLOCK_ALL;
-    public static final ModConfigSpec.BooleanValue NEW_RECIPES_ENABLE_BOUNCE;
+    public static final ForgeConfigSpec.BooleanValue NEW_RECIPES_UNLOCK_ALL;
+    public static final ForgeConfigSpec.BooleanValue NEW_RECIPES_ENABLE_BOUNCE;
 
-    public static final ModConfigSpec.BooleanValue COUNT_NETWORK_STORAGE;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> MAIN_THREAD_CATEGORIES;
-    public static final ModConfigSpec.IntValue INTERMEDIATES_DEPTH;
-    public static final ModConfigSpec.ConfigValue<String> INTERMEDIATES_COLOR;
-    public static final ModConfigSpec.BooleanValue INSTANT_CRAFT_ENABLED;
-    public static final ModConfigSpec.BooleanValue INSTANT_CRAFT_SHOW_BUTTON;
-    public static final ModConfigSpec.BooleanValue CRAFTABLE_ONLY_ENABLED;
-    public static final ModConfigSpec.BooleanValue CRAFTABLE_ONLY_SHOW_BUTTON;
+    public static final ForgeConfigSpec.BooleanValue COUNT_NETWORK_STORAGE;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> MAIN_THREAD_CATEGORIES;
+    public static final ForgeConfigSpec.IntValue INTERMEDIATES_DEPTH;
+    public static final ForgeConfigSpec.ConfigValue<String> INTERMEDIATES_COLOR;
+    public static final ForgeConfigSpec.BooleanValue INSTANT_CRAFT_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue INSTANT_CRAFT_SHOW_BUTTON;
+    public static final ForgeConfigSpec.BooleanValue CRAFTABLE_ONLY_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue CRAFTABLE_ONLY_SHOW_BUTTON;
 
-    public static final ModConfigSpec.EnumValue<SplitMode> ALTERNATIVE_SPLIT_MODE;
-    public static final ModConfigSpec.EnumValue<RecipeViewerChoice> RECIPE_VIEWER;
-    public static final ModConfigSpec.BooleanValue ALTERNATIVE_ON_HOVER;
-    public static final ModConfigSpec.BooleanValue ALTERNATIVE_MERGE_SAME_RESULT;
+    public static final ForgeConfigSpec.EnumValue<SplitMode> ALTERNATIVE_SPLIT_MODE;
+    public static final ForgeConfigSpec.EnumValue<RecipeViewerChoice> RECIPE_VIEWER;
+    public static final ForgeConfigSpec.BooleanValue ALTERNATIVE_ON_HOVER;
+    public static final ForgeConfigSpec.BooleanValue ALTERNATIVE_MERGE_SAME_RESULT;
 
-    public static final ModConfigSpec.BooleanValue SCROLL_AROUND;
+    public static final ForgeConfigSpec.BooleanValue SCROLL_AROUND;
 
-    public static final ModConfigSpec.BooleanValue PAGE_ANIMATION_ENABLED;
-    public static final ModConfigSpec.DoubleValue PAGE_ANIMATION_DURATION;
-    public static final ModConfigSpec.BooleanValue SCROLL_PAGE_SOUND;
-    public static final ModConfigSpec.ConfigValue<String> PAGE_FLIP_SOUND;
-    public static final ModConfigSpec.DoubleValue PAGE_FLIP_VOLUME;
+    public static final ForgeConfigSpec.BooleanValue PAGE_ANIMATION_ENABLED;
+    public static final ForgeConfigSpec.DoubleValue PAGE_ANIMATION_DURATION;
+    public static final ForgeConfigSpec.BooleanValue SCROLL_PAGE_SOUND;
+    public static final ForgeConfigSpec.ConfigValue<String> PAGE_FLIP_SOUND;
+    public static final ForgeConfigSpec.DoubleValue PAGE_FLIP_VOLUME;
 
-    public static final ModConfigSpec.EnumValue<SearchSyntax> SEARCH_SYNTAX;
-    public static final ModConfigSpec.EnumValue<org.overengineer.fastcraftbook.query.SearchQuery.Mode> MOD_SEARCH_MODE;
-    public static final ModConfigSpec.EnumValue<org.overengineer.fastcraftbook.query.SearchQuery.Mode> TAG_SEARCH_MODE;
-    public static final ModConfigSpec.EnumValue<org.overengineer.fastcraftbook.query.SearchQuery.Mode> TOOLTIP_SEARCH_MODE;
-    public static final ModConfigSpec.EnumValue<org.overengineer.fastcraftbook.query.SearchQuery.Mode> ID_SEARCH_MODE;
-    public static final ModConfigSpec.EnumValue<org.overengineer.fastcraftbook.query.SearchQuery.Mode> TAB_SEARCH_MODE;
-    public static final ModConfigSpec.BooleanValue SYNC_VIEWER_SEARCH;
+    public static final ForgeConfigSpec.EnumValue<SearchSyntax> SEARCH_SYNTAX;
+    public static final ForgeConfigSpec.EnumValue<org.overengineer.fastcraftbook.query.SearchQuery.Mode> MOD_SEARCH_MODE;
+    public static final ForgeConfigSpec.EnumValue<org.overengineer.fastcraftbook.query.SearchQuery.Mode> TAG_SEARCH_MODE;
+    public static final ForgeConfigSpec.EnumValue<org.overengineer.fastcraftbook.query.SearchQuery.Mode> TOOLTIP_SEARCH_MODE;
+    public static final ForgeConfigSpec.EnumValue<org.overengineer.fastcraftbook.query.SearchQuery.Mode> ID_SEARCH_MODE;
+    public static final ForgeConfigSpec.EnumValue<org.overengineer.fastcraftbook.query.SearchQuery.Mode> TAB_SEARCH_MODE;
+    public static final ForgeConfigSpec.BooleanValue SYNC_VIEWER_SEARCH;
 
-    public static final ModConfigSpec.BooleanValue RBIP_ENABLE;
-    public static final ModConfigSpec.BooleanValue RBIP_ENABLE_TAB_PAGE;
-    public static final ModConfigSpec.BooleanValue RBIP_HIDE_TAB_PAGE_BUTTONS;
+    public static final ForgeConfigSpec.BooleanValue RBIP_ENABLE;
+    public static final ForgeConfigSpec.BooleanValue RBIP_ENABLE_TAB_PAGE;
+    public static final ForgeConfigSpec.BooleanValue RBIP_HIDE_TAB_PAGE_BUTTONS;
 
     public static final String DEFAULT_PAGE_FLIP_SOUND = "minecraft:item.book.page_turn";
 
     static {
-        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+        ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
 
         ENABLE_BOOK = b.comment("Master switch. When false the book is never shown.")
                 .define("enableBook", true);
@@ -129,7 +129,7 @@ public final class FastCraftBookConfig {
         MAIN_THREAD_CATEGORIES = b.comment("JEI recipe categories (uid, e.g. 'somemod:some_category') whose recipe layouts are read",
                         "on the client thread in small slices instead of the background thread. Categories that fail",
                         "in the background are moved there automatically; list known problem cases here.")
-                .defineListAllowEmpty("mainThreadCategories", java.util.List.of(), () -> "", o -> o instanceof String);
+                .defineListAllowEmpty(java.util.List.of("mainThreadCategories"), java.util.List::of, o -> o instanceof String);
 
         b.push("panel");
         PANEL_SIDE = b.comment("Screen edge the book panel is attached to (JEI usually sits on the right).")
@@ -244,7 +244,7 @@ public final class FastCraftBookConfig {
     private FastCraftBookConfig() {
     }
 
-    private static boolean get(ModConfigSpec.BooleanValue v) {
+    private static boolean get(ForgeConfigSpec.BooleanValue v) {
         return SPEC.isLoaded() ? v.get() : v.getDefault();
     }
 
@@ -252,23 +252,23 @@ public final class FastCraftBookConfig {
         return get(INCLUDE_HIDDEN_RECIPES);
     }
 
-    public static boolean bool(ModConfigSpec.BooleanValue v) {
+    public static boolean bool(ForgeConfigSpec.BooleanValue v) {
         return get(v);
     }
 
-    public static <E extends Enum<E>> E enumValue(ModConfigSpec.EnumValue<E> v) {
+    public static <E extends Enum<E>> E enumValue(ForgeConfigSpec.EnumValue<E> v) {
         return SPEC.isLoaded() ? v.get() : v.getDefault();
     }
 
-    public static int intValue(ModConfigSpec.IntValue v) {
+    public static int intValue(ForgeConfigSpec.IntValue v) {
         return SPEC.isLoaded() ? v.get() : v.getDefault();
     }
 
-    public static double doubleValue(ModConfigSpec.DoubleValue v) {
+    public static double doubleValue(ForgeConfigSpec.DoubleValue v) {
         return SPEC.isLoaded() ? v.get() : v.getDefault();
     }
 
-    public static String string(ModConfigSpec.ConfigValue<String> v) {
+    public static String string(ForgeConfigSpec.ConfigValue<String> v) {
         return SPEC.isLoaded() ? v.get() : v.getDefault();
     }
 
@@ -284,21 +284,21 @@ public final class FastCraftBookConfig {
     }
 
     /** Persists a boolean toggled from the UI (instant craft and craftable only switches). */
-    public static void set(ModConfigSpec.BooleanValue v, boolean value) {
+    public static void set(ForgeConfigSpec.BooleanValue v, boolean value) {
         if (SPEC.isLoaded()) {
             v.set(value);
             save();
         }
     }
 
-    public static <T> void setValue(ModConfigSpec.ConfigValue<T> v, T value) {
+    public static <T> void setValue(ForgeConfigSpec.ConfigValue<T> v, T value) {
         if (SPEC.isLoaded()) {
             v.set(value);
             save();
         }
     }
 
-    public static void setString(ModConfigSpec.ConfigValue<String> v, String value) {
+    public static void setString(ForgeConfigSpec.ConfigValue<String> v, String value) {
         if (SPEC.isLoaded()) {
             v.set(value);
             save();

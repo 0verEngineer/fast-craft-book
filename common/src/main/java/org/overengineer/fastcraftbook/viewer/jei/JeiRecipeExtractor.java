@@ -13,7 +13,6 @@ import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SingleItemRecipe;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.index.RecipeIndexBuilder;
@@ -222,7 +221,7 @@ public final class JeiRecipeExtractor {
 
         boolean fits2 = true;
         boolean fits3 = true;
-        Recipe<?> vanilla = rawRecipe instanceof RecipeHolder<?> holder ? holder.value() : null;
+        Recipe<?> vanilla = rawRecipe instanceof Recipe<?> holder ? holder : null;
         if (vanilla instanceof CraftingRecipe crafting) {
             try {
                 fits2 = crafting.canCraftInDimensions(2, 2);
@@ -271,7 +270,7 @@ public final class JeiRecipeExtractor {
         return inputs.input(catId, new int[][]{null}, new boolean[]{true}, null, result, key, rawRecipe, fits2, fits3, true);
     }
 
-    private static final ResourceLocation BREWING = ResourceLocation.withDefaultNamespace("brewing");
+    private static final ResourceLocation BREWING = new ResourceLocation("brewing");
 
     private static boolean containsSlot(List<int[]> slots, int[] ids) {
         for (int[] s : slots) {
@@ -296,7 +295,7 @@ public final class JeiRecipeExtractor {
         for (SlotCapture.Slot slot : capture.slots) {
             if (slot.role == RecipeIngredientRole.OUTPUT) {
                 if (result.isEmpty() && !slot.stacks.isEmpty()) {
-                    result = slot.stacks.getFirst();
+                    result = slot.stacks.get(0);
                 }
                 continue;
             }
@@ -316,7 +315,7 @@ public final class JeiRecipeExtractor {
             }
             slots.add(ids);
             always.add(slot.nonItem || ids.length == 0);
-            amounts.add(slot.stacks.isEmpty() ? 1 : slot.stacks.getFirst().getCount());
+            amounts.add(slot.stacks.isEmpty() ? 1 : slot.stacks.get(0).getCount());
         }
         if (!anyInputSlot && result.isEmpty()) {
             return null; // nothing usable (info pages etc.) -> path 4 decides

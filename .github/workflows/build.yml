@@ -6,10 +6,10 @@ name: Build
 
 on:
   push:
-    branches: [master]
+    branches: [master, "1.20.1"]
     paths-ignore: ["README.md", "CLAUDE.md", "docs/**", "LICENSE", ".gitignore", ".gitattributes"]
   pull_request:
-    branches: [master]
+    branches: [master, "1.20.1"]
     paths-ignore: ["README.md", "CLAUDE.md", "docs/**", "LICENSE", ".gitignore", ".gitattributes"]
   workflow_dispatch:
   workflow_call:
@@ -55,7 +55,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew build releaseNotes $GRADLE_ARGS
-          cat neoforge/build/verifyReleaseJar.txt fabric/build/verifyReleaseJar.txt
+          cat forge/build/verifyReleaseJar.txt fabric/build/verifyReleaseJar.txt
 
       - name: Upload jar
         uses: actions/upload-artifact@v7

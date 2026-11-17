@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import org.overengineer.fastcraftbook.BookRuntime;
@@ -65,44 +65,44 @@ public final class BookPanel {
     static final int FOOTER_H = 20;
     static final int TOGGLE_W = 20;
 
-    private static final ResourceLocation BG = sprite("recipe_book/overlay_recipe");
-    private static final ResourceLocation BOOK_BUTTON = sprite("recipe_book/button");
-    private static final ResourceLocation BOOK_BUTTON_HL = sprite("recipe_book/button_highlighted");
-    private static final ResourceLocation SLOT_OK = sprite("recipe_book/slot_craftable");
-    private static final ResourceLocation SLOT_NO = sprite("recipe_book/slot_uncraftable");
-    private static final ResourceLocation SLOT_MANY_OK = sprite("recipe_book/slot_many_craftable");
-    private static final ResourceLocation SLOT_MANY_NO = sprite("recipe_book/slot_many_uncraftable");
-    private static final ResourceLocation PAGE_BACK = sprite("recipe_book/page_backward");
-    private static final ResourceLocation PAGE_BACK_HL = sprite("recipe_book/page_backward_highlighted");
-    private static final ResourceLocation PAGE_FWD = sprite("recipe_book/page_forward");
-    private static final ResourceLocation PAGE_FWD_HL = sprite("recipe_book/page_forward_highlighted");
-    private static final ResourceLocation SWITCH_ON = sprite("recipe_book/filter_enabled");
-    private static final ResourceLocation SWITCH_ON_HL = sprite("recipe_book/filter_enabled_highlighted");
-    private static final ResourceLocation SWITCH_OFF = sprite("recipe_book/filter_disabled");
-    private static final ResourceLocation SWITCH_OFF_HL = sprite("recipe_book/filter_disabled_highlighted");
-    private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
-    private static final ResourceLocation BUTTON_HL = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
-    private static final ResourceLocation TEXT_FIELD = ResourceLocation.withDefaultNamespace("widget/text_field");
-    private static final ResourceLocation TEXT_FIELD_HL = ResourceLocation.withDefaultNamespace("widget/text_field_highlighted");
+    private static final Sprite BG = Sprite.BG;
+    private static final Sprite BOOK_BUTTON = Sprite.BOOK_BUTTON;
+    private static final Sprite BOOK_BUTTON_HL = Sprite.BOOK_BUTTON_HL;
+    private static final Sprite SLOT_OK = Sprite.SLOT_OK;
+    private static final Sprite SLOT_NO = Sprite.SLOT_NO;
+    private static final Sprite SLOT_MANY_OK = Sprite.SLOT_MANY_OK;
+    private static final Sprite SLOT_MANY_NO = Sprite.SLOT_MANY_NO;
+    private static final Sprite PAGE_BACK = Sprite.PAGE_BACK;
+    private static final Sprite PAGE_BACK_HL = Sprite.PAGE_BACK_HL;
+    private static final Sprite PAGE_FWD = Sprite.PAGE_FWD;
+    private static final Sprite PAGE_FWD_HL = Sprite.PAGE_FWD_HL;
+    private static final Sprite SWITCH_ON = Sprite.SWITCH_ON;
+    private static final Sprite SWITCH_ON_HL = Sprite.SWITCH_ON_HL;
+    private static final Sprite SWITCH_OFF = Sprite.SWITCH_OFF;
+    private static final Sprite SWITCH_OFF_HL = Sprite.SWITCH_OFF_HL;
+    private static final Sprite BUTTON = Sprite.BUTTON;
+    private static final Sprite BUTTON_HL = Sprite.BUTTON_HL;
+    private static final Sprite TEXT_FIELD = Sprite.TEXT_FIELD;
+    private static final Sprite TEXT_FIELD_HL = Sprite.TEXT_FIELD_HL;
     private static final int SEARCH_CLEAR_W = 10;
     private int searchBoxX;
     private int searchBoxY;
     private int searchBoxW = 80;
     private static final int SWITCH_W = 26; // vanilla's filter switch, also the instant craft switch
     private static final int SWITCH_COMPACT_W = 16; // the footer of a narrow panel has no room for more
-    private static final ResourceLocation OWN_SWITCH_ON = ownSprite("switch_enabled");
-    private static final ResourceLocation OWN_SWITCH_ON_HL = ownSprite("switch_enabled_highlighted");
-    private static final ResourceLocation OWN_SWITCH_OFF = ownSprite("switch_disabled");
-    private static final ResourceLocation OWN_SWITCH_OFF_HL = ownSprite("switch_disabled_highlighted");
-    private static final ResourceLocation SWITCH_CHECK = ownSprite("switch_check");
-    private static final ResourceLocation SWITCH_CROSS = ownSprite("switch_cross");
+    private static final Sprite OWN_SWITCH_ON = Sprite.OWN_SWITCH_ON;
+    private static final Sprite OWN_SWITCH_ON_HL = Sprite.OWN_SWITCH_ON_HL;
+    private static final Sprite OWN_SWITCH_OFF = Sprite.OWN_SWITCH_OFF;
+    private static final Sprite OWN_SWITCH_OFF_HL = Sprite.OWN_SWITCH_OFF_HL;
+    private static final Sprite SWITCH_CHECK = Sprite.SWITCH_CHECK;
+    private static final Sprite SWITCH_CROSS = Sprite.SWITCH_CROSS;
     // icons as sprites, not font glyphs: font mods and resource packs often lack vanilla's unifont fallback
-    private static final ResourceLocation ICON_CLOSE = ownSprite("icon_close");
-    private static final ResourceLocation ICON_FULLSCREEN = ownSprite("icon_fullscreen");
-    private static final ResourceLocation ICON_SETTINGS = ownSprite("icon_settings");
-    private static final ResourceLocation STAR = ownSprite("star");
-    private static final ResourceLocation STAR_SMALL = ownSprite("star_small");
-    private static final ResourceLocation STAR_SMALL_OFF = ownSprite("star_small_off");
+    private static final Sprite ICON_CLOSE = Sprite.ICON_CLOSE;
+    private static final Sprite ICON_FULLSCREEN = Sprite.ICON_FULLSCREEN;
+    private static final Sprite ICON_SETTINGS = Sprite.ICON_SETTINGS;
+    private static final Sprite STAR = Sprite.STAR;
+    private static final Sprite STAR_SMALL = Sprite.STAR_SMALL;
+    private static final Sprite STAR_SMALL_OFF = Sprite.STAR_SMALL_OFF;
     /** Saved tab id of the favorites tab (not a creative tab). */
     private static final String FAVORITES_TAB = "fastcraftbook:favorites";
     private static final ItemStack CRAFTABLE_ONLY_ICON = new ItemStack(net.minecraft.world.item.Items.HOPPER);
@@ -230,7 +230,7 @@ public final class BookPanel {
         this.createdNanos = System.nanoTime();
         this.readyNanos = createdNanos;
         this.indexAtCreate = BookRuntime.index() != null;
-        this.search = new EditBox(font, 0, 0, 80, 14, Component.translatable("fastcraftbook.search"));
+        this.search = new EditBox(font, 0, 0, 80, 8, Component.translatable("fastcraftbook.search"));
         this.search.setMaxLength(256);
         this.search.setBordered(false); // the panel draws the field, with room for the clear button
         this.search.setHint(Component.translatable("fastcraftbook.search.hint").withStyle(ChatFormatting.ITALIC, ChatFormatting.GRAY));
@@ -439,7 +439,7 @@ public final class BookPanel {
         var book = mc.player == null ? null : mc.player.getRecipeBook();
         for (int r : universe) {
             Object handle = idx.recipeHandle[r];
-            if (!(handle instanceof RecipeHolder<?> holder) || book == null || book.contains(holder)) {
+            if (!(handle instanceof Recipe<?> holder) || book == null || book.contains(holder)) {
                 RecipeIndex.setBit(bits, r);
             }
         }
@@ -510,7 +510,6 @@ public final class BookPanel {
         search.setX(searchBoxX + 4);
         search.setY(searchBoxY + 3);
         search.setWidth(searchBoxW - 8 - SEARCH_CLEAR_W);
-        search.setHeight(8);
         if (list != null) {
             page = Math.max(0, Math.min(page, pageCount() - 1));
         }
@@ -673,7 +672,7 @@ public final class BookPanel {
         int tx = toggleX();
         int ty = toggleY();
         boolean hover = in(mx, my, tx, ty, TOGGLE_W, 18);
-        g.blitSprite(hover ? BOOK_BUTTON_HL : BOOK_BUTTON, tx, ty, TOGGLE_W, 18);
+        Sprite.blit(g, hover ? BOOK_BUTTON_HL : BOOK_BUTTON, tx, ty, TOGGLE_W, 18);
         if (hover) {
             tooltip.add(Component.translatable(isActive() ? "fastcraftbook.toggle.hide" : "fastcraftbook.toggle.show"));
             tooltip.add(Component.translatable("fastcraftbook.toggle.keys", Keys.TOGGLE_BOOK.getTranslatedKeyMessage(),
@@ -682,14 +681,14 @@ public final class BookPanel {
     }
 
     private void renderSearch(GuiGraphics g, int mx, int my) {
-        g.blitSprite(search.isFocused() ? TEXT_FIELD_HL : TEXT_FIELD, searchBoxX, searchBoxY, searchBoxW, 14);
+        Sprite.blit(g, search.isFocused() ? TEXT_FIELD_HL : TEXT_FIELD, searchBoxX, searchBoxY, searchBoxW, 14);
         search.render(g, mx, my, 0);
         boolean overClear = overSearchClear(mx, my);
         if (!search.getValue().isEmpty()) {
             if (!overClear) {
                 g.setColor(0.565f, 0.565f, 0.565f, 1f);
             }
-            g.blitSprite(ICON_CLOSE, searchBoxX + searchBoxW - SEARCH_CLEAR_W, searchBoxY + 3, 8, 8);
+            Sprite.blit(g, ICON_CLOSE, searchBoxX + searchBoxW - SEARCH_CLEAR_W, searchBoxY + 3, 8, 8);
             g.setColor(1f, 1f, 1f, 1f);
         }
         if (overClear) {
@@ -775,7 +774,7 @@ public final class BookPanel {
         if (in(mx, my, bx, by, 12, 12)) {
             tooltip.add(Component.translatable(fullscreen ? "fastcraftbook.fullscreen.close" : "fastcraftbook.fullscreen.open"));
         }
-        if (bool(SETTINGS_BUTTON)) {
+        if (settingsButton()) {
             bx -= 14;
             smallButton(g, mx, my, bx, by, ICON_SETTINGS);
             if (in(mx, my, bx, by, 12, 12)) {
@@ -784,10 +783,14 @@ public final class BookPanel {
         }
     }
 
-    private void smallButton(GuiGraphics g, int mx, int my, int bx, int by, ResourceLocation icon) {
+    private static boolean settingsButton() {
+        return bool(SETTINGS_BUTTON) && org.overengineer.fastcraftbook.platform.Platform.get().hasConfigScreen();
+    }
+
+    private void smallButton(GuiGraphics g, int mx, int my, int bx, int by, Sprite icon) {
         boolean hover = in(mx, my, bx, by, 12, 12);
-        g.blitSprite(hover ? BUTTON_HL : BUTTON, bx, by, 12, 12);
-        g.blitSprite(icon, bx + 2, by + 2, 8, 8);
+        Sprite.blit(g, hover ? BUTTON_HL : BUTTON, bx, by, 12, 12);
+        Sprite.blit(g, icon, bx + 2, by + 2, 8, 8);
     }
 
     private void renderCategoryRow(GuiGraphics g, int mx, int my) {
@@ -1025,7 +1028,7 @@ public final class BookPanel {
         int bx = cx - bw / 2;
         int by = ty + 4;
         boolean hover = in(mx, my, bx, by, bw, 14);
-        g.blitSprite(hover ? BUTTON_HL : BUTTON, bx, by, bw, 14);
+        Sprite.blit(g, hover ? BUTTON_HL : BUTTON, bx, by, bw, 14);
         g.drawCenteredString(font, label, cx, by + 3, 0xFFFFFF);
         if (hover) {
             tooltip.add(Component.translatable(button + ".tooltip").withStyle(ChatFormatting.GRAY));
@@ -1077,7 +1080,7 @@ public final class BookPanel {
             boolean hover = (popupEntry < 0 || popupEntry == e) && in(mx, my, cx, cy, CELL, CELL) && offset == 0;
 
             int bob = 0;
-            RecipeHolder<?> holder = idx.recipeHandle[recipe] instanceof RecipeHolder<?> rh ? rh : null;
+            Recipe<?> holder = idx.recipeHandle[recipe] instanceof Recipe<?> rh ? rh : null;
             boolean isNew = holder != null && mc.player != null && mc.player.getRecipeBook().willHighlight(holder);
             if (isNew && bounce) {
                 bob = (int) Math.round(Math.sin((System.currentTimeMillis() % 1000) / 1000.0 * Math.PI * 2) * 1.5);
@@ -1425,9 +1428,9 @@ public final class BookPanel {
             int bx = x + PAD;
             boolean canBack = wrap || page > 0;
             boolean canFwd = wrap || page < pages - 1;
-            if (canBack) g.blitSprite(in(mx, my, bx, fy, 12, 17) ? PAGE_BACK_HL : PAGE_BACK, bx, fy, 12, 17);
+            if (canBack) Sprite.blit(g, in(mx, my, bx, fy, 12, 17) ? PAGE_BACK_HL : PAGE_BACK, bx, fy, 12, 17);
             int fx = x + PAD + 16 + pagerTextWidth() + 4;
-            if (canFwd) g.blitSprite(in(mx, my, fx, fy, 12, 17) ? PAGE_FWD_HL : PAGE_FWD, fx, fy, 12, 17);
+            if (canFwd) Sprite.blit(g, in(mx, my, fx, fy, 12, 17) ? PAGE_FWD_HL : PAGE_FWD, fx, fy, 12, 17);
             String text = (page + 1) + "/" + pages;
             g.drawCenteredString(font, text, x + PAD + 16 + pagerTextWidth() / 2, fy + 5, 0xFFFFFF);
         }
@@ -1438,7 +1441,7 @@ public final class BookPanel {
             boolean hover = in(mx, my, cx, fy, cw, 16);
             // styled like the instant craft switch: the same frame, the mark on the left, the icon (hopper) on
             // the right; mark and frame are sprites, font glyphs for them are missing with some font mods
-            g.blitSprite(on ? (hover ? OWN_SWITCH_ON_HL : OWN_SWITCH_ON) : (hover ? OWN_SWITCH_OFF_HL : OWN_SWITCH_OFF),
+            Sprite.blit(g, on ? (hover ? OWN_SWITCH_ON_HL : OWN_SWITCH_ON) : (hover ? OWN_SWITCH_OFF_HL : OWN_SWITCH_OFF),
                     cx, fy, cw, 16);
             boolean compact = cw < SWITCH_W;
             g.pose().pushPose();
@@ -1449,7 +1452,7 @@ public final class BookPanel {
             g.pose().pushPose();
             g.pose().translate(0, 0, 200); // above the item (compact: drawn over its corner)
             int markW = on ? 9 : 8;
-            g.blitSprite(on ? SWITCH_CHECK : SWITCH_CROSS, compact ? cx + cw - markW - 1 : cx + 2,
+            Sprite.blit(g, on ? SWITCH_CHECK : SWITCH_CROSS, compact ? cx + cw - markW - 1 : cx + 2,
                     compact ? fy + 16 - 7 : fy + 5, markW, 6);
             g.pose().popPose();
             if (hover) {
@@ -1461,7 +1464,7 @@ public final class BookPanel {
             int sx = x + w - PAD - SWITCH_W;
             boolean on = bool(INSTANT_CRAFT_ENABLED);
             boolean hover = in(mx, my, sx, fy, SWITCH_W, 16);
-            g.blitSprite(on ? (hover ? SWITCH_ON_HL : SWITCH_ON) : (hover ? SWITCH_OFF_HL : SWITCH_OFF), sx, fy, SWITCH_W, 16);
+            Sprite.blit(g, on ? (hover ? SWITCH_ON_HL : SWITCH_ON) : (hover ? SWITCH_OFF_HL : SWITCH_OFF), sx, fy, SWITCH_W, 16);
             if (hover) {
                 tooltip.add(Component.translatable(on ? "fastcraftbook.instant.on" : "fastcraftbook.instant.off"));
                 tooltip.add(Component.translatable("fastcraftbook.instant.explain").withStyle(ChatFormatting.GRAY));
@@ -1577,7 +1580,7 @@ public final class BookPanel {
             setFullscreen(!fullscreen);
             return true;
         }
-        if (bool(SETTINGS_BUTTON) && in(mx, my, bx - 14, by, 12, 12)) {
+        if (settingsButton() && in(mx, my, bx - 14, by, 12, 12)) {
             BookController.openSettings(screen);
             return true;
         }
@@ -1892,12 +1895,8 @@ public final class BookPanel {
         return mx >= x && my >= y && mx < x + w && my < y + h;
     }
 
-    private static ResourceLocation sprite(String path) {
-        return ResourceLocation.withDefaultNamespace(path);
-    }
-
     private static ResourceLocation ownSprite(String path) {
-        return ResourceLocation.fromNamespaceAndPath(org.overengineer.fastcraftbook.FastCraftBookClient.MOD_ID, path);
+        return new ResourceLocation(org.overengineer.fastcraftbook.FastCraftBookClient.MOD_ID, path);
     }
 
     // test hooks (devtest)

@@ -88,7 +88,7 @@ public final class IndexCacheStore {
     }
 
     /** Ingredients (item ids and counts, tags already resolved) and result of a recipe. */
-    public static long contentHash(Recipe<?> recipe, HolderLookup.Provider registries) {
+    public static long contentHash(Recipe<?> recipe, net.minecraft.core.RegistryAccess registries) {
         long h = 0;
         try {
             for (Ingredient ing : recipe.getIngredients()) {
@@ -180,7 +180,7 @@ public final class IndexCacheStore {
                     for (int i = 0; i < n; i++) {
                         positions[0][i] = data.readInt();
                     }
-                    CompoundTag tag = NbtIo.read(data, NbtAccounter.unlimitedHeap());
+                    CompoundTag tag = NbtIo.read(data, NbtAccounter.UNLIMITED);
                     ListTag list = tag.getList("variants", Tag.TAG_COMPOUND);
                     for (int i = 0; i < list.size(); i++) {
                         CompoundTag entry = list.getCompound(i);
@@ -188,7 +188,7 @@ public final class IndexCacheStore {
                             variantStacks.add(ItemStack.EMPTY);
                             continue;
                         }
-                        ItemStack stack = ItemStack.parseOptional(registries, entry);
+                        ItemStack stack = ItemStack.of(entry);
                         if (stack.isEmpty()) {
                             return false; // an item vanished
                         }
@@ -241,14 +241,12 @@ public final class IndexCacheStore {
                 extra.writeInt(p);
             }
             ListTag list = new ListTag();
-            var ops = registries.createSerializationContext(NbtOps.INSTANCE);
             int unsaved = 0;
             String firstUnsaved = null;
             for (ItemStack s : variants.stacksInOrder()) {
                 Tag encoded;
                 try {
-                    // encodeStart instead of ItemStack.save: no error log, no exception
-                    encoded = ItemStack.CODEC.encodeStart(ops, s).result().orElse(null);
+                    encoded = s.save(new CompoundTag());
                 } catch (RuntimeException e) {
                     encoded = null;
                 }
@@ -260,7 +258,7 @@ public final class IndexCacheStore {
                     placeholder.putString(UNSAVED, BuiltInRegistries.ITEM.getKey(s.getItem()).toString());
                     encoded = placeholder;
                     if (unsaved++ == 0) {
-                        firstUnsaved = s.toString() + " " + s.getComponentsPatch();
+                        firstUnsaved = s.toString() + " " + s.getTag();
                     }
                 }
                 list.add(encoded);

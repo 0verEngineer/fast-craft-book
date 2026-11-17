@@ -16,7 +16,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.Diagnostics;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
@@ -95,7 +95,7 @@ public final class ReiViewer implements RecipeViewer {
     // ---- recipes
 
     @Override
-    public @Nullable RecipeHolder<?> vanillaRecipe(Object recipeHandle) {
+    public @Nullable Recipe<?> vanillaRecipe(Object recipeHandle) {
         if (!(recipeHandle instanceof Display d)) {
             return null;
         }

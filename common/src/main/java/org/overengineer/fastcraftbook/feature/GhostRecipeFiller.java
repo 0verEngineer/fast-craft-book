@@ -8,7 +8,7 @@ import net.minecraft.world.inventory.RecipeBookMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -51,20 +51,21 @@ public final class GhostRecipeFiller {
             sticky |= stick;
             return true;
         }
-        if (!(menu instanceof RecipeBookMenu<?, ?> book) || !(handle instanceof RecipeHolder<?> holder)) {
+        if (!(menu instanceof RecipeBookMenu<?> book) || !(handle instanceof Recipe<?> holder)) {
             return false;
         }
         ghosts.clear();
         try {
             new PlaceRecipe<Ingredient>() {
                 @Override
-                public void addItemToSlot(Ingredient item, int slot, int maxAmount, int x, int y) {
+                public void addItemToSlot(java.util.Iterator<Ingredient> items, int slot, int maxAmount, int y, int x) {
+                    Ingredient item = items.next();
                     if (!item.isEmpty() && slot >= 0 && slot < menu.slots.size()) {
                         ghosts.add(new Ghost(item, slot));
                     }
                 }
             }.placeRecipe(book.getGridWidth(), book.getGridHeight(), book.getResultSlotIndex(), holder,
-                    holder.value().getIngredients().iterator(), 0);
+                    holder.getIngredients().iterator(), 0);
         } catch (RuntimeException e) {
             ghosts.clear();
             return false;

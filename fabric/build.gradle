@@ -74,7 +74,7 @@ loom {
 dependencies {
     modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
-    // NeoForge's config API on Fabric, also the settings screen (shown by Mod Menu)
+    // Forge's config API on Fabric, also the settings screen (shown by Mod Menu)
     modImplementation "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forgeconfigapiport_version}"
 
     common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
@@ -87,11 +87,11 @@ dependencies {
     modCompileOnly "maven.modrinth:architectury-api:${architectury_fabric_modrinth_version}"
     modCompileOnly "maven.modrinth:cloth-config:${clothconfig_fabric_modrinth_version}"
     modDevtestCompileOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
-    modDevtestCompileOnly "maven.modrinth:refined-storage:${refinedstorage_fabric_modrinth_version}"
+    modDevtestCompileOnly "maven.modrinth:ae2:${ae2_fabric_modrinth_version}"
     devtestCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     if (viewers.contains('jei')) {
         modLocalRuntime "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
-        // JEI's nested config library (Loom's dev runtime does not load jar-in-jar of dependencies)
+        // JEI's config library (Loom's dev runtime does not load jar-in-jar of dependencies)
         modLocalRuntime "net.mezzdev.config:mezz_config-${minecraft_version}-fabric:${mezzconfig_version}"
     }
     if (viewers.contains('emi')) {
@@ -105,22 +105,12 @@ dependencies {
         modLocalRuntime "me.shedaniel.cloth:basic-math:${clothmath_version}"
     }
     modLocalRuntime "maven.modrinth:modmenu:${modmenu_modrinth_version}"
-    // -Pstorage: Refined Storage is the only storage mod of the set with a Fabric build for 1.21.1
+    // Storage: of the set only AE2 has a Fabric build for 1.20.1
+    modCompileOnly "maven.modrinth:ae2:${ae2_fabric_modrinth_version}"
     if (providers.gradleProperty('storage').isPresent()) {
-        modLocalRuntime "maven.modrinth:refined-storage:${refinedstorage_fabric_modrinth_version}"
-        // Refined Storage's own dependencies on Fabric
-        modLocalRuntime "maven.modrinth:cloth-config:${clothconfig_fabric_modrinth_version}"
-        modLocalRuntime "me.shedaniel.cloth:basic-math:${clothmath_version}"
+        modLocalRuntime "maven.modrinth:ae2:${ae2_fabric_modrinth_version}"
+        // AE2's nested energy library (Loom's dev runtime does not load jar-in-jar of dependencies)
         modLocalRuntime("teamreborn:energy:${teamreborn_energy_version}") { transitive = false }
-        if (viewers.contains('jei')) {
-            modLocalRuntime "maven.modrinth:refined-storage-jei-integration:${refinedstorage_jei_fabric_modrinth_version}"
-        }
-        if (viewers.contains('emi')) {
-            modLocalRuntime "maven.modrinth:refined-storage-emi-integration:${refinedstorage_emi_fabric_modrinth_version}"
-        }
-        if (viewers.contains('rei')) {
-            modLocalRuntime "maven.modrinth:refined-storage-rei-integration:${refinedstorage_rei_fabric_modrinth_version}"
-        }
     }
 }
 

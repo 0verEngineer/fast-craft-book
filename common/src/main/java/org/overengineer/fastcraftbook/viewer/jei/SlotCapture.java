@@ -5,7 +5,7 @@ import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.ingredients.IIngredientType;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
@@ -133,7 +133,7 @@ final class SlotCapture {
             for (Object v : list) {
                 collect(slot, v, depth + 1);
             }
-        } else if (o instanceof IIngredientType<?> || o instanceof Number || o instanceof DataComponentPatch
+        } else if (o instanceof IIngredientType<?> || o instanceof Number || o instanceof CompoundTag
                 || o instanceof Boolean || o instanceof CharSequence) {
             // metadata, not an ingredient
         } else {

@@ -16,11 +16,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
@@ -31,7 +29,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 
 import java.util.ArrayList;
@@ -49,7 +47,7 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
 
     @Override
     public ResourceLocation getPluginUid() {
-        return ResourceLocation.fromNamespaceAndPath("fastcraftbook", "devtest_synthetic");
+        return new ResourceLocation("fastcraftbook", "devtest_synthetic");
     }
 
     /** A recipe of the render-thread-only test category: one input, one output. */
@@ -116,7 +114,7 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
         List<TagKey<Item>> tags = List.of(ItemTags.PLANKS, ItemTags.LOGS, ItemTags.WOOL, ItemTags.STONE_CRAFTING_MATERIALS,
                 ItemTags.COALS, ItemTags.SAND, ItemTags.WOODEN_SLABS);
         Random rnd = new Random(1234);
-        List<RecipeHolder<CraftingRecipe>> recipes = new ArrayList<>(COUNT);
+        List<CraftingRecipe> recipes = new ArrayList<>(COUNT);
         for (int i = 0; i < COUNT; i++) {
             int n = 1 + rnd.nextInt(9);
             NonNullList<Ingredient> ings = NonNullList.create();
@@ -130,8 +128,8 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
                 }
             }
             ItemStack result = new ItemStack(items.get(rnd.nextInt(items.size())), 1 + rnd.nextInt(4));
-            ShapelessRecipe recipe = new ShapelessRecipe("", CraftingBookCategory.MISC, result, ings);
-            recipes.add(new RecipeHolder<>(ResourceLocation.fromNamespaceAndPath("fcbtest", "synthetic_" + i), recipe));
+            recipes.add(new ShapelessRecipe(new ResourceLocation("fcbtest", "synthetic_" + i), "", CraftingBookCategory.MISC,
+                    result, ings));
         }
         registration.addRecipes(RecipeTypes.CRAFTING, recipes);
     }
@@ -142,21 +140,6 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
      * still be written and loaded.
      */
     private static void addDirectHolderRecipe(IRecipeRegistration registration) {
-        var connection = Minecraft.getInstance().getConnection();
-        if (connection == null) {
-            return;
-        }
-        var enchantments = connection.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
-        Enchantment sharpness = enchantments.get(Enchantments.SHARPNESS);
-        if (sharpness == null) {
-            return;
-        }
-        ItemEnchantments.Mutable m = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
-        m.set(Holder.direct(sharpness), 3);
-        ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
-        book.set(DataComponents.STORED_ENCHANTMENTS, m.toImmutable());
-        registration.addRecipes(RecipeTypes.ANVIL, List.of(registration.getVanillaRecipeFactory()
-                .createAnvilRecipe(new ItemStack(Items.IRON_SWORD), List.of(book), List.of(new ItemStack(Items.IRON_SWORD)),
-                        ResourceLocation.fromNamespaceAndPath("fcbtest", "direct_holder_book"))));
+        // 1.21 only: enchantments are not a data-driven registry on 1.20.1, there are no direct holders
     }
 }

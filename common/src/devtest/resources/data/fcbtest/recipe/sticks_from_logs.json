@@ -1,7 +1,0 @@
-{
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": ["#", "#"],
-  "key": {"#": {"item": "minecraft:oak_log"}},
-  "result": {"id": "minecraft:stick", "count": 16}
-}

@@ -115,7 +115,7 @@ final class Scenarios {
                     "wheat 12", "white_wool 8", "copper_ingot 14", "stone 64", "quartz 9", "slime_ball 4",
                     "torch 32", "bread 10", "flint 5", "feather 7", "gunpowder 6", "paper 12", "sugar_cane 9",
                     "bone_meal 20", "clay_ball 16", "spruce_planks 20", "raw_iron 10", "nether_wart 4",
-                    "potion[potion_contents={potion:\"minecraft:water\"}] 1"};
+                    "potion{Potion:\"minecraft:water\"} 1"};
             for (String it : items) {
                 cmd(mc, "give @p minecraft:" + it);
             }
@@ -141,7 +141,7 @@ final class Scenarios {
             BookPanel p = panel();
             s.check(p.debugIsActive(), "side panel active next to crafting table");
             s.check(categories(p).contains("minecraft:crafting"), "crafting table shows crafting category");
-            s.check(!categories(p).contains("minecraft:smelting"), "crafting table shows no smelting");
+            s.check(!categories(p).contains("minecraft:smelting") && !categories(p).contains("minecraft:furnace"), "crafting table shows no smelting");
             s.check(p.debugEntryCraftable(0), "first entry is craftable");
             s.log("crafting list size=" + p.debugListSize());
             s.screenshot(mc, "crafting");
@@ -349,7 +349,8 @@ final class Scenarios {
         s.run("furnace checks", mc -> {
             BookPanel p = panel();
             Set<String> cats = categories(p);
-            s.check(cats.contains("minecraft:smelting") && !cats.contains("minecraft:crafting"),
+            // JEI 15 calls smelting "minecraft:furnace", JEI 19, EMI and REI "minecraft:smelting"
+            s.check((cats.contains("minecraft:smelting") || cats.contains("minecraft:furnace")) && !cats.contains("minecraft:crafting"),
                     "furnace shows smelting, not crafting " + cats);
             s.check(p.debugEntryCraftable(0), "something smeltable is listed first");
             s.screenshot(mc, "furnace");

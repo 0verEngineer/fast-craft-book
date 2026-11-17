@@ -157,7 +157,6 @@ public final class ItemSearch implements SearchEngine.ItemLookup, SearchEngine.M
             return;
         }
         long t0 = System.nanoTime();
-        Item.TooltipContext context = Item.TooltipContext.of(mc.level);
         while (next < t.length && System.nanoTime() - t0 < SLICE_NANOS) {
             int i = next++;
             try {
@@ -165,7 +164,7 @@ public final class ItemSearch implements SearchEngine.ItemLookup, SearchEngine.M
                 if (stack.isEmpty()) {
                     continue;
                 }
-                List<Component> lines = stack.getTooltipLines(context, mc.player, TooltipFlag.NORMAL);
+                List<Component> lines = stack.getTooltipLines(mc.player, TooltipFlag.NORMAL);
                 StringBuilder sb = new StringBuilder();
                 for (int k = 1; k < lines.size(); k++) { // line 0 is the name, searched anyway
                     String line = ChatFormatting.stripFormatting(lines.get(k).getString());

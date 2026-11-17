@@ -1,7 +1,7 @@
 package org.overengineer.fastcraftbook.fabric;
 
-import fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry;
-import fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents;
+import fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry;
+import fuzs.forgeconfigapiport.api.config.v2.ModConfigEvents;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -13,7 +13,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.neoforged.fml.config.ModConfig;
+import net.minecraftforge.fml.config.ModConfig;
 import org.overengineer.fastcraftbook.FastCraftBookClient;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
 import org.overengineer.fastcraftbook.command.PageSoundCommand;
@@ -30,9 +30,8 @@ public final class FastCraftBookFabric implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Platform.set(new FabricPlatform());
-        NeoForgeConfigRegistry.INSTANCE.register(FastCraftBookClient.MOD_ID, ModConfig.Type.CLIENT, FastCraftBookConfig.SPEC);
-        NeoForgeModConfigEvents.reloading(FastCraftBookClient.MOD_ID).register(config -> FastCraftBookClient.configReloaded());
-        FabricPlatform.registerConfigScreen();
+        ForgeConfigRegistry.INSTANCE.register(FastCraftBookClient.MOD_ID, ModConfig.Type.CLIENT, FastCraftBookConfig.SPEC);
+        ModConfigEvents.reloading(FastCraftBookClient.MOD_ID).register(config -> FastCraftBookClient.configReloaded());
         Keys.all().forEach(KeyBindingHelper::registerKeyBinding);
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> FastCraftBookClient.tick());

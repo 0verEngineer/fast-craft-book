@@ -6,7 +6,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.transfer.TransferService;
@@ -60,7 +60,7 @@ public interface RecipeViewer {
     // ---- recipes
 
     /** The vanilla recipe behind a recipe handle, if it is one (place-recipe packet, results). */
-    @Nullable RecipeHolder<?> vanillaRecipe(Object recipeHandle);
+    @Nullable Recipe<?> vanillaRecipe(Object recipeHandle);
 
     /** The first output stack of a recipe as the viewer shows it, or empty. */
     ItemStack resultStack(Object categoryHandle, Object recipeHandle);

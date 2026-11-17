@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.RecipeBookMenu;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.viewer.RecipeViewer;
@@ -61,8 +61,8 @@ public final class TransferService {
         if (ClickTransfer.supports(menu, idx.categoryUid[idx.recipeCategoryId[recipe]])) {
             return ClickTransfer.transfer(menu, idx, recipe, doTransfer);
         }
-        RecipeHolder<?> holder = handle == null ? null : viewer.vanillaRecipe(handle);
-        if (menu instanceof RecipeBookMenu<?, ?> && holder != null) {
+        Recipe<?> holder = handle == null ? null : viewer.vanillaRecipe(handle);
+        if (menu instanceof RecipeBookMenu<?> && holder != null) {
             if (doTransfer) {
                 mc.gameMode.handlePlaceRecipe(menu.containerId, holder, max);
             }

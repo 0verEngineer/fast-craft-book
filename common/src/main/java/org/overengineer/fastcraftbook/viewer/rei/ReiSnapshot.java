@@ -4,7 +4,7 @@ import me.shedaniel.rei.api.client.registry.category.CategoryRegistry;
 import me.shedaniel.rei.api.client.registry.display.DisplayRegistry;
 import me.shedaniel.rei.api.common.display.Display;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.Diagnostics;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
@@ -87,9 +87,9 @@ final class ReiSnapshot implements RecipeSnapshot {
                 String key = ReiRecipeExtractor.key(cr.uid(), d);
                 if (key != null) {
                     md.add(key);
-                    RecipeHolder<?> backing = ReiRecipeExtractor.backing(d, cr.origins().get(pos));
+                    Recipe<?> backing = ReiRecipeExtractor.backing(d, cr.origins().get(pos));
                     if (backing != null) {
-                        md.addLong(IndexCacheStore.contentHash(backing.value(), registries));
+                        md.addLong(IndexCacheStore.contentHash(backing, registries));
                     }
                 } else {
                     md.add("#" + pos + ":" + d.getClass().getName());

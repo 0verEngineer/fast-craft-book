@@ -19,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.BrewingStandMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.Diagnostics;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
@@ -109,8 +109,8 @@ public final class JeiViewer implements RecipeViewer {
     // ---- recipes
 
     @Override
-    public @Nullable RecipeHolder<?> vanillaRecipe(Object recipeHandle) {
-        return recipeHandle instanceof RecipeHolder<?> h ? h : null;
+    public @Nullable Recipe<?> vanillaRecipe(Object recipeHandle) {
+        return recipeHandle instanceof Recipe<?> h ? h : null;
     }
 
     @Override
@@ -124,12 +124,19 @@ public final class JeiViewer implements RecipeViewer {
         if (jei == null || !(categoryHandle instanceof IRecipeCategory<?> cat)) {
             return ItemStack.EMPTY;
         }
-        return jei.getRecipeManager()
-                .getRecipeIngredients((IRecipeCategory<T>) cat, (T) recipeHandle)
-                .getIngredients(RecipeIngredientRole.OUTPUT).stream()
-                .map(t -> t.getItemStack().orElse(ItemStack.EMPTY))
-                .filter(s -> !s.isEmpty())
-                .findFirst().orElse(ItemStack.EMPTY);
+        // through the layout: getRecipeIngredients only exists in later JEI 15 versions than ATM9's 15.20
+        try {
+            return jei.getRecipeManager()
+                    .createRecipeLayoutDrawable((IRecipeCategory<T>) cat, (T) recipeHandle,
+                            jei.getJeiHelpers().getFocusFactory().getEmptyFocusGroup())
+                    .map(layout -> layout.getRecipeSlotsView().getSlotViews(RecipeIngredientRole.OUTPUT).stream()
+                            .flatMap(slot -> slot.getItemStacks())
+                            .filter(s -> !s.isEmpty())
+                            .findFirst().orElse(ItemStack.EMPTY))
+                    .orElse(ItemStack.EMPTY);
+        } catch (RuntimeException e) {
+            return ItemStack.EMPTY;
+        }
     }
 
     // ---- transfer
@@ -199,15 +206,16 @@ public final class JeiViewer implements RecipeViewer {
             if (layout.isEmpty()) {
                 return Result.ERROR;
             }
-            FcbTransferContext<R, C> context = new FcbTransferContext<>(recipe, category.getRecipeType(), screen,
-                    layout.get().getRecipeSlotsView(), Minecraft.getInstance().player, max, result -> {
-            });
-            IRecipeTransferError check = handler.get().transferRecipe(context, false);
+            // JEI 15: the six-argument method is the one every handler implements (the context variant
+            // came with 15.57 and delegates to it; packs like ATM9 run older JEI 15 versions)
+            var slots = layout.get().getRecipeSlotsView();
+            var player = Minecraft.getInstance().player;
+            IRecipeTransferError check = handler.get().transferRecipe(menu, recipe, slots, player, max, false);
             if (check != null && !check.getType().allowsTransfer) {
                 return Result.REFUSED;
             }
             if (doTransfer) {
-                IRecipeTransferError error = handler.get().transferRecipe(context, true);
+                IRecipeTransferError error = handler.get().transferRecipe(menu, recipe, slots, player, max, true);
                 if (error != null && !error.getType().allowsTransfer) {
                     return Result.REFUSED;
                 }
@@ -223,7 +231,7 @@ public final class JeiViewer implements RecipeViewer {
 
     private static boolean matches(ItemStack stack, List<ItemStack> wanted) {
         for (ItemStack w : wanted) {
-            if (ItemStack.isSameItemSameComponents(stack, w)) {
+            if (org.overengineer.fastcraftbook.viewer.ItemStacks.sameItemSameTag(stack, w)) {
                 return true;
             }
         }
@@ -255,7 +263,7 @@ public final class JeiViewer implements RecipeViewer {
                 return false;
             }
             IRecipeManager rm = jei.getRecipeManager();
-            Optional<RecipeType<?>> type = rm.getRecipeType(ResourceLocation.parse(key.substring(0, bar)));
+            Optional<RecipeType<?>> type = rm.getRecipeType(new ResourceLocation(key.substring(0, bar)));
             if (type.isEmpty()) {
                 return false;
             }

@@ -64,7 +64,7 @@ public final class StationResolver {
         Grid grid = Grid.ANY;
         if (menu instanceof InventoryMenu) {
             grid = Grid.SMALL;
-        } else if (menu instanceof RecipeBookMenu<?, ?> book && book.getGridWidth() == 2 && book.getGridHeight() == 2) {
+        } else if (menu instanceof RecipeBookMenu<?> book && book.getGridWidth() == 2 && book.getGridHeight() == 2) {
             grid = Grid.SMALL;
         }
         boolean transfer = true;

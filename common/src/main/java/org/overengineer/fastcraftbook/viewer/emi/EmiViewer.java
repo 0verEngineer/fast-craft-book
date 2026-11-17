@@ -17,7 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.Diagnostics;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
@@ -106,7 +106,7 @@ public final class EmiViewer implements RecipeViewer {
     // ---- recipes
 
     @Override
-    public @Nullable RecipeHolder<?> vanillaRecipe(Object recipeHandle) {
+    public @Nullable Recipe<?> vanillaRecipe(Object recipeHandle) {
         try {
             return recipeHandle instanceof EmiRecipe r ? r.getBackingRecipe() : null;
         } catch (RuntimeException e) {

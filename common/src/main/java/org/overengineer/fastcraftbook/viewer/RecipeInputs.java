@@ -75,7 +75,7 @@ public final class RecipeInputs {
                 name = "";
             }
             mod = BuiltInRegistries.ITEM.getKey(result.getItem()).getNamespace();
-            resultKey = ItemStack.hashItemAndComponents(result);
+            resultKey = org.overengineer.fastcraftbook.viewer.ItemStacks.hashItemAndTag(result);
         }
         return new RecipeInput(catId, slots, always, amounts, resultItem, result.getCount(), resultKey, name, mod, key,
                 handle, fits2, fits3, approx);

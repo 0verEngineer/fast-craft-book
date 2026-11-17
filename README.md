@@ -2,7 +2,7 @@
 
 # Fast Craft Book
 
-A fast, client-only recipe book for Minecraft 1.21.1 (NeoForge and Fabric), built on top of a recipe viewer
+A fast, client-only recipe book for Minecraft 1.20.1 (Forge and Fabric), built on top of a recipe viewer
 (JEI, EMI or REI). It answers one question: **what can I craft right now, at this station?**
 It works in every container screen the viewer knows how to move ingredients into: crafting
 table, inventory, furnaces, brewing stand, smithing table, AE2 terminals, Refined Storage grids,
@@ -58,16 +58,18 @@ the storage's slots and the upgrade's grid count, a click fills the upgrade's gr
 
 ## Requirements
 
-- Minecraft 1.21.1, NeoForge 21.1.x or Fabric (Fabric Loader 0.16, Fabric API and Forge Config API
-  Port 21.1; Mod Menu shows the settings). One jar per loader.
-- A recipe viewer: JEI 19.52 or newer (developed against 19.64.0.455), EMI 1.1.20 or newer
-  (1.1.24) or REI 16 (16.0.799). Without one the book only shows a hint that one is missing.
+- Minecraft 1.20.1, Forge 47.x or Fabric (Fabric Loader 0.16, Fabric API and Forge Config API
+  Port 8). One jar per loader. This is the `1.20.1` branch; `master` is Minecraft 1.21.1.
+- A recipe viewer: JEI 15.20 or newer (developed against 15.74.0.234), EMI 1.1.20 or newer
+  (1.1.24) or REI 12 (12.1.785). Without one the book only shows a hint that one is missing.
   With EMI installed next to JEI, EMI replaces JEI's runtime and the book reads from EMI;
   `recipeViewer` in the config picks one explicitly.
+- No settings screen on 1.20.1 (neither Forge nor Forge Config API Port 8 has a generic one): the
+  options are in `config/fastcraftbook-client.toml` and are picked up when the file is saved.
 - Client only. Nothing needs to be installed on the server. JEI on the server enables JEI's
   own transfer handlers; without it the vanilla recipe-book packet is used where possible.
-- Storage terminals: on NeoForge AE2, Refined Storage 2, Mekanism QIO and Sophisticated Storage;
-  on Fabric Refined Storage 2 (the others have no Fabric version for 1.21.1).
+- Storage terminals: on Forge AE2 15, Refined Storage 1.12, Mekanism QIO 10.4 and Sophisticated
+  Storage; on Fabric AE2 15 (the others have no Fabric version for 1.20.1).
 
 ## Using the book
 
@@ -164,15 +166,15 @@ items or the language change.
 ## Building and testing
 
 ```
-./gradlew build            # both jars in build/libs: fast-craft-book-neoforge-... and fast-craft-book-fabric-...
+./gradlew build            # both jars in build/libs: fast-craft-book-forge-1.20.1-... and fast-craft-book-fabric-1.20.1-...
 ./gradlew test             # headless engine tests incl. 100k-recipe benchmarks
-./gradlew :neoforge:runTestClient   # automated in-game scenario on NeoForge, writes run-test/fcb-devtest.log
+./gradlew :forge:runTestClient   # automated in-game scenario on Forge, writes run-test/fcb-devtest.log
 ./gradlew :fabric:runTestClient     # the same on Fabric, writes run-test-fabric/fcb-devtest.log
-./gradlew :neoforge:runTestClient -Psynthetic=100000   # same with 100k extra JEI recipes
-./gradlew :neoforge:runTestClient -Pstorage            # adds AE2, Refined Storage, Mekanism QIO and Sophisticated Storage
-./gradlew :neoforge:runTestClient -Pstorage -PstorageOnly=qio   # only one of them (ae2, refinedstorage, qio, sophisticated)
-./gradlew :fabric:runTestClient -Pstorage              # adds Refined Storage (the only one with a Fabric build)
-./gradlew :neoforge:runTestClient -Pviewer=emi         # with EMI instead of JEI (also rei, jei+emi, jei+rei, none)
+./gradlew :forge:runTestClient -Psynthetic=100000   # same with 100k extra JEI recipes
+./gradlew :forge:runTestClient -Pstorage            # adds AE2, Refined Storage 1.12, Mekanism QIO and Sophisticated Storage
+./gradlew :forge:runTestClient -Pstorage -PstorageOnly=qio   # only one of them (ae2, refinedstorage, qio, sophisticated)
+./gradlew :fabric:runTestClient -Pstorage              # adds AE2 (the only one with a Fabric build)
+./gradlew :forge:runTestClient -Pviewer=emi         # with EMI instead of JEI (also rei, jei+emi, jei+rei, none)
 ```
 
 `-Pstorage` loads AE2, GuideME, Refined Storage and its JEI integration, Mekanism, Sophisticated
@@ -183,7 +185,7 @@ maven: put its jar into `devmods/storage/` (not in git), e.g. from an ATM10 inst
 `runTestClient` creates a flat test world, opens a crafting table, the inventory, a furnace,
 a brewing stand and a smithing table, clicks recipes through the loader's event path, checks
 the results, takes screenshots (`run-test/screenshots/`) and quits. The test harness is a dev-only
-mod: the loader-neutral part in `common/src/devtest`, the loader glue in `neoforge/src/devtest` and
+mod: the loader-neutral part in `common/src/devtest`, the loader glue in `forge/src/devtest` and
 `fabric/src/devtest`. It is never part of the release jars.
 
 ## Layout
@@ -192,8 +194,9 @@ The build uses Architectury Loom (Gradle only; no Architectury API at runtime):
 
 - `common/`: everything that does not depend on the loader, compiled against vanilla
   Minecraft in Mojang names. The headless engine tests live here.
-- `neoforge/`: the NeoForge mod (entry point, `NeoForgePlatform`, storage adapters for AE2,
-  Mekanism and Sophisticated, REI's NeoForge plugin class) and the NeoForge glue of the in-game test.
+- `forge/`: the Forge mod (entry point, `ForgePlatform`, storage adapters for AE2, Refined Storage
+  1.12, Mekanism and Sophisticated, REI's Forge plugin class, `pack.mcmeta`) and the Forge glue of the
+  in-game test.
 - `fabric/`: the Fabric mod (entry point, `FabricPlatform`, the access widener for the container
   position, the character forwarder for the search field) and the Fabric glue of the in-game test.
 - Each loader's jar contains common too.
@@ -215,8 +218,8 @@ ui/        overlay panel and the screen event glue
 ```
 
 `index/` and `state/` do not import Minecraft classes and are tested without a game.
-`common` imports no NeoForge classes except `ModConfigSpec`, which comes from Forge Config API
-Port's NeoForge API at compile time (NeoForge provides it at runtime).
+`common` imports no Forge classes except `ForgeConfigSpec`, which comes from Forge Config API
+Port at compile time (Forge provides it at runtime).
 
 ## License
 

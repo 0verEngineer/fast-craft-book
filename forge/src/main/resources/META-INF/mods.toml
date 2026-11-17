@@ -1,0 +1,56 @@
+modLoader="javafml"
+loaderVersion="${loader_range}"
+license="${mod_license}"
+issueTrackerURL="https://github.com/0verEngineer/fast-craft-book/issues"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="0verEngineer"
+logoFile="fastcraftbook.png"
+displayURL="https://www.curseforge.com/minecraft/mc-mods/fast-craft-book"
+# pixel art: keep it sharp when scaled
+logoBlur=false
+# Client-only: never shown as a mismatch in the server list, whether or not the server has it.
+displayTest="IGNORE_ALL_VERSION"
+description='''
+A fast, client-only recipe book that works in every container screen.
+Answers "what can I craft right now at this station" in O(inventory), built as a JEI addon.
+'''
+
+[[dependencies.${mod_id}]]
+modId="forge"
+mandatory=true
+versionRange="${forge_range}"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.${mod_id}]]
+modId="minecraft"
+mandatory=true
+versionRange="${minecraft_range}"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.${mod_id}]]
+# one of JEI, EMI or REI is needed; without any the book shows a hint (see Viewers)
+modId="jei"
+mandatory=false
+versionRange="${jei_range}"
+ordering="AFTER"
+side="CLIENT"
+
+[[dependencies.${mod_id}]]
+modId="emi"
+mandatory=false
+versionRange="${emi_range}"
+ordering="AFTER"
+side="CLIENT"
+
+[[dependencies.${mod_id}]]
+modId="roughlyenoughitems"
+mandatory=false
+versionRange="${rei_range}"
+ordering="AFTER"
+side="CLIENT"

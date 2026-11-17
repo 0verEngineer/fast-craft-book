@@ -6,7 +6,7 @@ import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.recipe.EmiRecipeManager;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.Diagnostics;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
@@ -84,14 +84,14 @@ final class EmiSnapshot implements RecipeSnapshot {
                 }
                 if (id != null) {
                     md.add(id);
-                    RecipeHolder<?> backing = null;
+                    Recipe<?> backing = null;
                     try {
                         backing = recipe.getBackingRecipe();
                     } catch (RuntimeException ignored) {
                         // no vanilla object
                     }
                     if (backing != null) {
-                        md.addLong(IndexCacheStore.contentHash(backing.value(), registries));
+                        md.addLong(IndexCacheStore.contentHash(backing, registries));
                     }
                 } else {
                     md.add("#" + pos + ":" + recipe.getClass().getName());

@@ -35,7 +35,7 @@ public final class PageSoundCommand {
                 .then(LiteralArgumentBuilder.<S>literal("set")
                         .then(LiteralArgumentBuilder.<S>literal("pagesound")
                                 .then(LiteralArgumentBuilder.<S>literal("default").executes(ctx -> set(ctx,
-                                        ResourceLocation.parse(FastCraftBookConfig.DEFAULT_PAGE_FLIP_SOUND), success, failure)))
+                                        new ResourceLocation(FastCraftBookConfig.DEFAULT_PAGE_FLIP_SOUND), success, failure)))
                                 .then(RequiredArgumentBuilder.<S, ResourceLocation>argument("id", ResourceLocationArgument.id())
                                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(
                                                 Minecraft.getInstance().getSoundManager().getAvailableSounds(), builder))

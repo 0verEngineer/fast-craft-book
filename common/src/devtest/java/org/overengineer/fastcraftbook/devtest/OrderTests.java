@@ -85,7 +85,9 @@ final class OrderTests {
             s.check(!craftablePrefix(p, n), "used up entries stay between the craftable ones");
             FastCraftBookConfig.set(FastCraftBookConfig.STABLE_ORDER, false);
         });
-        s.sleep(3);
+        // the list is rebuilt when the config watcher reports the change (some ticks later on Forge 1.20.1)
+        s.step("order: config reloaded", 60, mc -> craftablePrefix(Scenarios.panel(),
+                Math.min(LOOK, Scenarios.panel().debugListSize())));
         s.run("order: stableOrder off sorts at once", mc -> {
             BookPanel p = Scenarios.panel();
             s.check(craftablePrefix(p, Math.min(LOOK, p.debugListSize())),

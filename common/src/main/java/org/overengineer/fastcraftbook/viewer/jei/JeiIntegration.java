@@ -17,7 +17,7 @@ import java.util.Collection;
 /** JEI entry point: registers {@link JeiViewer} and reports when JEI's runtime comes and goes. */
 @JeiPlugin
 public final class JeiIntegration implements IModPlugin {
-    private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(FastCraftBookClient.MOD_ID, "main");
+    private static final ResourceLocation UID = new ResourceLocation(FastCraftBookClient.MOD_ID, "main");
 
     @Override
     public ResourceLocation getPluginUid() {

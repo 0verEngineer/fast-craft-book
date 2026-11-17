@@ -2,6 +2,26 @@
 
 ## [0.2.0-beta.1] - 2026-11-16
 
+### Minecraft 1.20.1 (Forge and Fabric)
+
+- The book now also runs on Minecraft 1.20.1, the version of ATM9 and most Create packs: one jar
+  for Forge 47 and one for Fabric (with Fabric API and Forge Config API Port 8), with JEI 15, EMI
+  1.1 or REI 12. Everything of the 1.21.1 version is there, search syntax and favorites included.
+- Storage networks: on Forge AE2 15, Refined Storage 1.12 (its grids keep the network contents in
+  the screen, not in the menu; the book reads them from there), Mekanism QIO 10.4 and
+  Sophisticated Storage; on Fabric AE2 15.
+- 1.20.1 has no generic settings screen (neither Forge nor Forge Config API Port 8 provides one),
+  so the gear button is not shown there; the options are in `config/fastcraftbook-client.toml`
+  and are applied when the file is saved.
+- The recipe book images come from the 1.20.1 textures (`recipe_book.png`, `widgets.png`), as
+  1.20.1 has no GUI sprite atlas yet.
+- Instant craft in the release jars clicked the result through the plain click packet instead of
+  the screen's own click (the lookup used the method's development name), and a click that a mod's
+  menu could not take (Sophisticated Core 1.20.1's crafting upgrade) crashed the game. The screen's
+  click is now found by its signature, and a failing click stops instant craft with a warning.
+- Options changed from the book (instant craft, craftable only) took effect only after reopening
+  the screen on Forge 1.20.1 and Fabric, whose config watchers do not report the mod's own saves.
+
 ### Favorites
 
 - Pins only put single recipes at the top: in every creative tab and with any search, and the

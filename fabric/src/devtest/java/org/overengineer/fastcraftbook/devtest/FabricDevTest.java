@@ -21,8 +21,8 @@ import java.util.function.Supplier;
  * {@link DevHooks}. A click goes through the same per-screen event the book listens to.
  */
 public final class FabricDevTest implements ClientModInitializer, DevHooks {
-    private static final ResourceLocation BEFORE = ResourceLocation.fromNamespaceAndPath("fastcraftbook_devtest", "before_book");
-    private static final ResourceLocation AFTER = ResourceLocation.fromNamespaceAndPath("fastcraftbook_devtest", "after_book");
+    private static final ResourceLocation BEFORE = new ResourceLocation("fastcraftbook_devtest", "before_book");
+    private static final ResourceLocation AFTER = new ResourceLocation("fastcraftbook_devtest", "after_book");
 
     @Override
     public void onInitializeClient() {
@@ -62,9 +62,9 @@ public final class FabricDevTest implements ClientModInitializer, DevHooks {
     @Override
     public List<Supplier<TestNetwork>> storageNetworks() {
         List<Supplier<TestNetwork>> out = new ArrayList<>();
-        // of the storage mods the test uses, only Refined Storage has a Fabric build for 1.21.1
-        if (Platform.get().isModLoaded("refinedstorage")) {
-            out.add(() -> new RefinedStorageTestNetwork());
+        // of the storage mods the test uses, only AE2 has a Fabric build for 1.20.1
+        if (Platform.get().isModLoaded("ae2")) {
+            out.add(() -> new Ae2TestNetwork());
         }
         return out;
     }

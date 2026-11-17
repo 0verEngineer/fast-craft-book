@@ -38,7 +38,7 @@ final class IntermediatesTests {
     /** Instant craft on: the target is listed via intermediates and one click crafts it, string from membrane. */
     private static void manyProducers(Scenario s, String name, String target, String search, String... give) {
         String n = "intermediates (" + name + ")";
-        int targetId = BuiltInRegistries.ITEM.getId(BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(target)));
+        int targetId = BuiltInRegistries.ITEM.getId(BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(target)));
         int[] pos = {-1};
         s.run(n + ": reset", mc -> {
             mc.player.closeContainer();

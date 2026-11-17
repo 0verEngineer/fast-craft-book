@@ -18,7 +18,7 @@ import java.util.List;
  * and {@code BookController}.
  */
 public interface Platform {
-    /** "neoforge" or "fabric". */
+    /** "forge" or "fabric". */
     String loader();
 
     boolean isModLoaded(String modId);
@@ -56,6 +56,11 @@ public interface Platform {
 
     /** True for a loader's custom ingredient type, whose item list may not be complete. */
     boolean isCustomIngredient(Ingredient ingredient);
+
+    /** False if there is no settings screen (the book then has no settings button). */
+    default boolean hasConfigScreen() {
+        return true;
+    }
 
     /** Opens the mod's settings screen, or does nothing if the loader has none. */
     void openConfigScreen(Screen parent);

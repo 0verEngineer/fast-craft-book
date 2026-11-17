@@ -111,7 +111,7 @@ final class MachineSlotTests {
                                java.util.function.BiConsumer<net.minecraft.server.level.ServerLevel, BlockPos> action) {
         MinecraftServer server = mc.getSingleplayerServer();
         server.execute(() -> {
-            var p = server.getPlayerList().getPlayers().getFirst();
+            var p = server.getPlayerList().getPlayers().get(0);
             action.accept(p.serverLevel(), p.blockPosition().offset(DX, 0, 2));
         });
     }

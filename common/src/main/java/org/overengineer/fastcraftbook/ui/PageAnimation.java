@@ -38,7 +38,7 @@ public final class PageAnimation {
         String id = FastCraftBookConfig.string(FastCraftBookConfig.PAGE_FLIP_SOUND);
         ResourceLocation loc = ResourceLocation.tryParse(id);
         if (loc == null) {
-            loc = ResourceLocation.parse(FastCraftBookConfig.DEFAULT_PAGE_FLIP_SOUND);
+            loc = new ResourceLocation(FastCraftBookConfig.DEFAULT_PAGE_FLIP_SOUND);
         }
         float volume = (float) FastCraftBookConfig.doubleValue(FastCraftBookConfig.PAGE_FLIP_VOLUME);
         Minecraft.getInstance().getSoundManager().play(

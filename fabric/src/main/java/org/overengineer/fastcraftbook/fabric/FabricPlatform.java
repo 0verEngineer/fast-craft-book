@@ -1,19 +1,14 @@
 package org.overengineer.fastcraftbook.fabric;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import fuzs.forgeconfigapiport.fabric.api.neoforge.v4.client.ConfigScreenFactoryRegistry;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import org.jetbrains.annotations.Nullable;
-import org.overengineer.fastcraftbook.FastCraftBookClient;
 import org.overengineer.fastcraftbook.compat.NetworkStock;
-import org.overengineer.fastcraftbook.compat.RefinedStorageStock;
 import org.overengineer.fastcraftbook.platform.Platform;
 
 import java.nio.file.Path;
@@ -106,22 +101,21 @@ final class FabricPlatform implements Platform {
     }
 
     @Override
-    public void openConfigScreen(Screen parent) {
-        Minecraft.getInstance().setScreen(new ConfigurationScreen(FastCraftBookClient.MOD_ID, parent));
+    public boolean hasConfigScreen() {
+        return false; // Forge Config API Port 8 (1.20.1) has no settings screen; the settings are in the config file
     }
 
-    /** Registers the settings screen for Mod Menu (through Forge Config API Port's registry). */
-    static void registerConfigScreen() {
-        ConfigScreenFactoryRegistry.INSTANCE.register(FastCraftBookClient.MOD_ID, (modId, parent) -> new ConfigurationScreen(modId, parent));
+    @Override
+    public void openConfigScreen(Screen parent) {
     }
 
     @Override
     public List<NetworkStock> storageAdapters() {
         List<NetworkStock> list = new ArrayList<>();
-        // AE2, Mekanism and Sophisticated have no Fabric version for 1.21.1
-        if (isModLoaded("refinedstorage")) {
+        // of the storage mods only AE2 has a Fabric version for 1.20.1
+        if (isModLoaded("ae2")) {
             try {
-                list.add(new RefinedStorageStock());
+                list.add(new org.overengineer.fastcraftbook.fabric.compat.Ae2Stock());
             } catch (LinkageError e) {
                 // a version with a different API: the integration is simply off
             }

@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [{"item": "minecraft:phantom_membrane"}],
+  "result": {"item": "minecraft:string", "count": 2}
+}

@@ -44,7 +44,7 @@ final class StorageTests {
             throw new IllegalStateException("no integrated server");
         }
         server.execute(() -> {
-            ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+            ServerPlayer p = server.getPlayerList().getPlayers().get(0);
             action.accept(p, p.serverLevel());
         });
     }
@@ -155,6 +155,14 @@ final class StorageTests {
                 FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
                 return;
             }
+            if (n.equals("sophisticated")) {
+                // 1.20.1: the crafting upgrade's result slot is outside menu.slots and Sophisticated Core's menu
+                // throws on a click there (vanilla's doClick reads menu.slots); instant craft stops without a crash
+                s.log("SKIP sophisticated: instant craft (1.20.1, the crafting upgrade does not take clicks on its result"
+                        + " slot through the menu; beacons " + beacons[0] + " -> " + now + ")");
+                FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+                return;
+            }
             // terminals refill the grid from the network, so the result slot is not empty again
             s.checkReal(now == beacons[0] + 1, n + ": instant craft without shift crafts once in the terminal (beacons "
                     + beacons[0] + " -> " + now + ")");
@@ -211,7 +219,10 @@ final class StorageTests {
         RecipeIndex idx = BookRuntime.index();
         boolean craftable = false;
         for (int i = 0; i < Math.min(p.debugListSize(), 10); i++) {
-            if (idx.recipeResultItem[p.debugDisplayedRecipe(i)] == BuiltInRegistries.ITEM.getId(item)) {
+            int r = p.debugDisplayedRecipe(i);
+            // crafting only: Refined Storage 1.12 takes every category, e.g. Mekanism's end crystal from gas
+            if (idx.recipeResultItem[r] == BuiltInRegistries.ITEM.getId(item)
+                    && idx.categoryUid[idx.recipeCategoryId[r]].equals("minecraft:crafting")) {
                 craftable |= p.debugEntryCraftable(i);
             }
         }

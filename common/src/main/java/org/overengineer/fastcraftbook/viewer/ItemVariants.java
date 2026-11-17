@@ -23,7 +23,7 @@ public final class ItemVariants {
 
     /** Id to use for a recipe slot stack: variant id if it carries components, else the item id. */
     public int idForRecipe(ItemStack stack) {
-        if (stack.getComponentsPatch().isEmpty()) {
+        if (org.overengineer.fastcraftbook.viewer.ItemStacks.plain(stack)) {
             return BuiltInRegistries.ITEM.getId(stack.getItem());
         }
         return ids.computeIfAbsent(new Key(stack.copyWithCount(1)), k -> base + ids.size());
@@ -31,7 +31,7 @@ public final class ItemVariants {
 
     /** Variant id of an inventory stack, or -1 if no recipe asks for this exact variant. */
     public int variantOf(ItemStack stack) {
-        if (ids.isEmpty() || stack.getComponentsPatch().isEmpty()) {
+        if (ids.isEmpty() || org.overengineer.fastcraftbook.viewer.ItemStacks.plain(stack)) {
             return -1;
         }
         Integer id = ids.get(new Key(stack));
@@ -85,12 +85,12 @@ public final class ItemVariants {
 
         Key(ItemStack stack) {
             this.stack = stack;
-            this.hash = ItemStack.hashItemAndComponents(stack);
+            this.hash = org.overengineer.fastcraftbook.viewer.ItemStacks.hashItemAndTag(stack);
         }
 
         @Override
         public boolean equals(Object o) {
-            return o instanceof Key k && k.hash == hash && ItemStack.isSameItemSameComponents(k.stack, stack);
+            return o instanceof Key k && k.hash == hash && org.overengineer.fastcraftbook.viewer.ItemStacks.sameItemSameTag(k.stack, stack);
         }
 
         @Override

@@ -6,6 +6,29 @@ are (each section names the problem a change fixed); read the relevant part befo
 behaviour there. Machine-specific notes (local modpack, original brief) live in
 `CLAUDE.local.md` if it exists; it is not committed.
 
+## This branch: Minecraft 1.20.1 (Forge and Fabric)
+
+`master` is Minecraft 1.21.1 (NeoForge and Fabric); this branch `1.20.1` is the port, kept as its own
+branch (no merge into master). The rest of this file describes master; on this branch:
+
+- `forge/` instead of `neoforge/` (Forge 47, `mandatory=` in `mods.toml`, client-only by checking
+  `FMLEnvironment.dist` in the `@Mod` constructor). `pack.mcmeta` (format 15) lives in `forge/`:
+  Forge 1.20.1 needs one in every mod resource folder, also in dev (`forge/src/devtest/resources` too).
+  Dev runtime mods are `modLocalRuntime` (SRG-named, Loom remaps them); JEI 15 needs `mezz_config`.
+- Java 17: no `getFirst()`, no `SequencedCollection`.
+- No GUI sprite atlas (added in 1.20.2): `ui/Sprite` describes an image as a region of
+  `recipe_book.png`, `recipe_button.png`, `widgets.png` or one of the book's own textures
+  (`textures/gui/sprites/*.png`), `SpriteBatch` batches per texture with the 1.20.1 vertex API.
+  The text field frame is drawn with fills.
+- NBT instead of data components: `viewer/ItemStacks` (hash and equality of item + tag), the index
+  cache stores variants with `ItemStack.save`/`of`. `Recipe<?>` with `getId()` instead of `RecipeHolder`.
+- Config is Forge's `ForgeConfigSpec` (Forge Config API Port 8 on Fabric). There is no settings
+  screen on either loader (`Platform.hasConfigScreen()` false, the gear button is hidden).
+- Storage: Refined Storage 1.12 (`forge/compat/RefinedStorageStock`) reads the grid screen's view
+  (`GridScreen.getView().getAllStacks()`), not the menu. On Fabric only AE2 exists.
+- Test data recipes are in `data/*/recipes/` (plural) with `"item"` in results; JEI 15 calls the
+  smelting category `minecraft:furnace`.
+
 ## What it is, in one paragraph
 
 Client-only NeoForge 1.21.1 mod, a JEI 19 addon. A recipe book side panel next to every
