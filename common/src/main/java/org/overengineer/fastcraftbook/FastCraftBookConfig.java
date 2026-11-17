@@ -310,6 +310,10 @@ public final class FastCraftBookConfig {
      * another process has the file open; one retry, otherwise the value stays set in memory.
      */
     private static void save() {
+        // the open book follows right away; Forge 1.20.1's config watcher does not always report our own saves
+        if (org.overengineer.fastcraftbook.platform.Platform.installed()) {
+            FastCraftBookClient.configReloaded();
+        }
         for (int attempt = 0; ; attempt++) {
             try {
                 SPEC.save();
