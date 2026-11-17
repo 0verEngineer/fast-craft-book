@@ -127,24 +127,48 @@ public final class InstantCraftManager {
                 && screen.getMenu() == menu) {
             if (!slotClickedLooked) {
                 slotClickedLooked = true;
-                try {
-                    slotClicked = net.minecraft.client.gui.screens.inventory.AbstractContainerScreen.class.getDeclaredMethod(
-                            "slotClicked", Slot.class, int.class, int.class, ClickType.class);
-                    slotClicked.setAccessible(true);
-                } catch (ReflectiveOperationException | RuntimeException e) {
-                    slotClicked = null;
+                // by signature, not by name: release jars on Forge and Fabric run with other method names
+                for (java.lang.reflect.Method m : net.minecraft.client.gui.screens.inventory.AbstractContainerScreen.class
+                        .getDeclaredMethods()) {
+                    if (m.getReturnType() == void.class && java.util.Arrays.equals(m.getParameterTypes(),
+                            new Class<?>[]{Slot.class, int.class, int.class, ClickType.class})) {
+                        try {
+                            m.setAccessible(true);
+                            slotClicked = m;
+                        } catch (RuntimeException e) {
+                            slotClicked = null;
+                        }
+                        break;
+                    }
                 }
             }
             if (slotClicked != null) {
                 try {
                     slotClicked.invoke(screen, menu.getSlot(slot), slot, 0, type);
                     return;
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    clickFailed(e.getCause());
+                    return; // the screen's own handling failed: a plain click would fail the same way
                 } catch (ReflectiveOperationException | RuntimeException e) {
                     // fall back to the plain click packet
                 }
             }
         }
-        mc.gameMode.handleInventoryMouseClick(menu.containerId, slot, 0, type, mc.player);
+        try {
+            mc.gameMode.handleInventoryMouseClick(menu.containerId, slot, 0, type, mc.player);
+        } catch (RuntimeException e) {
+            clickFailed(e); // a mod's menu that cannot take this click (e.g. a slot outside menu.slots)
+        }
+    }
+
+    private static boolean clickFailureLogged;
+
+    private static void clickFailed(Throwable t) {
+        disarm();
+        if (!clickFailureLogged) {
+            clickFailureLogged = true;
+            org.overengineer.fastcraftbook.Diagnostics.LOG.warn("Instant craft: the screen did not take a click, stopped", t);
+        }
     }
 
     /** Index of the crafting result slot of a menu, or -1. */
