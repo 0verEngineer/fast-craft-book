@@ -42,6 +42,17 @@
 - Toggling a switch in the book (instant craft, craftable only) could throw when Windows refused to
   replace the settings file at that moment (seen once in the in-game test on Fabric). The book now
   tries again once and otherwise keeps the value until the game closes, with a warning in the log.
+- Options changed from the book (instant craft, craftable only, search modes) took effect on
+  Fabric only once Forge Config API Port's file watcher reported the save, sometimes not before the
+  screen was reopened. The book now applies its own changes right away.
+
+### Instant craft in the Fabric jar
+
+- Instant craft looked up the screen's click method by its development name. The Fabric release jar
+  runs with intermediary names, so it fell back to the plain click packet there (storage terminals
+  that handle result clicks themselves did not take it). The method is now found by its
+  signature. A click a mod's menu cannot take stops instant craft with one warning instead of
+  crashing the game.
 
 ### JEI/EMI Optimizations
 
