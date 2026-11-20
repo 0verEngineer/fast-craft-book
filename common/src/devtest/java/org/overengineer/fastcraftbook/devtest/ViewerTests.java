@@ -53,33 +53,36 @@ final class ViewerTests {
     }
 
     /**
-     * JEI/EMI Optimizations publishes JEI's runtime before slow plugins' recipes are in; the index
-     * must wait for them (ATM10AA: an index of 21k of 287k recipes, nothing craftable). Simulated
-     * with the JEI backend's hold flag and a runtime restart.
+     * JEI/EMI Optimizations publishes JEI's runtime before slow plugins' recipes are in (and reloads
+     * EMI afterwards); the index must wait for them (ATM10AA: an index of 21k of 287k recipes,
+     * nothing craftable). Simulated with the hold flag and a restart of the source viewer.
      */
     static void deferredRecipes(Scenario s) {
         int[] before = {-1};
+        RecipeViewer[] source = {null};
         s.run("deferred JEI recipes: restart while held", mc -> {
-            if (!DevTest.jeiSource()) {
-                s.log("SKIP deferred JEI recipes (the index comes from " + BookRuntime.viewer().id() + ")");
+            source[0] = BookRuntime.viewer();
+            if (source[0] == null || source[0].id().equals("rei")) {
+                s.log("SKIP deferred JEI recipes (the index comes from "
+                        + (source[0] == null ? "-" : source[0].id()) + ")");
                 return;
             }
             before[0] = BookRuntime.index().recipeCount;
-            org.overengineer.fastcraftbook.viewer.jei.JeiViewer.debugHoldRecipes(true);
-            BookRuntime.onViewerUnavailable(org.overengineer.fastcraftbook.viewer.jei.JeiViewer.INSTANCE);
-            BookRuntime.onViewerAvailable(org.overengineer.fastcraftbook.viewer.jei.JeiViewer.INSTANCE);
+            org.overengineer.fastcraftbook.viewer.DeferredJeiRecipes.debugHold = true;
+            BookRuntime.onViewerUnavailable(source[0]);
+            BookRuntime.onViewerAvailable(source[0]);
         });
         s.sleep(40);
         s.run("deferred JEI recipes: waits", mc -> {
             if (before[0] < 0) return;
-            s.check(BookRuntime.index() == null, "no index while JEI recipes are still being added ("
+            s.check(BookRuntime.index() == null, source[0].id() + ": no index while JEI recipes are still being added ("
                     + counts() + ")");
-            org.overengineer.fastcraftbook.viewer.jei.JeiViewer.debugHoldRecipes(false);
+            org.overengineer.fastcraftbook.viewer.DeferredJeiRecipes.debugHold = false;
         });
         s.step("deferred JEI recipes: index after release", 20 * 120, mc -> before[0] < 0 || BookRuntime.state() != null);
         s.run("deferred JEI recipes: complete", mc -> {
             if (before[0] < 0) return;
-            s.check(BookRuntime.index().recipeCount == before[0], "index built once the recipes are in ("
+            s.check(BookRuntime.index().recipeCount == before[0], source[0].id() + ": index built once the recipes are in ("
                     + BookRuntime.index().recipeCount + "/" + before[0] + ")");
         });
     }

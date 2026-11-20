@@ -1,4 +1,4 @@
-package org.overengineer.fastcraftbook.viewer.jei;
+package org.overengineer.fastcraftbook.viewer;
 
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.Diagnostics;
@@ -14,14 +14,17 @@ import java.lang.invoke.MethodType;
  * {@code onRuntimeAvailable} then misses most recipes (ATM10: 21k of 287k, nothing craftable).
  * Its {@code Load.loading()} is true until those recipes are in; read by reflection, the mod has
  * no API. Without the mod (or if the method is gone) recipes count as complete.
+ * <p>
+ * Used by the JEI backend and by EMI's (EMI reads JEI's plugins through JEMI; the mod reloads EMI
+ * once its recipes are in, so an EMI index built before that would be thrown away).
  */
-final class JeiDeferredRecipes {
+public final class DeferredJeiRecipes {
     private static final String LOAD_CLASS = "net.feelix.jeioptimizations.jei.Load";
     private static final @Nullable MethodHandle LOADING = find();
     /** In-game test: pretend recipes are still being added. */
-    static volatile boolean debugHold;
+    public static volatile boolean debugHold;
 
-    private JeiDeferredRecipes() {
+    private DeferredJeiRecipes() {
     }
 
     private static @Nullable MethodHandle find() {
@@ -29,7 +32,7 @@ final class JeiDeferredRecipes {
             return null;
         }
         try {
-            Class<?> load = Class.forName(LOAD_CLASS, false, JeiDeferredRecipes.class.getClassLoader());
+            Class<?> load = Class.forName(LOAD_CLASS, false, DeferredJeiRecipes.class.getClassLoader());
             MethodHandle h = MethodHandles.publicLookup().findStatic(load, "loading", MethodType.methodType(boolean.class));
             if (Diagnostics.ENABLED) {
                 Diagnostics.LOG.info("[diag] JEI/EMI Optimizations found: the index waits for its deferred recipes");
@@ -43,7 +46,7 @@ final class JeiDeferredRecipes {
     }
 
     /** True while deferred JEI recipes are still being added. */
-    static boolean loading() {
+    public static boolean loading() {
         if (debugHold) {
             return true;
         }
