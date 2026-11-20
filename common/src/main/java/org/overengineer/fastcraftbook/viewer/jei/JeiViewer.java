@@ -71,12 +71,7 @@ public final class JeiViewer implements RecipeViewer {
 
     @Override
     public boolean recipesComplete() {
-        return !JeiDeferredRecipes.loading();
-    }
-
-    /** In-game test: report recipes as still coming in (like JEI/EMI Optimizations) until released. */
-    public static void debugHoldRecipes(boolean hold) {
-        JeiDeferredRecipes.debugHold = hold;
+        return !org.overengineer.fastcraftbook.viewer.DeferredJeiRecipes.loading();
     }
 
     @Override

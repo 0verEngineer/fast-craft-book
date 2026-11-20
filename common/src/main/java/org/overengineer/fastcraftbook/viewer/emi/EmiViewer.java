@@ -67,6 +67,12 @@ public final class EmiViewer implements RecipeViewer {
     }
 
     @Override
+    public boolean recipesComplete() {
+        // JEI/EMI Optimizations reloads EMI once JEI's deferred recipes are in
+        return !org.overengineer.fastcraftbook.viewer.DeferredJeiRecipes.loading();
+    }
+
+    @Override
     public RecipeSnapshot snapshot(RegistryAccess access, boolean includeHidden, Set<String> mainThreadCategories) {
         return new EmiSnapshot(access);
     }

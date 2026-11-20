@@ -48,7 +48,8 @@
 - With "JEI/EMI Optimizations" installed, the book showed nothing craftable after rejoining a world
   (ATM10: an index of 21,636 of 287,035 recipes). That mod hands out JEI's runtime at the join and
   adds slow plugins' recipes afterwards in the background; the book indexed at that moment. It now
-  waits until that mod reports its recipes complete, then builds the index once.
+  waits until that mod reports its recipes complete, then builds the index once. With EMI as the
+  source it waits too: that mod reloads EMI once JEI's deferred recipes are in.
 
 ### Recipe viewer as an exchangeable part
 
