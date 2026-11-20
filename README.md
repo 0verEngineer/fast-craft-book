@@ -159,7 +159,8 @@ restarting, index build discarded). Nothing is ever logged per recipe.
 | `casc.delta` | inventory change applied to the craftability state |
 
 The index is cached in `fastcraftbook/cache/` and rebuilt automatically when recipes, mods,
-items or the language change.
+items or the language change. "Recipe data: Regenerate" at the end of the client settings
+deletes the cache and builds the index again by hand.
 
 ## Building and testing
 

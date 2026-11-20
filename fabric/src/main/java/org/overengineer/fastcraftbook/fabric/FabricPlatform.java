@@ -107,12 +107,12 @@ final class FabricPlatform implements Platform {
 
     @Override
     public void openConfigScreen(Screen parent) {
-        Minecraft.getInstance().setScreen(new ConfigurationScreen(FastCraftBookClient.MOD_ID, parent));
+        Minecraft.getInstance().setScreen(new ConfigurationScreen(FastCraftBookClient.MOD_ID, parent, BookConfigSection::new));
     }
 
     /** Registers the settings screen for Mod Menu (through Forge Config API Port's registry). */
     static void registerConfigScreen() {
-        ConfigScreenFactoryRegistry.INSTANCE.register(FastCraftBookClient.MOD_ID, (modId, parent) -> new ConfigurationScreen(modId, parent));
+        ConfigScreenFactoryRegistry.INSTANCE.register(FastCraftBookClient.MOD_ID, (modId, parent) -> new ConfigurationScreen(modId, parent, BookConfigSection::new));
     }
 
     @Override

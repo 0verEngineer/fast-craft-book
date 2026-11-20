@@ -287,6 +287,21 @@ public final class IndexCacheStore {
         }
     }
 
+    /** Deletes all cached indexes (settings: regenerate recipe data). */
+    public static void clear() {
+        Path dir = dir();
+        if (!Files.isDirectory(dir)) {
+            return;
+        }
+        try (Stream<Path> files = Files.list(dir)) {
+            for (Path p : files.filter(f -> f.toString().endsWith(".bin") || f.toString().endsWith(".tmp")).toList()) {
+                Files.deleteIfExists(p);
+            }
+        } catch (IOException e) {
+            Diagnostics.LOG.warn("Could not delete the index cache in {}: {}", dir, e.toString());
+        }
+    }
+
     private static void prune(Path dir) throws IOException {
         try (Stream<Path> files = Files.list(dir)) {
             List<Path> bins = files.filter(p -> p.toString().endsWith(".bin"))

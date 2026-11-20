@@ -29,7 +29,8 @@ public final class FastCraftBookNeoForge {
     public FastCraftBookNeoForge(IEventBus modBus, ModContainer container) {
         Platform.set(new NeoForgePlatform(container));
         container.registerConfig(ModConfig.Type.CLIENT, FastCraftBookConfig.SPEC);
-        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        container.registerExtensionPoint(IConfigScreenFactory.class,
+                (mod, parent) -> new ConfigurationScreen(mod, parent, BookConfigSection::new));
         modBus.addListener((RegisterKeyMappingsEvent e) -> Keys.all().forEach(e::register));
         // fired on NeoForge's config watcher thread; the hook hops to the client thread
         modBus.addListener((ModConfigEvent.Reloading e) -> FastCraftBookClient.configReloaded());

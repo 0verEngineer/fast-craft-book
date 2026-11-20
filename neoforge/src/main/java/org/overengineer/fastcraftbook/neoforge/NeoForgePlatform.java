@@ -101,7 +101,7 @@ final class NeoForgePlatform implements Platform {
 
     @Override
     public void openConfigScreen(Screen parent) {
-        Minecraft.getInstance().setScreen(new ConfigurationScreen(container, parent));
+        Minecraft.getInstance().setScreen(new ConfigurationScreen(container, parent, BookConfigSection::new));
     }
 
     @Override

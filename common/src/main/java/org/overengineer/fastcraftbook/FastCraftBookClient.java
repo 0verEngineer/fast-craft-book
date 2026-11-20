@@ -57,6 +57,12 @@ public final class FastCraftBookClient {
         BookController.reset();
     }
 
+    /** Settings button: build the index again from the recipe viewer, without the disk cache. */
+    public static void regenerateRecipes() {
+        CreativeTabFilter.clear();
+        BookRuntime.regenerate();
+    }
+
     /** The config file changed; may be called from any thread. */
     public static void configReloaded() {
         Minecraft.getInstance().execute(BookController::invalidate);

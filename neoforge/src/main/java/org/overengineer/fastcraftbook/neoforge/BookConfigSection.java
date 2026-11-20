@@ -1,0 +1,23 @@
+package org.overengineer.fastcraftbook.neoforge;
+
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import org.overengineer.fastcraftbook.ui.RegenerateButton;
+
+import java.util.Collection;
+import java.util.List;
+
+/** The book's settings page: NeoForge's generated one plus the regenerate button at the end. */
+final class BookConfigSection extends ConfigurationScreen.ConfigurationSectionScreen {
+    BookConfigSection(Screen parent, ModConfig.Type type, ModConfig modConfig, Component title) {
+        super(parent, type, modConfig, title);
+    }
+
+    @Override
+    protected Collection<? extends Element> createSyntheticValues() {
+        return List.of(new Element(Component.translatable(RegenerateButton.LABEL),
+                Component.translatable(RegenerateButton.TOOLTIP), RegenerateButton.create(), false));
+    }
+}

@@ -45,6 +45,10 @@
 - Options changed from the book (instant craft, craftable only, search modes) took effect on
   Fabric only once Forge Config API Port's file watcher reported the save, sometimes not before the
   screen was reopened. The book now applies its own changes right away.
+- Wrong or missing recipes in the book (an index built from an incomplete viewer, a stale cache)
+  could only be fixed by deleting `fastcraftbook/cache` by hand and rejoining. The client settings
+  now end with "Recipe data: Regenerate", which drops the index and the disk cache and builds them
+  again from the recipe viewer right away (without a world: at the next join).
 
 ### Instant craft in the Fabric jar
 
