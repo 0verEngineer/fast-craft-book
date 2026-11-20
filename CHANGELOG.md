@@ -63,6 +63,13 @@
   replace the settings file at that moment (seen once in the in-game test on Fabric). The book now
   tries again once and otherwise keeps the value until the game closes, with a warning in the log.
 
+### JEI/EMI Optimizations
+
+- With "JEI/EMI Optimizations" installed, the book showed nothing craftable after rejoining a world
+  (ATM10: an index of 21,636 of 287,035 recipes). That mod hands out JEI's runtime at the join and
+  adds slow plugins' recipes afterwards in the background; the book indexed at that moment. It now
+  waits until that mod reports its recipes complete, then builds the index once.
+
 ### Recipe viewer as an exchangeable part
 
 - Preparation for EMI and REI support: the book reads recipes, moves ingredients and opens

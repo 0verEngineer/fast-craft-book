@@ -38,6 +38,8 @@ public final class BookRuntime {
     private static @Nullable String builtLanguage;
     private static boolean builtHidden;
     private static @Nullable RecipeViewer builtViewer;
+    /** Source viewer whose recipes are still coming in ({@link RecipeViewer#recipesComplete}). */
+    private static @Nullable RecipeViewer waitingFor;
     // viewer of the active index: its category and recipe handles belong to it
     private static @Nullable RecipeViewer viewer;
 
@@ -127,6 +129,9 @@ public final class BookRuntime {
 
     /** A viewer's runtime went away (restart, leaving the world). */
     public static void onViewerUnavailable(RecipeViewer v) {
+        if (waitingFor == v) {
+            waitingFor = null;
+        }
         if (builtViewer != v) {
             return;
         }
@@ -159,6 +164,14 @@ public final class BookRuntime {
         if (source == null) {
             return;
         }
+        if (!source.recipesComplete()) {
+            if (waitingFor != source && Diagnostics.ENABLED) {
+                Diagnostics.LOG.info("[diag] {} still adds recipes in the background, index build waits", source.displayName());
+            }
+            waitingFor = source;
+            return;
+        }
+        waitingFor = null;
         RegistryAccess access = mc.level != null ? mc.level.registryAccess()
                 : mc.getConnection() != null ? mc.getConnection().registryAccess() : RegistryAccess.EMPTY;
         int gen = generation.incrementAndGet();
@@ -285,6 +298,13 @@ public final class BookRuntime {
         runSlice();
         Viewers.tick();
         RecipeViewer source = Viewers.source();
+        if (waitingFor != null) {
+            if (waitingFor != source) {
+                waitingFor = null;
+            } else if (source.recipesComplete()) {
+                scheduleRebuild();
+            }
+        }
         if (source != null && builtViewer != null && (builtViewer != source || builtLanguage != null
                 && (!builtLanguage.equals(mc.options.languageCode) || builtHidden != FastCraftBookConfig.includeHiddenRecipes()))) {
             // search names are localized; hidden recipes are part of the index; the source viewer

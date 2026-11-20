@@ -42,6 +42,15 @@ public interface RecipeViewer {
     }
 
     /**
+     * False while the viewer is ready but still adding recipes in the background (JEI with "JEI/EMI
+     * Optimizations", which publishes JEI's runtime before slow plugins' recipes are in). The index
+     * waits for true; polled once per client tick while it waits.
+     */
+    default boolean recipesComplete() {
+        return true;
+    }
+
+    /**
      * Client thread: a cheap snapshot of all categories and recipes (no per-recipe work), from
      * which an index is built in the background.
      */
