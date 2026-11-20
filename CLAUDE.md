@@ -118,7 +118,9 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
   Look at the screenshots for visual changes; the log alone does not show rendering bugs.
 - **It must not disturb the person at the computer** (`BackgroundWindow.java`): the window moves
   to a secondary monitor, or is minimized without one (`-PdevtestWindow=minimize|keep`), never
-  grabs the mouse, and keeps running unfocused. Keep it that way when touching it.
+  grabs the mouse, and keeps running unfocused. Keep it that way when touching it. It also sets
+  the master volume to 0 and GUI scale 2 (`DevTest.testOptions`), so more of the book is in the
+  screenshots.
 - `BookPanel` exposes `debug*` methods for the scenario. Add a hook there rather than reaching
   into private state with reflection.
 - Add a scenario check for every fixed bug that can be reproduced in the dev world. For a fix,
