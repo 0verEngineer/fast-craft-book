@@ -70,6 +70,16 @@ public final class JeiViewer implements RecipeViewer {
     }
 
     @Override
+    public boolean recipesComplete() {
+        return !JeiDeferredRecipes.loading();
+    }
+
+    /** In-game test: report recipes as still coming in (like JEI/EMI Optimizations) until released. */
+    public static void debugHoldRecipes(boolean hold) {
+        JeiDeferredRecipes.debugHold = hold;
+    }
+
+    @Override
     public RecipeSnapshot snapshot(RegistryAccess access, boolean includeHidden, Set<String> mainThreadCategories) {
         IJeiRuntime jei = runtime;
         if (jei == null) {
