@@ -40,6 +40,11 @@ public final class DevTest {
         if (SCENARIO != null && !worldRequested) {
             org.overengineer.fastcraftbook.Diagnostics.LOG.info("[devtest] screen {}", screen.getClass().getName());
         }
+        if (SCENARIO != null && !optionsSet) {
+            optionsSet = true;
+            Minecraft mc = Minecraft.getInstance();
+            mc.execute(() -> testOptions(mc));
+        }
         if (SCENARIO != null && screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
             // the very first start of a fresh run directory: skip the onboarding, go to the title screen
             Minecraft mc = Minecraft.getInstance();
@@ -54,6 +59,23 @@ public final class DevTest {
         worldRequested = true;
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> openOrCreateWorld(mc));
+    }
+
+    private static boolean optionsSet;
+
+    /**
+     * Test client options, set on every run (the run directory is kept): no sound, and a GUI scale
+     * below auto (3 in the 1280x760 window), so more of the book is on screen and in screenshots.
+     */
+    static final int GUI_SCALE = 2;
+
+    private static void testOptions(Minecraft mc) {
+        mc.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(0.0);
+        if (mc.options.guiScale().get() != GUI_SCALE) {
+            mc.options.guiScale().set(GUI_SCALE);
+            mc.resizeDisplay();
+        }
+        mc.options.save();
     }
 
     private static void openOrCreateWorld(Minecraft mc) {
