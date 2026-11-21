@@ -114,7 +114,7 @@ final class StorageTests {
             s.screenshot(mc, n + "-terminal");
             if (pos[0] >= 0) {
                 int[] c = p.debugCellCenter(pos[0]);
-                DevTest.click(mc, c[0], c[1], 0);
+                DevTest.click(mc, c[0], c[1], DevTest.LEFT);
             }
         });
         s.sleep(20);
@@ -142,7 +142,7 @@ final class StorageTests {
             BookPanel p = Scenarios.panel();
             if (pos[0] >= 0) {
                 int[] c = p.debugCellCenter(pos[0]);
-                DevTest.click(mc, c[0], c[1], 0);
+                DevTest.click(mc, c[0], c[1], DevTest.LEFT);
             }
         });
         s.sleep(30);
