@@ -2,6 +2,14 @@
 
 ## [0.2.0-beta.1] - 2026-11-16
 
+### Minecraft 26.1.2
+
+- The book runs on Minecraft 26.1.2 (NeoForge 26.1.2 and Fabric, Java 25), with JEI 29 and REI
+  26.1. EMI has no official 26.1.2 build yet. Everything below about 1.21.11 applies here too.
+- JEI 29 refuses its own furnace transfer on the server, so a click on a smelting, blasting or
+  smoking recipe moved nothing. For the vanilla furnaces the book now moves the input itself (one
+  item, the whole stack with Shift), clearing another item out of the input slot first.
+
 ### Minecraft 1.21.11
 
 - The book runs on Minecraft 1.21.11 (NeoForge 21.11 and Fabric), with JEI 27 and REI 21.11.
