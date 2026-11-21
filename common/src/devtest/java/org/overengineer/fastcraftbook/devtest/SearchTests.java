@@ -111,6 +111,17 @@ final class SearchTests {
             FastCraftBookConfig.setValue(FastCraftBookConfig.TAB_SEARCH_MODE, SearchQuery.Mode.REQUIRE_PREFIX);
         });
         s.sleep(3);
+        s.run("search: id and creative tab modes", mc -> {
+            // Two saves back to back: the config file watcher sometimes reloads the file in between and
+            // puts the first value back (seen on 26.2/26.3 with JEI, 1 of 4 runs). Set it again then.
+            for (var v : java.util.List.of(FastCraftBookConfig.ID_SEARCH_MODE, FastCraftBookConfig.TAB_SEARCH_MODE)) {
+                if (FastCraftBookConfig.enumValue(v) != SearchQuery.Mode.REQUIRE_PREFIX) {
+                    s.log("config watcher reverted " + v.getPath() + ", set again");
+                    FastCraftBookConfig.setValue(v, SearchQuery.Mode.REQUIRE_PREFIX);
+                }
+            }
+        });
+        s.sleep(3);
         s.run("search: id and creative tab", mc -> {
             BookPanel p = Scenarios.panel();
             p.debugRefresh();
