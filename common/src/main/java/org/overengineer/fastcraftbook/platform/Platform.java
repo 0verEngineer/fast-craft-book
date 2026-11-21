@@ -37,7 +37,10 @@ public interface Platform {
      * A key mapping that is active in GUIs only; {@code shift}: needs Shift held (NeoForge's key
      * modifier, checked by hand elsewhere).
      */
-    KeyMapping keyMapping(String name, int defaultKey, boolean shift, String category);
+    /** A key mapping category, registered with the game (NeoForge: in its key mapping event). */
+    KeyMapping.Category keyCategory(net.minecraft.resources.Identifier id);
+
+    KeyMapping keyMapping(String name, int defaultKey, boolean shift, KeyMapping.Category category);
 
     /** True if the key event matches the mapping, its modifier and its context. */
     boolean keyMatches(KeyMapping key, int keyCode, int scanCode);

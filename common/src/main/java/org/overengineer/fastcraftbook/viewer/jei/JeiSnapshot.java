@@ -2,7 +2,7 @@ package org.overengineer.fastcraftbook.viewer.jei;
 
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.Diagnostics;
@@ -65,7 +65,7 @@ final class JeiSnapshot implements RecipeSnapshot {
             md.add("cat:" + category.getRecipeType().getUid() + "#" + cr.recipes().size());
             int pos = 0;
             for (Object recipe : cr.recipes()) {
-                ResourceLocation name = null;
+                Identifier name = null;
                 try {
                     name = category.getRegistryName(recipe);
                 } catch (RuntimeException ignored) {

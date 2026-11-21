@@ -4,13 +4,14 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +24,7 @@ import org.overengineer.fastcraftbook.FastCraftBookConfig;
 import org.overengineer.fastcraftbook.PersistentState;
 import org.overengineer.fastcraftbook.feature.CycleLock;
 import org.overengineer.fastcraftbook.feature.GhostRecipeFiller;
+import org.overengineer.fastcraftbook.feature.VanillaRecipeBook;
 import org.overengineer.fastcraftbook.feature.InstantCraftManager;
 import org.overengineer.fastcraftbook.feature.ModNameProvider;
 import org.overengineer.fastcraftbook.feature.FavoriteManager;
@@ -58,51 +60,50 @@ import static org.overengineer.fastcraftbook.FastCraftBookConfig.*;
  */
 public final class BookPanel {
     static final int CELL = 25;
-    private static final int POPUP_Z = 300;
     static final int PAD = 5;
     static final int HEADER_H = 18;
     static final int ROW_H = 20;
     static final int FOOTER_H = 20;
     static final int TOGGLE_W = 20;
 
-    private static final ResourceLocation BG = sprite("recipe_book/overlay_recipe");
-    private static final ResourceLocation BOOK_BUTTON = sprite("recipe_book/button");
-    private static final ResourceLocation BOOK_BUTTON_HL = sprite("recipe_book/button_highlighted");
-    private static final ResourceLocation SLOT_OK = sprite("recipe_book/slot_craftable");
-    private static final ResourceLocation SLOT_NO = sprite("recipe_book/slot_uncraftable");
-    private static final ResourceLocation SLOT_MANY_OK = sprite("recipe_book/slot_many_craftable");
-    private static final ResourceLocation SLOT_MANY_NO = sprite("recipe_book/slot_many_uncraftable");
-    private static final ResourceLocation PAGE_BACK = sprite("recipe_book/page_backward");
-    private static final ResourceLocation PAGE_BACK_HL = sprite("recipe_book/page_backward_highlighted");
-    private static final ResourceLocation PAGE_FWD = sprite("recipe_book/page_forward");
-    private static final ResourceLocation PAGE_FWD_HL = sprite("recipe_book/page_forward_highlighted");
-    private static final ResourceLocation SWITCH_ON = sprite("recipe_book/filter_enabled");
-    private static final ResourceLocation SWITCH_ON_HL = sprite("recipe_book/filter_enabled_highlighted");
-    private static final ResourceLocation SWITCH_OFF = sprite("recipe_book/filter_disabled");
-    private static final ResourceLocation SWITCH_OFF_HL = sprite("recipe_book/filter_disabled_highlighted");
-    private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
-    private static final ResourceLocation BUTTON_HL = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
-    private static final ResourceLocation TEXT_FIELD = ResourceLocation.withDefaultNamespace("widget/text_field");
-    private static final ResourceLocation TEXT_FIELD_HL = ResourceLocation.withDefaultNamespace("widget/text_field_highlighted");
+    private static final Identifier BG = sprite("recipe_book/overlay_recipe");
+    private static final Identifier BOOK_BUTTON = sprite("recipe_book/button");
+    private static final Identifier BOOK_BUTTON_HL = sprite("recipe_book/button_highlighted");
+    private static final Identifier SLOT_OK = sprite("recipe_book/slot_craftable");
+    private static final Identifier SLOT_NO = sprite("recipe_book/slot_uncraftable");
+    private static final Identifier SLOT_MANY_OK = sprite("recipe_book/slot_many_craftable");
+    private static final Identifier SLOT_MANY_NO = sprite("recipe_book/slot_many_uncraftable");
+    private static final Identifier PAGE_BACK = sprite("recipe_book/page_backward");
+    private static final Identifier PAGE_BACK_HL = sprite("recipe_book/page_backward_highlighted");
+    private static final Identifier PAGE_FWD = sprite("recipe_book/page_forward");
+    private static final Identifier PAGE_FWD_HL = sprite("recipe_book/page_forward_highlighted");
+    private static final Identifier SWITCH_ON = sprite("recipe_book/filter_enabled");
+    private static final Identifier SWITCH_ON_HL = sprite("recipe_book/filter_enabled_highlighted");
+    private static final Identifier SWITCH_OFF = sprite("recipe_book/filter_disabled");
+    private static final Identifier SWITCH_OFF_HL = sprite("recipe_book/filter_disabled_highlighted");
+    private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
+    private static final Identifier BUTTON_HL = Identifier.withDefaultNamespace("widget/button_highlighted");
+    private static final Identifier TEXT_FIELD = Identifier.withDefaultNamespace("widget/text_field");
+    private static final Identifier TEXT_FIELD_HL = Identifier.withDefaultNamespace("widget/text_field_highlighted");
     private static final int SEARCH_CLEAR_W = 10;
     private int searchBoxX;
     private int searchBoxY;
     private int searchBoxW = 80;
     private static final int SWITCH_W = 26; // vanilla's filter switch, also the instant craft switch
     private static final int SWITCH_COMPACT_W = 16; // the footer of a narrow panel has no room for more
-    private static final ResourceLocation OWN_SWITCH_ON = ownSprite("switch_enabled");
-    private static final ResourceLocation OWN_SWITCH_ON_HL = ownSprite("switch_enabled_highlighted");
-    private static final ResourceLocation OWN_SWITCH_OFF = ownSprite("switch_disabled");
-    private static final ResourceLocation OWN_SWITCH_OFF_HL = ownSprite("switch_disabled_highlighted");
-    private static final ResourceLocation SWITCH_CHECK = ownSprite("switch_check");
-    private static final ResourceLocation SWITCH_CROSS = ownSprite("switch_cross");
+    private static final Identifier OWN_SWITCH_ON = ownSprite("switch_enabled");
+    private static final Identifier OWN_SWITCH_ON_HL = ownSprite("switch_enabled_highlighted");
+    private static final Identifier OWN_SWITCH_OFF = ownSprite("switch_disabled");
+    private static final Identifier OWN_SWITCH_OFF_HL = ownSprite("switch_disabled_highlighted");
+    private static final Identifier SWITCH_CHECK = ownSprite("switch_check");
+    private static final Identifier SWITCH_CROSS = ownSprite("switch_cross");
     // icons as sprites, not font glyphs: font mods and resource packs often lack vanilla's unifont fallback
-    private static final ResourceLocation ICON_CLOSE = ownSprite("icon_close");
-    private static final ResourceLocation ICON_FULLSCREEN = ownSprite("icon_fullscreen");
-    private static final ResourceLocation ICON_SETTINGS = ownSprite("icon_settings");
-    private static final ResourceLocation STAR = ownSprite("star");
-    private static final ResourceLocation STAR_SMALL = ownSprite("star_small");
-    private static final ResourceLocation STAR_SMALL_OFF = ownSprite("star_small_off");
+    private static final Identifier ICON_CLOSE = ownSprite("icon_close");
+    private static final Identifier ICON_FULLSCREEN = ownSprite("icon_fullscreen");
+    private static final Identifier ICON_SETTINGS = ownSprite("icon_settings");
+    private static final Identifier STAR = ownSprite("star");
+    private static final Identifier STAR_SMALL = ownSprite("star_small");
+    private static final Identifier STAR_SMALL_OFF = ownSprite("star_small_off");
     /** Saved tab id of the favorites tab (not a creative tab). */
     private static final String FAVORITES_TAB = "fastcraftbook:favorites";
     private static final ItemStack CRAFTABLE_ONLY_ICON = new ItemStack(net.minecraft.world.item.Items.HOPPER);
@@ -316,7 +317,7 @@ public final class BookPanel {
     }
 
     private static String tabId(CreativeModeTab tab) {
-        ResourceLocation key = BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab);
+        Identifier key = BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab);
         return key == null ? "" : key.toString();
     }
 
@@ -436,10 +437,9 @@ public final class BookPanel {
 
     private long[] unlockedBitmap(RecipeIndex idx) {
         long[] bits = RecipeIndex.newBitmap(idx.recipeCount);
-        var book = mc.player == null ? null : mc.player.getRecipeBook();
         for (int r : universe) {
             Object handle = idx.recipeHandle[r];
-            if (!(handle instanceof RecipeHolder<?> holder) || book == null || book.contains(holder)) {
+            if (!(handle instanceof RecipeHolder<?> holder) || VanillaRecipeBook.isUnlocked(holder)) {
                 RecipeIndex.setBit(bits, r);
             }
         }
@@ -550,9 +550,27 @@ public final class BookPanel {
 
     // ------------------------------------------------------------------ rendering
 
-    void render(GuiGraphics g, int mx, int my) {
+    /**
+     * Called twice per frame: after the host's background ({@code afterScreen} false) and after the whole
+     * screen. Since 1.21.6 there is no depth: what is drawn later lies above what it overlaps, and every
+     * stratum lies above the previous ones. The side panel draws in the background stratum, so the host's
+     * contents, the item on the cursor and all tooltips (their own later strata) stay above it, as with the
+     * old depth of +100. The fullscreen book draws after the screen and covers everything.
+     */
+    void render(GuiGraphics g, int mx, int my, boolean afterScreen) {
         if (!hasStation() && index != null) {
             return;
+        }
+        boolean top = fullscreen && isActive();
+        if (!afterScreen && !top) {
+            // ghost recipe of the hovered entry is set below; draw last frame's ghost into the host grid
+            GhostRecipeFiller.render(g, screen, CycleLock.step());
+        }
+        if (afterScreen != top) {
+            return;
+        }
+        if (top) {
+            g.nextStratum();
         }
         frameStart = System.nanoTime();
         boolean active = isActive();
@@ -575,24 +593,18 @@ public final class BookPanel {
         hoveredRecipe = -1;
         int step = CycleLock.step();
 
-        // ghost recipe of the hovered entry is set below; draw last frame's ghost into the host grid
-        GhostRecipeFiller.render(g, screen, step);
-
-        g.pose().pushPose();
-        g.pose().translate(0, 0, panelZ());
         if (!isActive()) {
             if (!fullscreen && index != null && !station.isEmpty()) {
                 renderToggle(g, mx, my);
             }
-            g.pose().popPose();
+            renderTooltip(g, mx, my, top);
             finishFrame();
             return;
         }
         if (fullscreen) {
             g.fill(0, 0, screen.width, screen.height, 0xC0101010);
         }
-        slots.addNineSlice(g, BG, x, y, w, h);
-        slots.draw(g);
+        sprite(g, BG, x, y, w, h);
         if (!fullscreen) {
             renderToggle(g, mx, my);
         }
@@ -602,7 +614,7 @@ public final class BookPanel {
 
         if (index == null || list == null) {
             if (Viewers.anyInstalled()) {
-                g.drawCenteredString(font, Component.translatable("fastcraftbook.indexing"), x + w / 2, gridY + 20, 0xFFFFFF);
+                g.drawCenteredString(font, Component.translatable("fastcraftbook.indexing"), x + w / 2, gridY + 20, 0xFFFFFFFF);
             } else {
                 // no JEI, EMI or REI: say so instead of "building" forever
                 int ty = gridY + 20;
@@ -611,7 +623,7 @@ public final class BookPanel {
                     ty += font.lineHeight + 1;
                 }
             }
-            g.pose().popPose();
+            renderTooltip(g, mx, my, top);
             return;
         }
         if (categoryRowY >= 0) {
@@ -632,28 +644,40 @@ public final class BookPanel {
         if (popupEntry >= 0) {
             renderPopup(g, mx, my, step);
         }
-        g.pose().popPose();
 
         if (hoveredRecipe < 0) {
             GhostRecipeFiller.clearHover();
         }
-        if (!tooltip.isEmpty()) {
-            g.pose().pushPose();
-            // above the popup and its items (see renderPopup)
-            g.pose().translate(0, 0, panelZ() + POPUP_Z + 100);
-            g.renderComponentTooltip(font, tooltip, mx, my);
-            g.pose().popPose();
-        }
+        renderTooltip(g, mx, my, top);
         finishFrame();
     }
 
     /**
-     * Depth of the panel. The side panel stays low enough that its icons and counts (up to about +210 above
-     * it) remain below other tooltips (vanilla, JEI and EMI draw theirs at +400) and the item on the cursor
-     * (+232 plus the item's +150). Fullscreen covers everything and no other tooltip can show then.
+     * The book's tooltip. In the background stratum it goes through vanilla's deferred tooltip, drawn in
+     * a stratum of its own at the end of this frame (replacing a tooltip the host set for a slot under
+     * the book); after the screen that has happened already, so it is drawn right away, one stratum up.
      */
-    private int panelZ() {
-        return fullscreen ? 400 : 100;
+    private void renderTooltip(GuiGraphics g, int mx, int my, boolean afterScreen) {
+        if (tooltip.isEmpty()) {
+            return;
+        }
+        List<net.minecraft.util.FormattedCharSequence> lines = new ArrayList<>(tooltip.size());
+        for (Component c : tooltip) {
+            lines.add(c.getVisualOrderText());
+        }
+        if (afterScreen) {
+            g.nextStratum();
+            g.renderTooltip(font, lines.stream().map(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent::create).toList(),
+                    mx, my, net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE, null);
+        } else {
+            g.setTooltipForNextFrame(font, lines,
+                    net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE, mx, my, true);
+        }
+    }
+
+    /** A GUI sprite, stretched, tiled or nine-sliced as its metadata says (vanilla batches the draw calls itself). */
+    private static void sprite(GuiGraphics g, Identifier id, int x, int y, int w, int h) {
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, id, x, y, w, h);
     }
 
     private void finishFrame() {
@@ -673,7 +697,7 @@ public final class BookPanel {
         int tx = toggleX();
         int ty = toggleY();
         boolean hover = in(mx, my, tx, ty, TOGGLE_W, 18);
-        g.blitSprite(hover ? BOOK_BUTTON_HL : BOOK_BUTTON, tx, ty, TOGGLE_W, 18);
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, hover ? BOOK_BUTTON_HL : BOOK_BUTTON, tx, ty, TOGGLE_W, 18);
         if (hover) {
             tooltip.add(Component.translatable(isActive() ? "fastcraftbook.toggle.hide" : "fastcraftbook.toggle.show"));
             tooltip.add(Component.translatable("fastcraftbook.toggle.keys", Keys.TOGGLE_BOOK.getTranslatedKeyMessage(),
@@ -682,15 +706,11 @@ public final class BookPanel {
     }
 
     private void renderSearch(GuiGraphics g, int mx, int my) {
-        g.blitSprite(search.isFocused() ? TEXT_FIELD_HL : TEXT_FIELD, searchBoxX, searchBoxY, searchBoxW, 14);
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, search.isFocused() ? TEXT_FIELD_HL : TEXT_FIELD, searchBoxX, searchBoxY, searchBoxW, 14);
         search.render(g, mx, my, 0);
         boolean overClear = overSearchClear(mx, my);
         if (!search.getValue().isEmpty()) {
-            if (!overClear) {
-                g.setColor(0.565f, 0.565f, 0.565f, 1f);
-            }
-            g.blitSprite(ICON_CLOSE, searchBoxX + searchBoxW - SEARCH_CLEAR_W, searchBoxY + 3, 8, 8);
-            g.setColor(1f, 1f, 1f, 1f);
+            g.blitSprite(RenderPipelines.GUI_TEXTURED, ICON_CLOSE, searchBoxX + searchBoxW - SEARCH_CLEAR_W, searchBoxY + 3, 8, 8, overClear ? 0xFFFFFFFF : 0xFF909090);
         }
         if (overClear) {
             tooltip.add(Component.translatable("fastcraftbook.search.clear"));
@@ -784,10 +804,10 @@ public final class BookPanel {
         }
     }
 
-    private void smallButton(GuiGraphics g, int mx, int my, int bx, int by, ResourceLocation icon) {
+    private void smallButton(GuiGraphics g, int mx, int my, int bx, int by, Identifier icon) {
         boolean hover = in(mx, my, bx, by, 12, 12);
-        g.blitSprite(hover ? BUTTON_HL : BUTTON, bx, by, 12, 12);
-        g.blitSprite(icon, bx + 2, by + 2, 8, 8);
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, hover ? BUTTON_HL : BUTTON, bx, by, 12, 12);
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, icon, bx + 2, by + 2, 8, 8);
     }
 
     private void renderCategoryRow(GuiGraphics g, int mx, int my) {
@@ -798,7 +818,7 @@ public final class BookPanel {
             boolean hover = in(mx, my, cx, categoryRowY, 18, 18);
             g.fill(cx, categoryRowY, cx + 18, categoryRowY + 18, selected ? 0xFF8B8B8B : hover ? 0xFF6B6B6B : 0xFF4A4A4A);
             if (i < 0) {
-                g.drawCenteredString(font, "*", cx + 9, categoryRowY + 5, 0xFFFFFF);
+                g.drawCenteredString(font, "*", cx + 9, categoryRowY + 5, 0xFFFFFFFF);
                 if (hover) tooltip.add(Component.translatable("fastcraftbook.category.all"));
             } else {
                 int cat = station.categories()[i];
@@ -806,7 +826,7 @@ public final class BookPanel {
                 Object category = index != null && viewer != null ? index.categoryHandle[cat] : null;
                 ItemStack icon = categoryIcon(cat, viewer, category);
                 if (!icon.isEmpty()) {
-                    items.add(g, icon, cx + 1, categoryRowY + 1);
+                    g.renderItem(icon, cx + 1, categoryRowY + 1);
                 } else if (category != null) {
                     viewer.drawCategoryIcon(g, category, cx + 1, categoryRowY + 1);
                 }
@@ -814,7 +834,6 @@ public final class BookPanel {
             }
             cx += 20;
         }
-        items.draw(g);
     }
 
     private static RecipeIndex iconIndex;
@@ -860,7 +879,7 @@ public final class BookPanel {
             boolean hover = in(mx, my, pos[0], pos[1], 18, 18);
             g.fill(pos[0], pos[1], pos[0] + 18, pos[1] + 18, selected ? 0xFF8B8B8B : hover ? 0xFF6B6B6B : 0xFF4A4A4A);
             if (i == -2) {
-                marks.add(g, STAR, pos[0] + 4, pos[1] + 4, 10, 10);
+                sprite(g, STAR, pos[0] + 4, pos[1] + 4, 10, 10);
                 boolean empty = favoritesEmpty();
                 if (empty) {
                     tabShade[shaded++] = v;
@@ -872,10 +891,10 @@ public final class BookPanel {
                     }
                 }
             } else if (tab == null) {
-                g.drawCenteredString(font, "*", pos[0] + 9, pos[1] + 5, 0xFFFFFF);
+                g.drawCenteredString(font, "*", pos[0] + 9, pos[1] + 5, 0xFFFFFFFF);
                 if (hover) tooltip.add(Component.translatable("fastcraftbook.tab.all"));
             } else {
-                items.add(g, CreativeTabFilter.icon(tab), pos[0] + 1, pos[1] + 1);
+                g.renderItem(CreativeTabFilter.icon(tab), pos[0] + 1, pos[1] + 1);
                 boolean empty = isTabEmpty(tab);
                 if (empty) {
                     tabShade[shaded++] = v;
@@ -888,17 +907,15 @@ public final class BookPanel {
                 }
             }
         }
-        items.draw(g);
-        marks.draw(g);
         for (int k = 0; k < shaded; k++) {
             int[] pos = tabPos(tabShade[k], arrows);
             // overlay render type: drawn over the item regardless of the item's depth
-            g.fill(net.minecraft.client.renderer.RenderType.guiOverlay(), pos[0], pos[1], pos[0] + 18, pos[1] + 18, 0xC0303030);
+            g.fill(pos[0], pos[1], pos[0] + 18, pos[1] + 18, 0xC0303030);
         }
         if (arrows) {
             int ay = tabRowY + 4;
-            g.drawString(font, "<", x + PAD + 1, ay, tabScroll > 0 ? 0xFFFFFF : 0x606060);
-            g.drawString(font, ">", x + w - PAD - 6, ay, tabScroll + visible < tabs.size() + 2 ? 0xFFFFFF : 0x606060);
+            g.drawString(font, "<", x + PAD + 1, ay, tabScroll > 0 ? 0xFFFFFFFF : 0xFF606060);
+            g.drawString(font, ">", x + w - PAD - 6, ay, tabScroll + visible < tabs.size() + 2 ? 0xFFFFFFFF : 0xFF606060);
         }
     }
 
@@ -979,7 +996,7 @@ public final class BookPanel {
             int ty = gridY + 6;
             for (var line : font.split(Component.translatable("fastcraftbook.tab.favorites.empty",
                     Keys.FAVORITE.getTranslatedKeyMessage()), width - 6)) {
-                g.drawString(font, line, cx - font.width(line) / 2, ty, 0xC0C0C0);
+                g.drawString(font, line, cx - font.width(line) / 2, ty, 0xFFC0C0C0);
                 ty += 10;
             }
             return;
@@ -988,7 +1005,7 @@ public final class BookPanel {
             int pct = (int) (ITEM_SEARCH.tooltipProgress() * 100);
             int ty = gridY + 6;
             for (var line : font.split(Component.translatable("fastcraftbook.search.readingTooltips", pct), width - 6)) {
-                g.drawString(font, line, cx - font.width(line) / 2, ty, 0xC0C0C0);
+                g.drawString(font, line, cx - font.width(line) / 2, ty, 0xFFC0C0C0);
                 ty += 10;
             }
             return;
@@ -1011,13 +1028,13 @@ public final class BookPanel {
             text = "fastcraftbook.empty.fits2x2";
             button = "fastcraftbook.empty.showAll";
         } else {
-            g.drawCenteredString(font, Component.translatable("fastcraftbook.empty"), cx, gridY + 20, 0xA0A0A0);
+            g.drawCenteredString(font, Component.translatable("fastcraftbook.empty"), cx, gridY + 20, 0xFFA0A0A0);
             return;
         }
         emptyButtonShowsAll = !emptyCraftable;
         int ty = gridY + 6;
         for (var line : font.split(Component.translatable(text), width - 6)) {
-            g.drawString(font, line, cx - font.width(line) / 2, ty, 0xC0C0C0);
+            g.drawString(font, line, cx - font.width(line) / 2, ty, 0xFFC0C0C0);
             ty += 10;
         }
         Component label = Component.translatable(button);
@@ -1025,8 +1042,8 @@ public final class BookPanel {
         int bx = cx - bw / 2;
         int by = ty + 4;
         boolean hover = in(mx, my, bx, by, bw, 14);
-        g.blitSprite(hover ? BUTTON_HL : BUTTON, bx, by, bw, 14);
-        g.drawCenteredString(font, label, cx, by + 3, 0xFFFFFF);
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, hover ? BUTTON_HL : BUTTON, bx, by, bw, 14);
+        g.drawCenteredString(font, label, cx, by + 3, 0xFFFFFFFF);
         if (hover) {
             tooltip.add(Component.translatable(button + ".tooltip").withStyle(ChatFormatting.GRAY));
         }
@@ -1063,7 +1080,7 @@ public final class BookPanel {
             cellBob = new int[n];
             cellStacks = new ItemStack[n];
         }
-        // pass 1: slot backgrounds, icons into the batch, hover state
+        // pass 1: slot backgrounds, icons, hover state
         for (int i = start; i < end; i++) {
             int e = l.entryAt(i);
             int slot = i - start;
@@ -1078,14 +1095,14 @@ public final class BookPanel {
 
             int bob = 0;
             RecipeHolder<?> holder = idx.recipeHandle[recipe] instanceof RecipeHolder<?> rh ? rh : null;
-            boolean isNew = holder != null && mc.player != null && mc.player.getRecipeBook().willHighlight(holder);
+            boolean isNew = holder != null && VanillaRecipeBook.willHighlight(holder);
             if (isNew && bounce) {
                 bob = (int) Math.round(Math.sin((System.currentTimeMillis() % 1000) / 1000.0 * Math.PI * 2) * 1.5);
             }
             boolean ok = craftable || via;
-            slots.add(g, ok ? (many ? SLOT_MANY_OK : SLOT_OK) : (many ? SLOT_MANY_NO : SLOT_NO), cx, cy + bob, CELL, CELL);
+            sprite(g, ok ? (many ? SLOT_MANY_OK : SLOT_OK) : (many ? SLOT_MANY_NO : SLOT_NO), cx, cy + bob, CELL, CELL);
             ItemStack stack = ResultStacks.get(idx, recipe);
-            items.add(g, stack, cx + 4, cy + 4 + bob);
+            g.renderItem(stack, cx + 4, cy + 4 + bob);
 
             boolean partial = !craftable && !via && partialMarking && st.isPartial(recipe)
                     && (!onlyCarrying || (carriedItem >= 0 && usesItem(idx, recipe, carriedItem)));
@@ -1101,8 +1118,8 @@ public final class BookPanel {
             if (hover) {
                 hoveredEntry = e;
                 hoveredRecipe = recipe;
-                if (isNew && mc.player != null) {
-                    mc.player.removeRecipeHighlight(holder);
+                if (isNew) {
+                    VanillaRecipeBook.removeHighlight(holder);
                 }
                 if (popupEntry != e) { // the popup has its own tooltips; this one would cover it
                     buildTooltip(idx, st, l, e, recipe, stack, craftable, partial, incompatible);
@@ -1115,51 +1132,38 @@ public final class BookPanel {
                 }
             }
         }
-        // pass 2: slot backgrounds in one draw call, all icons with two flushes instead of one per
-        // item (vanilla's way cost several ms per frame on a full page)
-        slots.draw(g);
-        items.draw(g);
-        // pass 3: counts and markers, batched as well
+        // pass 2: counts and markers, after all icons (vanilla batches the draw calls itself since 1.21.6)
         int viaColor = viaColor();
-        g.drawManaged(() -> {
-            for (int slot = 0; slot < n; slot++) {
-                int cx = gridX + (slot % cols) * CELL + offset;
-                int cy = gridY + (slot / cols) * CELL;
-                int bob = cellBob[slot];
-                int f = cellFlags[slot];
-                g.renderItemDecorations(font, cellStacks[slot], cx + 4, cy + 4 + bob);
-                g.pose().pushPose();
-                g.pose().translate(0, 0, 200);
-                if ((f & CELL_VIA) != 0) {
-                    // craftable via intermediates: colored frame inside the slot
-                    border(g, cx + 1, cy + 1 + bob, CELL - 2, CELL - 2, viaColor);
-                }
-                if ((f & CELL_PARTIAL) != 0) {
-                    // "you have some of the ingredients": amber corner
-                    g.fill(cx + 2, cy + 2, cx + 7, cy + 4, 0xFFFFB000);
-                    g.fill(cx + 2, cy + 4, cx + 4, cy + 7, 0xFFFFB000);
-                }
-                if ((f & CELL_INCOMPATIBLE) != 0) {
-                    marks.add(g, SWITCH_CROSS, cx + CELL - 9, cy + 2, 8, 6);
-                }
-                if ((f & CELL_FAVORITE) != 0) {
-                    marks.add(g, STAR_SMALL, cx + CELL - 7, cy + CELL - 7, 6, 6);
-                } else if ((f & CELL_STAR_BUTTON) != 0) {
-                    marks.add(g, STAR_SMALL_OFF, cx + CELL - 7, cy + CELL - 7, 6, 6);
-                }
-                if ((f & CELL_NEW) != 0) {
-                    g.fill(cx + 2, cy + CELL - 4, cx + 5, cy + CELL - 2, 0xFF55FF55);
-                }
-                if ((f & CELL_HOVER) != 0) {
-                    g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x40FFFFFF);
-                }
-                g.pose().popPose();
+        for (int slot = 0; slot < n; slot++) {
+            int cx = gridX + (slot % cols) * CELL + offset;
+            int cy = gridY + (slot / cols) * CELL;
+            int bob = cellBob[slot];
+            int f = cellFlags[slot];
+            g.renderItemDecorations(font, cellStacks[slot], cx + 4, cy + 4 + bob);
+            if ((f & CELL_VIA) != 0) {
+                // craftable via intermediates: colored frame inside the slot
+                border(g, cx + 1, cy + 1 + bob, CELL - 2, CELL - 2, viaColor);
             }
-        });
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 200); // above the icons, like the other markers
-        marks.draw(g);
-        g.pose().popPose();
+            if ((f & CELL_PARTIAL) != 0) {
+                // "you have some of the ingredients": amber corner
+                g.fill(cx + 2, cy + 2, cx + 7, cy + 4, 0xFFFFB000);
+                g.fill(cx + 2, cy + 4, cx + 4, cy + 7, 0xFFFFB000);
+            }
+            if ((f & CELL_INCOMPATIBLE) != 0) {
+                sprite(g, SWITCH_CROSS, cx + CELL - 9, cy + 2, 8, 6);
+            }
+            if ((f & CELL_FAVORITE) != 0) {
+                sprite(g, STAR_SMALL, cx + CELL - 7, cy + CELL - 7, 6, 6);
+            } else if ((f & CELL_STAR_BUTTON) != 0) {
+                sprite(g, STAR_SMALL_OFF, cx + CELL - 7, cy + CELL - 7, 6, 6);
+            }
+            if ((f & CELL_NEW) != 0) {
+                g.fill(cx + 2, cy + CELL - 4, cx + 5, cy + CELL - 2, 0xFF55FF55);
+            }
+            if ((f & CELL_HOVER) != 0) {
+                g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x40FFFFFF);
+            }
+        }
         java.util.Arrays.fill(cellStacks, 0, n, null);
         if (offset != 0) {
             g.disableScissor();
@@ -1172,9 +1176,6 @@ public final class BookPanel {
     private int[] cellFlags = new int[0];
     private int[] cellBob = new int[0];
     private ItemStack[] cellStacks = new ItemStack[0];
-    private final ItemBatch items = new ItemBatch();
-    private final SpriteBatch slots = new SpriteBatch();
-    private final SpriteBatch marks = new SpriteBatch();
     private int[] tabShade = new int[0];
 
     private static void border(GuiGraphics g, int x, int y, int w, int h, int color) {
@@ -1324,7 +1325,7 @@ public final class BookPanel {
         if (FavoriteManager.isFavorite(idx, recipe)) {
             tooltip.add(Component.translatable("fastcraftbook.tooltip.favorite").withStyle(ChatFormatting.YELLOW));
         }
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             tooltip.add(Component.translatable("fastcraftbook.tooltip.keys", Keys.FAVORITE.getTranslatedKeyMessage(),
                     Keys.RECIPE_VIEW.getTranslatedKeyMessage(), Keys.USAGE_VIEW.getTranslatedKeyMessage(),
                     Keys.CYCLE_LOCK.getTranslatedKeyMessage()).withStyle(ChatFormatting.DARK_GRAY));
@@ -1364,12 +1365,8 @@ public final class BookPanel {
             return;
         }
         int[] r = popupRect();
-        g.pose().pushPose();
-        // grid items reach about +160 and their count text +200 above the panel: stay clear of both,
-        // otherwise they show through the popup background
-        g.pose().translate(0, 0, POPUP_Z);
-        slots.addNineSlice(g, BG, r[0], r[1], r[2], r[3]);
-        slots.draw(g);
+        // drawn after the grid: its background covers the grid's icons and counts below it
+        sprite(g, BG, r[0], r[1], r[2], r[3]);
         int len = l.entryLength(popupEntry);
         int hoveredCell = -1;
         for (int k = 0; k < len; k++) {
@@ -1377,9 +1374,9 @@ public final class BookPanel {
             int cx = r[0] + 4 + (k % popupCols) * CELL;
             int cy = r[1] + 4 + (k / popupCols) * CELL;
             boolean ok = l.isRecipeCraftable(recipe);
-            slots.add(g, ok ? SLOT_OK : SLOT_NO, cx, cy, CELL, CELL);
+            sprite(g, ok ? SLOT_OK : SLOT_NO, cx, cy, CELL, CELL);
             ItemStack stack = ResultStacks.get(idx, recipe);
-            items.add(g, stack, cx + 4, cy + 4);
+            g.renderItem(stack, cx + 4, cy + 4);
             if (in(mx, my, cx, cy, CELL, CELL)) {
                 hoveredCell = k;
                 hoveredEntry = popupEntry;
@@ -1394,23 +1391,15 @@ public final class BookPanel {
                 }
             }
         }
-        slots.draw(g);
-        items.draw(g);
         int hovered = hoveredCell;
-        g.drawManaged(() -> {
-            for (int k = 0; k < len; k++) {
-                int cx = r[0] + 4 + (k % popupCols) * CELL;
-                int cy = r[1] + 4 + (k / popupCols) * CELL;
-                g.renderItemDecorations(font, ResultStacks.get(idx, l.member(popupEntry, k)), cx + 4, cy + 4);
-                if (k == hovered) {
-                    g.pose().pushPose();
-                    g.pose().translate(0, 0, 200);
-                    g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x40FFFFFF);
-                    g.pose().popPose();
-                }
+        for (int k = 0; k < len; k++) {
+            int cx = r[0] + 4 + (k % popupCols) * CELL;
+            int cy = r[1] + 4 + (k / popupCols) * CELL;
+            g.renderItemDecorations(font, ResultStacks.get(idx, l.member(popupEntry, k)), cx + 4, cy + 4);
+            if (k == hovered) {
+                g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x40FFFFFF);
             }
-        });
-        g.pose().popPose();
+        }
         // close the hover popup when the mouse left both the popup and its entry
         if (bool(ALTERNATIVE_ON_HOVER) && !in(mx, my, r[0], r[1], r[2], r[3]) && hoveredEntry != popupEntry) {
             popupEntry = -1;
@@ -1425,11 +1414,11 @@ public final class BookPanel {
             int bx = x + PAD;
             boolean canBack = wrap || page > 0;
             boolean canFwd = wrap || page < pages - 1;
-            if (canBack) g.blitSprite(in(mx, my, bx, fy, 12, 17) ? PAGE_BACK_HL : PAGE_BACK, bx, fy, 12, 17);
+            if (canBack) g.blitSprite(RenderPipelines.GUI_TEXTURED, in(mx, my, bx, fy, 12, 17) ? PAGE_BACK_HL : PAGE_BACK, bx, fy, 12, 17);
             int fx = x + PAD + 16 + pagerTextWidth() + 4;
-            if (canFwd) g.blitSprite(in(mx, my, fx, fy, 12, 17) ? PAGE_FWD_HL : PAGE_FWD, fx, fy, 12, 17);
+            if (canFwd) g.blitSprite(RenderPipelines.GUI_TEXTURED, in(mx, my, fx, fy, 12, 17) ? PAGE_FWD_HL : PAGE_FWD, fx, fy, 12, 17);
             String text = (page + 1) + "/" + pages;
-            g.drawCenteredString(font, text, x + PAD + 16 + pagerTextWidth() / 2, fy + 5, 0xFFFFFF);
+            g.drawCenteredString(font, text, x + PAD + 16 + pagerTextWidth() / 2, fy + 5, 0xFFFFFFFF);
         }
         if (bool(CRAFTABLE_ONLY_SHOW_BUTTON)) {
             int cx = craftableOnlyButtonX();
@@ -1438,20 +1427,17 @@ public final class BookPanel {
             boolean hover = in(mx, my, cx, fy, cw, 16);
             // styled like the instant craft switch: the same frame, the mark on the left, the icon (hopper) on
             // the right; mark and frame are sprites, font glyphs for them are missing with some font mods
-            g.blitSprite(on ? (hover ? OWN_SWITCH_ON_HL : OWN_SWITCH_ON) : (hover ? OWN_SWITCH_OFF_HL : OWN_SWITCH_OFF),
+            g.blitSprite(RenderPipelines.GUI_TEXTURED, on ? (hover ? OWN_SWITCH_ON_HL : OWN_SWITCH_ON) : (hover ? OWN_SWITCH_OFF_HL : OWN_SWITCH_OFF),
                     cx, fy, cw, 16);
             boolean compact = cw < SWITCH_W;
-            g.pose().pushPose();
-            g.pose().translate(cx + (compact ? 2 : 11), fy + 1.5f, 0);
-            g.pose().scale(0.8125f, 0.8125f, 1);
+            g.pose().pushMatrix();
+            g.pose().translate(cx + (compact ? 2 : 11), fy + 1.5f);
+            g.pose().scale(0.8125f, 0.8125f);
             g.renderItem(CRAFTABLE_ONLY_ICON, 0, 0);
-            g.pose().popPose();
-            g.pose().pushPose();
-            g.pose().translate(0, 0, 200); // above the item (compact: drawn over its corner)
+            g.pose().popMatrix();
             int markW = on ? 9 : 8;
-            g.blitSprite(on ? SWITCH_CHECK : SWITCH_CROSS, compact ? cx + cw - markW - 1 : cx + 2,
+            g.blitSprite(RenderPipelines.GUI_TEXTURED, on ? SWITCH_CHECK : SWITCH_CROSS, compact ? cx + cw - markW - 1 : cx + 2,
                     compact ? fy + 16 - 7 : fy + 5, markW, 6);
-            g.pose().popPose();
             if (hover) {
                 tooltip.add(Component.translatable(on ? "fastcraftbook.craftableOnly.on" : "fastcraftbook.craftableOnly.off"));
                 tooltip.add(Component.translatable("fastcraftbook.craftableOnly.explain").withStyle(ChatFormatting.GRAY));
@@ -1461,7 +1447,7 @@ public final class BookPanel {
             int sx = x + w - PAD - SWITCH_W;
             boolean on = bool(INSTANT_CRAFT_ENABLED);
             boolean hover = in(mx, my, sx, fy, SWITCH_W, 16);
-            g.blitSprite(on ? (hover ? SWITCH_ON_HL : SWITCH_ON) : (hover ? SWITCH_OFF_HL : SWITCH_OFF), sx, fy, SWITCH_W, 16);
+            g.blitSprite(RenderPipelines.GUI_TEXTURED, on ? (hover ? SWITCH_ON_HL : SWITCH_ON) : (hover ? SWITCH_OFF_HL : SWITCH_OFF), sx, fy, SWITCH_W, 16);
             if (hover) {
                 tooltip.add(Component.translatable(on ? "fastcraftbook.instant.on" : "fastcraftbook.instant.off"));
                 tooltip.add(Component.translatable("fastcraftbook.instant.explain").withStyle(ChatFormatting.GRAY));
@@ -1568,7 +1554,8 @@ public final class BookPanel {
             if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
                 search.setValue("");
             }
-            search.mouseClicked(mx, my, button);
+            search.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(mx, my,
+                    new net.minecraft.client.input.MouseButtonInfo(button, 0)), false);
             return true;
         }
         int bx = x + w - PAD - 12;
@@ -1682,7 +1669,7 @@ public final class BookPanel {
         if (idx == null || button != GLFW.GLFW_MOUSE_BUTTON_LEFT || !station.transfer()) {
             return; // no transfer here: the tooltip says why
         }
-        boolean max = Screen.hasShiftDown();
+        boolean max = Minecraft.getInstance().hasShiftDown();
         if (startChain(idx, recipe, max)) {
             return;
         }
@@ -1816,7 +1803,7 @@ public final class BookPanel {
                 search.setFocused(false);
                 return true;
             }
-            search.keyPressed(key, scan, mods);
+            search.keyPressed(new net.minecraft.client.input.KeyEvent(key, scan, mods));
             return true; // swallow everything (e.g. 'E' must not close the screen while typing)
         }
         if (fullscreen && key == GLFW.GLFW_KEY_ESCAPE) {
@@ -1845,7 +1832,7 @@ public final class BookPanel {
                 return viewer != null && viewer.showUsages(ResultStacks.get(index, hoveredRecipe));
             }
         }
-        if (isActive() && key == GLFW.GLFW_KEY_F && Screen.hasControlDown()) {
+        if (isActive() && key == GLFW.GLFW_KEY_F && Minecraft.getInstance().hasControlDown()) {
             search.setFocused(true);
             return true;
         }
@@ -1858,12 +1845,13 @@ public final class BookPanel {
      * these keys are swallowed instead of throwing or swapping a stack the player cannot see.
      */
     private boolean actsOnHoveredSlot(int key, int scan) {
-        if (mc.options.keyDrop.matches(key, scan) || mc.options.keySwapOffhand.matches(key, scan)
-                || mc.options.keyPickItem.matches(key, scan)) {
+        var ev = new net.minecraft.client.input.KeyEvent(key, scan, 0);
+        if (mc.options.keyDrop.matches(ev) || mc.options.keySwapOffhand.matches(ev)
+                || mc.options.keyPickItem.matches(ev)) {
             return true;
         }
         for (var hotbar : mc.options.keyHotbarSlots) {
-            if (hotbar.matches(key, scan)) {
+            if (hotbar.matches(ev)) {
                 return true;
             }
         }
@@ -1878,9 +1866,9 @@ public final class BookPanel {
         return mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getScreenHeight();
     }
 
-    boolean charTyped(char c, int mods) {
+    boolean charTyped(int codePoint, int mods) {
         if (search.isFocused()) {
-            search.charTyped(c, mods);
+            search.charTyped(new net.minecraft.client.input.CharacterEvent(codePoint, mods));
             return true;
         }
         return false;
@@ -1892,12 +1880,12 @@ public final class BookPanel {
         return mx >= x && my >= y && mx < x + w && my < y + h;
     }
 
-    private static ResourceLocation sprite(String path) {
-        return ResourceLocation.withDefaultNamespace(path);
+    private static Identifier sprite(String path) {
+        return Identifier.withDefaultNamespace(path);
     }
 
-    private static ResourceLocation ownSprite(String path) {
-        return ResourceLocation.fromNamespaceAndPath(org.overengineer.fastcraftbook.FastCraftBookClient.MOD_ID, path);
+    private static Identifier ownSprite(String path) {
+        return Identifier.fromNamespaceAndPath(org.overengineer.fastcraftbook.FastCraftBookClient.MOD_ID, path);
     }
 
     // test hooks (devtest)
@@ -2053,11 +2041,6 @@ public final class BookPanel {
         if (isOpen() != open) {
             toggle();
         }
-    }
-
-    /** Batched item and sprite drawing on or off (to compare the frame cost in the in-game test). */
-    public static void debugBatching(boolean on) {
-        ItemBatch.enabled = on;
     }
 
     public void debugSetFullscreen(boolean fs) {

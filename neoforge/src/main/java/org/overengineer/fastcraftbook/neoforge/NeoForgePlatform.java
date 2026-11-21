@@ -14,9 +14,6 @@ import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.client.settings.KeyModifier;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.compat.NetworkStock;
-import org.overengineer.fastcraftbook.neoforge.compat.Ae2Stock;
-import org.overengineer.fastcraftbook.neoforge.compat.MekanismQioStock;
-import org.overengineer.fastcraftbook.compat.RefinedStorageStock;
 import org.overengineer.fastcraftbook.neoforge.compat.SophisticatedStock;
 import org.overengineer.fastcraftbook.platform.Platform;
 
@@ -64,14 +61,19 @@ final class NeoForgePlatform implements Platform {
     }
 
     @Override
-    public KeyMapping keyMapping(String name, int defaultKey, boolean shift, String category) {
+    public KeyMapping.Category keyCategory(net.minecraft.resources.Identifier id) {
+        return new KeyMapping.Category(id); // registered in RegisterKeyMappingsEvent
+    }
+
+    @Override
+    public KeyMapping keyMapping(String name, int defaultKey, boolean shift, KeyMapping.Category category) {
         return new KeyMapping(name, KeyConflictContext.GUI, shift ? KeyModifier.SHIFT : KeyModifier.NONE,
                 InputConstants.Type.KEYSYM, defaultKey, category);
     }
 
     @Override
     public boolean keyMatches(KeyMapping key, int keyCode, int scanCode) {
-        return key.isActiveAndMatches(InputConstants.getKey(keyCode, scanCode));
+        return key.isActiveAndMatches(InputConstants.getKey(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, 0)));
     }
 
     @Override
@@ -107,9 +109,7 @@ final class NeoForgePlatform implements Platform {
     @Override
     public List<NetworkStock> storageAdapters() {
         List<NetworkStock> list = new ArrayList<>();
-        add(list, "ae2", () -> new Ae2Stock());
-        add(list, "refinedstorage", () -> new RefinedStorageStock());
-        add(list, "mekanism", () -> new MekanismQioStock());
+        // AE2, Refined Storage and Mekanism have no 1.21.11 build
         add(list, "sophisticatedcore", () -> new SophisticatedStock());
         return list;
     }

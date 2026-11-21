@@ -9,7 +9,7 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -60,7 +60,7 @@ public final class IndexCacheStore {
     /** Background thread. */
     public static String key(String viewer, RecipeSnapshot snapshot, String language, boolean includeHidden) {
         Hasher md = new Hasher();
-        update(md, "fcb-cache-6|" + Platform.get().loader() + "|" + SharedConstants.getCurrentVersion().getName() + "|" + language + "|" + includeHidden
+        update(md, "fcb-cache-6|" + Platform.get().loader() + "|" + SharedConstants.getCurrentVersion().name() + "|" + language + "|" + includeHidden
                 + "|" + viewer);
         // numeric item ids are part of the cached data: hash the registry in id order
         int items = BuiltInRegistries.ITEM.size();
@@ -73,9 +73,9 @@ public final class IndexCacheStore {
                 .forEach(s -> update(md, s));
         // tag contents, combined order-independently (the registry's tag map has no fixed order)
         long[] tags = new long[2];
-        BuiltInRegistries.ITEM.getTags().forEach(pair -> {
-            long h = pair.getFirst().location().toString().hashCode();
-            for (var holder : pair.getSecond()) {
+        BuiltInRegistries.ITEM.getTags().forEach(named -> {
+            long h = named.key().location().toString().hashCode();
+            for (var holder : named) {
                 h = h * 0x100000001B3L + BuiltInRegistries.ITEM.getId(holder.value());
             }
             tags[0] += Hasher.finish(h);
@@ -91,13 +91,13 @@ public final class IndexCacheStore {
     public static long contentHash(Recipe<?> recipe, HolderLookup.Provider registries) {
         long h = 0;
         try {
-            for (Ingredient ing : recipe.getIngredients()) {
+            for (Ingredient ing : RecipeInputs.ingredients(recipe)) {
                 h = h * 31 + 7;
-                for (ItemStack s : ing.getItems()) {
-                    h = h * 0x100000001B3L + BuiltInRegistries.ITEM.getId(s.getItem()) * 64L + s.getCount();
+                for (int id : RecipeInputs.itemIds(ing)) {
+                    h = h * 0x100000001B3L + id * 64L + 1;
                 }
             }
-            ItemStack result = recipe.getResultItem(registries);
+            ItemStack result = RecipeInputs.result(recipe, RecipeInputs.displayContext(registries));
             h = h * 31 + BuiltInRegistries.ITEM.getId(result.getItem()) * 128L + result.getCount();
         } catch (RuntimeException e) {
             h = h * 31 + 1; // a recipe that throws here is extracted another way; its name still counts
@@ -109,7 +109,7 @@ public final class IndexCacheStore {
         md.add(s);
     }
 
-    private static void update(Hasher md, ResourceLocation id) {
+    private static void update(Hasher md, Identifier id) {
         md.add(id);
     }
 
@@ -132,7 +132,7 @@ public final class IndexCacheStore {
             b = Long.rotateLeft(b ^ (v * 0xC2B2AE3D27D4EB4FL), 23) * 0x165667B19E3779F9L + 0x632BE59BD9B4E019L;
         }
 
-        public void add(ResourceLocation id) {
+        public void add(Identifier id) {
             add(id.getNamespace());
             add(id.getPath());
         }
@@ -181,14 +181,15 @@ public final class IndexCacheStore {
                         positions[0][i] = data.readInt();
                     }
                     CompoundTag tag = NbtIo.read(data, NbtAccounter.unlimitedHeap());
-                    ListTag list = tag.getList("variants", Tag.TAG_COMPOUND);
+                    ListTag list = tag.getListOrEmpty("variants");
+                    var ops = registries.createSerializationContext(NbtOps.INSTANCE);
                     for (int i = 0; i < list.size(); i++) {
-                        CompoundTag entry = list.getCompound(i);
+                        CompoundTag entry = list.getCompoundOrEmpty(i);
                         if (entry.contains(UNSAVED)) {
                             variantStacks.add(ItemStack.EMPTY);
                             continue;
                         }
-                        ItemStack stack = ItemStack.parseOptional(registries, entry);
+                        ItemStack stack = ItemStack.CODEC.parse(ops, entry).result().orElse(ItemStack.EMPTY);
                         if (stack.isEmpty()) {
                             return false; // an item vanished
                         }

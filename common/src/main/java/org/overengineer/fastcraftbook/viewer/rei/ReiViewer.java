@@ -51,7 +51,7 @@ public final class ReiViewer implements RecipeViewer {
     public boolean isReady() {
         try {
             return Minecraft.getInstance().level != null && !PluginManager.areAnyReloading()
-                    && CategoryRegistry.getInstance().size() > 0 && DisplayRegistry.getInstance().displaySize() > 0;
+                    && CategoryRegistry.getInstance().size() > 0 && DisplayRegistry.getInstance().size() > 0;
         } catch (RuntimeException | LinkageError e) {
             return false;
         }

@@ -22,8 +22,8 @@ final class CharForwarder extends AbstractWidget {
     }
 
     @Override
-    public boolean charTyped(char codePoint, int modifiers) {
-        return BookController.onChar(screen, codePoint, modifiers);
+    public boolean charTyped(net.minecraft.client.input.CharacterEvent event) {
+        return BookController.onChar(screen, event.codepoint(), event.modifiers());
     }
 
     @Override

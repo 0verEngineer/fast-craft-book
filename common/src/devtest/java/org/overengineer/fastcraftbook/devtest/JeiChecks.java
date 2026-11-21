@@ -3,10 +3,10 @@ package org.overengineer.fastcraftbook.devtest;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.runtime.IJeiRuntime;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.Diagnostics;
@@ -45,7 +45,7 @@ final class JeiChecks {
                 continue;
             }
             nonHolder++;
-            Optional<RecipeType<?>> type = rm.getRecipeType(ResourceLocation.parse(idx.categoryUid[idx.recipeCategoryId[r]]));
+            Optional<IRecipeType<?>> type = rm.getRecipeType(Identifier.parse(idx.categoryUid[idx.recipeCategoryId[r]]));
             if (type.isEmpty()) {
                 continue;
             }

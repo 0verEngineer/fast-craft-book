@@ -75,7 +75,7 @@ final class Scenario {
     }
 
     void screenshot(Minecraft mc, String name) {
-        Screenshot.grab(mc.gameDirectory, "fcb-" + name + ".png", mc.getMainRenderTarget(), c -> {
+        Screenshot.grab(mc.gameDirectory, "fcb-" + name + ".png", mc.getMainRenderTarget(), 1, c -> {
         });
         log("screenshot fcb-" + name + ".png");
     }

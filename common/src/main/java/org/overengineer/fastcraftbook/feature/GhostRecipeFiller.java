@@ -2,9 +2,10 @@ package org.overengineer.fastcraftbook.feature;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.recipebook.PlaceRecipe;
+import net.minecraft.recipebook.PlaceRecipeHelper;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.RecipeBookMenu;
+import net.minecraft.world.inventory.AbstractCraftingMenu;
+import net.minecraft.world.inventory.AbstractFurnaceMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -16,12 +17,12 @@ import java.util.List;
 
 /**
  * Ghost recipe in the crafting grid (plan 7.6 autoFillGhostRecipe). Positions come from
- * vanilla's own {@link PlaceRecipe} algorithm, which we implement - no mixin into GhostRecipe
+ * vanilla's own {@link PlaceRecipeHelper} algorithm - no mixin into GhostRecipe
  * or the vanilla recipe book. Only for vanilla-style recipe-book menus (crafting, furnaces),
  * where the grid layout is known.
  */
 public final class GhostRecipeFiller {
-    private record Ghost(Ingredient ingredient, int slot) {
+    private record Ghost(ItemStack[] items, int slot) {
     }
 
     private static final List<Ghost> ghosts = new ArrayList<>();
@@ -51,20 +52,36 @@ public final class GhostRecipeFiller {
             sticky |= stick;
             return true;
         }
-        if (!(menu instanceof RecipeBookMenu<?, ?> book) || !(handle instanceof RecipeHolder<?> holder)) {
+        if (!(handle instanceof RecipeHolder<?> holder)) {
+            return false;
+        }
+        // the grid as vanilla's ServerPlaceRecipe sees it
+        int width;
+        int height;
+        List<Slot> grid;
+        if (menu instanceof AbstractCraftingMenu crafting) {
+            width = crafting.getGridWidth();
+            height = crafting.getGridHeight();
+            grid = crafting.getInputGridSlots();
+        } else if (menu instanceof AbstractFurnaceMenu) {
+            width = 1;
+            height = 1;
+            grid = List.of(menu.getSlot(AbstractFurnaceMenu.INGREDIENT_SLOT));
+        } else {
             return false;
         }
         ghosts.clear();
         try {
-            new PlaceRecipe<Ingredient>() {
-                @Override
-                public void addItemToSlot(Ingredient item, int slot, int maxAmount, int x, int y) {
-                    if (!item.isEmpty() && slot >= 0 && slot < menu.slots.size()) {
-                        ghosts.add(new Ghost(item, slot));
-                    }
-                }
-            }.placeRecipe(book.getGridWidth(), book.getGridHeight(), book.getResultSlotIndex(), holder,
-                    holder.value().getIngredients().iterator(), 0);
+            var placement = holder.value().placementInfo();
+            List<Ingredient> ingredients = placement.ingredients();
+            PlaceRecipeHelper.placeRecipe(width, height, holder.value(), placement.slotsToIngredientIndex(),
+                    (Integer ingredient, int gridIndex, int x, int y) -> {
+                        if (ingredient >= 0 && ingredient < ingredients.size() && gridIndex < grid.size()) {
+                            ItemStack[] items = ingredients.get(ingredient).items().map(ItemStack::new)
+                                    .toArray(ItemStack[]::new);
+                            ghosts.add(new Ghost(items, grid.get(gridIndex).index));
+                        }
+                    });
         } catch (RuntimeException e) {
             ghosts.clear();
             return false;
@@ -100,7 +117,7 @@ public final class GhostRecipeFiller {
             if (slot.hasItem()) {
                 continue;
             }
-            ItemStack[] items = gh.ingredient().getItems();
+            ItemStack[] items = gh.items();
             if (items.length == 0) {
                 continue;
             }
@@ -109,10 +126,7 @@ public final class GhostRecipeFiller {
             int y = top + slot.y;
             g.fill(x, y, x + 16, y + 16, 0x30FF0000);
             g.renderFakeItem(stack, x, y);
-            g.pose().pushPose();
-            g.pose().translate(0, 0, 200);
-            g.fill(x, y, x + 16, y + 16, 0x808B8B8B);
-            g.pose().popPose();
+            g.fill(x, y, x + 16, y + 16, 0x808B8B8B); // drawn after the item, so it lies above it
         }
     }
 }

@@ -31,7 +31,10 @@ public final class FastCraftBookNeoForge {
         container.registerConfig(ModConfig.Type.CLIENT, FastCraftBookConfig.SPEC);
         container.registerExtensionPoint(IConfigScreenFactory.class,
                 (mod, parent) -> new ConfigurationScreen(mod, parent, BookConfigSection::new));
-        modBus.addListener((RegisterKeyMappingsEvent e) -> Keys.all().forEach(e::register));
+        modBus.addListener((RegisterKeyMappingsEvent e) -> {
+            e.registerCategory(Keys.CATEGORY);
+            Keys.all().forEach(e::register);
+        });
         // fired on NeoForge's config watcher thread; the hook hops to the client thread
         modBus.addListener((ModConfigEvent.Reloading e) -> FastCraftBookClient.configReloaded());
 
@@ -42,6 +45,8 @@ public final class FastCraftBookNeoForge {
                         CommandSourceStack::sendFailure)));
 
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post e) -> BookController.onInit(e.getScreen()));
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Background e) ->
+                BookController.onRenderBackground(e.getScreen(), e.getGuiGraphics(), e.getMouseX(), e.getMouseY()));
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Post e) ->
                 BookController.onRender(e.getScreen(), e.getGuiGraphics(), e.getMouseX(), e.getMouseY()));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (ScreenEvent.MouseButtonPressed.Pre e) -> {

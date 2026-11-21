@@ -2,7 +2,7 @@ package org.overengineer.fastcraftbook.query;
 
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.inventory.RecipeBookMenu;
+import net.minecraft.world.inventory.AbstractCraftingMenu;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.transfer.TransferService;
 
@@ -64,7 +64,7 @@ public final class StationResolver {
         Grid grid = Grid.ANY;
         if (menu instanceof InventoryMenu) {
             grid = Grid.SMALL;
-        } else if (menu instanceof RecipeBookMenu<?, ?> book && book.getGridWidth() == 2 && book.getGridHeight() == 2) {
+        } else if (menu instanceof AbstractCraftingMenu book && book.getGridWidth() == 2 && book.getGridHeight() == 2) {
             grid = Grid.SMALL;
         }
         boolean transfer = true;

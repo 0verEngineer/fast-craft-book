@@ -127,9 +127,10 @@ public final class InventoryWatcher {
 
     private static void collect(Player player, Acc acc) {
         Inventory inv = player.getInventory();
-        for (ItemStack s : inv.items) acc.add(s, s.getCount());
-        for (ItemStack s : inv.armor) acc.add(s, s.getCount());
-        for (ItemStack s : inv.offhand) acc.add(s, s.getCount());
+        for (int i = 0; i < inv.getContainerSize(); i++) { // main, armor, offhand
+            ItemStack s = inv.getItem(i);
+            acc.add(s, s.getCount());
+        }
         AbstractContainerMenu menu = player.containerMenu;
         if (menu != null) {
             ItemStack carried = menu.getCarried();

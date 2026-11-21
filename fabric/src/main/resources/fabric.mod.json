@@ -21,9 +21,6 @@
     "jei_mod_plugin": [
       "org.overengineer.fastcraftbook.viewer.jei.JeiIntegration"
     ],
-    "emi": [
-      "org.overengineer.fastcraftbook.viewer.emi.EmiIntegration"
-    ],
     "rei_client": [
       "org.overengineer.fastcraftbook.viewer.rei.ReiPlugin"
     ]
@@ -31,10 +28,10 @@
   "accessWidener": "fastcraftbook.accesswidener",
   "depends": {
     "fabricloader": ">=0.16.0",
-    "minecraft": "~1.21.1",
+    "minecraft": "~1.21.11",
     "java": ">=21",
     "fabric-api": "*",
-    "forgeconfigapiport": ">=21.1.0"
+    "forgeconfigapiport": ">=21.11.0"
   },
   "suggests": {
     "jei": "*",

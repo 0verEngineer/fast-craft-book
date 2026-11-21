@@ -55,7 +55,7 @@
   "fastcraftbook.configuration.craftableOnly": "Craftable only",
   "fastcraftbook.command.pagesound.set": "Page flip sound set to %s",
   "fastcraftbook.command.pagesound.unknown": "Unknown sound: %s",
-  "key.categories.fastcraftbook": "Fast Craft Book",
+  "key.category.fastcraftbook.main": "Fast Craft Book",
   "key.fastcraftbook.toggle": "Toggle recipe book",
   "key.fastcraftbook.fullscreen": "Fullscreen recipe book",
   "key.fastcraftbook.pin": "Favorite (add or remove)",

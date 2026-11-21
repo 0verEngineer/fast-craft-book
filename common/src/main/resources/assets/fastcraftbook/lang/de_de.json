@@ -55,7 +55,7 @@
   "fastcraftbook.configuration.craftableOnly": "Nur herstellbare",
   "fastcraftbook.command.pagesound.set": "Blätter-Ton auf %s gesetzt",
   "fastcraftbook.command.pagesound.unknown": "Unbekannter Ton: %s",
-  "key.categories.fastcraftbook": "Fast Craft Book",
+  "key.category.fastcraftbook.main": "Fast Craft Book",
   "key.fastcraftbook.toggle": "Rezeptbuch umschalten",
   "key.fastcraftbook.fullscreen": "Rezeptbuch im Vollbild",
   "key.fastcraftbook.pin": "Favorit (hinzufügen oder entfernen)",

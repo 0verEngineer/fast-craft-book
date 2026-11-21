@@ -512,20 +512,29 @@ final class Scenarios {
             DevTest.hover(mc, c[0], c[1]);
         });
         s.sleep(3);
-        s.run("cursor item over the book", mc -> {
+        long[] pixel = {-1};
+        s.run("cursor item over the book: read the pixel", mc -> {
             if (probe[0] < 0) {
-                s.check(false, "a book cell to put the cursor item over");
                 return;
             }
             double scale = mc.getWindow().getGuiScale();
             int px = (int) ((probe[0] + 2) * scale);
             int py = (int) ((probe[1] + 2) * scale);
-            int rgba;
-            try (com.mojang.blaze3d.platform.NativeImage img =
-                         net.minecraft.client.Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
-                rgba = img.getPixelRGBA(px, py); // ABGR
+            // since 1.21.5 the frame is read back asynchronously
+            net.minecraft.client.Screenshot.takeScreenshot(mc.getMainRenderTarget(), img -> {
+                try (img) {
+                    pixel[0] = img.getPixel(px, py) & 0xFFFFFFFFL; // ARGB
+                }
+            });
+        });
+        s.step("cursor item over the book: pixel read", 40, mc -> probe[0] < 0 || pixel[0] >= 0);
+        s.run("cursor item over the book", mc -> {
+            if (probe[0] < 0 || pixel[0] < 0) {
+                s.check(false, "a book cell to put the cursor item over");
+                return;
             }
-            int r = rgba & 0xFF, gr = (rgba >> 8) & 0xFF, b = (rgba >> 16) & 0xFF;
+            int argb = (int) pixel[0];
+            int r = (argb >> 16) & 0xFF, gr = (argb >> 8) & 0xFF, b = argb & 0xFF;
             // red wool (shaded side: about 66/16/14) instead of the grey diorite icon under it
             s.check(r > 40 && r > 2 * gr && r > 2 * b,
                     "the item on the cursor is drawn over the book's icons (pixel r=" + r + " g=" + gr + " b=" + b + ")");
@@ -577,7 +586,7 @@ final class Scenarios {
 
     static int countInInventory(Minecraft mc, int item) {
         int n = 0;
-        for (var stack : mc.player.getInventory().items) {
+        for (var stack : mc.player.getInventory().getNonEquipmentItems()) {
             if (!stack.isEmpty() && id(stack.getItem()) == item) n += stack.getCount();
         }
         return n;

@@ -1,7 +1,7 @@
 package org.overengineer.fastcraftbook.fabric;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import fuzs.forgeconfigapiport.fabric.api.neoforge.v4.client.ConfigScreenFactoryRegistry;
+import fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
@@ -13,7 +13,6 @@ import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.FastCraftBookClient;
 import org.overengineer.fastcraftbook.compat.NetworkStock;
-import org.overengineer.fastcraftbook.compat.RefinedStorageStock;
 import org.overengineer.fastcraftbook.platform.Platform;
 
 import java.nio.file.Path;
@@ -64,7 +63,12 @@ final class FabricPlatform implements Platform {
     }
 
     @Override
-    public KeyMapping keyMapping(String name, int defaultKey, boolean shift, String category) {
+    public KeyMapping.Category keyCategory(net.minecraft.resources.Identifier id) {
+        return KeyMapping.Category.register(id);
+    }
+
+    @Override
+    public KeyMapping keyMapping(String name, int defaultKey, boolean shift, KeyMapping.Category category) {
         KeyMapping key = new KeyMapping(name, InputConstants.Type.KEYSYM, defaultKey, category);
         if (shift) {
             shiftKeys.add(key);
@@ -74,10 +78,10 @@ final class FabricPlatform implements Platform {
 
     @Override
     public boolean keyMatches(KeyMapping key, int keyCode, int scanCode) {
-        if (!key.matches(keyCode, scanCode)) {
+        if (!key.matches(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, 0))) {
             return false;
         }
-        return !shiftKeys.contains(key) || Screen.hasShiftDown();
+        return !shiftKeys.contains(key) || Minecraft.getInstance().hasShiftDown();
     }
 
     @Override
@@ -117,15 +121,6 @@ final class FabricPlatform implements Platform {
 
     @Override
     public List<NetworkStock> storageAdapters() {
-        List<NetworkStock> list = new ArrayList<>();
-        // AE2, Mekanism and Sophisticated have no Fabric version for 1.21.1
-        if (isModLoaded("refinedstorage")) {
-            try {
-                list.add(new RefinedStorageStock());
-            } catch (LinkageError e) {
-                // a version with a different API: the integration is simply off
-            }
-        }
-        return list;
+        return new ArrayList<>(); // no storage mod has a Fabric build for 1.21.11
     }
 }

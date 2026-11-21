@@ -47,7 +47,7 @@ public final class ResultStacks {
         try {
             RecipeHolder<?> holder = viewer == null || handle == null ? null : viewer.vanillaRecipe(handle);
             if (holder != null && mc.level != null) {
-                ItemStack s = holder.value().getResultItem(mc.level.registryAccess());
+                ItemStack s = org.overengineer.fastcraftbook.viewer.RecipeInputs.result(holder.value(), net.minecraft.world.item.crafting.display.SlotDisplayContext.fromLevel(mc.level));
                 if (s != null && !s.isEmpty()) {
                     return s;
                 }

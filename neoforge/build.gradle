@@ -30,8 +30,9 @@ configurations {
         canBeConsumed = false
     }
     compileClasspath.extendsFrom common
-    runtimeClasspath.extendsFrom common
-    developmentNeoForge.extendsFrom common
+    // not runtimeClasspath: FML 10 loads the common classes from the mod's folders (loom.mods) and
+    // refuses the same packages a second time from the common jar on the class path (split package)
+    // not developmentNeoForge either: that would add the common jar to the dev mod a second time
     // what goes into the release jar besides this module: the common classes and resources
     shadowBundle {
         canBeResolved = true
@@ -77,6 +78,10 @@ loom {
         }
     }
 }
+// FML 10 (NeoForge 21.9+) refuses a package that two mods export. Loom's default mod "main" (this
+// module's classes again) and the common jar Architectury adds to the mod both duplicate packages
+// of "fastcraftbook", which already has every folder it needs.
+loom.mods.removeIf { it.name == 'main' }
 
 // Mods in the dev runtime. NeoForge 1.21 mods are in Mojang names already, like the dev runtime, so
 // they go in as they are (localRuntime): Loom's mod remapping would undo JEI's relocated packages, and
@@ -92,17 +97,13 @@ dependencies {
     common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
     shadowBundle project(path: ':common', configuration: 'transformProductionNeoForge')
 
-    // recipe viewers: compiled against (backends in common's viewer/), optional at runtime
+    // recipe viewers: compiled against (backends in common's viewer/), optional at runtime. No EMI for 1.21.11.
     modCompileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
-    modCompileOnly "maven.modrinth:emi:${emi_modrinth_version}"
     modCompileOnly "maven.modrinth:rei:${rei_modrinth_version}"
     modCompileOnly "maven.modrinth:architectury-api:${architectury_modrinth_version}"
     modCompileOnly "maven.modrinth:cloth-config:${clothconfig_modrinth_version}"
     if (viewers.contains('jei')) {
         devMod("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}")
-    }
-    if (viewers.contains('emi')) {
-        devMod("maven.modrinth:emi:${emi_modrinth_version}")
     }
     if (viewers.contains('rei')) {
         devMod("maven.modrinth:rei:${rei_modrinth_version}")
@@ -110,44 +111,15 @@ dependencies {
         devMod("maven.modrinth:cloth-config:${clothconfig_modrinth_version}")
     }
 
-    // Storage network integrations (neoforge/compat): compiled against, never required at runtime
-    modCompileOnly "maven.modrinth:ae2:${ae2_modrinth_version}"
-    modCompileOnly "maven.modrinth:refined-storage:${refinedstorage_modrinth_version}"
-    compileOnly 'org.apiguardian:apiguardian-api:1.1.2' // annotations used in Refined Storage's API
-    modCompileOnly "maven.modrinth:mekanism:${mekanism_modrinth_version}"
+    // Storage (neoforge/compat): of the set only Sophisticated has a 1.21.11 build
     modCompileOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
-    // the test world builds a Sophisticated Storage barrel
     modDevtestCompileOnly "maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}"
-    modDevtestCompileOnly "maven.modrinth:ae2:${ae2_modrinth_version}"
-    modDevtestCompileOnly "maven.modrinth:refined-storage:${refinedstorage_modrinth_version}"
-    modDevtestCompileOnly "maven.modrinth:mekanism:${mekanism_modrinth_version}"
     modDevtestCompileOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
     modDevtestCompileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     devtestCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
-    // -Pstorage: the in-game test runs with AE2, Refined Storage, Mekanism and Sophisticated Storage (storage scenario)
     if (providers.gradleProperty('storage').isPresent()) {
-        devMod("maven.modrinth:ae2:${ae2_modrinth_version}")
-        devMod("maven.modrinth:guideme:${guideme_modrinth_version}")
-        devMod("maven.modrinth:refined-storage:${refinedstorage_modrinth_version}")
-        // each storage mod's integration for the viewers in the runtime (AE2 brings EMI and REI support itself)
-        if (viewers.contains('jei')) {
-            devMod("maven.modrinth:refined-storage-jei-integration:${refinedstorage_jei_modrinth_version}")
-        }
-        if (viewers.contains('emi')) {
-            devMod("maven.modrinth:refined-storage-emi-integration:${refinedstorage_emi_modrinth_version}")
-        }
-        if (viewers.contains('rei')) {
-            devMod("maven.modrinth:refined-storage-rei-integration:${refinedstorage_rei_modrinth_version}")
-        }
-        devMod("maven.modrinth:mekanism:${mekanism_modrinth_version}")
         devMod("maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}")
         devMod("maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}")
-        devMod("maven.modrinth:sophisticated-backpacks:${sophisticatedbackpacks_modrinth_version}")
-        // jars without a public maven (AE2 JEI Integration, which adds AE2's JEI transfer handlers):
-        // copied from a pack instance into devmods/storage, not in git
-        if (viewers.contains('jei')) {
-            localRuntime fileTree(dir: rootProject.file('devmods/storage'), include: '*.jar')
-        }
     }
 }
 
@@ -161,7 +133,6 @@ def replaceProperties = [
         minecraft_range: minecraft_range,
         neoforge_range : neoforge_range,
         jei_range      : jei_range,
-        emi_range      : emi_range,
         rei_range      : rei_range,
 ]
 

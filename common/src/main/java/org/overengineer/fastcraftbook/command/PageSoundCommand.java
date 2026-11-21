@@ -5,9 +5,9 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
 import org.overengineer.fastcraftbook.ui.PageAnimation;
 
@@ -35,11 +35,11 @@ public final class PageSoundCommand {
                 .then(LiteralArgumentBuilder.<S>literal("set")
                         .then(LiteralArgumentBuilder.<S>literal("pagesound")
                                 .then(LiteralArgumentBuilder.<S>literal("default").executes(ctx -> set(ctx,
-                                        ResourceLocation.parse(FastCraftBookConfig.DEFAULT_PAGE_FLIP_SOUND), success, failure)))
-                                .then(RequiredArgumentBuilder.<S, ResourceLocation>argument("id", ResourceLocationArgument.id())
+                                        Identifier.parse(FastCraftBookConfig.DEFAULT_PAGE_FLIP_SOUND), success, failure)))
+                                .then(RequiredArgumentBuilder.<S, Identifier>argument("id", IdentifierArgument.id())
                                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(
                                                 Minecraft.getInstance().getSoundManager().getAvailableSounds(), builder))
-                                        .executes(ctx -> set(ctx, ctx.getArgument("id", ResourceLocation.class), success,
+                                        .executes(ctx -> set(ctx, ctx.getArgument("id", Identifier.class), success,
                                                 failure)))))
                 .then(LiteralArgumentBuilder.<S>literal("get")
                         .then(LiteralArgumentBuilder.<S>literal("pagesound").executes(ctx -> {
@@ -49,7 +49,7 @@ public final class PageSoundCommand {
                         })));
     }
 
-    private static <S> int set(CommandContext<S> ctx, ResourceLocation id, BiConsumer<S, Component> success,
+    private static <S> int set(CommandContext<S> ctx, Identifier id, BiConsumer<S, Component> success,
                                BiConsumer<S, Component> failure) {
         if (Minecraft.getInstance().getSoundManager().getSoundEvent(id) == null) {
             failure.accept(ctx.getSource(), Component.translatable("fastcraftbook.command.pagesound.unknown", id.toString()));

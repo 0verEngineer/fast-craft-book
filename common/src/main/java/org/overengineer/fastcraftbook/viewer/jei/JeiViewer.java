@@ -4,7 +4,7 @@ import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
@@ -15,7 +15,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.BrewingStandMenu;
 import net.minecraft.world.item.ItemStack;
@@ -260,12 +260,12 @@ public final class JeiViewer implements RecipeViewer {
                 return false;
             }
             IRecipeManager rm = jei.getRecipeManager();
-            Optional<RecipeType<?>> type = rm.getRecipeType(ResourceLocation.parse(key.substring(0, bar)));
+            Optional<IRecipeType<?>> type = rm.getRecipeType(Identifier.parse(key.substring(0, bar)));
             if (type.isEmpty()) {
                 return false;
             }
             category = (IRecipeCategory<T>) rm.getRecipeCategory(type.get());
-            ResourceLocation id = ResourceLocation.tryParse(key.substring(bar + 1));
+            Identifier id = Identifier.tryParse(key.substring(bar + 1));
             IRecipeCategory<T> c = category;
             handle = rm.createRecipeLookup(c.getRecipeType()).includeHidden().get()
                     .filter(r -> id != null && id.equals(safeName(c, r)))
@@ -278,7 +278,7 @@ public final class JeiViewer implements RecipeViewer {
         return true;
     }
 
-    private static <T> @Nullable ResourceLocation safeName(IRecipeCategory<T> category, T recipe) {
+    private static <T> @Nullable Identifier safeName(IRecipeCategory<T> category, T recipe) {
         try {
             return category.getRegistryName(recipe);
         } catch (RuntimeException e) {

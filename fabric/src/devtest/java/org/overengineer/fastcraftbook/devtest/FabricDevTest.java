@@ -2,13 +2,13 @@ package org.overengineer.fastcraftbook.devtest;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.overengineer.fastcraftbook.platform.Platform;
 
 import java.util.ArrayList;
@@ -21,14 +21,20 @@ import java.util.function.Supplier;
  * {@link DevHooks}. A click goes through the same per-screen event the book listens to.
  */
 public final class FabricDevTest implements ClientModInitializer, DevHooks {
-    private static final ResourceLocation BEFORE = ResourceLocation.fromNamespaceAndPath("fastcraftbook_devtest", "before_book");
-    private static final ResourceLocation AFTER = ResourceLocation.fromNamespaceAndPath("fastcraftbook_devtest", "after_book");
+    private static final Identifier BEFORE = Identifier.fromNamespaceAndPath("fastcraftbook_devtest", "before_book");
+    private static final Identifier AFTER = Identifier.fromNamespaceAndPath("fastcraftbook_devtest", "after_book");
 
     @Override
     public void onInitializeClient() {
         DevHooks.set(this);
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
             DevTest.onScreenInit(screen);
+            // the side panel draws after the background, the fullscreen book after the screen
+            var background = ScreenEvents.afterBackground(screen);
+            background.addPhaseOrdering(BEFORE, Event.DEFAULT_PHASE);
+            background.addPhaseOrdering(Event.DEFAULT_PHASE, AFTER);
+            background.register(BEFORE, (s, g, mx, my, delta) -> DevTest.beforeBook());
+            background.register(AFTER, (s, g, mx, my, delta) -> DevTest.afterBook(g));
             var render = ScreenEvents.afterRender(screen);
             render.addPhaseOrdering(BEFORE, Event.DEFAULT_PHASE);
             render.addPhaseOrdering(Event.DEFAULT_PHASE, AFTER);
@@ -37,7 +43,7 @@ public final class FabricDevTest implements ClientModInitializer, DevHooks {
             ScreenEvents.beforeRender(screen).register((s, g, mx, my, delta) -> BackgroundWindow.onFrame());
         });
         // frames: once per rendered world frame (the test world is always loaded behind the screens)
-        WorldRenderEvents.END.register(ctx -> DevTest.onFrame());
+        WorldRenderEvents.END_MAIN.register(ctx -> DevTest.onFrame());
         ClientTickEvents.START_CLIENT_TICK.register(mc -> BackgroundWindow.onTickPre());
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             DevTest.onTick();
@@ -48,24 +54,22 @@ public final class FabricDevTest implements ClientModInitializer, DevHooks {
     @Override
     public void click(Screen screen, double x, double y, int button) {
         if (screen != null) {
-            ScreenMouseEvents.allowMouseClick(screen).invoker().allowMouseClick(screen, x, y, button);
+            ScreenMouseEvents.allowMouseClick(screen).invoker().allowMouseClick(screen,
+                    new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(button, 0)));
         }
     }
 
     @Override
     public void type(Screen screen, char c) {
         if (screen != null) {
-            screen.charTyped(c, 0); // Fabric has no event for it: the screen hands it to its focused child
+            screen.charTyped(new net.minecraft.client.input.CharacterEvent(c, 0)); // Fabric has no event for it: the screen hands it to its focused child
         }
     }
 
     @Override
     public List<Supplier<TestNetwork>> storageNetworks() {
         List<Supplier<TestNetwork>> out = new ArrayList<>();
-        // of the storage mods the test uses, only Refined Storage has a Fabric build for 1.21.1
-        if (Platform.get().isModLoaded("refinedstorage")) {
-            out.add(() -> new RefinedStorageTestNetwork());
-        }
+        // no storage mod has a Fabric build for 1.21.11
         return out;
     }
 

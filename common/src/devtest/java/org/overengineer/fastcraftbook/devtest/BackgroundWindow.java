@@ -41,7 +41,7 @@ public final class BackgroundWindow {
         if (MODE.equals("keep")) {
             return;
         }
-        long window = mc.getWindow().getWindow();
+        long window = mc.getWindow().handle();
         if (!MODE.equals("minimize") && moveToSecondaryMonitor(window)) {
             giveFocusBack(window);
             return;

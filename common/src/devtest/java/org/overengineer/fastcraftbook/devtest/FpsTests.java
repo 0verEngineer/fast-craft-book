@@ -34,9 +34,7 @@ final class FpsTests {
                 && Scenarios.panel().debugListSize() > 0);
         measure(s, "closed", mc -> Scenarios.panel().debugSetOpen(false));
         measure(s, "open", mc -> Scenarios.panel().debugSetOpen(true));
-        measure(s, "open unbatched", mc -> BookPanel.debugBatching(false));
-        measure(s, "fullscreen unb.", mc -> Scenarios.panel().debugSetFullscreen(true));
-        measure(s, "fullscreen", mc -> BookPanel.debugBatching(true));
+        measure(s, "fullscreen", mc -> Scenarios.panel().debugSetFullscreen(true));
         s.run("fps: reset", mc -> Scenarios.panel().debugSetFullscreen(false));
         s.run("fps: done", mc -> {
             mc.options.framerateLimit().set(limit[0]);

@@ -112,7 +112,7 @@ final class MachineSlotTests {
         MinecraftServer server = mc.getSingleplayerServer();
         server.execute(() -> {
             var p = server.getPlayerList().getPlayers().getFirst();
-            action.accept(p.serverLevel(), p.blockPosition().offset(DX, 0, 2));
+            action.accept(p.level(), p.blockPosition().offset(DX, 0, 2));
         });
     }
 }

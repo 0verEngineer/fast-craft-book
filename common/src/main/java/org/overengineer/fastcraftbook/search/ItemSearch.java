@@ -4,7 +4,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -99,7 +99,7 @@ public final class ItemSearch implements SearchEngine.ItemLookup, SearchEngine.M
         if (ids == null || ids.length != n) {
             ids = new String[n];
             for (int i = 0; i < n; i++) {
-                ResourceLocation key = BuiltInRegistries.ITEM.getKey(BuiltInRegistries.ITEM.byId(i));
+                Identifier key = BuiltInRegistries.ITEM.getKey(BuiltInRegistries.ITEM.byId(i));
                 ids[i] = key.toString();
             }
         }

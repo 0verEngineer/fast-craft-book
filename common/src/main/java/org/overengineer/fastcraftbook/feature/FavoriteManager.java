@@ -1,7 +1,7 @@
 package org.overengineer.fastcraftbook.feature;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.overengineer.fastcraftbook.PersistentState;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 
@@ -77,9 +77,9 @@ public final class FavoriteManager {
         int[] out = new int[favorites.size()];
         int n = 0;
         for (String key : favorites) {
-            ResourceLocation id = key.indexOf('|') >= 0 ? null : ResourceLocation.tryParse(key);
+            Identifier id = key.indexOf('|') >= 0 ? null : Identifier.tryParse(key);
             if (id != null && BuiltInRegistries.ITEM.containsKey(id)) {
-                int item = BuiltInRegistries.ITEM.getId(BuiltInRegistries.ITEM.get(id));
+                int item = BuiltInRegistries.ITEM.getId(BuiltInRegistries.ITEM.getValue(id));
                 if (item >= 0 && Arrays.stream(out, 0, n).noneMatch(x -> x == item)) {
                     out[n++] = item;
                 }

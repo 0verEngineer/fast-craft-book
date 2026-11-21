@@ -63,7 +63,7 @@ final class SophisticatedTestStorage extends TestNetwork {
         }
         int types = 0;
         for (Item item : NEEDED) {
-            if (inv.insertItem(new ItemStack(item, 64), false).isEmpty()) {
+            if (insert(inv, item) == 64) {
                 types++;
             }
         }
@@ -71,7 +71,7 @@ final class SophisticatedTestStorage extends TestNetwork {
             if (List.of(NEEDED).contains(item) || item.getDefaultMaxStackSize() < 64) {
                 continue;
             }
-            if (!inv.insertItem(new ItemStack(item, 64), false).isEmpty()) {
+            if (insert(inv, item) < 64) {
                 break; // full
             }
             types++;
@@ -86,12 +86,24 @@ final class SophisticatedTestStorage extends TestNetwork {
             return -1;
         }
         long taken = 0;
-        for (int slot = 0; slot < inv.getSlots(); slot++) {
-            if (inv.getStackInSlot(slot).is(item)) {
-                taken += inv.extractItem(slot, Integer.MAX_VALUE, false).getCount();
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            for (int slot = 0; slot < inv.size(); slot++) {
+                if (inv.getStackInSlot(slot).is(item)) {
+                    taken += inv.extract(slot, net.neoforged.neoforge.transfer.item.ItemResource.of(item), Integer.MAX_VALUE, tx);
+                }
             }
+            tx.commit();
         }
         return taken;
+    }
+
+    /** Inserts a stack of 64 through NeoForge's transfer API (1.21.9+); returns how many went in. */
+    private static int insert(InventoryHandler inv, Item item) {
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            int n = inv.insert(net.neoforged.neoforge.transfer.item.ItemResource.of(item), 64, tx);
+            tx.commit();
+            return n;
+        }
     }
 
     @Override

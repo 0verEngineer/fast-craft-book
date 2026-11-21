@@ -28,13 +28,15 @@ final class NeoForgeDevTest implements DevHooks {
 
     @Override
     public void click(Screen screen, double x, double y, int button) {
-        ClientHooks.onScreenMouseClickedPre(screen, x, y, button);
+        ClientHooks.onScreenMouseClickedPre(screen,
+                new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(button, 0)), false);
     }
 
     @Override
     public void type(Screen screen, char c) {
-        if (!ClientHooks.onScreenCharTypedPre(screen, c, 0)) {
-            screen.charTyped(c, 0);
+        var event = new net.minecraft.client.input.CharacterEvent(c, 0);
+        if (!ClientHooks.onScreenCharTypedPre(screen, event)) {
+            screen.charTyped(event);
         }
     }
 
@@ -42,15 +44,6 @@ final class NeoForgeDevTest implements DevHooks {
     public List<Supplier<TestNetwork>> storageNetworks() {
         List<Supplier<TestNetwork>> out = new ArrayList<>();
         Platform p = Platform.get();
-        if (p.isModLoaded("ae2")) {
-            out.add(() -> new Ae2TestNetwork());
-        }
-        if (p.isModLoaded("refinedstorage")) {
-            out.add(() -> new RefinedStorageTestNetwork());
-        }
-        if (p.isModLoaded("mekanism")) {
-            out.add(() -> new QioTestNetwork());
-        }
         if (p.isModLoaded("sophisticatedstorage")) {
             out.add(() -> new SophisticatedTestStorage());
         }
@@ -74,6 +67,17 @@ final class NeoForgeDevTest implements DevHooks {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     static void afterBook(ScreenEvent.Render.Post e) {
+        DevTest.afterBook(e.getGuiGraphics());
+    }
+
+    // the side panel draws after the background, the fullscreen book after the screen: measure both
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    static void beforeBookBackground(ScreenEvent.Render.Background e) {
+        DevTest.beforeBook();
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    static void afterBookBackground(ScreenEvent.Render.Background e) {
         DevTest.afterBook(e.getGuiGraphics());
     }
 

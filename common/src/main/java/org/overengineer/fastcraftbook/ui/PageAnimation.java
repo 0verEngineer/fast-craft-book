@@ -2,7 +2,7 @@ package org.overengineer.fastcraftbook.ui;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
 
@@ -36,9 +36,9 @@ public final class PageAnimation {
 
     public static void playSound() {
         String id = FastCraftBookConfig.string(FastCraftBookConfig.PAGE_FLIP_SOUND);
-        ResourceLocation loc = ResourceLocation.tryParse(id);
+        Identifier loc = Identifier.tryParse(id);
         if (loc == null) {
-            loc = ResourceLocation.parse(FastCraftBookConfig.DEFAULT_PAGE_FLIP_SOUND);
+            loc = Identifier.parse(FastCraftBookConfig.DEFAULT_PAGE_FLIP_SOUND);
         }
         float volume = (float) FastCraftBookConfig.doubleValue(FastCraftBookConfig.PAGE_FLIP_VOLUME);
         Minecraft.getInstance().getSoundManager().play(

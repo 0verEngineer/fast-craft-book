@@ -1,6 +1,6 @@
 {
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
-  "ingredients": [{"item": "minecraft:orange_wool"}],
+  "ingredients": ["minecraft:orange_wool"],
   "result": {"id": "minecraft:string", "count": 4}
 }

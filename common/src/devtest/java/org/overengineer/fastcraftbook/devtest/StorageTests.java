@@ -45,7 +45,7 @@ final class StorageTests {
         }
         server.execute(() -> {
             ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-            action.accept(p, p.serverLevel());
+            action.accept(p, p.level());
         });
     }
 
@@ -226,7 +226,7 @@ final class StorageTests {
         int[] am = new int[64];
         int[] size = {0};
         var inv = mc.player.getInventory();
-        for (ItemStack stack : inv.items) {
+        for (ItemStack stack : inv.getNonEquipmentItems()) {
             if (!stack.isEmpty()) {
                 size[0] = put(ids, am, size[0], BuiltInRegistries.ITEM.getId(stack.getItem()), stack.getCount());
             }

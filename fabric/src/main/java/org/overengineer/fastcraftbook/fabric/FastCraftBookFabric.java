@@ -1,7 +1,7 @@
 package org.overengineer.fastcraftbook.fabric;
 
-import fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry;
-import fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents;
+import fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry;
+import fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -30,8 +30,8 @@ public final class FastCraftBookFabric implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Platform.set(new FabricPlatform());
-        NeoForgeConfigRegistry.INSTANCE.register(FastCraftBookClient.MOD_ID, ModConfig.Type.CLIENT, FastCraftBookConfig.SPEC);
-        NeoForgeModConfigEvents.reloading(FastCraftBookClient.MOD_ID).register(config -> FastCraftBookClient.configReloaded());
+        ConfigRegistry.INSTANCE.register(FastCraftBookClient.MOD_ID, ModConfig.Type.CLIENT, FastCraftBookConfig.SPEC);
+        ModConfigEvents.reloading(FastCraftBookClient.MOD_ID).register(config -> FastCraftBookClient.configReloaded());
         FabricPlatform.registerConfigScreen();
         Keys.all().forEach(KeyBindingHelper::registerKeyBinding);
 
@@ -48,19 +48,22 @@ public final class FastCraftBookFabric implements ClientModInitializer {
             }
             CharForwarder chars = new CharForwarder(screen);
             Screens.getButtons(screen).add(chars);
+            ScreenEvents.afterBackground(screen).register((s, g, mouseX, mouseY, delta) ->
+                    BookController.onRenderBackground(s, g, mouseX, mouseY));
             ScreenEvents.afterRender(screen).register((s, g, mouseX, mouseY, delta) -> BookController.onRender(s, g, mouseX, mouseY));
-            ScreenMouseEvents.allowMouseClick(screen).register((s, mouseX, mouseY, button) -> {
-                if (BookController.onMousePressed(s, mouseX, mouseY, button)) {
+            ScreenMouseEvents.allowMouseClick(screen).register((s, click) -> {
+                if (BookController.onMousePressed(s, click.x(), click.y(), click.button())) {
                     s.setFocused(chars); // typed characters reach the book's search field
                     return false;
                 }
                 return true;
             });
-            ScreenMouseEvents.allowMouseRelease(screen).register((s, mouseX, mouseY, button) -> !BookController.onMouseReleased(s));
+            ScreenMouseEvents.allowMouseRelease(screen).register((s, click) -> !BookController.onMouseReleased(s));
+            ScreenMouseEvents.allowMouseDrag(screen).register((s, click, dx, dy) -> !BookController.onMouseDragged(s));
             ScreenMouseEvents.allowMouseScroll(screen).register((s, mouseX, mouseY, h, v) ->
                     !BookController.onScroll(s, mouseX, mouseY, v));
-            ScreenKeyboardEvents.allowKeyPress(screen).register((s, key, scancode, modifiers) ->
-                    !BookController.onKey(s, key, scancode, modifiers));
+            ScreenKeyboardEvents.allowKeyPress(screen).register((s, key) ->
+                    !BookController.onKey(s, key.key(), key.scancode(), key.modifiers()));
             ScreenEvents.remove(screen).register(BookController::onClosing);
         });
 

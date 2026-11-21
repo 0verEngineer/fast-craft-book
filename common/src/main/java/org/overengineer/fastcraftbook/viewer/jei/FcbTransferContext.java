@@ -1,7 +1,7 @@
 package org.overengineer.fastcraftbook.viewer.jei;
 
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.transfer.IRecipeTransferContext;
 import mezz.jei.api.recipe.transfer.RecipeTransferResult;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -22,14 +22,14 @@ final class FcbTransferContext<R, C extends AbstractContainerMenu> implements IR
 
     private final int id = nextId++;
     private final R recipe;
-    private final RecipeType<R> type;
+    private final IRecipeType<R> type;
     private final AbstractContainerScreen<C> screen;
     private final IRecipeSlotsView slots;
     private final Player player;
     private final boolean max;
     private final Consumer<RecipeTransferResult> onComplete;
 
-    FcbTransferContext(R recipe, RecipeType<R> type, AbstractContainerScreen<C> screen, IRecipeSlotsView slots, Player player,
+    FcbTransferContext(R recipe, IRecipeType<R> type, AbstractContainerScreen<C> screen, IRecipeSlotsView slots, Player player,
                        boolean max, Consumer<RecipeTransferResult> onComplete) {
         this.recipe = recipe;
         this.type = type;
@@ -56,7 +56,7 @@ final class FcbTransferContext<R, C extends AbstractContainerMenu> implements IR
     }
 
     @Override
-    public RecipeType<R> getRecipeType() {
+    public IRecipeType<R> getRecipeType() {
         return type;
     }
 

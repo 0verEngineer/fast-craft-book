@@ -7,7 +7,7 @@ import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -115,7 +115,7 @@ public final class JeiRecipeExtractor {
      * Categories that only display information (tag contents, item info, fuel values) and never
      * describe something a player crafts.
      */
-    static boolean isInformational(ResourceLocation uid) {
+    static boolean isInformational(Identifier uid) {
         String path = uid.getPath();
         return path.startsWith("tag_recipes/")
                 || uid.toString().equals("jei:information")
@@ -212,7 +212,7 @@ public final class JeiRecipeExtractor {
         T recipe = (T) rawRecipe;
         String key = null;
         try {
-            ResourceLocation id = category.getRegistryName(recipe);
+            Identifier id = category.getRegistryName(recipe);
             if (id != null) {
                 key = category.getRecipeType().getUid() + "|" + id;
             }
@@ -225,8 +225,8 @@ public final class JeiRecipeExtractor {
         Recipe<?> vanilla = rawRecipe instanceof RecipeHolder<?> holder ? holder.value() : null;
         if (vanilla instanceof CraftingRecipe crafting) {
             try {
-                fits2 = crafting.canCraftInDimensions(2, 2);
-                fits3 = crafting.canCraftInDimensions(3, 3);
+                fits2 = RecipeInputs.fits(crafting, 2);
+                fits3 = RecipeInputs.fits(crafting, 3);
             } catch (RuntimeException ignored) {
                 // keep permissive defaults
             }
@@ -271,7 +271,7 @@ public final class JeiRecipeExtractor {
         return inputs.input(catId, new int[][]{null}, new boolean[]{true}, null, result, key, rawRecipe, fits2, fits3, true);
     }
 
-    private static final ResourceLocation BREWING = ResourceLocation.withDefaultNamespace("brewing");
+    private static final Identifier BREWING = Identifier.withDefaultNamespace("brewing");
 
     private static boolean containsSlot(List<int[]> slots, int[] ids) {
         for (int[] s : slots) {

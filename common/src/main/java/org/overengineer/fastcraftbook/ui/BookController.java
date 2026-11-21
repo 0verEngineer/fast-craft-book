@@ -68,11 +68,22 @@ public final class BookController {
         return p != null && p.screen() == screen ? p : null;
     }
 
-    /** After the screen rendered. */
+    /**
+     * After the screen's background, before its contents: the side panel draws here, so the
+     * host's slots, the item on the cursor and every tooltip (their own strata) stay above it.
+     */
+    public static void onRenderBackground(Screen screen, GuiGraphics g, int mouseX, int mouseY) {
+        BookPanel p = current(screen);
+        if (p != null) {
+            p.render(g, mouseX, mouseY, false);
+        }
+    }
+
+    /** After the screen rendered: the fullscreen book draws here, above everything. */
     public static void onRender(Screen screen, GuiGraphics g, int mouseX, int mouseY) {
         BookPanel p = current(screen);
         if (p != null) {
-            p.render(g, mouseX, mouseY);
+            p.render(g, mouseX, mouseY, true);
         }
     }
 
@@ -119,7 +130,7 @@ public final class BookController {
     }
 
     /** Before the screen handles a typed character; true = consumed. */
-    public static boolean onChar(Screen screen, char codePoint, int modifiers) {
+    public static boolean onChar(Screen screen, int codePoint, int modifiers) {
         BookPanel p = current(screen);
         if (p != null && p.charTyped(codePoint, modifiers)) {
             return true;

@@ -5,7 +5,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -79,13 +79,13 @@ public final class DevTest {
         if (mc.getLevelSource().levelExists(WORLD)) {
             mc.createWorldOpenFlows().openWorld(WORLD, () -> mc.setScreen(new TitleScreen()));
         } else {
-            GameRules rules = new GameRules();
-            rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-            rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+            GameRules rules = new GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures());
+            rules.set(GameRules.ADVANCE_TIME, false, null);
+            rules.set(GameRules.SPAWN_MOBS, false, null);
             LevelSettings settings = new LevelSettings(WORLD, GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, rules,
                     WorldDataConfiguration.DEFAULT);
             mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(1L, false, false),
-                    access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()
+                    access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value()
                             .createWorldDimensions(),
                     new TitleScreen());
         }
@@ -109,8 +109,7 @@ public final class DevTest {
     /** Right after the book's render hook. */
     public static void afterBook(GuiGraphics g) {
         if (measureBook) {
-            g.flush();
-            org.lwjgl.opengl.GL11.glFinish();
+            // since 1.21.6 the book only records what to draw; vanilla draws it later in the frame
             bookNanos += System.nanoTime() - bookStart;
             bookFrames++;
         }
@@ -154,7 +153,7 @@ public final class DevTest {
         }
         server.execute(() -> {
             net.minecraft.server.level.ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-            net.minecraft.server.level.ServerLevel level = p.serverLevel();
+            net.minecraft.server.level.ServerLevel level = p.level();
             net.minecraft.core.BlockPos pos = p.blockPosition().offset(dx, 0, 2);
             level.setBlockAndUpdate(pos, block.defaultBlockState());
             net.minecraft.world.MenuProvider provider = level.getBlockState(pos).getMenuProvider(level, pos);
@@ -201,10 +200,10 @@ public final class DevTest {
             return;
         }
         var inv = mc.player.getInventory();
-        int[] ids = new int[inv.items.size()];
+        int[] ids = new int[inv.getNonEquipmentItems().size()];
         int[] am = new int[ids.length];
         int n = 0;
-        for (var stack : inv.items) {
+        for (var stack : inv.getNonEquipmentItems()) {
             if (!stack.isEmpty()) {
                 ids[n] = net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(stack.getItem());
                 am[n++] = stack.getCount();

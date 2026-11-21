@@ -11,7 +11,9 @@ import org.lwjgl.glfw.GLFW;
  * F8 / Shift+F8 are unbound in the pack (F6 is taken by Ars Nouveau).
  */
 public final class Keys {
-    public static final String CATEGORY = "key.categories.fastcraftbook";
+    /** Shown as "key.category.fastcraftbook.main" (since 1.21.9 categories are ids registered by the loader). */
+    public static final KeyMapping.Category CATEGORY = Platform.get().keyCategory(
+            net.minecraft.resources.Identifier.fromNamespaceAndPath("fastcraftbook", "main"));
 
     public static final KeyMapping TOGGLE_BOOK = Platform.get().keyMapping("key.fastcraftbook.toggle", GLFW.GLFW_KEY_F8, false, CATEGORY);
     public static final KeyMapping FULLSCREEN = Platform.get().keyMapping("key.fastcraftbook.fullscreen", GLFW.GLFW_KEY_F8, true, CATEGORY);

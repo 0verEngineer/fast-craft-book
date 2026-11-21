@@ -35,7 +35,7 @@ final class SettingsTests {
             }
             Button section = find(mc.screen, b -> b.isActive() && !b.getMessage().getString().equals(Component.translatable("gui.done").getString()));
             s.check(section != null, "the settings screen offers the client section");
-            if (section != null) section.onPress();
+            if (section != null) section.onPress(new net.minecraft.client.input.KeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0));
         });
         s.step("settings: section screen", 100, mc -> mc.screen != null && regenerate(mc.screen) != null);
         s.run("settings: regenerate", mc -> {
@@ -44,7 +44,7 @@ final class SettingsTests {
             s.screenshot(mc, "settings-regenerate");
             before[0] = BookRuntime.index().recipeCount;
             s.check(cacheFiles() > 0, "an index cache file exists before (" + cacheFiles() + ")");
-            b.onPress();
+            b.onPress(new net.minecraft.client.input.KeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0));
             s.check(BookRuntime.index() == null, "the button drops the index");
             s.check(cacheFiles() == 0, "and deletes the disk cache (" + cacheFiles() + ")");
             s.check(!b.active, "the button is greyed out after the click");

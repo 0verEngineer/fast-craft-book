@@ -24,7 +24,7 @@ public final class CycleLock {
         if (key.getType() != InputConstants.Type.KEYSYM || key.getValue() == InputConstants.UNKNOWN.getValue()) {
             return false;
         }
-        return InputConstants.isKeyDown(mc.getWindow().getWindow(), key.getValue());
+        return InputConstants.isKeyDown(mc.getWindow(), key.getValue());
     }
 
     /** Current rotation step, used as index modulo the number of alternatives. */

@@ -5,10 +5,10 @@ import me.shedaniel.rei.api.common.entry.EntryIngredient;
 import me.shedaniel.rei.api.common.entry.EntryStack;
 import me.shedaniel.rei.api.common.entry.type.VanillaEntryTypes;
 import me.shedaniel.rei.api.client.registry.category.CategoryRegistry;
-import me.shedaniel.rei.plugin.common.displays.crafting.DefaultCraftingDisplay;
+import me.shedaniel.rei.plugin.common.displays.crafting.CraftingDisplay;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
@@ -72,7 +72,7 @@ final class ReiRecipeExtractor {
      * The category id the index uses, the same as JEI and EMI ("minecraft:crafting"): REI names
      * some of its vanilla categories "minecraft:plugins/..." and two of them differently.
      */
-    static String uid(ResourceLocation id) {
+    static String uid(Identifier id) {
         String path = id.getPath();
         if (id.getNamespace().equals("minecraft") && path.startsWith("plugins/")) {
             path = path.substring("plugins/".length());
@@ -180,8 +180,13 @@ final class ReiRecipeExtractor {
             return h;
         }
         try {
-            if (display instanceof DefaultCraftingDisplay<?> crafting) {
-                return crafting.getOptionalRecipe().orElse(null);
+            // REI 21 displays only name their recipe; the recipe objects exist only on the (integrated) server
+            var location = display.getDisplayLocation();
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            var server = mc.hasSingleplayerServer() ? mc.getSingleplayerServer() : null;
+            if (location.isPresent() && server != null) {
+                return server.getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(
+                        net.minecraft.core.registries.Registries.RECIPE, location.get())).orElse(null);
             }
         } catch (RuntimeException ignored) {
             // no vanilla object
@@ -198,9 +203,9 @@ final class ReiRecipeExtractor {
         boolean fits3 = true;
         try {
             if (vanilla instanceof CraftingRecipe crafting) {
-                fits2 = crafting.canCraftInDimensions(2, 2);
-                fits3 = crafting.canCraftInDimensions(3, 3);
-            } else if (display instanceof DefaultCraftingDisplay<?> crafting) {
+                fits2 = RecipeInputs.fits(crafting, 2);
+                fits3 = RecipeInputs.fits(crafting, 3);
+            } else if (display instanceof CraftingDisplay crafting) {
                 fits2 = crafting.getWidth() <= 2 && crafting.getHeight() <= 2;
                 fits3 = crafting.getWidth() <= 3 && crafting.getHeight() <= 3;
             }

@@ -8,7 +8,7 @@ import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
@@ -22,7 +22,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -48,16 +48,16 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
     private static final int COUNT = Integer.getInteger("fastcraftbook.synthetic", 0);
 
     @Override
-    public ResourceLocation getPluginUid() {
-        return ResourceLocation.fromNamespaceAndPath("fastcraftbook", "devtest_synthetic");
+    public Identifier getPluginUid() {
+        return Identifier.fromNamespaceAndPath("fastcraftbook", "devtest_synthetic");
     }
 
     /** A recipe of the render-thread-only test category: one input, one output. */
     public record RenderOnlyRecipe(Item input, Item output) {
     }
 
-    public static final RecipeType<RenderOnlyRecipe> RENDER_ONLY =
-            RecipeType.create("fcbtest", "render_only", RenderOnlyRecipe.class);
+    public static final IRecipeType<RenderOnlyRecipe> RENDER_ONLY =
+            IRecipeType.create("fcbtest", "render_only", RenderOnlyRecipe.class);
 
     /**
      * Like a mod category that only works on the render thread: setRecipe throws elsewhere. The
@@ -65,7 +65,7 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
      */
     private static final class RenderOnlyCategory implements IRecipeCategory<RenderOnlyRecipe> {
         @Override
-        public RecipeType<RenderOnlyRecipe> getRecipeType() {
+        public IRecipeType<RenderOnlyRecipe> getRecipeType() {
             return RENDER_ONLY;
         }
 
@@ -122,7 +122,7 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
             NonNullList<Ingredient> ings = NonNullList.create();
             for (int k = 0; k < n; k++) {
                 if (rnd.nextDouble() < 0.3) {
-                    ings.add(Ingredient.of(tags.get(rnd.nextInt(tags.size()))));
+                    ings.add(Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(tags.get(rnd.nextInt(tags.size())))));
                 } else {
                     // skewed towards a popular subset
                     int idx = (int) (Math.pow(rnd.nextDouble(), 3) * items.size());
@@ -131,7 +131,8 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
             }
             ItemStack result = new ItemStack(items.get(rnd.nextInt(items.size())), 1 + rnd.nextInt(4));
             ShapelessRecipe recipe = new ShapelessRecipe("", CraftingBookCategory.MISC, result, ings);
-            recipes.add(new RecipeHolder<>(ResourceLocation.fromNamespaceAndPath("fcbtest", "synthetic_" + i), recipe));
+            recipes.add(new RecipeHolder<>(net.minecraft.resources.ResourceKey.create(Registries.RECIPE,
+                    Identifier.fromNamespaceAndPath("fcbtest", "synthetic_" + i)), recipe));
         }
         registration.addRecipes(RecipeTypes.CRAFTING, recipes);
     }
@@ -146,8 +147,8 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
         if (connection == null) {
             return;
         }
-        var enchantments = connection.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
-        Enchantment sharpness = enchantments.get(Enchantments.SHARPNESS);
+        var enchantments = connection.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        Enchantment sharpness = enchantments.getValue(Enchantments.SHARPNESS);
         if (sharpness == null) {
             return;
         }
@@ -157,6 +158,6 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
         book.set(DataComponents.STORED_ENCHANTMENTS, m.toImmutable());
         registration.addRecipes(RecipeTypes.ANVIL, List.of(registration.getVanillaRecipeFactory()
                 .createAnvilRecipe(new ItemStack(Items.IRON_SWORD), List.of(book), List.of(new ItemStack(Items.IRON_SWORD)),
-                        ResourceLocation.fromNamespaceAndPath("fcbtest", "direct_holder_book"))));
+                        Identifier.fromNamespaceAndPath("fcbtest", "direct_holder_book"))));
     }
 }

@@ -1,13 +1,19 @@
 package org.overengineer.fastcraftbook.viewer;
 
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.SingleItemRecipe;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.index.RecipeInput;
@@ -22,10 +28,55 @@ import java.util.Locale;
  * name, mod and result key.
  */
 public final class RecipeInputs {
-    private final RegistryAccess registryAccess;
+    private final ContextMap displayContext;
 
     public RecipeInputs(RegistryAccess registryAccess) {
-        this.registryAccess = registryAccess;
+        this.displayContext = displayContext(registryAccess);
+    }
+
+    /** What a recipe display needs to resolve its slots (no fuel values: they are only on a level). */
+    public static ContextMap displayContext(HolderLookup.Provider registries) {
+        return new ContextMap.Builder().withParameter(SlotDisplayContext.REGISTRIES, registries).create(SlotDisplayContext.CONTEXT);
+    }
+
+    /**
+     * The ingredients of a recipe, one per filled grid position (blank positions of a shaped recipe
+     * left out); empty for recipes vanilla cannot place (special recipes).
+     */
+    public static List<Ingredient> ingredients(Recipe<?> recipe) {
+        PlacementInfo placement = recipe.placementInfo();
+        return placement.isImpossibleToPlace() ? List.of() : placement.ingredients();
+    }
+
+    /** True if a crafting recipe fits an n x n grid (canCraftInDimensions is gone since 1.21.2). */
+    public static boolean fits(CraftingRecipe recipe, int n) {
+        if (recipe instanceof ShapedRecipe shaped) {
+            return shaped.getWidth() <= n && shaped.getHeight() <= n;
+        }
+        if (recipe.isSpecial()) {
+            return true; // decided by the recipe's own matching, keep it permissive
+        }
+        return ingredients(recipe).size() <= n * n;
+    }
+
+    /** Item ids an ingredient accepts. */
+    public static int[] itemIds(Ingredient ingredient) {
+        return ingredient.items().mapToInt(h -> BuiltInRegistries.ITEM.getId(h.value())).toArray();
+    }
+
+    /** The result of a recipe (its first display), or empty. Since 1.21.2 recipes have no result getter. */
+    public static ItemStack result(Recipe<?> recipe, ContextMap context) {
+        try {
+            for (RecipeDisplay display : recipe.display()) {
+                ItemStack stack = display.result().resolveForFirstStack(context);
+                if (!stack.isEmpty()) {
+                    return stack;
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // a broken display: no result
+        }
+        return ItemStack.EMPTY;
     }
 
     public static boolean isPlainVanilla(Recipe<?> recipe) {
@@ -36,18 +87,14 @@ public final class RecipeInputs {
     }
 
     public @Nullable RecipeInput fromVanilla(Recipe<?> recipe, int catId, String key, Object handle, boolean fits2, boolean fits3) {
-        List<Ingredient> ingredients = recipe.getIngredients();
+        List<Ingredient> ingredients = ingredients(recipe);
         List<int[]> slots = new ArrayList<>(ingredients.size());
         List<Boolean> always = new ArrayList<>(ingredients.size());
         for (Ingredient ingredient : ingredients) {
             if (ingredient.isEmpty()) {
                 continue; // blank position in a shaped recipe
             }
-            ItemStack[] items = ingredient.getItems();
-            int[] ids = new int[items.length];
-            for (int i = 0; i < items.length; i++) {
-                ids[i] = itemId(items[i]);
-            }
+            int[] ids = itemIds(ingredient);
             slots.add(ids);
             always.add(org.overengineer.fastcraftbook.platform.Platform.get().isCustomIngredient(ingredient) || ids.length == 0);
         }
@@ -82,12 +129,7 @@ public final class RecipeInputs {
     }
 
     public ItemStack safeResult(Recipe<?> recipe) {
-        try {
-            ItemStack stack = recipe.getResultItem(registryAccess);
-            return stack == null ? ItemStack.EMPTY : stack;
-        } catch (RuntimeException e) {
-            return ItemStack.EMPTY;
-        }
+        return result(recipe, displayContext);
     }
 
     public static int itemId(ItemStack stack) {

@@ -25,7 +25,7 @@ subprojects {
     }
 
     java {
-        toolchain.languageVersion = JavaLanguageVersion.of(21)
+        toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
     }
 
     loom {
@@ -49,15 +49,13 @@ subprojects {
 
     dependencies {
         minecraft "com.mojang:minecraft:${minecraft_version}"
-        mappings loom.layered() {
-            officialMojangMappings()
-            parchment("org.parchmentmc.data:parchment-${parchment_minecraft_version}:${parchment_version}@zip")
-        }
+        // no Parchment release for 1.21.11 yet: Mojang's names only
+        mappings loom.officialMojangMappings()
     }
 
     tasks.withType(JavaCompile).configureEach {
         options.encoding = 'UTF-8'
-        options.release = 21
+        options.release = java_version as int
         options.compilerArgs << '-Xlint:deprecation'
     }
 }
@@ -207,6 +205,7 @@ ext.devtestWatchdog = { Project p, String runDir ->
             long started = System.currentTimeMillis()
             def markers = ['Error during pre-loading phase', 'Missing or unsupported mandatory dependencies',
                            'Failed to wait for future Mod Construction', 'to a broken mod state', 'Crash report saved to',
+                           'Failed to start FML', // FML 10 (NeoForge 21.9+), e.g. a split package
                            // Fabric
                            'Incompatible mods found', 'Mod resolution encountered', 'Could not execute entrypoint stage']
             def stopGame = {

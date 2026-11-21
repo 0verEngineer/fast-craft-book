@@ -30,6 +30,15 @@ final class SearchTests {
         return true;
     }
 
+    /** The first few result names of the list, for failure messages. */
+    private static String names(BookPanel p) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < Math.min(3, p.debugListSize()); i++) {
+            sb.append(i == 0 ? "" : ", ").append(name(p.debugEntryRecipe(i)));
+        }
+        return sb.toString();
+    }
+
     private static String name(int r) {
         return BookRuntime.index().recipeSearchName[r];
     }
@@ -76,20 +85,27 @@ final class SearchTests {
                             + ", tooltip " + syntax.tooltip() + ")");
             p.debugSearch(syntax.tag() + "planks");
             s.check(p.debugListSize() > 0, "'" + syntax.tag() + "planks' finds plank recipes (" + p.debugListSize() + ")");
-            // tooltips: banner patterns are all called "Banner Pattern", the pattern is only in the tooltip
-            p.debugSearch(syntax.tooltip() + "\"flower charge\"");
+            // tooltips: "attack speed" is only in the tooltip of weapons and tools (banner patterns and smithing
+            // templates, used before, carry their pattern or upgrade in the item name since 1.21.5)
+            p.debugSearch(syntax.tooltip() + "\"attack speed\"");
         });
         s.step("search: tooltips read", 20 * 60, mc -> !Scenarios.panel().debugSearchPending());
         s.run("search: tooltip", mc -> {
             BookPanel p = Scenarios.panel();
             p.debugRefresh(); // the list is rebuilt on the next frame after the tooltips are read
-            int pattern = BuiltInRegistries.ITEM.getId(Items.FLOWER_BANNER_PATTERN);
-            s.checkReal(all(p, r -> BookRuntime.index().recipeResultItem[r] == pattern),
-                    "'" + ItemSearch.syntax().tooltip() + "\"flower charge\"' finds the flower banner pattern by its tooltip ("
-                            + p.debugListSize() + ")");
+            int sword = BuiltInRegistries.ITEM.getId(Items.GOLDEN_SWORD);
+            boolean swordFound = false;
+            for (int i = 0; i < p.debugListSize(); i++) {
+                swordFound |= BookRuntime.index().recipeResultItem[p.debugEntryRecipe(i)] == sword;
+            }
+            s.checkReal(swordFound && all(p, r -> !(BuiltInRegistries.ITEM.byId(BookRuntime.index().recipeResultItem[r])
+                            instanceof net.minecraft.world.item.BlockItem)),
+                    "'" + ItemSearch.syntax().tooltip() + "\"attack speed\"' finds weapons and tools (the golden sword) by their tooltip ("
+                            + p.debugListSize() + ": " + names(p) + ")");
             s.screenshot(mc, "search-tooltip");
-            p.debugSearch("\"flower charge\"");
-            s.check(p.debugListSize() == 0, "without the prefix the tooltip is not searched (" + p.debugListSize() + ")");
+            p.debugSearch("\"attack speed\"");
+            s.check(p.debugListSize() == 0, "without the prefix the tooltip is not searched (" + p.debugListSize() + ": "
+                    + names(p) + ")");
             p.debugSearch("");
             FastCraftBookConfig.setValue(FastCraftBookConfig.ID_SEARCH_MODE, SearchQuery.Mode.REQUIRE_PREFIX);
             FastCraftBookConfig.setValue(FastCraftBookConfig.TAB_SEARCH_MODE, SearchQuery.Mode.REQUIRE_PREFIX);

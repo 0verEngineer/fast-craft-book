@@ -6,7 +6,7 @@ import mezz.jei.api.gui.handlers.IGlobalGuiHandler;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.FastCraftBookClient;
 import org.overengineer.fastcraftbook.ui.BookController;
@@ -17,10 +17,10 @@ import java.util.Collection;
 /** JEI entry point: registers {@link JeiViewer} and reports when JEI's runtime comes and goes. */
 @JeiPlugin
 public final class JeiIntegration implements IModPlugin {
-    private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(FastCraftBookClient.MOD_ID, "main");
+    private static final Identifier UID = Identifier.fromNamespaceAndPath(FastCraftBookClient.MOD_ID, "main");
 
     @Override
-    public ResourceLocation getPluginUid() {
+    public Identifier getPluginUid() {
         return UID;
     }
 

@@ -4,6 +4,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.RecipeBookMenu;
+import net.minecraft.world.item.crafting.display.RecipeDisplayId;
+import org.overengineer.fastcraftbook.feature.VanillaRecipeBook;
+
+import java.util.List;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
@@ -62,9 +66,11 @@ public final class TransferService {
             return ClickTransfer.transfer(menu, idx, recipe, doTransfer);
         }
         RecipeHolder<?> holder = handle == null ? null : viewer.vanillaRecipe(handle);
-        if (menu instanceof RecipeBookMenu<?, ?> && holder != null) {
+        // vanilla's own placement needs the recipe's display id, known only in singleplayer (VanillaRecipeBook)
+        var displayIds = menu instanceof RecipeBookMenu && holder != null ? VanillaRecipeBook.displayIds(holder) : List.<RecipeDisplayId>of();
+        if (!displayIds.isEmpty()) {
             if (doTransfer) {
-                mc.gameMode.handlePlaceRecipe(menu.containerId, holder, max);
+                mc.gameMode.handlePlaceRecipe(menu.containerId, displayIds.getFirst(), max);
             }
             return Result.TRANSFERRED;
         }

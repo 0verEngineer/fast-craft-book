@@ -1,6 +1,6 @@
 {
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
-  "ingredients": [{"item": "minecraft:magenta_wool"}],
+  "ingredients": ["minecraft:magenta_wool"],
   "result": {"id": "minecraft:string", "count": 4}
 }
