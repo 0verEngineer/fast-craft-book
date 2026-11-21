@@ -44,6 +44,12 @@ final class NeoForgeDevTest implements DevHooks {
     public List<Supplier<TestNetwork>> storageNetworks() {
         List<Supplier<TestNetwork>> out = new ArrayList<>();
         Platform p = Platform.get();
+        if (p.isModLoaded("ae2")) {
+            out.add(() -> new Ae2TestNetwork());
+        }
+        if (p.isModLoaded("refinedstorage")) {
+            out.add(() -> new RefinedStorageTestNetwork());
+        }
         if (p.isModLoaded("sophisticatedstorage")) {
             out.add(() -> new SophisticatedTestStorage());
         }

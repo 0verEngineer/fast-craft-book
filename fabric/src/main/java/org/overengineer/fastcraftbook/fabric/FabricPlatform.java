@@ -121,6 +121,15 @@ final class FabricPlatform implements Platform {
 
     @Override
     public List<NetworkStock> storageAdapters() {
-        return new ArrayList<>(); // no storage mod has a Fabric build for 1.21.11
+        List<NetworkStock> list = new ArrayList<>();
+        // AE2, Mekanism and Sophisticated have no Fabric build
+        if (isModLoaded("refinedstorage")) {
+            try {
+                list.add(new org.overengineer.fastcraftbook.compat.RefinedStorageStock());
+            } catch (LinkageError e) {
+                // a version with a different API: the integration is simply off
+            }
+        }
+        return list;
     }
 }
