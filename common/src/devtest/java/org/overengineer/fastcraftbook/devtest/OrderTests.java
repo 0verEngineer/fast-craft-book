@@ -34,7 +34,7 @@ final class OrderTests {
         });
         // a fixed sleep was not enough on a busy machine: the book was built from the previous test's
         // inventory (stone in front, kept there by the stable order)
-        s.step("order: inventory arrived", 200, mc -> {
+        s.step("order: inventory arrived", 600, mc -> {
             var inv = mc.player.getInventory();
             return inv.countItem(net.minecraft.world.item.Items.STICK) == 8 && inv.countItem(net.minecraft.world.item.Items.GOLD_INGOT) == 8
                     && inv.countItem(net.minecraft.world.item.Items.COBBLESTONE) == 16 && inv.countItem(net.minecraft.world.item.Items.STONE) == 0;
