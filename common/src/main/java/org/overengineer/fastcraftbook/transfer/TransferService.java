@@ -58,12 +58,15 @@ public final class TransferService {
         Object handle = idx.recipeHandle[recipe];
         Object cat = idx.categoryHandle[idx.recipeCategoryId[recipe]];
         AbstractContainerMenu menu = screen.getMenu();
+        if (ClickTransfer.prefers(menu, idx.categoryUid[idx.recipeCategoryId[recipe]])) {
+            return ClickTransfer.transfer(menu, idx, recipe, max, doTransfer);
+        }
         Result r = cat == null ? Result.NO_HANDLER : viewer.transfer(screen, cat, handle, max, doTransfer);
         if (r != Result.NO_HANDLER) {
             return r;
         }
         if (ClickTransfer.supports(menu, idx.categoryUid[idx.recipeCategoryId[recipe]])) {
-            return ClickTransfer.transfer(menu, idx, recipe, doTransfer);
+            return ClickTransfer.transfer(menu, idx, recipe, max, doTransfer);
         }
         RecipeHolder<?> holder = handle == null ? null : viewer.vanillaRecipe(handle);
         // vanilla's own placement needs the recipe's display id, known only in singleplayer (VanillaRecipeBook)

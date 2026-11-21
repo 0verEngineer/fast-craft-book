@@ -3,8 +3,9 @@ package org.overengineer.fastcraftbook.transfer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.AbstractFurnaceMenu;
 import net.minecraft.world.inventory.BrewingStandMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.ItemStack;
@@ -34,11 +35,29 @@ public final class ClickTransfer {
     /** True if this menu and category can be served by clicks. */
     public static boolean supports(AbstractContainerMenu menu, String categoryUid) {
         return menu instanceof BrewingStandMenu && categoryUid.equals("minecraft:brewing")
-                || menu instanceof SmithingMenu && categoryUid.equals("minecraft:smithing");
+                || menu instanceof SmithingMenu && categoryUid.equals("minecraft:smithing")
+                || prefers(menu, categoryUid);
     }
 
+    /**
+     * Stations where these clicks are used even when the viewer has a handler: the vanilla furnaces.
+     * JEI 29 (26.1) refuses its own furnace transfer on the server ("invalid slots, they are fake
+     * slots (recipe outputs): 0"), so the book moves the input itself.
+     */
+    public static boolean prefers(AbstractContainerMenu menu, String categoryUid) {
+        return menu instanceof AbstractFurnaceMenu && COOKING.contains(categoryUid);
+    }
+
+    private static final java.util.Set<String> COOKING = java.util.Set.of("minecraft:smelting", "minecraft:blasting",
+            "minecraft:smoking");
+    private static final int FURNACE_INPUT = AbstractFurnaceMenu.INGREDIENT_SLOT;
+    private static final int FURNACE_INVENTORY = AbstractFurnaceMenu.SLOT_COUNT;
+
     /** Index-based transfer for {@link #supports supported} stations. */
-    static TransferService.Result transfer(AbstractContainerMenu menu, RecipeIndex idx, int recipe, boolean doTransfer) {
+    static TransferService.Result transfer(AbstractContainerMenu menu, RecipeIndex idx, int recipe, boolean max, boolean doTransfer) {
+        if (menu instanceof AbstractFurnaceMenu) {
+            return cook(menu, idx, recipe, max, doTransfer) ? TransferService.Result.TRANSFERRED : TransferService.Result.REFUSED;
+        }
         if (menu instanceof BrewingStandMenu brewing) {
             Predicate<ItemStack> bottle = null;
             Predicate<ItemStack> ingredient = null;
@@ -109,8 +128,8 @@ public final class ClickTransfer {
                 break;
             }
             // potions do not stack: one click picks the bottle up, one puts it down
-            mc.gameMode.handleInventoryMouseClick(id, source, 0, ClickType.PICKUP, mc.player);
-            mc.gameMode.handleInventoryMouseClick(id, b, 0, ClickType.PICKUP, mc.player);
+            mc.gameMode.handleContainerInput(id, source, 0, ContainerInput.PICKUP, mc.player);
+            mc.gameMode.handleContainerInput(id, b, 0, ContainerInput.PICKUP, mc.player);
             used = source;
         }
         return true;
@@ -148,13 +167,46 @@ public final class ClickTransfer {
         return true;
     }
 
+    /** Moves one item of the input (the whole stack with {@code max}) into the furnace's input slot. */
+    private static boolean cook(AbstractContainerMenu menu, RecipeIndex idx, int recipe, boolean max, boolean doTransfer) {
+        Minecraft mc = Minecraft.getInstance();
+        int from = idx.recipeSlotOffsets[recipe];
+        if (mc.player == null || mc.gameMode == null || !menu.getCarried().isEmpty()
+                || idx.recipeSlotOffsets[recipe + 1] == from) {
+            return false;
+        }
+        int ing = idx.recipeSlotIng[from];
+        Predicate<ItemStack> p = s -> matches(idx, ing, s);
+        Slot input = menu.getSlot(FURNACE_INPUT);
+        if (input.hasItem() && !p.test(input.getItem())) {
+            return false; // something else is being smelted
+        }
+        int source = find(menu, p, FURNACE_INVENTORY, -1);
+        if (source < 0) {
+            return false;
+        }
+        if (doTransfer) {
+            if (max) {
+                int id = menu.containerId;
+                mc.gameMode.handleContainerInput(id, source, 0, ContainerInput.PICKUP, mc.player);
+                mc.gameMode.handleContainerInput(id, FURNACE_INPUT, 0, ContainerInput.PICKUP, mc.player);
+                if (!menu.getCarried().isEmpty()) {
+                    mc.gameMode.handleContainerInput(id, source, 0, ContainerInput.PICKUP, mc.player);
+                }
+            } else {
+                placeOne(menu, source, FURNACE_INPUT);
+            }
+        }
+        return true;
+    }
+
     /** Picks up the stack, drops exactly one into the target slot, puts the rest back. */
     private static void placeOne(AbstractContainerMenu menu, int source, int target) {
         Minecraft mc = Minecraft.getInstance();
         int id = menu.containerId;
-        mc.gameMode.handleInventoryMouseClick(id, source, 0, ClickType.PICKUP, mc.player);
-        mc.gameMode.handleInventoryMouseClick(id, target, 1, ClickType.PICKUP, mc.player);
-        mc.gameMode.handleInventoryMouseClick(id, source, 0, ClickType.PICKUP, mc.player);
+        mc.gameMode.handleContainerInput(id, source, 0, ContainerInput.PICKUP, mc.player);
+        mc.gameMode.handleContainerInput(id, target, 1, ContainerInput.PICKUP, mc.player);
+        mc.gameMode.handleContainerInput(id, source, 0, ContainerInput.PICKUP, mc.player);
     }
 
     /** First inventory slot (from {@code first}, after {@code after}) holding a matching stack, or -1. */
