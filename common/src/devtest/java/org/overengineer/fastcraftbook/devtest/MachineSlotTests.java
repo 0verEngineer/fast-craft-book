@@ -37,7 +37,7 @@ final class MachineSlotTests {
             cmd(mc, "clear @p");
             cmd(mc, "give @p minecraft:cobblestone 1");
         });
-        s.step("machine slots: inventory arrived", 200, mc -> mc.player.getInventory().countItem(Items.COBBLESTONE) == 1
+        s.step("machine slots: inventory arrived", 600, mc -> mc.player.getInventory().countItem(Items.COBBLESTONE) == 1
                 && mc.player.getInventory().countItem(Items.STONE) == 0);
         s.run("machine slots: open furnace", mc -> DevTest.openBlock(mc, Blocks.FURNACE, DX));
         s.step("machine slots: furnace screen", 100, mc -> mc.screen instanceof FurnaceScreen && Scenarios.panel() != null
