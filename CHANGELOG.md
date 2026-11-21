@@ -9,6 +9,8 @@
 - JEI 29 refuses its own furnace transfer on the server, so a click on a smelting, blasting or
   smoking recipe moved nothing. For the vanilla furnaces the book now moves the input itself (one
   item, the whole stack with Shift), clearing another item out of the input slot first.
+- AE2 terminals (AE2 26.1) and Refined Storage grids (Refined Storage 3.2, NeoForge and Fabric)
+  count their network contents again, as on 1.21.1; Sophisticated Storage as on 1.21.11.
 
 ### Minecraft 1.21.11
 

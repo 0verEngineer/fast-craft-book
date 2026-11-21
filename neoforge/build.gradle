@@ -115,8 +115,14 @@ dependencies {
         devMod("maven.modrinth:cloth-config:${clothconfig_modrinth_version}")
     }
 
-    // Storage (neoforge/compat): of the set only Sophisticated has a 1.21.11 build
+    // Storage (neoforge/compat): AE2, Refined Storage and Sophisticated have 26.1.2 builds, Mekanism not
+    compileOnly "maven.modrinth:ae2:${ae2_modrinth_version}"
+    compileOnly "maven.modrinth:refined-storage:${refinedstorage_modrinth_version}"
+    compileOnly 'org.apiguardian:apiguardian-api:1.1.2' // annotations used in Refined Storage's API
     compileOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
+    devtestCompileOnly "maven.modrinth:ae2:${ae2_modrinth_version}"
+    devtestCompileOnly "maven.modrinth:refined-storage:${refinedstorage_modrinth_version}"
+    devtestCompileOnly 'org.apiguardian:apiguardian-api:1.1.2'
     devtestCompileOnly "maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}"
     devtestCompileOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
     devtestCompileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
@@ -124,6 +130,13 @@ dependencies {
     if (providers.gradleProperty('storage').isPresent()) {
         devMod("maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}")
         devMod("maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}")
+        devMod("maven.modrinth:ae2:${ae2_modrinth_version}")
+        devMod("maven.modrinth:guideme:${guideme_modrinth_version}")
+        devMod("maven.modrinth:refined-storage:${refinedstorage_modrinth_version}")
+        // each storage mod's integration for the viewers in the runtime (AE2 brings its own; RS has no REI one here)
+        if (viewers.contains('jei')) {
+            devMod("maven.modrinth:refined-storage-jei-integration:${refinedstorage_jei_modrinth_version}")
+        }
     }
 }
 

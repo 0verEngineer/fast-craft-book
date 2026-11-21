@@ -109,7 +109,9 @@ final class NeoForgePlatform implements Platform {
     @Override
     public List<NetworkStock> storageAdapters() {
         List<NetworkStock> list = new ArrayList<>();
-        // AE2, Refined Storage and Mekanism have no 1.21.11 build
+        // Mekanism has no 26.1.2 build
+        add(list, "ae2", () -> new org.overengineer.fastcraftbook.neoforge.compat.Ae2Stock());
+        add(list, "refinedstorage", () -> new org.overengineer.fastcraftbook.compat.RefinedStorageStock());
         add(list, "sophisticatedcore", () -> new SophisticatedStock());
         return list;
     }

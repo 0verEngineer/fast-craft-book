@@ -196,8 +196,10 @@ from the viewer (its server part, or the integrated server), the client recipe b
 display ids. `feature/VanillaRecipeBook` bridges the two (exact in singleplayer through the
 integrated server, by result item on a server). Recipe results come from `Recipe.display()`
 (`RecipeInputs.result`), ingredients from `placementInfo()` (`RecipeInputs.ingredients`).
-Storage on 26.1.2: only Sophisticated (NeoForge); the AE2, Refined Storage and Mekanism adapters
-are removed (AE2 and Refined Storage have builds for 26.x: to be restored from master).
+Storage on 26.1.2: AE2 26.1.x, Refined Storage 3.2.1 (also on Fabric) and Sophisticated, adapters
+as on master (`-Pstorage` runs all three; Refined Storage has no REI integration for 26.1.2). The
+Mekanism adapter is removed (no build). AE2's JEI transfer works without the separate
+`ae2jeiintegration` jar on 26.1.2.
 
 The index, transfer and lookups talk to a `RecipeViewer`: JEI (`viewer/jei/`), EMI
 (`viewer/emi/`) and REI (`viewer/rei/`), all optional dependencies. Without any viewer the book
