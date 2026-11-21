@@ -30,7 +30,14 @@ final class OrderTests {
                 cmd(mc, "give @p minecraft:" + g);
             }
         });
-        s.sleep(10);
+        // a fixed sleep was not enough on a busy machine: the book was built from the previous test's
+        // inventory (stone in front, kept there by the stable order)
+        s.step("order: inventory arrived", 200, mc -> {
+            var inv = mc.player.getInventory();
+            return inv.countItem(net.minecraft.world.item.Items.STICK) == 8 && inv.countItem(net.minecraft.world.item.Items.GOLD_INGOT) == 8
+                    && inv.countItem(net.minecraft.world.item.Items.COBBLESTONE) == 16 && inv.countItem(net.minecraft.world.item.Items.STONE) == 0;
+        });
+        s.sleep(5);
         open(s, "order: open crafting table");
         s.run("order: by result item", mc -> {
             BookPanel p = Scenarios.panel();

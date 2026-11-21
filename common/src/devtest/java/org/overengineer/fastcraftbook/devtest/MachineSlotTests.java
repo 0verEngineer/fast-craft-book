@@ -37,7 +37,8 @@ final class MachineSlotTests {
             cmd(mc, "clear @p");
             cmd(mc, "give @p minecraft:cobblestone 1");
         });
-        s.sleep(10);
+        s.step("machine slots: inventory arrived", 200, mc -> mc.player.getInventory().countItem(Items.COBBLESTONE) == 1
+                && mc.player.getInventory().countItem(Items.STONE) == 0);
         s.run("machine slots: open furnace", mc -> DevTest.openBlock(mc, Blocks.FURNACE, DX));
         s.step("machine slots: furnace screen", 100, mc -> mc.screen instanceof FurnaceScreen && Scenarios.panel() != null
                 && Scenarios.panel().debugListSize() > 0);
@@ -60,7 +61,8 @@ final class MachineSlotTests {
             BookPanel p = Scenarios.panel();
             AbstractContainerMenu menu = mc.player.containerMenu;
             s.check(menu.getSlot(0).getItem().is(Items.COBBLESTONE) && mc.player.getInventory().countItem(Items.COBBLESTONE) == 0,
-                    "machine slots: the cobblestone went into the input slot");
+                    "machine slots: the cobblestone went into the input slot (input " + menu.getSlot(0).getItem() + ", cobblestone left "
+                            + mc.player.getInventory().countItem(Items.COBBLESTONE) + ")");
             int pos = find(p, Items.STONE);
             s.check(pos >= 0 && p.debugEntryCraftable(pos), "machine slots: stone stays craftable while its ingredient is in the machine");
             // a finished result in the output slot
