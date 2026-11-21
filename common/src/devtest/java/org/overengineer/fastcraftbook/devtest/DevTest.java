@@ -37,6 +37,10 @@ public final class DevTest {
 
     /** After a screen was initialised. */
     public static void onScreenInit(Screen screen) {
+        if (SCENARIO != null && !worldRequested) {
+            // until the world is requested: which screens came up (a start that hangs shows where)
+            org.overengineer.fastcraftbook.Diagnostics.LOG.info("[devtest] screen {}", screen.getClass().getName());
+        }
         if (SCENARIO != null && !optionsSet) {
             optionsSet = true;
             Minecraft mc = Minecraft.getInstance();

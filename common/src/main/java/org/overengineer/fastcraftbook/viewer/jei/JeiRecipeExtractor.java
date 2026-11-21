@@ -120,6 +120,8 @@ public final class JeiRecipeExtractor {
         return path.startsWith("tag_recipes/")
                 || uid.toString().equals("jei:information")
                 || uid.toString().equals("minecraft:fuel")
+                // JEI 27+: one fuel category per furnace type
+                || uid.getNamespace().equals("minecraft") && path.endsWith("_fuel")
                 || uid.toString().equals("minecraft:compostable");
     }
 
