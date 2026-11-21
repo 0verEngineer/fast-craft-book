@@ -37,9 +37,9 @@ final class OrderTests {
             var inv = mc.player.getInventory();
             if (++waited[0] % 100 == 0) {
                 StringBuilder sb = new StringBuilder();
-                for (var st : inv.getNonEquipmentItems()) {
+                for (var st : inv.items) {
                     if (!st.isEmpty()) {
-                        sb.append(' ').append(st.getCount()).append('x').append(BuiltInRegistries.ITEM.getKey(st.getItem()).getPath());
+                        sb.append(' ').append(st.getCount()).append('x').append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).getPath());
                     }
                 }
                 s.log("  order: still waiting, inventory:" + sb + " menu=" + mc.player.containerMenu.getClass().getSimpleName()
