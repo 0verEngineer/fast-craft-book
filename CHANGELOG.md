@@ -69,6 +69,11 @@
 - Options changed from the book (instant craft, craftable only, search modes) took effect on
   Fabric only once Forge Config API Port's file watcher reported the save, sometimes not before the
   screen was reopened. The book now applies its own changes right away.
+- Two options changed from the book in quick succession (the "show all recipes" button, then
+  closing the inventory; two search modes) could leave the first one reverted in memory while
+  the file kept the new value: the file watcher's reload of the first save read the file before
+  the second save had replaced it. The book now keeps the values it set itself in the last seconds
+  over what such a reload brings.
 - Wrong or missing recipes in the book (an index built from an incomplete viewer, a stale cache)
   could only be fixed by deleting `fastcraftbook/cache` by hand and rejoining. The client settings
   now end with "Recipe data: Regenerate", which drops the index and the disk cache and builds them
