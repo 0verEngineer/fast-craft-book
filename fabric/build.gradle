@@ -104,7 +104,12 @@ dependencies {
         localRuntime "me.shedaniel.cloth:basic-math:${clothmath_version}"
     }
     localRuntime "maven.modrinth:modmenu:${modmenu_modrinth_version}"
-    // Storage: none of AE2, Refined Storage, Mekanism and Sophisticated has a Fabric build for 1.21.11
+    // Storage: of AE2, Refined Storage, Mekanism and Sophisticated only Refined Storage has a Fabric build
+    compileOnly "maven.modrinth:refined-storage:${refinedstorage_fabric_modrinth_version}"
+    compileOnly 'org.apiguardian:apiguardian-api:1.1.2'
+    devtestCompileOnly "maven.modrinth:refined-storage:${refinedstorage_fabric_modrinth_version}"
+    devtestCompileOnly 'org.apiguardian:apiguardian-api:1.1.2'
+    // no 26.3 build of Refined Storage for the dev runtime: -Pstorage adds nothing on Fabric
 }
 
 def replaceProperties = [

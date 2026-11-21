@@ -70,8 +70,8 @@ the storage's slots and the upgrade's grid count, a click fills the upgrade's gr
   few recipes in the book as in the viewer. The vanilla recipe-book packet (placement without a
   viewer handler), the "new recipe" markers and the exact "unlocked only" filter work in
   singleplayer; on a server "unlocked" is judged by the result item.
-- Storage terminals: on NeoForge Sophisticated Storage. The AE2 and Refined Storage adapters are not
-  enabled on 26.3 yet; none on Fabric.
+- Storage terminals: on NeoForge AE2 (26.3.2-alpha) and Sophisticated Storage. Refined Storage and
+  Mekanism have no 26.3 build (the Refined Storage adapter is in, for when it gets one); none on Fabric.
 
 ## Using the book
 
@@ -174,16 +174,15 @@ deletes the cache and builds the index again by hand.
 ./gradlew :neoforge:runTestClient   # automated in-game scenario on NeoForge, writes run-test/fcb-devtest.log
 ./gradlew :fabric:runTestClient     # the same on Fabric, writes run-test-fabric/fcb-devtest.log
 ./gradlew :neoforge:runTestClient -Psynthetic=100000   # same with 100k extra JEI recipes
-./gradlew :neoforge:runTestClient -Pstorage            # adds AE2, Refined Storage, Mekanism QIO and Sophisticated Storage
-./gradlew :neoforge:runTestClient -Pstorage -PstorageOnly=qio   # only one of them (ae2, refinedstorage, qio, sophisticated)
+./gradlew :neoforge:runTestClient -Pstorage            # adds AE2, Refined Storage and Sophisticated Storage
+./gradlew :neoforge:runTestClient -Pstorage -PstorageOnly=qio   # only one of them (ae2, refinedstorage, sophisticated)
 ./gradlew :fabric:runTestClient -Pstorage              # adds Refined Storage (the only one with a Fabric build)
 ./gradlew :neoforge:runTestClient -Pviewer=rei         # with REI instead of JEI (also jei+rei, none)
 ```
 
-`-Pstorage` loads AE2, GuideME, Refined Storage and its JEI integration, Mekanism, Sophisticated
-Core and Sophisticated Storage from the Modrinth maven.
-AE2's JEI integration (`ae2jeiintegration`, which provides AE2's transfer handlers) has no public
-maven: put its jar into `devmods/storage/` (not in git), e.g. from an ATM10 instance.
+`-Pstorage` loads AE2, GuideME, Refined Storage and its JEI integration, Sophisticated Core and
+Sophisticated Storage from the Modrinth maven (Mekanism has no 26.1.2 build). AE2's JEI transfer
+works on 26.1.2 without the separate `ae2jeiintegration` jar that 1.21.1 needs.
 
 `runTestClient` creates a flat test world, opens a crafting table, the inventory, a furnace,
 a brewing stand and a smithing table, clicks recipes through the loader's event path, checks

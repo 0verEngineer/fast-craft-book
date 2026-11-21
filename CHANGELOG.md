@@ -20,6 +20,8 @@
 - JEI 29 refuses its own furnace transfer on the server, so a click on a smelting, blasting or
   smoking recipe moved nothing. For the vanilla furnaces the book now moves the input itself (one
   item, the whole stack with Shift), clearing another item out of the input slot first.
+- AE2 terminals (AE2 26.1) and Refined Storage grids (Refined Storage 3.2, NeoForge and Fabric)
+  count their network contents again, as on 1.21.1; Sophisticated Storage as on 1.21.11.
 
 ### Minecraft 1.21.11
 
@@ -34,6 +36,14 @@
   the screen's background, so the item on the cursor and all tooltips stay above it as before;
   the fullscreen book is drawn last and covers everything. The book's own draw-call batching is
   gone because vanilla batches itself now.
+- The fullscreen book cost several milliseconds per frame on 1.21.6 and later: vanilla's new GUI
+  renderer places every element by scanning the elements already on screen for an overlap, so a
+  full page of entries (about 1500 elements: slot, icon, count and markers per entry, the
+  "via intermediates" frame alone four rectangles) took time growing with the square of its size.
+  The grid now draws its slots, icons and markers in separate layers and each marker as one
+  sprite: in the test client the fullscreen book went from 245 to 537 fps (book grid 3.0 -> 1.0 ms
+  per frame). A measured "fullscreen at 30 fps" was vanilla's inactivity limit (since 1.21.2
+  the game drops to 30 fps a minute after the last real input), not the book.
 - Storage on 1.21.11: Sophisticated Storage on NeoForge; AE2, Refined Storage and Mekanism have no
   1.21.11 build. The key category is now "key.category.fastcraftbook.main".
 
