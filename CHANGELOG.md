@@ -2,6 +2,22 @@
 
 ## [0.2.0-beta.1] - 2026-11-16
 
+### Minecraft 1.21.11
+
+- The book runs on Minecraft 1.21.11 (NeoForge 21.11 and Fabric), with JEI 27 and REI 21.11.
+  EMI has no official 1.21.11 build yet; its backend returns once it has one.
+- Since 1.21.2 the client no longer receives the recipes, so the book reads them only through the
+  recipe viewer (as before). On a server that means the viewer's server part must be installed,
+  as in any modpack. The vanilla recipe book now knows recipes only by numeric display ids: the
+  "new recipe" marker, the vanilla placement fallback and the exact "unlocked only" filter work in
+  singleplayer; on a server "unlocked" is judged by whether the result item is in the recipe book.
+- 1.21.6 replaced the GUI rendering (no depth, layers instead). The side panel is drawn right after
+  the screen's background, so the item on the cursor and all tooltips stay above it as before;
+  the fullscreen book is drawn last and covers everything. The book's own draw-call batching is
+  gone because vanilla batches itself now.
+- Storage on 1.21.11: Sophisticated Storage on NeoForge; AE2, Refined Storage and Mekanism have no
+  1.21.11 build. The key category is now "key.category.fastcraftbook.main".
+
 ### Favorites
 
 - Pins only put single recipes at the top: in every creative tab and with any search, and the

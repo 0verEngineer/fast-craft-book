@@ -8,7 +8,7 @@ behaviour there. Machine-specific notes (local modpack, original brief) live in
 
 ## What it is, in one paragraph
 
-Client-only NeoForge 1.21.1 mod, a JEI 19 addon. A recipe book side panel next to every
+Client-only mod for NeoForge and Fabric (this branch: Minecraft 1.21.11, JEI 27 / REI 21.11; master is 1.21.1), a recipe viewer addon. A recipe book side panel next to every
 container screen that answers "what can I craft right now at this station". It replaces Better
 Recipe Book (Extended), which blocked the render thread for ~8 s per open in a 280k-recipe pack.
 The core idea is to invert the query: an inverted index (item -> ingredients -> recipes) plus a
@@ -67,7 +67,7 @@ polishing.** `open.wall` includes JEI and other mods and is not our target; `ope
 ./gradlew releaseNotes               # top CHANGELOG section -> build/release-notes.md
 ```
 
-Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
+Release jars: `build/libs/fast-craft-book-<loader>-1.21.11-<mod_version>.jar`.
 
 **Do not call a UI or behaviour change done before `runTestClient` ends with `RESULT OK`.**
 
@@ -140,7 +140,7 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
   Classes that import a storage mod must only be loaded when the mod is present.
 - The test world is kept between runs; `TestNetwork.clear` removes what the previous run's
   blocks drop, otherwise the player picks it up and later steps fail on a full inventory.
-- `-Pviewer=jei|emi|rei|jei+emi|jei+rei|none` picks the recipe viewers in the dev runtime (default
+- `-Pviewer=jei|rei|jei+rei|none` (master also `emi`, `jei+emi`) picks the recipe viewers in the dev runtime (default
   jei; with -Pstorage the storage mods' matching integrations come along). The scenario adapts:
   JEI-only checks are skipped without a JEI index, `ViewerTests` checks AUTO's choice and, with
   two running viewers, switches the source by config and back. `none` runs `NoViewerTests` (the
@@ -176,6 +176,16 @@ ids in `gradle.properties`). Their adapters (`Ae2Stock`, `RefinedStorageStock`,
   and crafts once in terminals and storages unless Shift is held (their grids refill).
 
 ## Recipe viewers (`viewer/`)
+
+**Port branch 1.21.11:** EMI has no official build for 1.21.11, so `viewer/emi/` (and its
+Gradle dependencies) is removed here; restore it from master once EMI ships one. The EMI remarks
+below describe master. Since 1.21.2 the client has no recipes of its own: `RecipeHolder`s come
+from the viewer (its server part, or the integrated server), the client recipe book only knows
+display ids. `feature/VanillaRecipeBook` bridges the two (exact in singleplayer through the
+integrated server, by result item on a server). Recipe results come from `Recipe.display()`
+(`RecipeInputs.result`), ingredients from `placementInfo()` (`RecipeInputs.ingredients`).
+Storage on 1.21.11: only Sophisticated (NeoForge); the AE2, Refined Storage and Mekanism adapters
+are removed until those mods have builds.
 
 The index, transfer and lookups talk to a `RecipeViewer`: JEI (`viewer/jei/`), EMI
 (`viewer/emi/`) and REI (`viewer/rei/`), all optional dependencies. Without any viewer the book
@@ -229,17 +239,24 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
 
 ## GUI details that bit before
 
-- Z-order inside the panel: the side panel draws at +100 (`panelZ`, fullscreen +400), low enough
-  that its content stays below other mods' tooltips (+400) and the item on the cursor (+232 +
-  item); at +300 its icons showed through JEI's tooltips. Grid items reach about
-  +160 above that and their count text +200. The alternatives popup sits `POPUP_Z` (300) above
-  the panel and the tooltip above the popup. Overlays drawn on top of items need a higher z or
-  `RenderType.guiOverlay()`.
-- Drawing cost: vanilla's `renderItem` flushes per item and nine-sliced sprites (the book
-  background) are one draw call per tile. Draw icons through `ItemBatch` and sprites through
-  `SpriteBatch` (`renderGrid`, popup, tabs), overlays inside `g.drawManaged`; the grid draws in
-  passes (backgrounds, icons, decorations and markers) because the overlays must come after the
-  icons. `FpsTests` logs frame times with batching on and off.
+- Layering (1.21.6+ GUI, this branch): there is no depth any more. `GuiGraphics` records
+  elements into strata; inside the current stratum an element that overlaps an earlier one is
+  drawn above it, and each `nextStratum()` lies above everything before. So draw in painter's
+  order: slot background, icon, then counts and markers (the grid does this in two passes), the
+  popup after the grid. The side panel draws in the host's background stratum
+  (`ScreenEvent.Render.Background` / Fabric `ScreenEvents.afterBackground`), so the host's
+  contents, the item on the cursor and every tooltip (vanilla puts each in a later stratum) stay
+  above it, like the old +100. The fullscreen book draws after the screen (`Render.Post` /
+  `afterRender`) in a new stratum and covers everything. The book's tooltip goes through
+  `setTooltipForNextFrame(..., true)` in the background phase (drawn at the end of the same frame,
+  replacing a slot tooltip under the book) and is drawn directly one stratum up in the fullscreen
+  phase. The scenario's "item on the cursor is drawn over the book's icons" pixel check guards this.
+- Text colors are ARGB: a color without alpha (`0xFFFFFF`) is invisible. Sprite tints are a
+  `blitSprite` parameter, not `setColor`.
+- Drawing cost: vanilla batches GUI draw calls itself since 1.21.6, so the old `ItemBatch` and
+  `SpriteBatch` are gone; draw with `g.renderItem` and `blitSprite(RenderPipelines.GUI_TEXTURED, ...)`
+  (nine-slicing included). The book's render hook only records elements; `FpsTests` logs frame
+  times closed, open and fullscreen.
 - The host screen still computes its hovered slot under the book; keys that act on it are
   swallowed while the mouse is over the book (`BookPanel.actsOnHoveredSlot`).
 - A craftable group shows and crafts one fixed alternative (the item's own recipe first); the
