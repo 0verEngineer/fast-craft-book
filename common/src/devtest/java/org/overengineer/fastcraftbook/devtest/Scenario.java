@@ -116,6 +116,7 @@ final class Scenario {
     private void finish(Minecraft mc) {
         finished = true;
         log("diag: " + org.overengineer.fastcraftbook.Diagnostics.drain());
+        log("hover restored after real mouse moves: " + DevTest.hoverRestored);
         log("RESULT " + (failures == 0 ? "OK" : failures + " FAILURE(S)"));
         try {
             Files.write(Path.of(mc.gameDirectory.getPath(), "fcb-devtest.log"), report, StandardCharsets.UTF_8);
