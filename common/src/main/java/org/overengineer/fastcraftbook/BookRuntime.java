@@ -145,6 +145,22 @@ public final class BookRuntime {
         }
     }
 
+    /**
+     * Client thread (settings button): drops the index and its disk cache and builds it again
+     * from the viewer. Without a world the cache is only deleted; the next join builds.
+     */
+    public static void regenerate() {
+        RecipeViewer source = Viewers.source();
+        reset(); // also cancels a build that is still running
+        builtViewer = null;
+        waitingFor = null;
+        IndexCacheStore.clear();
+        Diagnostics.LOG.info("Recipe data regenerated on request{}", source == null ? " (cache deleted, built at the next join)" : "");
+        if (source != null && Minecraft.getInstance().level != null) {
+            scheduleRebuild();
+        }
+    }
+
     /** Drops all world-scoped state (disconnect). */
     public static void reset() {
         generation.incrementAndGet();

@@ -22,8 +22,9 @@ branch (no merge into master). The rest of this file describes master; on this b
   The text field frame is drawn with fills.
 - NBT instead of data components: `viewer/ItemStacks` (hash and equality of item + tag), the index
   cache stores variants with `ItemStack.save`/`of`. `Recipe<?>` with `getId()` instead of `RecipeHolder`.
-- Config is Forge's `ForgeConfigSpec` (Forge Config API Port 8 on Fabric). There is no settings
-  screen on either loader (`Platform.hasConfigScreen()` false, the gear button is hidden).
+- Config is Forge's `ForgeConfigSpec` (Forge Config API Port 8 on Fabric). There is no generic
+  settings screen on either loader; the gear opens the book's own `ui/BookSettingsScreen` (a
+  button that opens the config file, "Recipe data: Regenerate"), also registered for Forge's mod list.
 - Storage: Refined Storage 1.12 (`forge/compat/RefinedStorageStock`) reads the grid screen's view
   (`GridScreen.getView().getAllStacks()`), not the menu. On Fabric only AE2 exists.
 - Test data recipes are in `data/*/recipes/` (plural) with `"item"` in results; JEI 15 calls the

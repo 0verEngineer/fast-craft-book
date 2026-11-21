@@ -64,8 +64,10 @@ the storage's slots and the upgrade's grid count, a click fills the upgrade's gr
   (1.1.24) or REI 12 (12.1.785). Without one the book only shows a hint that one is missing.
   With EMI installed next to JEI, EMI replaces JEI's runtime and the book reads from EMI;
   `recipeViewer` in the config picks one explicitly.
-- No settings screen on 1.20.1 (neither Forge nor Forge Config API Port 8 has a generic one): the
-  options are in `config/fastcraftbook-client.toml` and are picked up when the file is saved.
+- No generic settings screen on 1.20.1 (neither Forge nor Forge Config API Port 8 has one): the
+  options are in `config/fastcraftbook-client.toml` and are picked up when the file is saved. The
+  gear button opens a small screen of the book with a button for that file and "Recipe data:
+  Regenerate".
 - Client only. Nothing needs to be installed on the server. JEI on the server enables JEI's
   own transfer handlers; without it the vanilla recipe-book packet is used where possible.
 - Storage terminals: on Forge AE2 15, Refined Storage 1.12, Mekanism QIO 10.4 and Sophisticated
@@ -161,7 +163,8 @@ restarting, index build discarded). Nothing is ever logged per recipe.
 | `casc.delta` | inventory change applied to the craftability state |
 
 The index is cached in `fastcraftbook/cache/` and rebuilt automatically when recipes, mods,
-items or the language change.
+items or the language change. "Recipe data: Regenerate" in the settings screen (gear button)
+deletes the cache and builds the index again by hand.
 
 ## Building and testing
 

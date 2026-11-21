@@ -10,9 +10,10 @@
 - Storage networks: on Forge AE2 15, Refined Storage 1.12 (its grids keep the network contents in
   the screen, not in the menu; the book reads them from there), Mekanism QIO 10.4 and
   Sophisticated Storage; on Fabric AE2 15.
-- 1.20.1 has no generic settings screen (neither Forge nor Forge Config API Port 8 provides one),
-  so the gear button is not shown there; the options are in `config/fastcraftbook-client.toml`
-  and are applied when the file is saved.
+- 1.20.1 has no generic settings screen (neither Forge nor Forge Config API Port 8 provides one).
+  The gear button (and Forge's mod list) opens a small settings screen of the book instead: the
+  options are in `config/fastcraftbook-client.toml` (a button opens it) and are applied when the
+  file is saved; below that is the "Recipe data: Regenerate" button.
 - The recipe book images come from the 1.20.1 textures (`recipe_book.png`, `widgets.png`), as
   1.20.1 has no GUI sprite atlas yet.
 - Instant craft in the release jars clicked the result through the plain click packet instead of
@@ -62,6 +63,10 @@
 - Toggling a switch in the book (instant craft, craftable only) could throw when Windows refused to
   replace the settings file at that moment (seen once in the in-game test on Fabric). The book now
   tries again once and otherwise keeps the value until the game closes, with a warning in the log.
+- Wrong or missing recipes in the book (an index built from an incomplete viewer, a stale cache)
+  could only be fixed by deleting `fastcraftbook/cache` by hand and rejoining. The settings screen
+  now ends with "Recipe data: Regenerate", which drops the index and the disk cache and builds them
+  again from the recipe viewer right away (without a world: at the next join).
 
 ### JEI/EMI Optimizations
 

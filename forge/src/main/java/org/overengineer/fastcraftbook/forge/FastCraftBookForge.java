@@ -41,6 +41,10 @@ public final class FastCraftBookForge {
             IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
             Platform.set(new ForgePlatform());
             ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, FastCraftBookConfig.SPEC);
+            // Forge 1.20.1 has no generic config screen; the mod list's "Config" opens the book's own
+            ModLoadingContext.get().registerExtensionPoint(net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory.class,
+                    () -> new net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory(
+                            (mc, parent) -> new org.overengineer.fastcraftbook.ui.BookSettingsScreen(parent)));
             modBus.addListener((RegisterKeyMappingsEvent e) -> Keys.all().forEach(e::register));
             // fired on Forge's config watcher thread; the hook hops to the client thread
             modBus.addListener((ModConfigEvent.Reloading e) -> FastCraftBookClient.configReloaded());

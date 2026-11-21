@@ -17,6 +17,7 @@ import org.overengineer.fastcraftbook.forge.compat.MekanismQioStock;
 import org.overengineer.fastcraftbook.forge.compat.RefinedStorageStock;
 import org.overengineer.fastcraftbook.forge.compat.SophisticatedStock;
 import org.overengineer.fastcraftbook.platform.Platform;
+import org.overengineer.fastcraftbook.ui.BookSettingsScreen;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -92,12 +93,9 @@ final class ForgePlatform implements Platform {
     }
 
     @Override
-    public boolean hasConfigScreen() {
-        return false; // Forge 1.20.1 has no generic config screen; the settings are in the config file
-    }
-
-    @Override
     public void openConfigScreen(Screen parent) {
+        // Forge 1.20.1 has no generic config screen: the book's own one (config file, regenerate)
+        Minecraft.getInstance().setScreen(new BookSettingsScreen(parent));
     }
 
     @Override

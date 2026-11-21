@@ -4,12 +4,14 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.item.crafting.Ingredient;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.compat.NetworkStock;
 import org.overengineer.fastcraftbook.platform.Platform;
+import org.overengineer.fastcraftbook.ui.BookSettingsScreen;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -101,12 +103,9 @@ final class FabricPlatform implements Platform {
     }
 
     @Override
-    public boolean hasConfigScreen() {
-        return false; // Forge Config API Port 8 (1.20.1) has no settings screen; the settings are in the config file
-    }
-
-    @Override
     public void openConfigScreen(Screen parent) {
+        // Forge Config API Port 8 (1.20.1) has no generic config screen: the book's own one (config file, regenerate)
+        Minecraft.getInstance().setScreen(new BookSettingsScreen(parent));
     }
 
     @Override
