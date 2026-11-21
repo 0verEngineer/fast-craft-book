@@ -67,4 +67,10 @@ public final class FastCraftBookClient {
     public static void configReloaded() {
         Minecraft.getInstance().execute(BookController::invalidate);
     }
+
+    /** The loader's config watcher reloaded the file (its own thread). */
+    public static void configFileReloaded() {
+        FastCraftBookConfig.fileReloaded();
+        configReloaded();
+    }
 }

@@ -31,7 +31,7 @@ public final class FastCraftBookFabric implements ClientModInitializer {
     public void onInitializeClient() {
         Platform.set(new FabricPlatform());
         NeoForgeConfigRegistry.INSTANCE.register(FastCraftBookClient.MOD_ID, ModConfig.Type.CLIENT, FastCraftBookConfig.SPEC);
-        NeoForgeModConfigEvents.reloading(FastCraftBookClient.MOD_ID).register(config -> FastCraftBookClient.configReloaded());
+        NeoForgeModConfigEvents.reloading(FastCraftBookClient.MOD_ID).register(config -> FastCraftBookClient.configFileReloaded());
         FabricPlatform.registerConfigScreen();
         Keys.all().forEach(KeyBindingHelper::registerKeyBinding);
 
