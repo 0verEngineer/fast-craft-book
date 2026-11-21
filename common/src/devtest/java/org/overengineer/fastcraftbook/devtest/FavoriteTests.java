@@ -137,6 +137,7 @@ final class FavoriteTests {
                 FavoriteManager.toggle(BookRuntime.index(), Scenarios.panel().debugEntryRecipe(0));
             }
             FastCraftBookConfig.set(FastCraftBookConfig.FAVORITE_STAR, false);
+            DevTest.hover(mc, -100, -100); // the hover is pinned: off the book again for the next tests
         });
         s.sleep(3);
         s.run("favorite: old pins", mc -> {
