@@ -108,6 +108,9 @@ public final class DevTest {
 
     /** Right before the book's render hook. */
     public static void beforeBook() {
+        if (SCENARIO != null) {
+            pinHover(Minecraft.getInstance());
+        }
         if (measureBook) {
             org.lwjgl.opengl.GL11.glFinish();
             bookStart = System.nanoTime();
@@ -138,6 +141,7 @@ public final class DevTest {
             scenario = Scenarios.create(SCENARIO);
         }
         if (scenario != null) {
+            pinHover(mc);
             scenario.tick(mc);
         }
     }
@@ -187,17 +191,39 @@ public final class DevTest {
         });
     }
 
-    /** Sends a click through NeoForge's screen event path, exactly like a real mouse click. */
-    /** Puts the game's idea of the mouse at a GUI position (the real cursor is not moved). */
+    // the GUI position the scenario hovers; kept until the next hover, see pinHover
+    private static double[] hoverPos;
+    static int hoverRestored;
+
+    /**
+     * Puts the game's idea of the mouse at a GUI position (the real cursor is not moved). The
+     * position stays pinned until the next call: a real mouse moving over the test window (it sits on
+     * a secondary monitor, other test clients next to it) sends cursor events that overwrite it, which
+     * made the hover checks flaky (seen on 26.2).
+     */
     static void hover(Minecraft mc, double guiX, double guiY) {
+        hoverPos = new double[]{guiX, guiY};
+        int before = hoverRestored;
+        pinHover(mc);
+        hoverRestored = before;
+    }
+
+    /** Puts the mouse back to the pinned hover position; every tick and before the book renders. */
+    private static void pinHover(Minecraft mc) {
+        if (hoverPos == null) {
+            return;
+        }
         var w = mc.getWindow();
         try {
             for (String name : new String[]{"xpos", "ypos"}) {
                 java.lang.reflect.Field f = net.minecraft.client.MouseHandler.class.getDeclaredField(name);
                 f.setAccessible(true);
-                double v = name.equals("xpos") ? guiX * w.getScreenWidth() / w.getGuiScaledWidth()
-                        : guiY * w.getScreenHeight() / w.getGuiScaledHeight();
-                f.setDouble(mc.mouseHandler, v);
+                double v = name.equals("xpos") ? hoverPos[0] * w.getScreenWidth() / w.getGuiScaledWidth()
+                        : hoverPos[1] * w.getScreenHeight() / w.getGuiScaledHeight();
+                if (f.getDouble(mc.mouseHandler) != v) {
+                    f.setDouble(mc.mouseHandler, v);
+                    hoverRestored++;
+                }
             }
         } catch (ReflectiveOperationException ex) {
             throw new IllegalStateException(ex);
