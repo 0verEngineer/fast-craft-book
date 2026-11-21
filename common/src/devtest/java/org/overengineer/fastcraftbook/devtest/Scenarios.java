@@ -293,6 +293,13 @@ final class Scenarios {
                 all2x2 &= RecipeIndex.bit(idx.fits2x2, p.debugEntryRecipe(i));
             }
             s.check(all2x2, "inventory lists only 2x2 recipes (" + p.debugListSize() + ")");
+            if (!all2x2) {
+                int listed = p.debugListSize();
+                p.debugRefresh();
+                s.log("  2x2 diag: showAll=" + FastCraftBookConfig.bool(FastCraftBookConfig.SHOW_ALL_RECIPES_IN_SURVIVAL)
+                        + " menu=" + mc.player.containerMenu.getClass().getSimpleName() + " list=" + listed
+                        + " after refresh=" + p.debugListSize());
+            }
             s.log("inventory panel active=" + p.debugIsActive());
             s.screenshot(mc, "inventory");
             // the anvil only has a 3x3 recipe: empty page with a hint instead of a blank page
