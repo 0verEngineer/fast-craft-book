@@ -45,6 +45,11 @@ final class Scenarios {
             FastCraftBookConfig.SPEC.save();
         });
         s.sleep(5);
+        if (name.equals("fps")) { // -PdevtestScenario=fps: only the frame time measurement
+            phase0(s);
+            FpsTests.add(s);
+            return s;
+        }
         s.run("empty inventory", mc -> DevTest.logCandidates(s, "V3 empty inventory"));
         ViewerTests.source(s);
         ViewerTests.deferredRecipes(s);

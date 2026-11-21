@@ -67,6 +67,10 @@ loom {
             property 'fastcraftbook.synthetic', providers.gradleProperty('synthetic').getOrElse('0')
             property 'fastcraftbook.devtest.storageOnly', providers.gradleProperty('storageOnly').getOrElse('')
             property 'fastcraftbook.devtest.window', providers.gradleProperty('devtestWindow').getOrElse('auto')
+            // -Pjfr=<file>: a Java Flight Recording of the whole run, for profiling (e.g. with -PdevtestScenario=fps)
+            if (providers.gradleProperty('jfr').isPresent()) {
+                vmArg "-XX:StartFlightRecording=filename=${providers.gradleProperty('jfr').get()},settings=profile,dumponexit=true"
+            }
         }
     }
 }
