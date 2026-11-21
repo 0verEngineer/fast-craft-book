@@ -108,6 +108,9 @@ def replaceProperties = [
         mod_name   : mod_name,
         mod_version: mod_version,
         mod_license: mod_license,
+        fabric_minecraft_range: fabric_minecraft_range,
+        java_version: java_version,
+        forgeconfigapiport_version: forgeconfigapiport_version,
 ]
 
 tasks.named('processResources', ProcessResources).configure {
