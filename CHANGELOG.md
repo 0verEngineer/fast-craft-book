@@ -12,6 +12,8 @@
 
 - The book runs on Minecraft 26.2 (NeoForge 26.2 and Fabric, Java 25), with JEI 30 and REI 26.2.
   EMI has no official 26.2 build yet. Everything below about 26.1.2 and 1.21.11 applies here too.
+- Storage on 26.2: AE2 terminals (AE2 26.2 alpha) and Sophisticated Storage on NeoForge. Refined
+  Storage has no 26.2 build yet; its adapter is included and works once there is one with the same API.
 
 ### Minecraft 26.1.2
 
