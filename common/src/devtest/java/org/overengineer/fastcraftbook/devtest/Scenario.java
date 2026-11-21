@@ -23,6 +23,7 @@ final class Scenario {
     private final List<String> report = new ArrayList<>();
     private int failures;
     private Step current;
+    private Boolean lastShowAll;
     private int ticks;
     private int wait;
     private boolean finished;
@@ -97,6 +98,13 @@ final class Scenario {
             }
         }
         ticks++;
+        Boolean showAll = org.overengineer.fastcraftbook.FastCraftBookConfig.bool(
+                org.overengineer.fastcraftbook.FastCraftBookConfig.SHOW_ALL_RECIPES_IN_SURVIVAL);
+        // showAllRecipesInSurvival was seen true in the 2x2 checks now and then (Fabric, busy machine): log each change
+        if (!showAll.equals(lastShowAll)) {
+            log("  [cfg] showAll=" + showAll + " at step '" + current.name() + "'");
+            lastShowAll = showAll;
+        }
         boolean done;
         try {
             done = current.action().test(mc);
