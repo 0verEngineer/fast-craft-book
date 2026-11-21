@@ -2,6 +2,11 @@
 
 ## [0.2.0-beta.1] - 2026-11-16
 
+### Minecraft 26.2
+
+- The book runs on Minecraft 26.2 (NeoForge 26.2 and Fabric, Java 25), with JEI 30 and REI 26.2.
+  EMI has no official 26.2 build yet. Everything below about 26.1.2 and 1.21.11 applies here too.
+
 ### Minecraft 26.1.2
 
 - The book runs on Minecraft 26.1.2 (NeoForge 26.1.2 and Fabric, Java 25), with JEI 29 and REI
