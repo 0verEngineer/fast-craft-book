@@ -45,7 +45,7 @@
   full page of entries (about 1500 elements: slot, icon, count and markers per entry, the
   "via intermediates" frame alone four rectangles) took time growing with the square of its size.
   The grid now draws its slots, icons and markers in separate layers and each marker as one
-  sprite: in the test client the fullscreen book went from 245 to 537 fps (book grid 3.0 -> 1.0 ms
+  sprite: in the test client the fullscreen book went from 214 to 445 fps (book grid 3.4 -> 1.3 ms
   per frame). A measured "fullscreen at 30 fps" was vanilla's inactivity limit (since 1.21.2
   the game drops to 30 fps a minute after the last real input), not the book.
 - Storage on 1.21.11: Sophisticated Storage on NeoForge; AE2, Refined Storage and Mekanism have no
