@@ -65,7 +65,7 @@ final class FavoriteTests {
             int[] c = p.debugTabCenter(-2);
             s.check(c != null, "the tab strip starts with the favorites tab");
             if (c != null) {
-                DevTest.click(mc, c[0], c[1], 0);
+                DevTest.click(mc, c[0], c[1], DevTest.LEFT);
             }
         });
         s.sleep(2);
@@ -127,7 +127,7 @@ final class FavoriteTests {
             s.screenshot(mc, "favorite-star-button");
             fav[0] = item(p.debugDisplayedRecipe(2));
             int[] c = p.debugStarPoint(2);
-            DevTest.click(mc, c[0], c[1], 0);
+            DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
         s.sleep(2);
         s.run("favorite: star checks", mc -> {
