@@ -2,8 +2,8 @@
 
 # Fast Craft Book
 
-A fast, client-only recipe book for Minecraft 1.21.11 (NeoForge and Fabric), built on top of a recipe viewer
-(JEI or REI; EMI has no 1.21.11 build yet). It answers one question: **what can I craft right now, at this station?**
+A fast, client-only recipe book for Minecraft 26.1.2 (NeoForge and Fabric), built on top of a recipe viewer
+(JEI or REI; EMI has no 26.1.2 build yet). It answers one question: **what can I craft right now, at this station?**
 It works in every container screen the viewer knows how to move ingredients into: crafting
 table, inventory, furnaces, brewing stand, smithing table, AE2 terminals, Refined Storage grids,
 Mekanism QIO dashboards, Sophisticated Storage crafting upgrades and other mod GUIs.
@@ -58,11 +58,11 @@ the storage's slots and the upgrade's grid count, a click fills the upgrade's gr
 
 ## Requirements
 
-- Minecraft 1.21.11, NeoForge 21.11.x or Fabric (Fabric Loader 0.19, Fabric API and Forge Config API
-  Port 21.11; Mod Menu shows the settings). One jar per loader. Builds for 1.21.1 (the main line),
-  1.20.1, 26.1.2, 26.2 and 26.3 live on their own branches.
-- A recipe viewer: JEI 27 (developed against 27.54.0.116) or REI 21.11 (21.11.816). EMI has no
-  official build for 1.21.11; its backend comes back once there is one. Without a viewer the book
+- Minecraft 26.1.2, NeoForge 26.1.2.x or Fabric (Fabric Loader 0.19, Fabric API and Forge Config API
+  Port 26.1; Mod Menu shows the settings), Java 25. One jar per loader. The other versions (1.21.1 on master,
+  1.20.1, 1.21.11, 26.1.2, 26.2, 26.3) live on branches of the same name.
+- A recipe viewer: JEI 29 (developed against 29.53.0.115) or REI 26.1 (26.1.819). EMI has no
+  official build for 26.1.2; its backend comes back once there is one. Without a viewer the book
   only shows a hint that one is missing. `recipeViewer` in the config picks one explicitly.
 - Client only, but since Minecraft 1.21.2 the client no longer receives the recipes: the book sees
   what the recipe viewer sees, which on a server needs the viewer installed there too (as in any
@@ -70,8 +70,8 @@ the storage's slots and the upgrade's grid count, a click fills the upgrade's gr
   few recipes in the book as in the viewer. The vanilla recipe-book packet (placement without a
   viewer handler), the "new recipe" markers and the exact "unlocked only" filter work in
   singleplayer; on a server "unlocked" is judged by the result item.
-- Storage terminals: on NeoForge Sophisticated Storage (AE2, Refined Storage and Mekanism have no
-  1.21.11 build); none on Fabric.
+- Storage terminals: on NeoForge Sophisticated Storage. The AE2 and Refined Storage adapters are not
+  enabled on 26.1.2 yet; none on Fabric.
 
 ## Using the book
 
@@ -212,7 +212,7 @@ state/     craftability state, inventory cascade, exact matcher                 
 query/     book list (partition, groups, favorites), search, station resolution
 viewer/    recipe viewer interface and selection, component variants, cache store
 viewer/jei/  JEI backend: recipe extraction, transfer handlers with our own context, lookups
-viewer/rei/  REI backend (viewer/emi/ returns once EMI has a 1.21.11 build)
+viewer/rei/  REI backend (viewer/emi/ returns once EMI has a 26.1.2 build)
 transfer/  transfer through the viewer, click fallback (brewing stand, smithing table), vanilla
            place-recipe fallback
 feature/   instant craft, ghost recipe, favorites, rotation lock, mod names
