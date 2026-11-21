@@ -285,24 +285,48 @@ public final class FastCraftBookConfig {
 
     /** Persists a boolean toggled from the UI (instant craft and craftable only switches). */
     public static void set(ForgeConfigSpec.BooleanValue v, boolean value) {
-        if (SPEC.isLoaded()) {
-            v.set(value);
-            save();
-        }
+        setValue(v, value);
     }
 
     public static <T> void setValue(ForgeConfigSpec.ConfigValue<T> v, T value) {
         if (SPEC.isLoaded()) {
             v.set(value);
+            OWN.put(v, value);
+            ownSaveNanos = System.nanoTime();
             save();
         }
     }
 
     public static void setString(ForgeConfigSpec.ConfigValue<String> v, String value) {
-        if (SPEC.isLoaded()) {
-            v.set(value);
-            save();
+        setValue(v, value);
+    }
+
+    /** Values the book set itself in the last {@link #OWN_WINDOW_NANOS}; see {@link #fileReloaded()}. */
+    private static final java.util.Map<ForgeConfigSpec.ConfigValue<?>, Object> OWN = new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile long ownSaveNanos;
+    private static final long OWN_WINDOW_NANOS = 5_000_000_000L;
+
+    /**
+     * The loader's config watcher reloaded the file. It reacts to the book's own saves too, and
+     * under load such a reload can read the file as it was before a later save: two quick changes
+     * (a switch, then another) and the first reload put the older value back in memory while the
+     * file kept the new one (seen in the in-game test on Fabric). Values the book set itself in the
+     * last seconds win over what such a reload brought; the file already holds them. Any thread.
+     */
+    @SuppressWarnings("unchecked")
+    public static void fileReloaded() {
+        if (System.nanoTime() - ownSaveNanos > OWN_WINDOW_NANOS) {
+            OWN.clear();
+            return;
         }
+        OWN.forEach((v, value) -> {
+            if (!value.equals(v.get())) {
+                ((ForgeConfigSpec.ConfigValue<Object>) v).set(value);
+                if (Diagnostics.ENABLED) {
+                    Diagnostics.LOG.info("[diag] config reload brought an older value for {}, kept {}", v.getPath(), value);
+                }
+            }
+        });
     }
 
     /**

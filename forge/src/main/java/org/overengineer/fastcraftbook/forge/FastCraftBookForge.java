@@ -47,7 +47,7 @@ public final class FastCraftBookForge {
                             (mc, parent) -> new org.overengineer.fastcraftbook.ui.BookSettingsScreen(parent)));
             modBus.addListener((RegisterKeyMappingsEvent e) -> Keys.all().forEach(e::register));
             // fired on Forge's config watcher thread; the hook hops to the client thread
-            modBus.addListener((ModConfigEvent.Reloading e) -> FastCraftBookClient.configReloaded());
+            modBus.addListener((ModConfigEvent.Reloading e) -> FastCraftBookClient.configFileReloaded());
 
             IEventBus bus = MinecraftForge.EVENT_BUS;
             bus.addListener((TickEvent.ClientTickEvent e) -> {

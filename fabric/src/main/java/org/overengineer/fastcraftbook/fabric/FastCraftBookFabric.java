@@ -31,7 +31,7 @@ public final class FastCraftBookFabric implements ClientModInitializer {
     public void onInitializeClient() {
         Platform.set(new FabricPlatform());
         ForgeConfigRegistry.INSTANCE.register(FastCraftBookClient.MOD_ID, ModConfig.Type.CLIENT, FastCraftBookConfig.SPEC);
-        ModConfigEvents.reloading(FastCraftBookClient.MOD_ID).register(config -> FastCraftBookClient.configReloaded());
+        ModConfigEvents.reloading(FastCraftBookClient.MOD_ID).register(config -> FastCraftBookClient.configFileReloaded());
         Keys.all().forEach(KeyBindingHelper::registerKeyBinding);
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> FastCraftBookClient.tick());

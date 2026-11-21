@@ -63,6 +63,11 @@
 - Toggling a switch in the book (instant craft, craftable only) could throw when Windows refused to
   replace the settings file at that moment (seen once in the in-game test on Fabric). The book now
   tries again once and otherwise keeps the value until the game closes, with a warning in the log.
+- Two options changed from the book in quick succession (the "show all recipes" button, then
+  closing the inventory; two search modes) could leave the first one reverted in memory while
+  the file kept the new value: the file watcher's reload of the first save read the file before
+  the second save had replaced it. The book now keeps the values it set itself in the last seconds
+  over what such a reload brings.
 - Wrong or missing recipes in the book (an index built from an incomplete viewer, a stale cache)
   could only be fixed by deleting `fastcraftbook/cache` by hand and rejoining. The settings screen
   now ends with "Recipe data: Regenerate", which drops the index and the disk cache and builds them
