@@ -1,8 +1,8 @@
 package org.overengineer.fastcraftbook.devtest;
 
 import net.minecraft.client.Minecraft;
-import org.lwjgl.PointerBuffer;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLVideo;
+import org.lwjgl.sdl.SDL_Rect;
 import org.overengineer.fastcraftbook.Diagnostics;
 
 /**
@@ -46,37 +46,37 @@ public final class BackgroundWindow {
             giveFocusBack(window);
             return;
         }
-        GLFW.glfwIconifyWindow(window);
+        SDLVideo.SDL_MinimizeWindow(window);
         Diagnostics.LOG.info("[devtest] no secondary monitor, test window minimized");
     }
 
     /**
      * The window took the focus when it was created. Hiding it hands the focus back to the
-     * previously active window; showing it again with FOCUS_ON_SHOW off does not take it again.
+     * previously active window; a window that is not focusable does not take it again when shown.
+     * (26.3: the window is an SDL3 window, no longer GLFW.)
      */
     private static void giveFocusBack(long window) {
-        GLFW.glfwSetWindowAttrib(window, GLFW.GLFW_FOCUS_ON_SHOW, GLFW.GLFW_FALSE);
-        GLFW.glfwHideWindow(window);
-        GLFW.glfwShowWindow(window);
+        SDLVideo.SDL_SetWindowFocusable(window, false);
+        SDLVideo.SDL_HideWindow(window);
+        SDLVideo.SDL_ShowWindow(window);
     }
 
     private static boolean moveToSecondaryMonitor(long window) {
-        long primary = GLFW.glfwGetPrimaryMonitor();
-        PointerBuffer monitors = GLFW.glfwGetMonitors();
-        if (monitors == null) {
+        int primary = SDLVideo.SDL_GetPrimaryDisplay();
+        java.nio.IntBuffer displays = SDLVideo.SDL_GetDisplays();
+        if (displays == null) {
             return false;
         }
-        for (int i = 0; i < monitors.limit(); i++) {
-            long monitor = monitors.get(i);
-            if (monitor == primary) {
-                continue;
+        try (SDL_Rect bounds = SDL_Rect.malloc()) {
+            for (int i = 0; i < displays.limit(); i++) {
+                int display = displays.get(i);
+                if (display == primary || !SDLVideo.SDL_GetDisplayBounds(display, bounds)) {
+                    continue;
+                }
+                SDLVideo.SDL_SetWindowPosition(window, bounds.x() + 40, bounds.y() + 60);
+                Diagnostics.LOG.info("[devtest] test window moved to monitor {} at {},{}", i, bounds.x(), bounds.y());
+                return true;
             }
-            int[] mx = new int[1];
-            int[] my = new int[1];
-            GLFW.glfwGetMonitorPos(monitor, mx, my);
-            GLFW.glfwSetWindowPos(window, mx[0] + 40, my[0] + 60);
-            Diagnostics.LOG.info("[devtest] test window moved to monitor {} at {},{}", i, mx[0], my[0]);
-            return true;
         }
         return false;
     }

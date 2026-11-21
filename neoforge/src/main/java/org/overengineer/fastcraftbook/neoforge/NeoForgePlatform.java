@@ -68,7 +68,7 @@ final class NeoForgePlatform implements Platform {
     @Override
     public KeyMapping keyMapping(String name, int defaultKey, boolean shift, KeyMapping.Category category) {
         return new KeyMapping(name, KeyConflictContext.GUI, shift ? KeyModifier.SHIFT : KeyModifier.NONE,
-                InputConstants.Type.KEYSYM, defaultKey, category);
+                InputConstants.Type.KEYBOARD, defaultKey, category);
     }
 
     @Override
@@ -83,17 +83,17 @@ final class NeoForgePlatform implements Platform {
 
     @Override
     public int guiLeft(AbstractContainerScreen<?> screen) {
-        return screen.getGuiLeft();
+        return screen.getLeftPos();
     }
 
     @Override
     public int guiTop(AbstractContainerScreen<?> screen) {
-        return screen.getGuiTop();
+        return screen.getTopPos();
     }
 
     @Override
     public int guiWidth(AbstractContainerScreen<?> screen) {
-        return screen.getXSize();
+        return screen.getImageWidth();
     }
 
     @Override

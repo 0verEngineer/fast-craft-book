@@ -69,7 +69,7 @@ final class FabricPlatform implements Platform {
 
     @Override
     public KeyMapping keyMapping(String name, int defaultKey, boolean shift, KeyMapping.Category category) {
-        KeyMapping key = new KeyMapping(name, InputConstants.Type.KEYSYM, defaultKey, category);
+        KeyMapping key = new KeyMapping(name, InputConstants.Type.KEYBOARD, defaultKey, category);
         if (shift) {
             shiftKeys.add(key);
         }

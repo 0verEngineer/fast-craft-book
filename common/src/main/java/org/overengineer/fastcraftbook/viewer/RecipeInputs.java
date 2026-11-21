@@ -36,7 +36,11 @@ public final class RecipeInputs {
 
     /** What a recipe display needs to resolve its slots (no fuel values: they are only on a level). */
     public static ContextMap displayContext(HolderLookup.Provider registries) {
-        return new ContextMap.Builder().withParameter(SlotDisplayContext.REGISTRIES, registries).create(SlotDisplayContext.CONTEXT);
+        ContextMap.Builder builder = ContextMap.builder(); // 26.3: the registries key takes a RegistryAccess
+        if (registries instanceof RegistryAccess access) {
+            builder.set(SlotDisplayContext.REGISTRIES, access);
+        }
+        return builder.buildAndValidate(SlotDisplayContext.CONTEXT);
     }
 
     /**

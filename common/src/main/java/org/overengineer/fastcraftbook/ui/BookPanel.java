@@ -1,5 +1,6 @@
 package org.overengineer.fastcraftbook.ui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -17,7 +18,6 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.Diagnostics;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
@@ -676,7 +676,7 @@ public final class BookPanel {
         if (afterScreen) {
             g.nextStratum();
             g.tooltip(font, lines.stream().map(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent::create).toList(),
-                    mx, my, net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE, null);
+                    mx, my, net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE, null, false);
         } else {
             g.setTooltipForNextFrame(font, lines,
                     net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE, mx, my, true);
@@ -1543,7 +1543,7 @@ public final class BookPanel {
                 int k = (int) ((mx - r[0] - 4) / CELL) + (int) ((my - r[1] - 4) / CELL) * popupCols;
                 if (list != null && k >= 0 && k < list.entryLength(popupEntry) && mx >= r[0] + 4 && my >= r[1] + 4
                         && mx < r[0] + 4 + popupCols * CELL) {
-                    if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+                    if (button == InputConstants.MOUSE_BUTTON_MIDDLE) {
                         toggleFavorite(list.member(popupEntry, k));
                     } else {
                         clickRecipe(list.member(popupEntry, k), button);
@@ -1559,7 +1559,7 @@ public final class BookPanel {
         }
         search.setFocused(in(mx, my, searchBoxX, searchBoxY, searchBoxW, 14));
         if (search.isFocused()) {
-            if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+            if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
                 search.setValue("");
             }
             search.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(mx, my,
@@ -1612,8 +1612,8 @@ public final class BookPanel {
                 int e = list.entryAt(position);
                 int cellX = gridX + (slot % cols) * CELL;
                 int cellY = gridY + (slot / cols) * CELL;
-                if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE
-                        || (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && bool(FAVORITE_STAR) && overStar(mx, my, cellX, cellY))) {
+                if (button == InputConstants.MOUSE_BUTTON_MIDDLE
+                        || (button == InputConstants.MOUSE_BUTTON_LEFT && bool(FAVORITE_STAR) && overStar(mx, my, cellX, cellY))) {
                     toggleFavorite(displayedMember(list, e, CycleLock.step()));
                     return true;
                 }
@@ -1674,7 +1674,7 @@ public final class BookPanel {
 
     private void clickRecipe(int recipe, int button) {
         RecipeIndex idx = index;
-        if (idx == null || button != GLFW.GLFW_MOUSE_BUTTON_LEFT || !station.transfer()) {
+        if (idx == null || button != InputConstants.MOUSE_BUTTON_LEFT || !station.transfer()) {
             return; // no transfer here: the tooltip says why
         }
         boolean max = Minecraft.getInstance().hasShiftDown();
@@ -1807,14 +1807,14 @@ public final class BookPanel {
             search.setFocused(false);
         }
         if (search.isFocused()) {
-            if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER) {
+            if (key == InputConstants.KEY_ESCAPE || key == InputConstants.KEY_RETURN) {
                 search.setFocused(false);
                 return true;
             }
             search.keyPressed(new net.minecraft.client.input.KeyEvent(key, scan, mods));
             return true; // swallow everything (e.g. 'E' must not close the screen while typing)
         }
-        if (fullscreen && key == GLFW.GLFW_KEY_ESCAPE) {
+        if (fullscreen && key == InputConstants.KEY_ESCAPE) {
             setFullscreen(false);
             return true;
         }
@@ -1840,7 +1840,7 @@ public final class BookPanel {
                 return viewer != null && viewer.showUsages(ResultStacks.get(index, hoveredRecipe));
             }
         }
-        if (isActive() && key == GLFW.GLFW_KEY_F && Minecraft.getInstance().hasControlDown()) {
+        if (isActive() && key == InputConstants.KEY_F && Minecraft.getInstance().hasControlDown()) {
             search.setFocused(true);
             return true;
         }

@@ -21,10 +21,10 @@ public final class CycleLock {
     public static boolean isLocked() {
         Minecraft mc = Minecraft.getInstance();
         InputConstants.Key key = org.overengineer.fastcraftbook.platform.Platform.get().boundKey(Keys.CYCLE_LOCK);
-        if (key.getType() != InputConstants.Type.KEYSYM || key.getValue() == InputConstants.UNKNOWN.getValue()) {
+        if (key.getType() != InputConstants.Type.KEYBOARD || key.getValue() == InputConstants.UNKNOWN.getValue()) {
             return false;
         }
-        return InputConstants.isKeyDown(mc.getWindow(), key.getValue());
+        return InputConstants.isKeyDown(key.getValue());
     }
 
     /** Current rotation step, used as index modulo the number of alternatives. */

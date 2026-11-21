@@ -1,7 +1,7 @@
 package org.overengineer.fastcraftbook.devtest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.world.item.CreativeModeTab;
-import org.lwjgl.glfw.GLFW;
 import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
 import org.overengineer.fastcraftbook.feature.FavoriteManager;
@@ -48,8 +48,8 @@ final class FavoriteTests {
             BookPanel p = Scenarios.panel();
             int slot = Math.min(p.debugListSize(), p.debugPageSize()) - 1;
             fav[0] = item(p.debugDisplayedRecipe(p.debugPage() * p.debugPageSize() + slot));
-            int a = GLFW.GLFW_KEY_A;
-            BookController.onKey(mc.gui.screen(), a, GLFW.glfwGetKeyScancode(a), 0);
+            int a = InputConstants.KEY_A;
+            BookController.onKey(mc.gui.screen(), a, 0, 0);
         });
         s.sleep(2);
         s.run("favorite: checks", mc -> {
@@ -95,7 +95,7 @@ final class FavoriteTests {
             s.check(p.debugFavoriteCount() == 0, "a search the favorite does not match hides it");
             p.debugSearch("");
             int[] c = p.debugCellCenter(0);
-            DevTest.click(mc, c[0], c[1], GLFW.GLFW_MOUSE_BUTTON_MIDDLE);
+            DevTest.click(mc, c[0], c[1], InputConstants.MOUSE_BUTTON_MIDDLE);
         });
         s.sleep(2);
         s.run("favorite: middle click removes", mc -> {
@@ -105,7 +105,7 @@ final class FavoriteTests {
             s.check(p.debugFavoriteCount() == 0, "and it is no longer on top");
             fav[0] = item(p.debugDisplayedRecipe(1));
             int[] c = p.debugCellCenter(1);
-            DevTest.click(mc, c[0], c[1], GLFW.GLFW_MOUSE_BUTTON_MIDDLE);
+            DevTest.click(mc, c[0], c[1], InputConstants.MOUSE_BUTTON_MIDDLE);
         });
         s.sleep(2);
         s.run("favorite: middle click adds", mc -> {

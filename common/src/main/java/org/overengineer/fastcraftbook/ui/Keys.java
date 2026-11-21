@@ -3,7 +3,6 @@ package org.overengineer.fastcraftbook.ui;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import org.overengineer.fastcraftbook.platform.Platform;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Key bindings (plan 6.2, 7.3, 7.4, 7.7). All live in the GUI context. R and U are JEI's
@@ -15,13 +14,13 @@ public final class Keys {
     public static final KeyMapping.Category CATEGORY = Platform.get().keyCategory(
             net.minecraft.resources.Identifier.fromNamespaceAndPath("fastcraftbook", "main"));
 
-    public static final KeyMapping TOGGLE_BOOK = Platform.get().keyMapping("key.fastcraftbook.toggle", GLFW.GLFW_KEY_F8, false, CATEGORY);
-    public static final KeyMapping FULLSCREEN = Platform.get().keyMapping("key.fastcraftbook.fullscreen", GLFW.GLFW_KEY_F8, true, CATEGORY);
+    public static final KeyMapping TOGGLE_BOOK = Platform.get().keyMapping("key.fastcraftbook.toggle", InputConstants.KEY_F8, false, CATEGORY);
+    public static final KeyMapping FULLSCREEN = Platform.get().keyMapping("key.fastcraftbook.fullscreen", InputConstants.KEY_F8, true, CATEGORY);
     /** Id "pin" from the time favorites were pins: keeps existing bindings. */
-    public static final KeyMapping FAVORITE = Platform.get().keyMapping("key.fastcraftbook.pin", GLFW.GLFW_KEY_A, false, CATEGORY);
-    public static final KeyMapping CYCLE_LOCK = Platform.get().keyMapping("key.fastcraftbook.cycle_lock", GLFW.GLFW_KEY_LEFT_ALT, false, CATEGORY);
-    public static final KeyMapping RECIPE_VIEW = Platform.get().keyMapping("key.fastcraftbook.recipe_view", GLFW.GLFW_KEY_R, false, CATEGORY);
-    public static final KeyMapping USAGE_VIEW = Platform.get().keyMapping("key.fastcraftbook.usage_view", GLFW.GLFW_KEY_U, false, CATEGORY);
+    public static final KeyMapping FAVORITE = Platform.get().keyMapping("key.fastcraftbook.pin", InputConstants.KEY_A, false, CATEGORY);
+    public static final KeyMapping CYCLE_LOCK = Platform.get().keyMapping("key.fastcraftbook.cycle_lock", InputConstants.KEY_LALT, false, CATEGORY);
+    public static final KeyMapping RECIPE_VIEW = Platform.get().keyMapping("key.fastcraftbook.recipe_view", InputConstants.KEY_R, false, CATEGORY);
+    public static final KeyMapping USAGE_VIEW = Platform.get().keyMapping("key.fastcraftbook.usage_view", InputConstants.KEY_U, false, CATEGORY);
 
     private Keys() {
     }

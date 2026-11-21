@@ -63,7 +63,7 @@ public final class FastCraftBookFabric implements ClientModInitializer {
             ScreenMouseEvents.allowMouseScroll(screen).register((s, mouseX, mouseY, h, v) ->
                     !BookController.onScroll(s, mouseX, mouseY, v));
             ScreenKeyboardEvents.allowKeyPress(screen).register((s, key) ->
-                    !BookController.onKey(s, key.key(), key.scancode(), key.modifiers()));
+                    !BookController.onKey(s, key.key(), key.keycode(), key.modifiers()));
             ScreenEvents.remove(screen).register(BookController::onClosing);
         });
 
