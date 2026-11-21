@@ -49,7 +49,7 @@ public final class DevTest {
             // NeoForge 21.9+ lists loading warnings on this screen and waits for "Proceed" (REI 21.11 gets one
             // for its @OnlyIn annotations). Real loading errors stop the run earlier (watchdog in build.gradle).
             Minecraft mc = Minecraft.getInstance();
-            mc.execute(() -> mc.setScreen(new TitleScreen()));
+            mc.execute(() -> mc.gui.setScreen(new TitleScreen()));
             return;
         }
         if (SCENARIO != null && screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
