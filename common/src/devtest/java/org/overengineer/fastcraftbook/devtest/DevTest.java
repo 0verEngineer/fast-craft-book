@@ -139,6 +139,19 @@ public final class DevTest {
 
     // ---- helpers used by scenarios ----
 
+    /**
+     * Closes the open container on the client and on the server. After the machine slot test the
+     * server kept the furnace open although the client had closed it (seen on 1.21.11): inventory
+     * changes then went out for the furnace and the client never saw them.
+     */
+    static void closeContainer(Minecraft mc) {
+        mc.player.closeContainer();
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (server != null) {
+            server.execute(() -> server.getPlayerList().getPlayers().forEach(p -> p.closeContainer()));
+        }
+    }
+
     static void cmd(Minecraft mc, String command) {
         MinecraftServer server = mc.getSingleplayerServer();
         if (server == null) {

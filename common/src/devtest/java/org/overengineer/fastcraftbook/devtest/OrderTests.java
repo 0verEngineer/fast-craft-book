@@ -23,7 +23,7 @@ final class OrderTests {
         int[] before = new int[LOOK];
         boolean[] craftableBefore = new boolean[LOOK];
         s.run("order: inventory", mc -> {
-            mc.player.closeContainer();
+            DevTest.closeContainer(mc);
             FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
             cmd(mc, "clear @p");
             for (String g : new String[]{"stick 8", "gold_ingot 8", "cobblestone 16"}) {
