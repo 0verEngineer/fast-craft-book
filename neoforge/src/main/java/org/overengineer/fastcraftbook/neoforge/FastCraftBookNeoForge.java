@@ -36,7 +36,7 @@ public final class FastCraftBookNeoForge {
             Keys.all().forEach(e::register);
         });
         // fired on NeoForge's config watcher thread; the hook hops to the client thread
-        modBus.addListener((ModConfigEvent.Reloading e) -> FastCraftBookClient.configReloaded());
+        modBus.addListener((ModConfigEvent.Reloading e) -> FastCraftBookClient.configFileReloaded());
 
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> FastCraftBookClient.tick());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> FastCraftBookClient.loggingOut());
