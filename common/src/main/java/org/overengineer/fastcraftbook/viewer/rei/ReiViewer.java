@@ -47,11 +47,27 @@ public final class ReiViewer implements RecipeViewer {
         return "REI";
     }
 
+    // REI 21 fills its displays in steps (its client plugins, then the displays the server syncs)
+    // without a reload in between: ready only once the count has stood still for a while
+    private static final long SETTLE_NANOS = 1_000_000_000L;
+    private int lastDisplayCount = -1;
+    private long lastDisplayChange;
+
     @Override
     public boolean isReady() {
         try {
-            return Minecraft.getInstance().level != null && !PluginManager.areAnyReloading()
-                    && CategoryRegistry.getInstance().size() > 0 && DisplayRegistry.getInstance().size() > 0;
+            if (Minecraft.getInstance().level == null || PluginManager.areAnyReloading()
+                    || CategoryRegistry.getInstance().size() == 0) {
+                lastDisplayCount = -1;
+                return false;
+            }
+            int count = DisplayRegistry.getInstance().size();
+            long now = System.nanoTime();
+            if (count != lastDisplayCount) {
+                lastDisplayCount = count;
+                lastDisplayChange = now;
+            }
+            return count > 0 && now - lastDisplayChange >= SETTLE_NANOS;
         } catch (RuntimeException | LinkageError e) {
             return false;
         }
