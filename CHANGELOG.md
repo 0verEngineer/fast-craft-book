@@ -153,6 +153,9 @@
 - A storage terminal the viewer has no handler for (Mekanism's QIO dashboard under REI) used to
   get no book at all. It now lists the crafting recipes and counts the storage as usual; a click
   does nothing there and the tooltip says that the viewer cannot move recipes into this screen.
+- REI fills its displays in more than one step after a join. The book could start its index
+  between two steps and miss recipes until the next rebuild; it now waits until REI's display
+  count has stayed the same for a second.
 
 ### Fabric
 
