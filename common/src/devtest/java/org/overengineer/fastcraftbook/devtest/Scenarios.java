@@ -153,7 +153,7 @@ final class Scenarios {
             BookPanel p = panel();
             fullSize[0] = p.debugListSize();
             int[] c = p.debugCraftableOnlyButtonCenter();
-            DevTest.click(mc, c[0], c[1], 0);
+            DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
         s.sleep(3);
         s.run("craftable only checks", mc -> {
@@ -165,7 +165,7 @@ final class Scenarios {
             s.check(all && n < fullSize[0], "craftable only lists only craftable entries, intermediates included (" + n + " of " + fullSize[0] + ")");
             s.screenshot(mc, "crafting-craftable-only");
             int[] c = p.debugCraftableOnlyButtonCenter();
-            DevTest.click(mc, c[0], c[1], 0);
+            DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
         s.sleep(3);
         s.run("craftable only off", mc -> s.check(panel().debugListSize() == fullSize[0], "switch off restores the full list"));
@@ -194,7 +194,7 @@ final class Scenarios {
             BookPanel p = panel();
             clicked[0] = p.debugEntryRecipe(0);
             int[] c = p.debugCellCenter(0);
-            DevTest.click(mc, c[0], c[1], 0);
+            DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
         s.sleep(10);
         s.run("transfer filled grid", mc -> {
@@ -221,7 +221,7 @@ final class Scenarios {
             clicked[0] = p.debugEntryRecipe(0);
             before[0] = countInInventory(mc, BookRuntime.index().recipeResultItem[clicked[0]]);
             int[] c = p.debugCellCenter(0);
-            DevTest.click(mc, c[0], c[1], 0);
+            DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
         s.sleep(20);
         s.run("instant craft result", mc -> {
@@ -273,7 +273,7 @@ final class Scenarios {
         s.run("fullscreen click", mc -> {
             BookPanel p = panel();
             int[] c = p.debugCellCenter(0);
-            DevTest.click(mc, c[0], c[1], 0);
+            DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
         s.sleep(5);
         s.run("fullscreen closes after transfer", mc -> {
@@ -317,7 +317,7 @@ final class Scenarios {
             s.check(p.debugTabState(0).endsWith("empty=true"), "creative tabs without recipes here are greyed out");
             s.screenshot(mc, "inventory-empty-hint");
             if (c != null) {
-                DevTest.click(mc, c[0], c[1], 0);
+                DevTest.click(mc, c[0], c[1], DevTest.LEFT);
             }
         });
         s.step("list rebuilt after the hint button", 100, mc -> panel() != null && panel().debugListSize() > 0);
@@ -363,7 +363,7 @@ final class Scenarios {
             s.check(p.debugEntryCraftable(0), "something smeltable is listed first");
             s.screenshot(mc, "furnace");
             int[] c = p.debugCellCenter(0);
-            DevTest.click(mc, c[0], c[1], 0);
+            DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
         s.sleep(10);
         s.run("furnace transfer", mc -> {
@@ -381,7 +381,7 @@ final class Scenarios {
             s.check(p.debugEntryCraftable(0), "awkward potion (water + wart) craftable");
             s.screenshot(mc, "brewing");
             int[] c = p.debugCellCenter(0);
-            DevTest.click(mc, c[0], c[1], 0);
+            DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
         s.sleep(10);
         s.run("brewing transfer", mc -> {
@@ -462,7 +462,7 @@ final class Scenarios {
             s.check(p.debugDisplayedRecipe(pos[0]) == shown[0], "craftable entry keeps showing the same alternative");
             s.screenshot(mc, "crafting-alternatives-popup");
             int[] c = p.debugCellCenter(pos[0]);
-            DevTest.click(mc, c[0], c[1], 0);
+            DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
         s.sleep(10);
         s.run("stick transfer", mc -> {
@@ -483,7 +483,7 @@ final class Scenarios {
         s.run("search clear button", mc -> {
             s.screenshot(mc, "search-clear");
             int[] c = panel().debugSearchClearCenter();
-            DevTest.click(mc, c[0], c[1], 0);
+            DevTest.click(mc, c[0], c[1], DevTest.LEFT);
             s.check(panel().debugSearchText().isEmpty(), "the x in the search field clears the search");
             DevTest.hover(mc, -100, -100);
             panel().debugSearch("");
@@ -545,7 +545,7 @@ final class Scenarios {
         // invisible character forwarder, there is no event for typed characters)
         s.run("search field: click", mc -> {
             int[] c = panel().debugSearchBoxPoint();
-            DevTest.click(mc, c[0], c[1], 0);
+            DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
         s.sleep(2);
         s.run("search field: type", mc -> {
@@ -560,7 +560,7 @@ final class Scenarios {
                     + panel().debugSearchText() + ")");
             panel().debugSearch("");
             int[] c = panel().debugSearchClearCenter();
-            DevTest.click(mc, c[0] + 40, c[1] + 60, 0); // somewhere in the book, away from the field
+            DevTest.click(mc, c[0] + 40, c[1] + 60, DevTest.LEFT); // somewhere in the book, away from the field
         });
         s.sleep(3);
     }

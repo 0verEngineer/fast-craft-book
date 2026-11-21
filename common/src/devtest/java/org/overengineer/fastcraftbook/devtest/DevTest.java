@@ -202,6 +202,12 @@ public final class DevTest {
         return BookRuntime.viewer() != null && BookRuntime.viewer().id().equals("jei");
     }
 
+    /**
+     * The left mouse button. Not a literal 0: from 26.3 on (SDL3) the buttons are numbered from 1
+     * (left 1, middle 2, right 3), and a 0 there is no button at all.
+     */
+    static final int LEFT = com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
+
     static void click(Minecraft mc, int x, int y, int button) {
         DevHooks.get().click(mc.screen, x, y, button);
     }
