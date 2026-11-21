@@ -53,7 +53,7 @@ final class MachineSlotTests {
             s.check(stone[0] >= 0 && p.debugEntryCraftable(stone[0]), "machine slots: stone smeltable from the cobblestone");
             if (stone[0] >= 0) {
                 int[] c = p.debugCellCenter(stone[0]);
-                DevTest.click(mc, c[0], c[1], 0);
+                DevTest.click(mc, c[0], c[1], DevTest.LEFT);
             }
         });
         s.sleep(15);
@@ -82,7 +82,7 @@ final class MachineSlotTests {
             s.screenshot(mc, "machine-slots");
             if (smooth[0] >= 0) {
                 int[] c = p.debugCellCenter(smooth[0]);
-                DevTest.click(mc, c[0], c[1], 0);
+                DevTest.click(mc, c[0], c[1], DevTest.LEFT);
             }
         });
         s.sleep(30);
