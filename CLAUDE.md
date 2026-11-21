@@ -8,7 +8,7 @@ behaviour there. Machine-specific notes (local modpack, original brief) live in
 
 ## What it is, in one paragraph
 
-Client-only mod for NeoForge and Fabric (this branch: Minecraft 1.21.11, JEI 27 / REI 21.11; master is 1.21.1), a recipe viewer addon. A recipe book side panel next to every
+Client-only mod for NeoForge and Fabric (this branch: Minecraft 26.2, JEI 30 / REI 26.2; master is 1.21.1), a recipe viewer addon. A recipe book side panel next to every
 container screen that answers "what can I craft right now at this station". It replaces Better
 Recipe Book (Extended), which blocked the render thread for ~8 s per open in a 280k-recipe pack.
 The core idea is to invert the query: an inverted index (item -> ingredients -> recipes) plus a
@@ -59,6 +59,16 @@ polishing.** `open.wall` includes JEI and other mods and is not our target; `ope
 
 ## Build, test, verify
 
+**26.x build (this branch):** Minecraft is not obfuscated and needs Java 25. The build uses
+Architectury Loom's `dev.architectury.loom-no-remap` plugin (same version as on 1.21.x): no
+`mappings`, plain `implementation`/`compileOnly`/`localRuntime` instead of the `mod*`
+configurations, common's plain jar (no `namedElements`/`transformProduction*`), and the shadow
+jar is the release jar (no `remapJar`). The Fabric access widener is in the `official`
+namespace. 26.2 moved the current screen to `Minecraft.gui` (`mc.gui.screen()`, `mc.gui.setScreen()`)
+and the action bar to `Gui.hud`: code merged from older branches needs that rename. NeoForge dev runs: FML 10+ refuses split packages, so the common jar is neither on the
+class path nor in the dev mod a second time (see `neoforge/build.gradle`).
+
+
 ```
 ./gradlew build                      # jar + unit tests + verifyReleaseJar
 ./gradlew test                       # headless tests, incl. a 283k-recipe open benchmark
@@ -67,7 +77,7 @@ polishing.** `open.wall` includes JEI and other mods and is not our target; `ope
 ./gradlew releaseNotes               # top CHANGELOG section -> build/release-notes.md
 ```
 
-Release jars: `build/libs/fast-craft-book-<loader>-1.21.11-<mod_version>.jar`.
+Release jars: `build/libs/fast-craft-book-<loader>-26.2-<mod_version>.jar`.
 
 **Do not call a UI or behaviour change done before `runTestClient` ends with `RESULT OK`.**
 
@@ -177,15 +187,15 @@ ids in `gradle.properties`). Their adapters (`Ae2Stock`, `RefinedStorageStock`,
 
 ## Recipe viewers (`viewer/`)
 
-**Port branch 1.21.11:** EMI has no official build for 1.21.11, so `viewer/emi/` (and its
+**Port branch 26.2:** EMI has no official build for 26.2, so `viewer/emi/` (and its
 Gradle dependencies) is removed here; restore it from master once EMI ships one. The EMI remarks
 below describe master. Since 1.21.2 the client has no recipes of its own: `RecipeHolder`s come
 from the viewer (its server part, or the integrated server), the client recipe book only knows
 display ids. `feature/VanillaRecipeBook` bridges the two (exact in singleplayer through the
 integrated server, by result item on a server). Recipe results come from `Recipe.display()`
 (`RecipeInputs.result`), ingredients from `placementInfo()` (`RecipeInputs.ingredients`).
-Storage on 1.21.11: only Sophisticated (NeoForge); the AE2, Refined Storage and Mekanism adapters
-are removed until those mods have builds.
+Storage on 26.2: only Sophisticated (NeoForge); the AE2, Refined Storage and Mekanism adapters
+are removed (AE2 and Refined Storage have builds for 26.x: to be restored from master).
 
 The index, transfer and lookups talk to a `RecipeViewer`: JEI (`viewer/jei/`), EMI
 (`viewer/emi/`) and REI (`viewer/rei/`), all optional dependencies. Without any viewer the book
