@@ -121,10 +121,22 @@ final class SlotCapture {
             } else {
                 slot.nonItem = true;
             }
-        } else if (o instanceof Ingredient ingredient) {
-            for (ItemStack stack : ingredient.getItems()) {
+        } else if (o instanceof net.minecraft.world.item.crafting.display.SlotDisplay display) {
+            // JEI 27+ (1.21.2+ recipe displays): resolve the vanilla slot display to its stacks
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            if (level == null) {
+                slot.nonItem = true;
+                return;
+            }
+            var stacks = display.resolveForStacks(net.minecraft.world.item.crafting.display.SlotDisplayContext.fromLevel(level));
+            if (stacks.isEmpty() && !(display instanceof net.minecraft.world.item.crafting.display.SlotDisplay.Empty)) {
+                slot.nonItem = true; // something that is not an item (an empty display is a blank grid position)
+            }
+            for (ItemStack stack : stacks) {
                 collect(slot, stack, depth + 1);
             }
+        } else if (o instanceof Ingredient ingredient) {
+            ingredient.items().forEach(h -> collect(slot, new ItemStack(h), depth + 1));
         } else if (o instanceof ItemLike like) {
             collect(slot, new ItemStack(like), depth + 1);
         } else if (o instanceof Optional<?> opt) {
