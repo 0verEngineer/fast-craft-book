@@ -65,7 +65,7 @@ final class FavoriteTests {
             int[] c = p.debugTabCenter(-2);
             s.check(c != null, "the tab strip starts with the favorites tab");
             if (c != null) {
-                DevTest.click(mc, c[0], c[1], 0);
+                DevTest.click(mc, c[0], c[1], DevTest.LEFT);
             }
         });
         s.sleep(2);
@@ -95,7 +95,7 @@ final class FavoriteTests {
             s.check(p.debugFavoriteCount() == 0, "a search the favorite does not match hides it");
             p.debugSearch("");
             int[] c = p.debugCellCenter(0);
-            DevTest.click(mc, c[0], c[1], GLFW.GLFW_MOUSE_BUTTON_MIDDLE);
+            DevTest.click(mc, c[0], c[1], com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_MIDDLE);
         });
         s.sleep(2);
         s.run("favorite: middle click removes", mc -> {
@@ -105,7 +105,7 @@ final class FavoriteTests {
             s.check(p.debugFavoriteCount() == 0, "and it is no longer on top");
             fav[0] = item(p.debugDisplayedRecipe(1));
             int[] c = p.debugCellCenter(1);
-            DevTest.click(mc, c[0], c[1], GLFW.GLFW_MOUSE_BUTTON_MIDDLE);
+            DevTest.click(mc, c[0], c[1], com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_MIDDLE);
         });
         s.sleep(2);
         s.run("favorite: middle click adds", mc -> {
@@ -127,7 +127,7 @@ final class FavoriteTests {
             s.screenshot(mc, "favorite-star-button");
             fav[0] = item(p.debugDisplayedRecipe(2));
             int[] c = p.debugStarPoint(2);
-            DevTest.click(mc, c[0], c[1], 0);
+            DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
         s.sleep(2);
         s.run("favorite: star checks", mc -> {
