@@ -277,6 +277,12 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
 
 ## Commits, CHANGELOG, release
 
+- **Every change goes into every version.** `master` is 1.21.1; each other Minecraft version has
+  its own branch (`1.20.1`, `1.21.11`, `26.1.2`, `26.2`, `26.3`). A fix, feature or doc change is
+  done only when every branch has it, builds and passes its test client. How it gets there does
+  not matter (cherry-pick from `master`, forward merge between port branches, manual port);
+  `master` is never merged into a port branch as a whole. Work milestones in order: no new one
+  while a port is still catching up.
 - Commit messages in English, one logical change per commit, subject in imperative mood.
 - **No `Co-Authored-By` trailer and no AI attribution in commits or PRs.**
 - Do not push unless asked.
