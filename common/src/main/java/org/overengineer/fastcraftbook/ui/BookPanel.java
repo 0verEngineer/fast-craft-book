@@ -104,6 +104,10 @@ public final class BookPanel {
     private static final Identifier STAR = ownSprite("star");
     private static final Identifier STAR_SMALL = ownSprite("star_small");
     private static final Identifier STAR_SMALL_OFF = ownSprite("star_small_off");
+    // white 1-pixel frame of a cell's inside (CELL - 2), tinted with the "via intermediates" color
+    private static final Identifier VIA_FRAME = ownSprite("via_frame");
+    // amber corner of an entry with some of its ingredients
+    private static final Identifier PARTIAL_CORNER = ownSprite("partial_corner");
     /** Saved tab id of the favorites tab (not a creative tab). */
     private static final String FAVORITES_TAB = "fastcraftbook:favorites";
     private static final ItemStack CRAFTABLE_ONLY_ICON = new ItemStack(net.minecraft.world.item.Items.HOPPER);
@@ -1080,7 +1084,12 @@ public final class BookPanel {
             cellBob = new int[n];
             cellStacks = new ItemStack[n];
         }
-        // pass 1: slot backgrounds, icons, hover state
+        // Three passes, each in a stratum of its own: slot backgrounds, icons, then counts and markers.
+        // Since 1.21.6 vanilla places every element on a layer by scanning the elements of the current
+        // stratum for an overlap (GuiRenderState.findAppropriateNode), linear per element, so a stratum
+        // with n elements costs O(n^2). One stratum for the whole fullscreen grid (~1500 elements) cost
+        // ~3 ms per frame; a stratum per pass keeps each scan to one kind of element.
+        // pass 1: slot backgrounds and hover state
         for (int i = start; i < end; i++) {
             int e = l.entryAt(i);
             int slot = i - start;
@@ -1102,7 +1111,6 @@ public final class BookPanel {
             boolean ok = craftable || via;
             sprite(g, ok ? (many ? SLOT_MANY_OK : SLOT_OK) : (many ? SLOT_MANY_NO : SLOT_NO), cx, cy + bob, CELL, CELL);
             ItemStack stack = ResultStacks.get(idx, recipe);
-            g.renderItem(stack, cx + 4, cy + 4 + bob);
 
             boolean partial = !craftable && !via && partialMarking && st.isPartial(recipe)
                     && (!onlyCarrying || (carriedItem >= 0 && usesItem(idx, recipe, carriedItem)));
@@ -1132,7 +1140,13 @@ public final class BookPanel {
                 }
             }
         }
-        // pass 2: counts and markers, after all icons (vanilla batches the draw calls itself since 1.21.6)
+        // pass 2: icons
+        g.nextStratum();
+        for (int slot = 0; slot < n; slot++) {
+            g.renderItem(cellStacks[slot], gridX + (slot % cols) * CELL + offset + 4, gridY + (slot / cols) * CELL + 4 + cellBob[slot]);
+        }
+        // pass 3: counts and markers, one element each where possible (see above)
+        g.nextStratum();
         int viaColor = viaColor();
         for (int slot = 0; slot < n; slot++) {
             int cx = gridX + (slot % cols) * CELL + offset;
@@ -1142,12 +1156,11 @@ public final class BookPanel {
             g.renderItemDecorations(font, cellStacks[slot], cx + 4, cy + 4 + bob);
             if ((f & CELL_VIA) != 0) {
                 // craftable via intermediates: colored frame inside the slot
-                border(g, cx + 1, cy + 1 + bob, CELL - 2, CELL - 2, viaColor);
+                g.blitSprite(RenderPipelines.GUI_TEXTURED, VIA_FRAME, cx + 1, cy + 1 + bob, CELL - 2, CELL - 2, viaColor);
             }
             if ((f & CELL_PARTIAL) != 0) {
                 // "you have some of the ingredients": amber corner
-                g.fill(cx + 2, cy + 2, cx + 7, cy + 4, 0xFFFFB000);
-                g.fill(cx + 2, cy + 4, cx + 4, cy + 7, 0xFFFFB000);
+                sprite(g, PARTIAL_CORNER, cx + 2, cy + 2, 5, 5);
             }
             if ((f & CELL_INCOMPATIBLE) != 0) {
                 sprite(g, SWITCH_CROSS, cx + CELL - 9, cy + 2, 8, 6);
@@ -1177,13 +1190,6 @@ public final class BookPanel {
     private int[] cellBob = new int[0];
     private ItemStack[] cellStacks = new ItemStack[0];
     private int[] tabShade = new int[0];
-
-    private static void border(GuiGraphics g, int x, int y, int w, int h, int color) {
-        g.fill(x, y, x + w, y + 1, color);
-        g.fill(x, y + h - 1, x + w, y + h, color);
-        g.fill(x, y + 1, x + 1, y + h - 1, color);
-        g.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
-    }
 
     /** The alternative an entry shows and crafts right now. */
     private int displayedMember(BookList l, int e, int step) {
