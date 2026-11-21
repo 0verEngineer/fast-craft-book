@@ -117,8 +117,11 @@ Release jars: `build/libs/fast-craft-book-<loader>-1.21.11-<mod_version>.jar`.
   `diag:` line, `RESULT OK` or `RESULT n FAILURE(S)`), screenshots in `run-test/screenshots/`.
   Look at the screenshots for visual changes; the log alone does not show rendering bugs.
 - **It must not disturb the person at the computer** (`BackgroundWindow.java`): the window moves
-  to a secondary monitor, or is minimized without one (`-PdevtestWindow=minimize|keep`), never
-  grabs the mouse, and keeps running unfocused. Keep it that way when touching it. It also sets
+  to a secondary monitor, or off the desktop without one (`-PdevtestWindow=minimize|keep`; a
+  minimized window has size 0, so the scenario's hover cannot work, and runs at 10 fps), never
+  grabs the mouse, and keeps running unfocused. `DevTest.hover` pins the mouse position until the
+  next hover (a real mouse over the window would move it); move it off the book after use. Click
+  with `DevTest.LEFT`, never a literal 0: from 26.3 on (SDL3) mouse buttons count from 1. Keep it that way when touching it. It also sets
   the master volume to 0 and GUI scale 2 (`DevTest.testOptions`), so more of the book is in the
   screenshots.
 - `BookPanel` exposes `debug*` methods for the scenario. Add a hook there rather than reaching
@@ -242,8 +245,8 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
 - Layering (1.21.6+ GUI, this branch): there is no depth any more. `GuiGraphics` records
   elements into strata; inside the current stratum an element that overlaps an earlier one is
   drawn above it, and each `nextStratum()` lies above everything before. So draw in painter's
-  order: slot background, icon, then counts and markers (the grid does this in two passes), the
-  popup after the grid. The side panel draws in the host's background stratum
+  order: slot background, icon, then counts and markers (the grid does this in three passes, each
+  in its own stratum, see drawing cost), the popup after the grid. The side panel draws in the host's background stratum
   (`ScreenEvent.Render.Background` / Fabric `ScreenEvents.afterBackground`), so the host's
   contents, the item on the cursor and every tooltip (vanilla puts each in a later stratum) stay
   above it, like the old +100. The fullscreen book draws after the screen (`Render.Post` /
@@ -255,8 +258,14 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
   `blitSprite` parameter, not `setColor`.
 - Drawing cost: vanilla batches GUI draw calls itself since 1.21.6, so the old `ItemBatch` and
   `SpriteBatch` are gone; draw with `g.renderItem` and `blitSprite(RenderPipelines.GUI_TEXTURED, ...)`
-  (nine-slicing included). The book's render hook only records elements; `FpsTests` logs frame
-  times closed, open and fullscreen.
+  (nine-slicing included). The book's render hook only records elements, but recording is not
+  free: `GuiRenderState.findAppropriateNode` places each element by a linear scan over the
+  elements of the current stratum, so n elements in one stratum cost O(n^2) (about 3 ms per frame
+  for the ~1500 of a fullscreen grid). Keep many-element passes in strata of their own and draw a
+  marker as one element (a sprite, not four `fill`s). `FpsTests` logs frame times closed, open and
+  fullscreen with the throttle reason: since 1.21.2 vanilla drops to 30 fps a minute after the
+  last real input (the test lifts that), and a minimized window runs at 10 fps.
+  `-PdevtestScenario=fps` runs only that measurement, `-Pjfr=<file>` records a flight recording.
 - The host screen still computes its hovered slot under the book; keys that act on it are
   swallowed while the mouse is over the book (`BookPanel.actsOnHoveredSlot`).
 - A craftable group shows and crafts one fixed alternative (the item's own recipe first); the
