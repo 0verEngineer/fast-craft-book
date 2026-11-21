@@ -26,20 +26,20 @@ final class SettingsTests {
     static void add(Scenario s) {
         int[] before = {-1};
         s.run("settings: open", mc -> Platform.get().openConfigScreen(null));
-        s.step("settings: screen", 100, mc -> mc.screen != null && find(mc.screen, b -> true) != null);
+        s.step("settings: screen", 100, mc -> mc.gui.screen() != null && find(mc.gui.screen(), b -> true) != null);
         s.run("settings: client section", mc -> {
             // with a single config type the loader opens its section directly; otherwise the first
             // page lists one button per type and the book's is the only active one besides "Done"
-            if (regenerate(mc.screen) != null) {
+            if (regenerate(mc.gui.screen()) != null) {
                 return;
             }
-            Button section = find(mc.screen, b -> b.isActive() && !b.getMessage().getString().equals(Component.translatable("gui.done").getString()));
+            Button section = find(mc.gui.screen(), b -> b.isActive() && !b.getMessage().getString().equals(Component.translatable("gui.done").getString()));
             s.check(section != null, "the settings screen offers the client section");
             if (section != null) section.onPress(new net.minecraft.client.input.KeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0));
         });
-        s.step("settings: section screen", 100, mc -> mc.screen != null && regenerate(mc.screen) != null);
+        s.step("settings: section screen", 100, mc -> mc.gui.screen() != null && regenerate(mc.gui.screen()) != null);
         s.run("settings: regenerate", mc -> {
-            Button b = regenerate(mc.screen);
+            Button b = regenerate(mc.gui.screen());
             s.check(b != null, "the client settings end with the regenerate recipe data button");
             s.screenshot(mc, "settings-regenerate");
             before[0] = BookRuntime.index().recipeCount;
@@ -48,7 +48,7 @@ final class SettingsTests {
             s.check(BookRuntime.index() == null, "the button drops the index");
             s.check(cacheFiles() == 0, "and deletes the disk cache (" + cacheFiles() + ")");
             s.check(!b.active, "the button is greyed out after the click");
-            mc.setScreen(null);
+            mc.gui.setScreen(null);
         });
         s.step("settings: index rebuilt", 20 * 120, mc -> BookRuntime.state() != null);
         s.step("settings: cache written again", 20 * 30, mc -> cacheFiles() > 0);

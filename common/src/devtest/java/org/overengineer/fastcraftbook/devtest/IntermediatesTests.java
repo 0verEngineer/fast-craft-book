@@ -54,7 +54,7 @@ final class IntermediatesTests {
         });
         s.sleep(10);
         s.run(n + ": open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
-        s.step(n + ": crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
+        s.step(n + ": crafting screen", 100, mc -> mc.gui.screen() instanceof CraftingScreen && Scenarios.panel() != null
                 && Scenarios.panel().debugListSize() > 0);
         s.run(n + ": search", mc -> Scenarios.panel().debugSearch(search));
         s.sleep(5);
@@ -113,7 +113,7 @@ final class IntermediatesTests {
         });
         s.sleep(10);
         s.run(n + ": open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
-        s.step(n + ": crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
+        s.step(n + ": crafting screen", 100, mc -> mc.gui.screen() instanceof CraftingScreen && Scenarios.panel() != null
                 && Scenarios.panel().debugListSize() > 0);
         s.run(n + ": search", mc -> Scenarios.panel().debugSearch("torch"));
         s.sleep(5);

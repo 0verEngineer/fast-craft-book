@@ -114,7 +114,7 @@ public final class ReiViewer implements RecipeViewer {
     // ---- transfer
 
     private static @Nullable AbstractContainerScreen<?> screenOf(AbstractContainerMenu menu) {
-        return Minecraft.getInstance().screen instanceof AbstractContainerScreen<?> s && s.getMenu() == menu ? s : null;
+        return Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> s && s.getMenu() == menu ? s : null;
     }
 
     @Override
@@ -178,8 +178,8 @@ public final class ReiViewer implements RecipeViewer {
                     if (!done.isSuccessful()) {
                         return Result.REFUSED;
                     }
-                    if (done.isReturningToScreen() && Minecraft.getInstance().screen != screen) {
-                        Minecraft.getInstance().setScreen(screen);
+                    if (done.isReturningToScreen() && Minecraft.getInstance().gui.screen() != screen) {
+                        Minecraft.getInstance().gui.setScreen(screen);
                     }
                 }
                 return Result.TRANSFERRED;

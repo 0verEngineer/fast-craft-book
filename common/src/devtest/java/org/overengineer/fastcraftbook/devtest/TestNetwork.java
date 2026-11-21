@@ -86,7 +86,7 @@ abstract class TestNetwork {
                 }
             }
         }
-        AABB box = new AABB(base.offset(-5, -1, -3).getCenter(), base.offset(8, 4, 3).getCenter());
+        AABB box = new AABB(net.minecraft.world.phys.Vec3.atCenterOf(base.offset(-5, -1, -3)), net.minecraft.world.phys.Vec3.atCenterOf(base.offset(8, 4, 3)));
         for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, box)) {
             item.discard();
         }

@@ -19,7 +19,7 @@ public final class ModNameProvider {
     public static String name(String namespace) {
         return CACHE.computeIfAbsent(namespace, ns -> {
             String key = "jade.modName." + ns;
-            if (I18n.exists(key)) {
+            if (net.minecraft.locale.Language.getInstance().has(key)) {
                 return I18n.get(key);
             }
             String name = Platform.get().modName(ns);

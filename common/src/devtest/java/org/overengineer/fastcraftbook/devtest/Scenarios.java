@@ -139,7 +139,7 @@ final class Scenarios {
     static void ui(Scenario s) {
         // ---- crafting table
         s.run("open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
-        s.step("crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && panel() != null && panel().debugListSize() > 0);
+        s.step("crafting screen", 100, mc -> mc.gui.screen() instanceof CraftingScreen && panel() != null && panel().debugListSize() > 0);
         s.sleep(10);
         s.run("crafting checks", mc -> {
             BookPanel p = panel();
@@ -216,7 +216,7 @@ final class Scenarios {
             mc.player.closeContainer();
         });
         s.run("reopen crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
-        s.step("crafting screen again", 100, mc -> mc.screen instanceof CraftingScreen && panel() != null && panel().debugListSize() > 0);
+        s.step("crafting screen again", 100, mc -> mc.gui.screen() instanceof CraftingScreen && panel() != null && panel().debugListSize() > 0);
         s.sleep(5);
         s.run("instant craft click", mc -> {
             BookPanel p = panel();
@@ -284,8 +284,8 @@ final class Scenarios {
         });
 
         // ---- player inventory (2x2)
-        s.run("open inventory", mc -> mc.setScreen(new InventoryScreen(mc.player)));
-        s.step("inventory screen", 100, mc -> mc.screen instanceof InventoryScreen && panel() != null && panel().debugListSize() > 0);
+        s.run("open inventory", mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
+        s.step("inventory screen", 100, mc -> mc.gui.screen() instanceof InventoryScreen && panel() != null && panel().debugListSize() > 0);
         s.sleep(5);
         s.run("inventory checks", mc -> {
             BookPanel p = panel();
@@ -328,8 +328,8 @@ final class Scenarios {
             }
             mc.player.closeContainer();
         });
-        s.run("open inventory (show all)", mc -> mc.setScreen(new InventoryScreen(mc.player)));
-        s.step("inventory screen (show all)", 100, mc -> mc.screen instanceof InventoryScreen && panel() != null && panel().debugListSize() > 0);
+        s.run("open inventory (show all)", mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
+        s.step("inventory screen (show all)", 100, mc -> mc.gui.screen() instanceof InventoryScreen && panel() != null && panel().debugListSize() > 0);
         s.sleep(5);
         s.run("show all checks", mc -> {
             BookPanel p = panel();
@@ -348,7 +348,7 @@ final class Scenarios {
 
         // ---- furnace
         s.run("open furnace", mc -> DevTest.openBlock(mc, Blocks.FURNACE, -2));
-        s.step("furnace screen", 100, mc -> mc.screen instanceof FurnaceScreen && panel() != null && panel().debugListSize() > 0);
+        s.step("furnace screen", 100, mc -> mc.gui.screen() instanceof FurnaceScreen && panel() != null && panel().debugListSize() > 0);
         s.sleep(5);
         s.run("furnace checks", mc -> {
             BookPanel p = panel();
@@ -368,7 +368,7 @@ final class Scenarios {
 
         // ---- brewing stand
         s.run("open brewing stand", mc -> DevTest.openBlock(mc, Blocks.BREWING_STAND, 4));
-        s.step("brewing screen", 100, mc -> mc.screen instanceof BrewingStandScreen && panel() != null && panel().debugListSize() > 0);
+        s.step("brewing screen", 100, mc -> mc.gui.screen() instanceof BrewingStandScreen && panel() != null && panel().debugListSize() > 0);
         s.sleep(5);
         s.run("brewing checks", mc -> {
             BookPanel p = panel();
@@ -402,7 +402,7 @@ final class Scenarios {
 
         // ---- smithing table
         s.run("open smithing", mc -> DevTest.openBlock(mc, Blocks.SMITHING_TABLE, -4));
-        s.step("smithing screen", 100, mc -> mc.screen instanceof SmithingScreen && panel() != null);
+        s.step("smithing screen", 100, mc -> mc.gui.screen() instanceof SmithingScreen && panel() != null);
         s.sleep(5);
         s.run("smithing checks", mc -> {
             BookPanel p = panel();
@@ -510,7 +510,7 @@ final class Scenarios {
             if (c == null) return;
             probe[0] = c[0];
             probe[1] = c[1];
-            mc.player.containerMenu.setCarried(new net.minecraft.world.item.ItemStack(Items.RED_WOOL));
+            mc.player.containerMenu.setCarried(new net.minecraft.world.item.ItemStack(Items.WOOL.red()));
             DevTest.hover(mc, c[0], c[1]);
         });
         s.sleep(3);
@@ -523,7 +523,7 @@ final class Scenarios {
             int px = (int) ((probe[0] + 2) * scale);
             int py = (int) ((probe[1] + 2) * scale);
             // since 1.21.5 the frame is read back asynchronously
-            net.minecraft.client.Screenshot.takeScreenshot(mc.getMainRenderTarget(), img -> {
+            net.minecraft.client.Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), img -> {
                 try (img) {
                     pixel[0] = img.getPixel(px, py) & 0xFFFFFFFFL; // ARGB
                 }
@@ -555,7 +555,7 @@ final class Scenarios {
         s.run("search field: type", mc -> {
             s.check(panel().debugSearchFocused(), "a click focuses the search field");
             for (char ch : "torch".toCharArray()) {
-                DevHooks.get().type(mc.screen, ch);
+                DevHooks.get().type(mc.gui.screen(), ch);
             }
         });
         s.sleep(3);

@@ -26,11 +26,10 @@ final class FpsTests {
             vsync[0] = mc.options.enableVsync().get();
             mc.options.framerateLimit().set(260);
             mc.options.enableVsync().set(false);
-            mc.getWindow().updateVsync(false);
         });
         s.sleep(5);
         s.run("fps: open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
-        s.step("fps: crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
+        s.step("fps: crafting screen", 100, mc -> mc.gui.screen() instanceof CraftingScreen && Scenarios.panel() != null
                 && Scenarios.panel().debugListSize() > 0);
         measure(s, "closed", mc -> Scenarios.panel().debugSetOpen(false));
         measure(s, "open", mc -> Scenarios.panel().debugSetOpen(true));
@@ -39,7 +38,6 @@ final class FpsTests {
         s.run("fps: done", mc -> {
             mc.options.framerateLimit().set(limit[0]);
             mc.options.enableVsync().set(vsync[0]);
-            mc.getWindow().updateVsync(vsync[0]);
             mc.player.closeContainer();
         });
         s.sleep(5);

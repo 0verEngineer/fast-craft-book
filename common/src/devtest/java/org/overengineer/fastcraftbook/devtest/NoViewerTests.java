@@ -23,7 +23,7 @@ final class NoViewerTests {
         s.run("no viewer installed", mc -> s.check(!Viewers.anyInstalled() && Viewers.source() == null,
                 "no recipe viewer installed or ready"));
         s.run("open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
-        s.step("crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null);
+        s.step("crafting screen", 100, mc -> mc.gui.screen() instanceof CraftingScreen && Scenarios.panel() != null);
         s.sleep(10);
         s.run("book shows the hint", mc -> {
             BookPanel p = Scenarios.panel();

@@ -81,7 +81,7 @@ final class StorageTests {
             s.check(p.debugIsActive(), n + ": book active next to the crafting terminal");
             s.check(Scenarios.categories(p).contains("minecraft:crafting"), n + ": crafting terminal shows crafting");
             s.log(n + ": present types=" + st.presentSize() + " candidates=" + st.candidateCount()
-                    + " list=" + p.debugListSize() + " screen=" + mc.screen.getClass().getSimpleName());
+                    + " list=" + p.debugListSize() + " screen=" + mc.gui.screen().getClass().getSimpleName());
             s.check(st.presentSize() > minTypes, n + ": the network's items are counted (" + st.presentSize() + " types)");
             measure(s, mc, n, p);
             net.filterView(mc, "zzzz");

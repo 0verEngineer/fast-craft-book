@@ -87,7 +87,7 @@ public final class ChainCrafter {
             Diagnostics.LOG.info("[diag] intermediate crafting stopped: {}", why);
         }
         if (mc.gui != null) {
-            mc.gui.setOverlayMessage(Component.translatable("fastcraftbook.chain.stopped"), false);
+            mc.gui.hud.setOverlayMessage(Component.translatable("fastcraftbook.chain.stopped"), false);
         }
         stop();
     }
@@ -98,7 +98,7 @@ public final class ChainCrafter {
         if (plan == null || host == null) {
             return;
         }
-        if (mc.player == null || mc.screen != host || mc.player.containerMenu != host.getMenu()) {
+        if (mc.player == null || mc.gui.screen() != host || mc.player.containerMenu != host.getMenu()) {
             abort(mc, "screen changed");
             return;
         }

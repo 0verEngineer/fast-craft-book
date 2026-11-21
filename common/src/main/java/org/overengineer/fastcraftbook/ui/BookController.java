@@ -35,7 +35,7 @@ public final class BookController {
     /** JEI keeps its overlay out of these areas. */
     public static List<Rect2i> exclusionAreas() {
         BookPanel p = panel;
-        return p == null || p.screen() != Minecraft.getInstance().screen ? List.of() : p.exclusionAreas();
+        return p == null || p.screen() != Minecraft.getInstance().gui.screen() ? List.of() : p.exclusionAreas();
     }
 
     private static boolean applicable(Screen screen) {
@@ -159,7 +159,7 @@ public final class BookController {
 
     /** Client tick: back in the game, the panel and its screen, menu and level can go. */
     public static void tick(Minecraft mc) {
-        if (mc.screen == null && panel != null) {
+        if (mc.gui.screen() == null && panel != null) {
             panel = null;
             pressConsumed = false;
         }

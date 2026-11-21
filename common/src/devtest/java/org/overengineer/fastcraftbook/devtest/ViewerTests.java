@@ -109,7 +109,7 @@ final class ViewerTests {
         s.run("viewer switch: JEI crafting list", mc -> {
             DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2);
         });
-        s.step("viewer switch: crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
+        s.step("viewer switch: crafting screen", 100, mc -> mc.gui.screen() instanceof CraftingScreen && Scenarios.panel() != null
                 && Scenarios.panel().debugListSize() > 0);
         s.run("viewer switch: to " + other, mc -> {
             jeiCrafting[0] = Scenarios.panel().debugListSize();
@@ -119,7 +119,7 @@ final class ViewerTests {
         s.step("viewer switch: index from " + other, 20 * 120, mc -> BookRuntime.viewer() != null
                 && BookRuntime.viewer().id().equals(other));
         s.run("viewer switch: open again", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
-        s.step("viewer switch: crafting screen again", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
+        s.step("viewer switch: crafting screen again", 100, mc -> mc.gui.screen() instanceof CraftingScreen && Scenarios.panel() != null
                 && Scenarios.panel().debugListSize() > 0);
         s.run("viewer switch: " + other + " crafting list", mc -> {
             int n = Scenarios.panel().debugListSize();

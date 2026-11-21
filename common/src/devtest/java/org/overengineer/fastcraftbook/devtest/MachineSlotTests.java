@@ -39,7 +39,7 @@ final class MachineSlotTests {
         });
         s.sleep(10);
         s.run("machine slots: open furnace", mc -> DevTest.openBlock(mc, Blocks.FURNACE, DX));
-        s.step("machine slots: furnace screen", 100, mc -> mc.screen instanceof FurnaceScreen && Scenarios.panel() != null
+        s.step("machine slots: furnace screen", 100, mc -> mc.gui.screen() instanceof FurnaceScreen && Scenarios.panel() != null
                 && Scenarios.panel().debugListSize() > 0);
         s.run("machine slots: find recipes", mc -> {
             BookPanel p = Scenarios.panel();

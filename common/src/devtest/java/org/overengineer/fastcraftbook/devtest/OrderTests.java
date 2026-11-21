@@ -143,7 +143,7 @@ final class OrderTests {
 
     private static void open(Scenario s, String name) {
         s.run(name, mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
-        s.step(name + ": screen", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
+        s.step(name + ": screen", 100, mc -> mc.gui.screen() instanceof CraftingScreen && Scenarios.panel() != null
                 && Scenarios.panel().debugListSize() > 0);
         s.sleep(5);
     }

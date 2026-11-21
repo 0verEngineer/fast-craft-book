@@ -50,7 +50,7 @@ public final class DevTest {
             Minecraft mc = Minecraft.getInstance();
             mc.options.onboardAccessibility = false;
             mc.options.save();
-            mc.execute(() -> mc.setScreen(new TitleScreen()));
+            mc.execute(() -> mc.gui.setScreen(new TitleScreen()));
             return;
         }
         if (SCENARIO == null || worldRequested || !(screen instanceof TitleScreen)) {
@@ -80,7 +80,7 @@ public final class DevTest {
 
     private static void openOrCreateWorld(Minecraft mc) {
         if (mc.getLevelSource().levelExists(WORLD)) {
-            mc.createWorldOpenFlows().openWorld(WORLD, () -> mc.setScreen(new TitleScreen()));
+            mc.createWorldOpenFlows().openWorld(WORLD, () -> mc.gui.setScreen(new TitleScreen()));
         } else {
             // 26.1: game rules are no longer part of the level settings; Scenarios sets them by command
             LevelSettings settings = new LevelSettings(WORLD, GameType.SURVIVAL,
@@ -190,7 +190,7 @@ public final class DevTest {
     }
 
     static void click(Minecraft mc, int x, int y, int button) {
-        DevHooks.get().click(mc.screen, x, y, button);
+        DevHooks.get().click(mc.gui.screen(), x, y, button);
     }
 
     /** casc.full / casc.delta on a fresh state with the current player inventory. */

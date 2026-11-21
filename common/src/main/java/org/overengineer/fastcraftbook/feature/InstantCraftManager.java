@@ -123,7 +123,7 @@ public final class InstantCraftManager {
      * plain click packet there), so the screen's own slotClicked is used when possible.
      */
     public static void click(Minecraft mc, AbstractContainerMenu menu, int slot, ContainerInput type) {
-        if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen
+        if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen
                 && screen.getMenu() == menu) {
             if (!slotClickedLooked) {
                 slotClickedLooked = true;

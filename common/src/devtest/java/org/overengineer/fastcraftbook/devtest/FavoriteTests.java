@@ -49,7 +49,7 @@ final class FavoriteTests {
             int slot = Math.min(p.debugListSize(), p.debugPageSize()) - 1;
             fav[0] = item(p.debugDisplayedRecipe(p.debugPage() * p.debugPageSize() + slot));
             int a = GLFW.GLFW_KEY_A;
-            BookController.onKey(mc.screen, a, GLFW.glfwGetKeyScancode(a), 0);
+            BookController.onKey(mc.gui.screen(), a, GLFW.glfwGetKeyScancode(a), 0);
         });
         s.sleep(2);
         s.run("favorite: checks", mc -> {
