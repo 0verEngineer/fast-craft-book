@@ -178,14 +178,18 @@ public final class ClickTransfer {
         int ing = idx.recipeSlotIng[from];
         Predicate<ItemStack> p = s -> matches(idx, ing, s);
         Slot input = menu.getSlot(FURNACE_INPUT);
-        if (input.hasItem() && !p.test(input.getItem())) {
-            return false; // something else is being smelted
-        }
         int source = find(menu, p, FURNACE_INVENTORY, -1);
         if (source < 0) {
             return false;
         }
         if (doTransfer) {
+            if (input.hasItem() && !p.test(input.getItem())) {
+                // something else is in the input slot: back into the inventory first, as JEI does
+                mc.gameMode.handleContainerInput(menu.containerId, FURNACE_INPUT, 0, ContainerInput.QUICK_MOVE, mc.player);
+                if (input.hasItem()) {
+                    return false; // no room for it
+                }
+            }
             if (max) {
                 int id = menu.containerId;
                 mc.gameMode.handleContainerInput(id, source, 0, ContainerInput.PICKUP, mc.player);
