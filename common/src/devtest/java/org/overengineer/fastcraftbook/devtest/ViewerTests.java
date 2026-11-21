@@ -31,6 +31,13 @@ final class ViewerTests {
 
     /** Right after the first index: AUTO picks JEI first for recipes and the visible viewer for lookups. */
     static void source(Scenario s) {
+        // REI counts as ready only once its displays stood still (ReiViewer.isReady): wait for the lookup
+        s.step("viewer: lookup ready", 20 * 30, mc -> {
+            String l = loaded();
+            String expect = l.contains("emi") ? "emi" : l.contains("rei") ? "rei" : "jei";
+            RecipeViewer lookup = Viewers.lookup();
+            return lookup != null && lookup.id().equals(expect);
+        });
         s.run("viewer: source", mc -> {
             RecipeViewer src = BookRuntime.viewer();
             RecipeViewer lookup = Viewers.lookup();
