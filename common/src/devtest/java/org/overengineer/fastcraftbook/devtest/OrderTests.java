@@ -34,8 +34,19 @@ final class OrderTests {
         });
         // a fixed sleep was not enough on a busy machine: the book was built from the previous test's
         // inventory (stone in front, kept there by the stable order)
+        int[] waited = {0};
         s.step("order: inventory arrived", 600, mc -> {
             var inv = mc.player.getInventory();
+            if (++waited[0] % 100 == 0) {
+                StringBuilder sb = new StringBuilder();
+                for (var st : inv.getNonEquipmentItems()) {
+                    if (!st.isEmpty()) {
+                        sb.append(' ').append(st.getCount()).append('x').append(BuiltInRegistries.ITEM.getKey(st.getItem()).getPath());
+                    }
+                }
+                s.log("  order: still waiting, inventory:" + sb + " menu=" + mc.player.containerMenu.getClass().getSimpleName()
+                        + " screen=" + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()) + " paused=" + mc.isPaused());
+            }
             return inv.countItem(net.minecraft.world.item.Items.STICK) == 8 && inv.countItem(net.minecraft.world.item.Items.GOLD_INGOT) == 8
                     && inv.countItem(net.minecraft.world.item.Items.COBBLESTONE) == 16 && inv.countItem(net.minecraft.world.item.Items.STONE) == 0;
         });
