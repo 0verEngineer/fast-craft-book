@@ -122,6 +122,6 @@ final class Scenario {
         } catch (IOException e) {
             Diagnostics.LOG.error("[devtest] could not write report", e);
         }
-        mc.stop();
+        mc.exitWorldAndClose(); // 26.2: stop() alone no longer ends the game with a world loaded
     }
 }
