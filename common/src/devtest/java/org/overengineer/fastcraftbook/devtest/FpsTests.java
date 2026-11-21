@@ -10,7 +10,10 @@ import java.util.function.Consumer;
 /**
  * Frame time at a crafting table with the book closed, open and fullscreen, batched drawing on
  * and off (logged, not checked: the numbers vary with what else runs on the machine). Frame
- * limit and vsync are lifted for the measurement. "book draws" is the GPU-synced time of the
+ * limit and vsync are lifted for the measurement, and so is the inactivity limit (since 1.21.2
+ * the game drops to 30 fps a minute after the last real input, and the test client never gets
+ * any: that was the "fullscreen at 30 fps" seen on 1.21.11). The throttle reason is logged with
+ * every number; a minimized window is always held at 10 fps. "book draws" is the GPU-synced time of the
  * screen's normal-priority render listeners (the book, and JEI's overlay outside fullscreen).
  */
 final class FpsTests {
@@ -20,6 +23,7 @@ final class FpsTests {
     static void add(Scenario s) {
         int[] limit = {0};
         boolean[] vsync = {false};
+        Object[] inactivity = {null};
         s.run("fps: setup", mc -> {
             mc.player.closeContainer();
             limit[0] = mc.options.framerateLimit().get();
@@ -27,6 +31,8 @@ final class FpsTests {
             mc.options.framerateLimit().set(260);
             mc.options.enableVsync().set(false);
             mc.getWindow().updateVsync(false);
+            inactivity[0] = mc.options.inactivityFpsLimit().get();
+            mc.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);
         });
         s.sleep(5);
         s.run("fps: open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
@@ -40,6 +46,7 @@ final class FpsTests {
             mc.options.framerateLimit().set(limit[0]);
             mc.options.enableVsync().set(vsync[0]);
             mc.getWindow().updateVsync(vsync[0]);
+            mc.options.inactivityFpsLimit().set((net.minecraft.client.InactivityFpsLimit) inactivity[0]);
             mc.player.closeContainer();
         });
         s.sleep(5);
@@ -60,7 +67,8 @@ final class FpsTests {
             DevTest.bookNanos = 0;
             DevTest.bookFrames = 0;
             DevTest.measureBook = true;
-            s.log(String.format(java.util.Locale.ROOT, "fps: %-16s %6.1f fps %6.2f ms/frame", name, 1000 / ms, ms));
+            s.log(String.format(java.util.Locale.ROOT, "fps: %-16s %6.1f fps %6.2f ms/frame (throttle %s)", name, 1000 / ms, ms,
+                    mc.getFramerateLimitTracker().getThrottleReason()));
         });
         s.sleep(40);
         s.run("fps: book time " + name, mc -> {
