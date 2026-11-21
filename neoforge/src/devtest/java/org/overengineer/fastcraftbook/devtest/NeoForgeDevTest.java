@@ -34,7 +34,7 @@ final class NeoForgeDevTest implements DevHooks {
 
     @Override
     public void type(Screen screen, char c) {
-        var event = new net.minecraft.client.input.CharacterEvent(c, 0);
+        var event = new net.minecraft.client.input.CharacterEvent(c);
         if (!ClientHooks.onScreenCharTypedPre(screen, event)) {
             screen.charTyped(event);
         }

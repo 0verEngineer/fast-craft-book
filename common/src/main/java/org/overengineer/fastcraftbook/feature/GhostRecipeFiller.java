@@ -1,6 +1,6 @@
 package org.overengineer.fastcraftbook.feature;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.recipebook.PlaceRecipeHelper;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -92,7 +92,7 @@ public final class GhostRecipeFiller {
         return true;
     }
 
-    public static void render(GuiGraphics g, AbstractContainerScreen<?> screen, int step) {
+    public static void render(GuiGraphicsExtractor g, AbstractContainerScreen<?> screen, int step) {
         if (ghosts.isEmpty()) {
             return;
         }
@@ -125,7 +125,7 @@ public final class GhostRecipeFiller {
             int x = left + slot.x;
             int y = top + slot.y;
             g.fill(x, y, x + 16, y + 16, 0x30FF0000);
-            g.renderFakeItem(stack, x, y);
+            g.fakeItem(stack, x, y);
             g.fill(x, y, x + 16, y + 16, 0x808B8B8B); // drawn after the item, so it lies above it
         }
     }

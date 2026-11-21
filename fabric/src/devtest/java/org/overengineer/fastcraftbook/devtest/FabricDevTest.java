@@ -2,7 +2,7 @@ package org.overengineer.fastcraftbook.devtest;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.event.Event;
@@ -35,15 +35,15 @@ public final class FabricDevTest implements ClientModInitializer, DevHooks {
             background.addPhaseOrdering(Event.DEFAULT_PHASE, AFTER);
             background.register(BEFORE, (s, g, mx, my, delta) -> DevTest.beforeBook());
             background.register(AFTER, (s, g, mx, my, delta) -> DevTest.afterBook(g));
-            var render = ScreenEvents.afterRender(screen);
+            var render = ScreenEvents.afterExtract(screen);
             render.addPhaseOrdering(BEFORE, Event.DEFAULT_PHASE);
             render.addPhaseOrdering(Event.DEFAULT_PHASE, AFTER);
             render.register(BEFORE, (s, g, mx, my, delta) -> DevTest.beforeBook());
             render.register(AFTER, (s, g, mx, my, delta) -> DevTest.afterBook(g));
-            ScreenEvents.beforeRender(screen).register((s, g, mx, my, delta) -> BackgroundWindow.onFrame());
+            ScreenEvents.beforeExtract(screen).register((s, g, mx, my, delta) -> BackgroundWindow.onFrame());
         });
         // frames: once per rendered world frame (the test world is always loaded behind the screens)
-        WorldRenderEvents.END_MAIN.register(ctx -> DevTest.onFrame());
+        LevelRenderEvents.END_MAIN.register(ctx -> DevTest.onFrame());
         ClientTickEvents.START_CLIENT_TICK.register(mc -> BackgroundWindow.onTickPre());
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             DevTest.onTick();
@@ -62,7 +62,7 @@ public final class FabricDevTest implements ClientModInitializer, DevHooks {
     @Override
     public void type(Screen screen, char c) {
         if (screen != null) {
-            screen.charTyped(new net.minecraft.client.input.CharacterEvent(c, 0)); // Fabric has no event for it: the screen hands it to its focused child
+            screen.charTyped(new net.minecraft.client.input.CharacterEvent(c)); // Fabric has no event for it: the screen hands it to its focused child
         }
     }
 

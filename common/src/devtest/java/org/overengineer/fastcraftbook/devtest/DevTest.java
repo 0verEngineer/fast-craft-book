@@ -5,13 +5,12 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.Diagnostics;
@@ -70,7 +69,7 @@ public final class DevTest {
         mc.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(0.0);
         if (mc.options.guiScale().get() != GUI_SCALE) {
             mc.options.guiScale().set(GUI_SCALE);
-            mc.resizeDisplay();
+            mc.resizeGui();
         }
         mc.options.save();
     }
@@ -79,11 +78,9 @@ public final class DevTest {
         if (mc.getLevelSource().levelExists(WORLD)) {
             mc.createWorldOpenFlows().openWorld(WORLD, () -> mc.setScreen(new TitleScreen()));
         } else {
-            GameRules rules = new GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures());
-            rules.set(GameRules.ADVANCE_TIME, false, null);
-            rules.set(GameRules.SPAWN_MOBS, false, null);
-            LevelSettings settings = new LevelSettings(WORLD, GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, rules,
-                    WorldDataConfiguration.DEFAULT);
+            // 26.1: game rules are no longer part of the level settings; Scenarios sets them by command
+            LevelSettings settings = new LevelSettings(WORLD, GameType.SURVIVAL,
+                    new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
             mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(1L, false, false),
                     access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value()
                             .createWorldDimensions(),
@@ -107,7 +104,7 @@ public final class DevTest {
     }
 
     /** Right after the book's render hook. */
-    public static void afterBook(GuiGraphics g) {
+    public static void afterBook(GuiGraphicsExtractor g) {
         if (measureBook) {
             // since 1.21.6 the book only records what to draw; vanilla draws it later in the frame
             bookNanos += System.nanoTime() - bookStart;

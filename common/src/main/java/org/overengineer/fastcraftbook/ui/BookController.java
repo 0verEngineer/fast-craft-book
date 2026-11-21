@@ -6,7 +6,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.renderer.Rect2i;
 import org.jetbrains.annotations.Nullable;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
 import org.overengineer.fastcraftbook.platform.Platform;
 import org.overengineer.fastcraftbook.feature.GhostRecipeFiller;
@@ -72,7 +72,7 @@ public final class BookController {
      * After the screen's background, before its contents: the side panel draws here, so the
      * host's slots, the item on the cursor and every tooltip (their own strata) stay above it.
      */
-    public static void onRenderBackground(Screen screen, GuiGraphics g, int mouseX, int mouseY) {
+    public static void onRenderBackground(Screen screen, GuiGraphicsExtractor g, int mouseX, int mouseY) {
         BookPanel p = current(screen);
         if (p != null) {
             p.render(g, mouseX, mouseY, false);
@@ -80,7 +80,7 @@ public final class BookController {
     }
 
     /** After the screen rendered: the fullscreen book draws here, above everything. */
-    public static void onRender(Screen screen, GuiGraphics g, int mouseX, int mouseY) {
+    public static void onRender(Screen screen, GuiGraphicsExtractor g, int mouseX, int mouseY) {
         BookPanel p = current(screen);
         if (p != null) {
             p.render(g, mouseX, mouseY, true);

@@ -37,6 +37,8 @@ final class Scenarios {
         s.step("wait for index", 20 * 180, mc -> BookRuntime.state() != null);
         s.sleep(40);
         s.run("reset", mc -> {
+            cmd(mc, "gamerule advance_time false");
+            cmd(mc, "gamerule spawn_mobs false");
             cmd(mc, "clear @p");
             FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
             FastCraftBookConfig.set(FastCraftBookConfig.CRAFTABLE_ONLY_ENABLED, false);

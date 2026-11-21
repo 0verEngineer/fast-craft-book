@@ -75,7 +75,7 @@ public final class FastCraftBookNeoForge {
             }
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (ScreenEvent.CharacterTyped.Pre e) -> {
-            if (BookController.onChar(e.getScreen(), e.getCodePoint(), e.getModifiers())) {
+            if (BookController.onChar(e.getScreen(), e.getCodePoint(), 0)) {
                 e.setCanceled(true);
             }
         });

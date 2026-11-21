@@ -11,7 +11,7 @@ import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import mezz.jei.api.recipe.vanilla.IJeiBrewingRecipe;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
@@ -103,7 +103,7 @@ public final class JeiViewer implements RecipeViewer {
     }
 
     @Override
-    public boolean drawCategoryIcon(GuiGraphics g, Object categoryHandle, int x, int y) {
+    public boolean drawCategoryIcon(GuiGraphicsExtractor g, Object categoryHandle, int x, int y) {
         if (categoryHandle instanceof IRecipeCategory<?> c && c.getIcon() != null) {
             c.getIcon().draw(g, x, y);
             return true;

@@ -1,6 +1,6 @@
 package org.overengineer.fastcraftbook.fabric;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
@@ -23,7 +23,7 @@ final class CharForwarder extends AbstractWidget {
 
     @Override
     public boolean charTyped(net.minecraft.client.input.CharacterEvent event) {
-        return BookController.onChar(screen, event.codepoint(), event.modifiers());
+        return BookController.onChar(screen, event.codepoint(), 0);
     }
 
     @Override
@@ -32,7 +32,7 @@ final class CharForwarder extends AbstractWidget {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         // invisible
     }
 

@@ -10,12 +10,12 @@ architectury {
 dependencies {
     // provides @Nullable etc. like the loaders do
     compileOnly 'org.jetbrains:annotations:24.1.0'
-    modCompileOnly "fuzs.forgeconfigapiport:forgeconfigapiport-common-neoforgeapi:${forgeconfigapiport_version}"
+    compileOnly "fuzs.forgeconfigapiport:forgeconfigapiport-common-neoforgeapi:${forgeconfigapiport_version}"
 
     // recipe viewers: loader-neutral APIs
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
-    modCompileOnly "me.shedaniel:RoughlyEnoughItems-api:${rei_version}"
-    modCompileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin:${rei_version}"
+    compileOnly "me.shedaniel:RoughlyEnoughItems-api:${rei_version}"
+    compileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin:${rei_version}"
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testImplementation 'com.google.code.gson:gson:2.11.0' // lang file checks

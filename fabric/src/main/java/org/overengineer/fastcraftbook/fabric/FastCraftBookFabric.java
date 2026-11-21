@@ -6,7 +6,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
@@ -33,7 +33,7 @@ public final class FastCraftBookFabric implements ClientModInitializer {
         ConfigRegistry.INSTANCE.register(FastCraftBookClient.MOD_ID, ModConfig.Type.CLIENT, FastCraftBookConfig.SPEC);
         ModConfigEvents.reloading(FastCraftBookClient.MOD_ID).register(config -> FastCraftBookClient.configReloaded());
         FabricPlatform.registerConfigScreen();
-        Keys.all().forEach(KeyBindingHelper::registerKeyBinding);
+        Keys.all().forEach(KeyMappingHelper::registerKeyMapping);
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> FastCraftBookClient.tick());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> FastCraftBookClient.loggingOut());
@@ -47,10 +47,10 @@ public final class FastCraftBookFabric implements ClientModInitializer {
                 return;
             }
             CharForwarder chars = new CharForwarder(screen);
-            Screens.getButtons(screen).add(chars);
+            Screens.getWidgets(screen).add(chars);
             ScreenEvents.afterBackground(screen).register((s, g, mouseX, mouseY, delta) ->
                     BookController.onRenderBackground(s, g, mouseX, mouseY));
-            ScreenEvents.afterRender(screen).register((s, g, mouseX, mouseY, delta) -> BookController.onRender(s, g, mouseX, mouseY));
+            ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, delta) -> BookController.onRender(s, g, mouseX, mouseY));
             ScreenMouseEvents.allowMouseClick(screen).register((s, click) -> {
                 if (BookController.onMousePressed(s, click.x(), click.y(), click.button())) {
                     s.setFocused(chars); // typed characters reach the book's search field

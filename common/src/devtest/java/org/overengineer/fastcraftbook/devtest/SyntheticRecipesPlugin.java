@@ -130,7 +130,9 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
                 }
             }
             ItemStack result = new ItemStack(items.get(rnd.nextInt(items.size())), 1 + rnd.nextInt(4));
-            ShapelessRecipe recipe = new ShapelessRecipe("", CraftingBookCategory.MISC, result, ings);
+            ShapelessRecipe recipe = new ShapelessRecipe(new net.minecraft.world.item.crafting.Recipe.CommonInfo(true),
+                    new net.minecraft.world.item.crafting.CraftingRecipe.CraftingBookInfo(CraftingBookCategory.MISC, ""),
+                    new net.minecraft.world.item.ItemStackTemplate(result.getItem(), result.getCount()), ings);
             recipes.add(new RecipeHolder<>(net.minecraft.resources.ResourceKey.create(Registries.RECIPE,
                     Identifier.fromNamespaceAndPath("fcbtest", "synthetic_" + i)), recipe));
         }

@@ -119,7 +119,7 @@ public final class ChainCrafter {
                     return;
                 }
                 for (int slot : outputs) {
-                    InstantCraftManager.click(mc, menu, slot, net.minecraft.world.inventory.ClickType.QUICK_MOVE);
+                    InstantCraftManager.click(mc, menu, slot, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE);
                 }
                 phase = Phase.WAIT_OUTPUTS;
                 wait = TIMEOUT_TICKS;

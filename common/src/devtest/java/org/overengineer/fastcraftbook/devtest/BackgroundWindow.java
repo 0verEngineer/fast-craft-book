@@ -31,7 +31,7 @@ public final class BackgroundWindow {
             return;
         }
         // Minecraft grabs the mouse only while its window is active: keep it inactive
-        Minecraft.getInstance().setWindowActive(false);
+        setInactive(Minecraft.getInstance());
         if (placed) {
             return;
         }
@@ -97,9 +97,27 @@ public final class BackgroundWindow {
         }
     }
 
+    private static java.lang.reflect.Field focusedField;
+
+    /**
+     * Minecraft grabs the mouse only while its window is focused. 26.1 has no setWindowActive any more:
+     * the window's focus flag (set by GLFW's focus callback) is cleared directly.
+     */
+    private static void setInactive(Minecraft mc) {
+        try {
+            if (focusedField == null) {
+                focusedField = com.mojang.blaze3d.platform.Window.class.getDeclaredField("focused");
+                focusedField.setAccessible(true);
+            }
+            focusedField.setBoolean(mc.getWindow(), false);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("cannot keep the test window inactive", e);
+        }
+    }
+
     private static void release() {
         Minecraft mc = Minecraft.getInstance();
-        mc.setWindowActive(false);
+        setInactive(mc);
         if (mc.mouseHandler.isMouseGrabbed()) {
             mc.mouseHandler.releaseMouse();
         }

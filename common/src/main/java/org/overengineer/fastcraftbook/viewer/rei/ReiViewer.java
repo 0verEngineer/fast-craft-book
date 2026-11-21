@@ -10,7 +10,7 @@ import me.shedaniel.rei.api.common.display.Display;
 import me.shedaniel.rei.api.common.plugins.PluginManager;
 import me.shedaniel.rei.api.common.util.EntryStacks;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
@@ -84,9 +84,9 @@ public final class ReiViewer implements RecipeViewer {
     }
 
     @Override
-    public boolean drawCategoryIcon(GuiGraphics g, Object categoryHandle, int x, int y) {
+    public boolean drawCategoryIcon(GuiGraphicsExtractor g, Object categoryHandle, int x, int y) {
         if (categoryHandle instanceof CategoryRegistry.CategoryConfiguration<?> c) {
-            c.getCategory().getIcon().render(g, new Rectangle(x, y, 16, 16), 0, 0, 0);
+            c.getCategory().getIcon().render(me.shedaniel.rei.api.client.gui.compat.GuiGraphics.of(g), new Rectangle(x, y, 16, 16), 0, 0, 0);
             return true;
         }
         return false;

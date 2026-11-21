@@ -46,7 +46,6 @@ configurations {
     devtestRuntimeClasspath.extendsFrom runtimeClasspath
 }
 
-loom.createRemapConfigurations(sourceSets.devtest)
 
 loom {
     runs {
@@ -72,34 +71,35 @@ loom {
 }
 
 dependencies {
-    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
     // NeoForge's config API on Fabric, also the settings screen (shown by Mod Menu)
-    modImplementation "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forgeconfigapiport_version}"
+    implementation "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forgeconfigapiport_version}"
 
-    common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
-    shadowBundle project(path: ':common', configuration: 'transformProductionFabric')
+    // 26.x (no remapping): common's plain jar, no Architectury transformation needed (no @ExpectPlatform)
+    common(project(':common')) { transitive = false }
+    shadowBundle(project(':common')) { transitive = false }
 
     // recipe viewers: optional at runtime
-    modCompileOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
-    modCompileOnly "maven.modrinth:rei:${rei_fabric_modrinth_version}"
-    modCompileOnly "maven.modrinth:architectury-api:${architectury_fabric_modrinth_version}"
-    modCompileOnly "maven.modrinth:cloth-config:${clothconfig_fabric_modrinth_version}"
-    modDevtestCompileOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
+    compileOnly "maven.modrinth:rei:${rei_fabric_modrinth_version}"
+    compileOnly "maven.modrinth:architectury-api:${architectury_fabric_modrinth_version}"
+    compileOnly "maven.modrinth:cloth-config:${clothconfig_fabric_modrinth_version}"
+    devtestCompileOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
     devtestCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     if (viewers.contains('jei')) {
-        modLocalRuntime "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
+        localRuntime "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
         // JEI's nested config library (Loom's dev runtime does not load jar-in-jar of dependencies)
-        modLocalRuntime "net.mezzdev.config:mezz_config-${minecraft_version}-fabric:${mezzconfig_version}"
+        localRuntime "net.mezzdev.config:mezz_config-${minecraft_version}-fabric:${mezzconfig_version}"
     }
     if (viewers.contains('rei')) {
-        modLocalRuntime "maven.modrinth:rei:${rei_fabric_modrinth_version}"
-        modLocalRuntime "maven.modrinth:architectury-api:${architectury_fabric_modrinth_version}"
-        modLocalRuntime "maven.modrinth:cloth-config:${clothconfig_fabric_modrinth_version}"
+        localRuntime "maven.modrinth:rei:${rei_fabric_modrinth_version}"
+        localRuntime "maven.modrinth:architectury-api:${architectury_fabric_modrinth_version}"
+        localRuntime "maven.modrinth:cloth-config:${clothconfig_fabric_modrinth_version}"
         // Cloth Config's nested math library (Loom's dev runtime does not load jar-in-jar of dependencies)
-        modLocalRuntime "me.shedaniel.cloth:basic-math:${clothmath_version}"
+        localRuntime "me.shedaniel.cloth:basic-math:${clothmath_version}"
     }
-    modLocalRuntime "maven.modrinth:modmenu:${modmenu_modrinth_version}"
+    localRuntime "maven.modrinth:modmenu:${modmenu_modrinth_version}"
     // Storage: none of AE2, Refined Storage, Mekanism and Sophisticated has a Fabric build for 1.21.11
 }
 
@@ -119,7 +119,9 @@ tasks.named('processResources', ProcessResources).configure {
 
 tasks.named('shadowJar').configure {
     configurations = [project.configurations.shadowBundle]
-    archiveClassifier = 'dev-shadow'
+    // no remapping on 26.x: the shadow jar is the release jar
+    archiveClassifier = null
+    destinationDirectory = rootProject.layout.buildDirectory.dir('libs')
     inputs.properties replaceProperties
     filesMatching('pack.mcmeta') {
         expand replaceProperties
@@ -127,11 +129,6 @@ tasks.named('shadowJar').configure {
     from(rootProject.file('LICENSE')) { rename { "LICENSE_${mod_id}" } }
 }
 
-tasks.named('remapJar').configure {
-    inputFile.set(tasks.named('shadowJar').flatMap { it.archiveFile })
-    archiveClassifier = null
-    destinationDirectory = rootProject.layout.buildDirectory.dir('libs')
-}
 
 tasks.named('jar', Jar).configure {
     archiveClassifier = 'dev'

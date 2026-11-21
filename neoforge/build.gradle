@@ -42,7 +42,6 @@ configurations {
     devtestRuntimeClasspath.extendsFrom runtimeClasspath
 }
 
-loom.createRemapConfigurations(sourceSets.devtest)
 
 loom {
     runs {
@@ -94,14 +93,15 @@ def devMod = { String notation ->
 dependencies {
     neoForge "net.neoforged:neoforge:${neoforge_version}"
 
-    common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
-    shadowBundle project(path: ':common', configuration: 'transformProductionNeoForge')
+    // 26.x (no remapping): common's plain jar, no Architectury transformation needed (no @ExpectPlatform)
+    common(project(':common')) { transitive = false }
+    shadowBundle(project(':common')) { transitive = false }
 
     // recipe viewers: compiled against (backends in common's viewer/), optional at runtime. No EMI for 1.21.11.
-    modCompileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
-    modCompileOnly "maven.modrinth:rei:${rei_modrinth_version}"
-    modCompileOnly "maven.modrinth:architectury-api:${architectury_modrinth_version}"
-    modCompileOnly "maven.modrinth:cloth-config:${clothconfig_modrinth_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    compileOnly "maven.modrinth:rei:${rei_modrinth_version}"
+    compileOnly "maven.modrinth:architectury-api:${architectury_modrinth_version}"
+    compileOnly "maven.modrinth:cloth-config:${clothconfig_modrinth_version}"
     if (viewers.contains('jei')) {
         devMod("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}")
     }
@@ -112,10 +112,10 @@ dependencies {
     }
 
     // Storage (neoforge/compat): of the set only Sophisticated has a 1.21.11 build
-    modCompileOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
-    modDevtestCompileOnly "maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}"
-    modDevtestCompileOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
-    modDevtestCompileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    compileOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
+    devtestCompileOnly "maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}"
+    devtestCompileOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
+    devtestCompileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     devtestCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     if (providers.gradleProperty('storage').isPresent()) {
         devMod("maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}")
@@ -146,7 +146,9 @@ tasks.named('processResources', ProcessResources).configure {
 // pack.mcmeta lives in common; it is expanded when it is bundled
 tasks.named('shadowJar').configure {
     configurations = [project.configurations.shadowBundle]
-    archiveClassifier = 'dev-shadow'
+    // no remapping on 26.x: the shadow jar is the release jar
+    archiveClassifier = null
+    destinationDirectory = rootProject.layout.buildDirectory.dir('libs')
     inputs.properties replaceProperties
     filesMatching('pack.mcmeta') {
         expand replaceProperties
@@ -155,12 +157,6 @@ tasks.named('shadowJar').configure {
     from(rootProject.file('LICENSE')) { rename { "LICENSE_${mod_id}" } }
 }
 
-tasks.named('remapJar').configure {
-    inputFile.set(tasks.named('shadowJar').flatMap { it.archiveFile })
-    archiveClassifier = null
-    // the workflows pick the release jar up from the root build/libs
-    destinationDirectory = rootProject.layout.buildDirectory.dir('libs')
-}
 
 tasks.named('jar', Jar).configure {
     archiveClassifier = 'dev'

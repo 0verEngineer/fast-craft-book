@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.Container;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
@@ -86,7 +86,7 @@ public final class InstantCraftManager {
         if (!max && org.overengineer.fastcraftbook.compat.StorageNetworks.isTerminal(menu)) {
             craftOnce(mc, menu, slot);
         } else {
-            click(mc, menu, slot, ClickType.QUICK_MOVE);
+            click(mc, menu, slot, ContainerInput.QUICK_MOVE);
         }
     }
 
@@ -110,8 +110,8 @@ public final class InstantCraftManager {
         if (target < 0) {
             return; // no free slot: leave the result in the grid
         }
-        click(mc, menu, resultSlot, ClickType.PICKUP);
-        click(mc, menu, target, ClickType.PICKUP);
+        click(mc, menu, resultSlot, ContainerInput.PICKUP);
+        click(mc, menu, target, ContainerInput.PICKUP);
     }
 
     private static java.lang.reflect.Method slotClicked;
@@ -122,7 +122,7 @@ public final class InstantCraftManager {
      * their output themselves (AE2's crafting terminal crafts through its own packet and ignores a
      * plain click packet there), so the screen's own slotClicked is used when possible.
      */
-    public static void click(Minecraft mc, AbstractContainerMenu menu, int slot, ClickType type) {
+    public static void click(Minecraft mc, AbstractContainerMenu menu, int slot, ContainerInput type) {
         if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen
                 && screen.getMenu() == menu) {
             if (!slotClickedLooked) {
@@ -131,7 +131,7 @@ public final class InstantCraftManager {
                 for (java.lang.reflect.Method m : net.minecraft.client.gui.screens.inventory.AbstractContainerScreen.class
                         .getDeclaredMethods()) {
                     if (m.getReturnType() == void.class && java.util.Arrays.equals(m.getParameterTypes(),
-                            new Class<?>[]{Slot.class, int.class, int.class, ClickType.class})) {
+                            new Class<?>[]{Slot.class, int.class, int.class, ContainerInput.class})) {
                         try {
                             m.setAccessible(true);
                             slotClicked = m;
@@ -155,7 +155,7 @@ public final class InstantCraftManager {
             }
         }
         try {
-            mc.gameMode.handleInventoryMouseClick(menu.containerId, slot, 0, type, mc.player);
+            mc.gameMode.handleContainerInput(menu.containerId, slot, 0, type, mc.player);
         } catch (RuntimeException e) {
             clickFailed(e); // a mod's menu that cannot take this click (e.g. a slot outside menu.slots)
         }

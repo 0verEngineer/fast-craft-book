@@ -2,7 +2,7 @@ package org.overengineer.fastcraftbook.fabric;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -86,7 +86,7 @@ final class FabricPlatform implements Platform {
 
     @Override
     public InputConstants.Key boundKey(KeyMapping key) {
-        return KeyBindingHelper.getBoundKeyOf(key);
+        return KeyMappingHelper.getBoundKeyOf(key);
     }
 
     @Override

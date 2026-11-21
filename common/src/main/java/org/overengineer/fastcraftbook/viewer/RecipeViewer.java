@@ -1,6 +1,6 @@
 package org.overengineer.fastcraftbook.viewer;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
@@ -64,7 +64,7 @@ public interface RecipeViewer {
     ItemStack categoryCatalyst(Object categoryHandle);
 
     /** Draws the category's own icon at 16x16; false if it has none. */
-    boolean drawCategoryIcon(GuiGraphics g, Object categoryHandle, int x, int y);
+    boolean drawCategoryIcon(GuiGraphicsExtractor g, Object categoryHandle, int x, int y);
 
     // ---- recipes
 
