@@ -100,8 +100,17 @@ final class SearchTests {
             p.debugRefresh();
             int torch = BuiltInRegistries.ITEM.getId(Items.TORCH);
             p.debugSearch("&minecraft:torch");
-            s.check(all(p, r -> BookRuntime.index().recipeResultItem[r] == torch),
-                    "'&minecraft:torch' finds the torch by its id (" + p.debugListSize() + ")");
+            boolean idFound = all(p, r -> BookRuntime.index().recipeResultItem[r] == torch);
+            String idDetail = "";
+            if (!idFound) { // flaky on 26.2 (2 of 5 runs): say what the book saw
+                int n = p.debugListSize();
+                p.debugSearch("&torch");
+                idDetail = ", mode " + FastCraftBookConfig.enumValue(FastCraftBookConfig.ID_SEARCH_MODE) + ", '&torch' "
+                        + p.debugListSize() + ", again " + n;
+                p.debugSearch("&minecraft:torch");
+                idDetail += "/" + p.debugListSize();
+            }
+            s.check(idFound, "'&minecraft:torch' finds the torch by its id (" + p.debugListSize() + idDetail + ")");
             p.debugSearch("%combat sword");
             s.check(all(p, r -> name(r).contains("sword")), "'%combat sword' finds swords of the combat tab (" + p.debugListSize() + ")");
             p.debugSearch("");
