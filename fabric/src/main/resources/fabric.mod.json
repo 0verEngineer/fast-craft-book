@@ -31,10 +31,10 @@
   "accessWidener": "fastcraftbook.accesswidener",
   "depends": {
     "fabricloader": ">=0.16.0",
-    "minecraft": "~1.21.1",
-    "java": ">=21",
+    "minecraft": "${fabric_minecraft_range}",
+    "java": ">=${java_version}",
     "fabric-api": "*",
-    "forgeconfigapiport": ">=21.1.0"
+    "forgeconfigapiport": ">=${forgeconfigapiport_version}"
   },
   "suggests": {
     "jei": "*",
