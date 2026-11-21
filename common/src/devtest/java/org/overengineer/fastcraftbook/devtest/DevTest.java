@@ -46,6 +46,13 @@ public final class DevTest {
             Minecraft mc = Minecraft.getInstance();
             mc.execute(() -> testOptions(mc));
         }
+        if (SCENARIO != null && !worldRequested && screen.getClass().getSimpleName().equals("LoadingErrorScreen")) {
+            // NeoForge 21.9+ lists loading warnings on this screen and waits for "Proceed" (REI 21.11 gets one
+            // for its @OnlyIn annotations). Real loading errors stop the run earlier (watchdog in build.gradle).
+            Minecraft mc = Minecraft.getInstance();
+            mc.execute(() -> mc.setScreen(new TitleScreen()));
+            return;
+        }
         if (SCENARIO != null && screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
             // the very first start of a fresh run directory: skip the onboarding, go to the title screen
             Minecraft mc = Minecraft.getInstance();
