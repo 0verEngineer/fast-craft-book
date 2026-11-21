@@ -45,7 +45,7 @@ final class OrderTests {
                     }
                 }
                 s.log("  order: still waiting, inventory:" + sb + " menu=" + mc.player.containerMenu.getClass().getSimpleName()
-                        + " screen=" + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()) + " paused=" + mc.isPaused());
+                        + " screen=" + (mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName()) + " paused=" + mc.isPaused());
             }
             return inv.countItem(net.minecraft.world.item.Items.STICK) == 8 && inv.countItem(net.minecraft.world.item.Items.GOLD_INGOT) == 8
                     && inv.countItem(net.minecraft.world.item.Items.COBBLESTONE) == 16 && inv.countItem(net.minecraft.world.item.Items.STONE) == 0;
