@@ -28,8 +28,19 @@ final class AssembleTests {
             cmd(mc, "clear @p");
             cmd(mc, "give @p minecraft:cobblestone 2");
         });
-        s.step("assemble: inventory arrived", 200, mc -> mc.player.getInventory().countItem(Items.COBBLESTONE) == 2
-                && mc.player.getInventory().countItem(Items.STONE) == 0);
+        // seen on 1.21.11: the inventory did not arrive as given; log what is there and give it again
+        int[] waited = {0};
+        s.step("assemble: inventory arrived", 300, mc -> {
+            var inv = mc.player.getInventory();
+            boolean ok = inv.countItem(Items.COBBLESTONE) == 2 && inv.countItem(Items.STONE) == 0;
+            if (!ok && ++waited[0] % 60 == 0) {
+                s.log("  assemble: still waiting, cobblestone=" + inv.countItem(Items.COBBLESTONE) + " stone="
+                        + inv.countItem(Items.STONE) + " menu=" + mc.player.containerMenu.getClass().getSimpleName());
+                cmd(mc, "clear @p");
+                cmd(mc, "give @p minecraft:cobblestone 2");
+            }
+            return ok;
+        });
         s.sleep(5);
         s.run("assemble: open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
         s.step("assemble: screen", 100, mc -> mc.gui.screen() instanceof CraftingScreen && Scenarios.panel() != null
