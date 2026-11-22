@@ -24,7 +24,11 @@ final class AssembleTests {
 
     static void add(Scenario s) {
         s.run("assemble: inventory", mc -> {
-            DevTest.closeContainer(mc);
+            // the order test closed its screen already; closing the player's own inventory menu on the server
+            // again stopped its inventory updates to the client on 26.1 (the given items did not arrive)
+            if (mc.player.containerMenu != mc.player.inventoryMenu) {
+                DevTest.closeContainer(mc);
+            }
             cmd(mc, "clear @p");
             cmd(mc, "give @p minecraft:cobblestone 2");
         });
