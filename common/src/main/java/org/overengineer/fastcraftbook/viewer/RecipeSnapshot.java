@@ -1,8 +1,11 @@
 package org.overengineer.fastcraftbook.viewer;
 
 import org.jetbrains.annotations.Nullable;
+import org.overengineer.fastcraftbook.Diagnostics;
+import org.overengineer.fastcraftbook.index.CategoryHashes;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 
+import java.util.Locale;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -18,9 +21,6 @@ public interface RecipeSnapshot {
         boolean runSliced(BooleanSupplier step, BooleanSupplier cancelled);
     }
 
-    /** Time the snapshot took on the client thread. */
-    long collectNanos();
-
     int categoryCount();
 
     String categoryUid(int category);
@@ -32,29 +32,58 @@ public interface RecipeSnapshot {
     Object recipeHandle(int category, int position);
 
     /**
-     * Adds everything about the recipes that is baked into the index to the cache key: category
-     * uids, recipe names in order and, where known, their content.
+     * Index thread: per category an order-independent hash over everything about its recipes
+     * that is baked into the index (recipe names and, where known, their content, items by
+     * registry name) and per position the recipe's key, for the per-category disk cache.
      */
-    void hashRecipes(IndexCacheStore.Hasher hasher);
+    CategoryHashes hashCategories(ItemNameHashes items);
 
     /**
      * Index thread: builds the index, or null as soon as {@code cancelled} says the result is
-     * no longer wanted.
+     * no longer wanted. Categories {@code reuse} accepts are taken from the disk cache.
      */
-    @Nullable RecipeIndex build(BooleanSupplier cancelled, @Nullable ClientThread clientThread);
+    @Nullable RecipeIndex build(BooleanSupplier cancelled, @Nullable ClientThread clientThread,
+                                @Nullable ExtractionLoop.Reuse reuse);
 
     /** After {@link #build}: per recipe of the index, its position in its category of this snapshot. */
     int[] sourcePositions();
 
-    /** After {@link #build}: the variant table the index was built with. */
+    /** The variant table the index is built with (filled by {@link #build}). */
     ItemVariants variants();
 
-    /** After {@link #build}: the time split for the "Index built" log line ("collect=... extract=..."). */
-    String buildTimings();
+    /** Counters of the snapshot and the build. */
+    ExtractionStats stats();
 
-    /** After {@link #build}: extra fields for the "Index built" log line (" path1=..."), may be empty. */
-    String buildStats(int recipes);
+    /** "Recipe layouts of N JEI categories", for the client-thread note. */
+    String clientThreadNote(int categories);
+
+    /** Time the snapshot took on the client thread. */
+    default long collectNanos() {
+        return stats().collectNanos;
+    }
+
+    /** After {@link #build}: the time split for the "Index built" log line ("collect=... extract=..."). */
+    default String buildTimings() {
+        ExtractionStats s = stats();
+        return "collect=" + Diagnostics.ms(s.collectNanos) + " extract=" + Diagnostics.ms(s.extractNanos) + " assemble="
+                + Diagnostics.ms(s.buildNanos);
+    }
+
+    /** After {@link #build}: extra fields for the "Index built" log line (" path1=..."). */
+    default String buildStats(int recipes) {
+        ExtractionStats s = stats();
+        return " path1=" + s.path1 + " path3=" + s.path3 + " path4=" + s.path4 + " ("
+                + (recipes == 0 ? "0" : String.format(Locale.ROOT, "%.2f", 100.0 * s.path4 / recipes)) + "%) skipped="
+                + s.skipped + " variants=" + variants().size();
+    }
 
     /** After {@link #build}: an extra info line (categories read on the client thread), or null. */
-    @Nullable String buildNote();
+    default @Nullable String buildNote() {
+        ExtractionStats s = stats();
+        if (s.clientThreadCategories.isEmpty()) {
+            return null;
+        }
+        return clientThreadNote(s.clientThreadCategories.size()) + " were read on the client thread ("
+                + Diagnostics.ms(s.clientThreadNanos) + " ms in slices): " + s.clientThreadCategories;
+    }
 }

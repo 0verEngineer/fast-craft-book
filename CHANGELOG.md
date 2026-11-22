@@ -36,6 +36,41 @@
 - Storage on 1.21.11: Sophisticated Storage on NeoForge; AE2, Refined Storage and Mekanism have no
   1.21.11 build. The key category is now "key.category.fastcraftbook.main".
 
+### Recipes that throw
+
+- One broken recipe cost the whole index: in ATM11, Aquaculture's JEI plugin adds fish fillet
+  recipes whose knife ingredient is a data generation placeholder tag that throws when it is read
+  ("can't be dereferenced during construction"). Reading one of them on the client thread aborted
+  the build, the index was discarded and the book had no recipes at all. A recipe whose data throws
+  is now left out and counted, on the index thread and on the client thread, with every recipe
+  viewer; a category whose recipe list the viewer cannot hand over is left out the same way. One
+  warning line per build names the count and the first three.
+
+### Index cache per category
+
+- The disk cache never hit in ATM10 Aeronautics: some mods register their items in a different
+  order on every start (594 of 62,932 numeric item ids changed between two logins), a few JEI
+  plugins renumber or reorder their recipes on every start (JEI Stuff, brewing), and the cache key
+  covered all of it, numeric ids and order included. The cache now stores items by registry name
+  and maps them to the current ids when it loads, and it is kept per recipe category, each with an
+  order-independent hash: unchanged categories come from the cache, only changed and new ones are
+  read from the recipe viewer again. A change of mods, tags, items or the language still rebuilds
+  everything. "Index loaded from cache" now says how many categories came from the cache and which
+  were read again. The index is the same as after a fresh build (same order, same groups). The
+  cache is rebuilt once.
+
+### Cache load time
+
+- Loading the index from the cache took 568 ms with REI on 1.21.11 for an index of 2,442 recipes,
+  545 ms of it reading a 0.2 MB file (target: 200 ms). Most of it was decoding the item variants
+  stored with the index (potions, enchanted books, a few thousand in big packs) through the item
+  codecs. Cached variants now stay in their saved form; a stack in the inventory or a storage
+  network is matched by encoding it instead, once per distinct stack and only for items that have
+  such variants. Grouping recipes by result no longer boxes every key. In the dev client (2,469
+  recipes, 1,757 variants) a cache load takes 10 ms instead of 38 ms, the part that takes the
+  categories over 4 ms instead of 28 ms; taking all recipes of a synthetic 283,000-recipe index
+  from the cache, with every item id remapped, takes about 170 ms instead of 225 ms.
+
 ### Favorites
 
 - Pins only put single recipes at the top: in every creative tab and with any search, and the
