@@ -169,7 +169,9 @@ public final class DevTest {
         if (server == null) {
             throw new IllegalStateException("no integrated server");
         }
-        server.execute(() -> {
+        // A close the client sent just before may not have reached the server yet; it would close the new
+        // menu there, and transfers would then go to the inventory menu. Wait for it first.
+        whenServerClosed(server, mc.player.containerMenu == mc.player.inventoryMenu, 40, () -> {
             net.minecraft.server.level.ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
             net.minecraft.server.level.ServerLevel level = p.serverLevel();
             net.minecraft.core.BlockPos pos = p.blockPosition().offset(dx, 0, 2);
@@ -181,6 +183,18 @@ public final class DevTest {
             if (provider != null) {
                 p.openMenu(provider);
             }
+        });
+    }
+
+    private static void whenServerClosed(MinecraftServer server, boolean clientClosed, int tries, Runnable task) {
+        server.execute(() -> {
+            net.minecraft.server.level.ServerPlayer p = server.getPlayerList().getPlayers().get(0);
+            if (clientClosed && p.containerMenu != p.inventoryMenu && tries > 0) {
+                java.util.concurrent.CompletableFuture.delayedExecutor(50, java.util.concurrent.TimeUnit.MILLISECONDS)
+                        .execute(() -> whenServerClosed(server, true, tries - 1, task));
+                return;
+            }
+            task.run();
         });
     }
 
