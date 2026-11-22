@@ -43,6 +43,8 @@ public final class BookRuntime {
     private static @Nullable RecipeViewer builtViewer;
     /** Source viewer whose recipes are still coming in ({@link RecipeViewer#recipesComplete}). */
     private static @Nullable RecipeViewer waitingFor;
+    // last source seen by tick, for the debug line on a change (client thread)
+    private static @Nullable RecipeViewer lastSource;
     // viewer of the active index: its category and recipe handles belong to it
     private static @Nullable RecipeViewer viewer;
 
@@ -124,8 +126,8 @@ public final class BookRuntime {
         if (Viewers.source() != v) {
             return; // another viewer is the source
         }
-        if (Diagnostics.ENABLED) {
-            Diagnostics.LOG.info("[diag] {} runtime available, starting index build", v.displayName());
+        if (Diagnostics.debug()) {
+            Diagnostics.debug("{} runtime available, starting index build", v.displayName());
         }
         scheduleRebuild();
     }
@@ -138,8 +140,8 @@ public final class BookRuntime {
         if (builtViewer != v) {
             return;
         }
-        if (Diagnostics.ENABLED) {
-            Diagnostics.LOG.info("[diag] {} runtime unavailable (restarting or leaving), index dropped", v.displayName());
+        if (Diagnostics.debug()) {
+            Diagnostics.debug("{} runtime unavailable (restarting or leaving), index dropped", v.displayName());
         }
         builtViewer = null;
         reset();
@@ -158,7 +160,7 @@ public final class BookRuntime {
         builtViewer = null;
         waitingFor = null;
         IndexCacheStore.clear();
-        Diagnostics.LOG.info("Recipe data regenerated on request{}", source == null ? " (cache deleted, built at the next join)" : "");
+        Diagnostics.info("Recipe data regenerated on request{}", source == null ? " (cache deleted, built at the next join)" : "");
         if (source != null && Minecraft.getInstance().level != null) {
             scheduleRebuild();
         }
@@ -184,8 +186,8 @@ public final class BookRuntime {
             return;
         }
         if (!source.recipesComplete()) {
-            if (waitingFor != source && Diagnostics.ENABLED) {
-                Diagnostics.LOG.info("[diag] {} still adds recipes in the background, index build waits", source.displayName());
+            if (waitingFor != source && Diagnostics.debug()) {
+                Diagnostics.debug("{} still adds recipes in the background, index build waits", source.displayName());
             }
             waitingFor = source;
             return;
@@ -201,8 +203,8 @@ public final class BookRuntime {
             clientThreadCategories.addAll(debugClientThreadCategories);
         }
         RecipeSnapshot snapshot = source.snapshot(access, FastCraftBookConfig.includeHiddenRecipes(), clientThreadCategories);
-        if (Diagnostics.ENABLED) {
-            Diagnostics.LOG.info("[diag] {} recipe snapshot taken on the client thread in {}ms, building in the background",
+        if (Diagnostics.debug()) {
+            Diagnostics.debug("{} recipe snapshot taken on the client thread in {}ms, building in the background",
                     source.displayName(), Diagnostics.ms(System.nanoTime() - c0));
         }
         String language = mc.options.languageCode;
@@ -255,7 +257,7 @@ public final class BookRuntime {
             String memory = String.format(java.util.Locale.ROOT, "%.1f", index.estimateBytes() / 1048576.0);
             if (cached != null && stats.reusedCategories > 0) {
                 // one line, also when some categories changed and were read again
-                Diagnostics.LOG.info("Index loaded from cache: recipes={} ingredients={} categories={} cached={} read={}{} "
+                Diagnostics.info("Index loaded from cache: recipes={} ingredients={} categories={} cached={} read={}{} "
                                 + "idx.cacheload={}ms (key={} read={} parse={} remap={} assemble={} extract={}) idx.memory={}MB{}",
                         recipes, index.ingredientCount, index.categoryCount(), stats.reusedCategories,
                         stats.readCategories.size(), readList(stats.readCategories), Diagnostics.ms(total),
@@ -264,17 +266,22 @@ public final class BookRuntime {
                         Diagnostics.ms(stats.extractNanos), memory, source.id().equals("jei") ? "" : " viewer=" + source.id());
             } else {
                 total += snapshot.collectNanos();
-                Diagnostics.LOG.info("Index built: recipes={} ingredients={} categories={} idx.build={}ms ({}) idx.memory={}MB{}{}",
+                Diagnostics.info("Index built: recipes={} ingredients={} categories={} idx.build={}ms ({}) idx.memory={}MB{}{}",
                         recipes, index.ingredientCount, index.categoryCount(), Diagnostics.ms(total), snapshot.buildTimings(),
                         memory, snapshot.buildStats(recipes), source.id().equals("jei") ? "" : " viewer=" + source.id());
             }
+            if (Diagnostics.trace()) {
+                for (String c : stats.readCategories) {
+                    Diagnostics.trace("category read from {}: {}", source.id(), c);
+                }
+            }
             String note = snapshot.buildNote();
             if (note != null) {
-                Diagnostics.LOG.info(note);
+                Diagnostics.info(note);
             }
             String failures = stats.failureLine();
             if (failures != null) {
-                Diagnostics.LOG.warn(failures);
+                Diagnostics.warn(failures);
             }
             published = new Published(gen, index, snapshot.variants(), source);
             boolean save = cached == null || !cached.coversExactly(stats);
@@ -284,7 +291,7 @@ public final class BookRuntime {
             lastBuild = new BuildReport(gen, recipes, stats.reusedCategories, List.copyOf(stats.readCategories), stats.failed,
                     save, (System.nanoTime() - t0) / 1e6);
         } catch (Throwable t) {
-            Diagnostics.LOG.error("Index build failed", t);
+            Diagnostics.error("Index build failed", t);
         }
     }
 
@@ -297,8 +304,8 @@ public final class BookRuntime {
     }
 
     private static void superseded() {
-        if (Diagnostics.ENABLED) {
-            Diagnostics.LOG.info("[diag] index build finished after the viewer restarted or the connection closed, result discarded");
+        if (Diagnostics.debug()) {
+            Diagnostics.debug("index build finished after the viewer restarted or the connection closed, result discarded");
         }
     }
 
@@ -357,6 +364,16 @@ public final class BookRuntime {
         runSlice();
         Viewers.tick();
         RecipeViewer source = Viewers.source();
+        if (source != lastSource) {
+            if (Diagnostics.debug()) {
+                RecipeViewer lookup = Viewers.lookup();
+                Diagnostics.debug("recipe source {} -> {} (recipeViewer={}, {}), show recipe/usages opens {}",
+                        lastSource == null ? "none" : lastSource.id(), source == null ? "none" : source.id(),
+                        FastCraftBookConfig.enumValue(FastCraftBookConfig.RECIPE_VIEWER), Viewers.describe(),
+                        lookup == null ? "none" : lookup.id());
+            }
+            lastSource = source;
+        }
         if (waitingFor != null) {
             if (waitingFor != source) {
                 waitingFor = null;

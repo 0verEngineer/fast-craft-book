@@ -10,6 +10,7 @@ import org.overengineer.fastcraftbook.feature.VanillaRecipeBook;
 import java.util.List;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.overengineer.fastcraftbook.BookRuntime;
+import org.overengineer.fastcraftbook.Diagnostics;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.viewer.RecipeViewer;
 
@@ -49,6 +50,25 @@ public final class TransferService {
      * @param doTransfer false = only check whether the transfer would be accepted
      */
     public static Result transfer(AbstractContainerScreen<?> screen, int recipe, boolean max, boolean doTransfer) {
+        if (!doTransfer || !Diagnostics.debug()) {
+            return attempt(screen, recipe, max, doTransfer);
+        }
+        Result r = attempt(screen, recipe, max, true);
+        RecipeIndex idx = BookRuntime.index();
+        String key = idx == null || recipe < 0 || recipe >= idx.recipeCount ? String.valueOf(recipe) : idx.recipeKey[recipe];
+        RecipeViewer viewer = BookRuntime.viewer();
+        if (r != Result.TRANSFERRED) {
+            // aborts are rare (the book only offers what it found craftable), so each one is a line
+            Diagnostics.debug("transfer of {} into {} {}: {} (viewer {}, max={})", key, screen.getClass().getSimpleName(),
+                    r == Result.REFUSED ? "refused" : "failed", r, viewer == null ? "none" : viewer.id(), max);
+        } else if (Diagnostics.trace()) {
+            Diagnostics.traceThrottled("transfer " + key, "transfer of {} into {}: {} (viewer {}, max={})", key,
+                    screen.getClass().getSimpleName(), r, viewer == null ? "none" : viewer.id(), max);
+        }
+        return r;
+    }
+
+    private static Result attempt(AbstractContainerScreen<?> screen, int recipe, boolean max, boolean doTransfer) {
         RecipeViewer viewer = BookRuntime.viewer();
         RecipeIndex idx = BookRuntime.index();
         Minecraft mc = Minecraft.getInstance();

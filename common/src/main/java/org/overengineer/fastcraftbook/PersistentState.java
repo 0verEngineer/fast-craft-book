@@ -64,7 +64,7 @@ public final class PersistentState {
                     return d;
                 }
             } catch (IOException | RuntimeException e) {
-                Diagnostics.LOG.warn("Could not read {}, starting fresh", f, e);
+                Diagnostics.warn("Could not read {}, starting fresh", f, e);
             }
         }
         return new Data();
@@ -83,7 +83,7 @@ public final class PersistentState {
             }
             Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
-            Diagnostics.LOG.warn("Could not write {}", f, e);
+            Diagnostics.warn("Could not write {}", f, e);
         }
     }
 }

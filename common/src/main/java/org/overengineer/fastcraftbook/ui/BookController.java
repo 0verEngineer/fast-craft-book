@@ -50,6 +50,11 @@ public final class BookController {
             if (!(screen instanceof AbstractContainerScreen<?>)) {
                 return; // e.g. JEI's recipe screen on top keeps the panel for when we come back
             }
+            if (org.overengineer.fastcraftbook.Diagnostics.trace()) {
+                org.overengineer.fastcraftbook.Diagnostics.traceThrottled("screen " + screen.getClass().getName(),
+                        "screen {} opened: no book ({})", screen.getClass().getName(),
+                        FastCraftBookConfig.bool(FastCraftBookConfig.ENABLE_BOOK) ? "creative inventory" : "enableBook=false");
+            }
             panel = null;
             return;
         }
@@ -59,6 +64,10 @@ public final class BookController {
             // resize, or back from JEI / the settings screen where options may have changed
             p.invalidate();
             return;
+        }
+        if (org.overengineer.fastcraftbook.Diagnostics.trace()) {
+            org.overengineer.fastcraftbook.Diagnostics.traceThrottled("screen " + screen.getClass().getName(),
+                    "screen {} opened (menu {}): book attached", screen.getClass().getName(), acs.getMenu().getClass().getName());
         }
         panel = new BookPanel(acs);
     }
