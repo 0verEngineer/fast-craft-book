@@ -219,8 +219,8 @@ public final class JeiViewer implements RecipeViewer {
             }
             return Result.TRANSFERRED;
         } catch (RuntimeException e) {
-            if (Diagnostics.ENABLED) {
-                Diagnostics.LOG.warn("[diag] transfer handler {} failed", handler.get().getClass().getName(), e);
+            if (Diagnostics.debug()) {
+                Diagnostics.debug("transfer handler {} failed", handler.get().getClass().getName(), e);
             }
             return Result.ERROR;
         }

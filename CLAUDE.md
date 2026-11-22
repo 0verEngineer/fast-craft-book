@@ -30,9 +30,16 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
   background thread (`BookRuntime`), the client thread only adopts a finished one. Book list
   builds are O(station recipes) with one bitmap test each and run only on item-type changes;
   exact checks are lazy (visible page only).
-- **Quiet logs.** One info line per index build or cache load. Everything else only with
-  `-Dfastcraftbook.diag=true`, aggregated, never per recipe. The previous mod logged ~180k lines
-  per session; that is the thing to avoid.
+- **Quiet logs.** `latest.log` gets one info line per index build or cache load, plus warnings
+  (`Diagnostics.warn`, which also keeps the last 20 for the diagnostics report). Everything else
+  goes through the `logLevel` option (NORMAL/DEBUG/TRACE, effective immediately;
+  `-Dfastcraftbook.diag=true` forces at least DEBUG) and only into
+  `logs/fastcraftbook-debug.log` (`DebugLog`), never into `latest.log`. DEBUG: aggregated lines
+  (timings, viewer choice, station resolution, aborts, storage adapters, config changes); TRACE:
+  per category, screen or transfer, `traceThrottled` for anything that can repeat. Never per
+  recipe, on no level. At NORMAL the cost is one volatile read per event: guard with
+  `if (Diagnostics.debug())` before building any text. The previous mod logged ~180k lines per
+  session; that is the thing to avoid.
 - **The disk cache must cover everything baked into the index.** Global key
   (`IndexCacheStore.key`, a change rebuilds everything): loader, game version, language,
   includeHidden, the recipe viewer, the set of item names, mod versions, tag contents. Per category
@@ -51,7 +58,8 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
 
 ## Performance targets (from the original brief)
 
-Measured in the real pack with `-Dfastcraftbook.diag=true`:
+Measured in the real pack with `-Dfastcraftbook.diag=true` (or `logLevel = DEBUG`); the timing
+lines are in `logs/fastcraftbook-debug.log`:
 
 | field | target | | field | target |
 |---|---|---|---|---|
@@ -140,6 +148,11 @@ Release jars: `build/libs/fast-craft-book-<loader>-26.2-<mod_version>.jar`.
   with `DevTest.LEFT`, never a literal 0: from 26.3 on (SDL3) mouse buttons count from 1. Keep it that way when touching it. It also sets
   the master volume to 0 and GUI scale 2 (`DevTest.testOptions`), so more of the book is in the
   screenshots.
+- The test client runs with `-Dfastcraftbook.diag=true` (DEBUG from the start, timings for the
+  `diag:` line); `LoggingTests` switches that floor off (`Diagnostics.debugIgnoreProperty`) to
+  check NORMAL, and switches it on again. The copy diagnostics check swaps
+  `DiagnosticsReport.clipboard` for a capture: never touch the real clipboard of the person at
+  the computer.
 - `BookPanel` exposes `debug*` methods for the scenario. Add a hook there rather than reaching
   into private state with reflection.
 - Add a scenario check for every fixed bug that can be reproduced in the dev world. For a fix,
@@ -174,7 +187,8 @@ Release jars: `build/libs/fast-craft-book-<loader>-26.2-<mod_version>.jar`.
 
 The real numbers only come from the real pack: the jar is copied into the pack instance and the
 game started with `-Dfastcraftbook.diag=true`, ideally logging in twice (build, then cache
-load). The log lines to look for are listed in the README. If you cannot run the pack, ask for
+load). The log lines to look for are listed in the README: the index line in `latest.log`, the
+timings and other debug lines in `logs/fastcraftbook-debug.log`. If you cannot run the pack, ask for
 the log lines instead of guessing.
 
 ## Storage networks (`compat/`)

@@ -83,8 +83,9 @@ public final class ChainCrafter {
     }
 
     private static void abort(Minecraft mc, String why) {
-        if (Diagnostics.ENABLED) {
-            Diagnostics.LOG.info("[diag] intermediate crafting stopped: {}", why);
+        if (Diagnostics.debug()) {
+            List<IntermediatePlanner.Step> plan = steps;
+            Diagnostics.debug("intermediate crafting stopped at step {}/{}: {}", stepIndex + 1, plan == null ? 0 : plan.size(), why);
         }
         if (mc.gui != null) {
             mc.gui.hud.setOverlayMessage(Component.translatable("fastcraftbook.chain.stopped"), false);

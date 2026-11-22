@@ -56,6 +56,7 @@ public final class FastCraftBookConfig {
 
     public static final ModConfigSpec.EnumValue<SplitMode> ALTERNATIVE_SPLIT_MODE;
     public static final ModConfigSpec.EnumValue<RecipeViewerChoice> RECIPE_VIEWER;
+    public static final ModConfigSpec.EnumValue<LogLevel> LOG_LEVEL;
     public static final ModConfigSpec.BooleanValue ALTERNATIVE_ON_HOVER;
     public static final ModConfigSpec.BooleanValue ALTERNATIVE_MERGE_SAME_RESULT;
 
@@ -130,6 +131,11 @@ public final class FastCraftBookConfig {
                         "on the client thread in small slices instead of the background thread. Categories that fail",
                         "in the background are moved there automatically; list known problem cases here.")
                 .defineListAllowEmpty("mainThreadCategories", java.util.List.of(), () -> "", o -> o instanceof String);
+        LOG_LEVEL = b.comment("NORMAL: one line per index build in latest.log, plus warnings. DEBUG: also aggregated timings,",
+                        "the recipe viewer choice, station resolution, transfer and crafting aborts, storage adapters and",
+                        "config changes. TRACE: also lines per category, screen and transfer (throttled). DEBUG and TRACE",
+                        "lines go only into logs/fastcraftbook-debug.log. Takes effect immediately.")
+                .defineEnum("logLevel", LogLevel.NORMAL);
 
         b.push("panel");
         PANEL_SIDE = b.comment("Screen edge the book panel is attached to (JEI usually sits on the right).")
@@ -322,8 +328,8 @@ public final class FastCraftBookConfig {
         OWN.forEach((v, value) -> {
             if (!value.equals(v.get())) {
                 ((ModConfigSpec.ConfigValue<Object>) v).set(value);
-                if (Diagnostics.ENABLED) {
-                    Diagnostics.LOG.info("[diag] config reload brought an older value for {}, kept {}", v.getPath(), value);
+                if (Diagnostics.debug()) {
+                    Diagnostics.debug("config reload brought an older value for {}, kept {}", String.join(".", v.getPath()), value);
                 }
             }
         });
@@ -344,7 +350,7 @@ public final class FastCraftBookConfig {
                 return;
             } catch (RuntimeException e) {
                 if (attempt >= 1) {
-                    Diagnostics.LOG.warn("Could not write the config file, the change is kept until the game closes", e);
+                    Diagnostics.warn("Could not write the config file, the change is kept until the game closes", e);
                     return;
                 }
                 try {
@@ -355,6 +361,50 @@ public final class FastCraftBookConfig {
                 }
             }
         }
+    }
+
+    /** Applies {@code logLevel} to {@link Diagnostics}; any thread. */
+    public static void applyLogLevel() {
+        Diagnostics.setConfigLevel(enumValue(LOG_LEVEL).ordinal());
+    }
+
+    private static java.util.Map<String, Object> lastValues; // null until the first call
+
+    /**
+     * Compares all values with the last call and returns "path=old->new, ..." for those that
+     * changed, or null (also on the first call). Client thread, on config changes only.
+     */
+    public static @org.jetbrains.annotations.Nullable String changedValues() {
+        if (!SPEC.isLoaded()) {
+            return null;
+        }
+        java.util.Map<String, Object> now = new java.util.LinkedHashMap<>();
+        for (java.lang.reflect.Field f : FastCraftBookConfig.class.getFields()) {
+            try {
+                if (f.get(null) instanceof ModConfigSpec.ConfigValue<?> v) {
+                    now.put(String.join(".", v.getPath()), v.get());
+                }
+            } catch (IllegalAccessException | RuntimeException e) {
+                // a value that cannot be read is left out of the comparison
+            }
+        }
+        java.util.Map<String, Object> before = lastValues;
+        lastValues = now;
+        if (before == null) {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder();
+        now.forEach((k, v) -> {
+            Object old = before.get(k);
+            if (!java.util.Objects.equals(old, v)) {
+                sb.append(sb.length() == 0 ? "" : ", ").append(k).append('=').append(old).append("->").append(v);
+            }
+        });
+        return sb.length() == 0 ? null : sb.toString();
+    }
+
+    public enum LogLevel {
+        NORMAL, DEBUG, TRACE
     }
 
     public enum PanelSide {
