@@ -74,6 +74,8 @@ public final class DevTest {
     /**
      * Test client options, set on every run (the run directory is kept): no sound, and a GUI scale
      * below auto (3 in the 1280x760 window), so more of the book is on screen and in screenshots.
+     * The inactivity frame limit only applies when minimized: the test window never gets input, so
+     * the default (AFK) throttles it and steps that wait a tick for a rendered frame see none.
      */
     static final int GUI_SCALE = 2;
 
@@ -83,6 +85,7 @@ public final class DevTest {
             mc.options.guiScale().set(GUI_SCALE);
             mc.resizeDisplay();
         }
+        mc.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);
         mc.options.save();
     }
 
