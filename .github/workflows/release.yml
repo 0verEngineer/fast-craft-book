@@ -1,14 +1,16 @@
-# Release of a pushed tag "v<mod_version>" (e.g. v0.1.0 or v0.2.0-beta.1):
+# Release of a pushed tag "v<mod_version>+<minecraft_version>" (e.g. v0.2.1-beta.1+1.21.1 or v0.2.1-beta.1+26.1.2).
+# Every Minecraft version has its own branch and its own tag; this file is the same on all of them and reads the
+# version, the Minecraft version, the Java version and the loader (neoforge/ or forge/) from the checkout.
 #   1. build.yml (build, unit tests, jar check)
-#   2. the jar is built again from the tag and checked (verifyReleaseJar -PexpectedVersion=<tag without v>);
+#   2. the jars are built again from the tag and checked (verifyReleaseJar -PexpectedVersion=<mod_version>);
 #      the release notes are the top section of CHANGELOG.md (releaseNotes; it must be the section of this version)
-#   3. GitHub release with the jar and its SHA-256 (prerelease for -alpha / -beta / -rc versions)
+#   3. GitHub release with both jars and their SHA-256 (prerelease for -alpha / -beta / -rc versions)
 #   4. CurseForge with mc-publish, only if its token secret AND its project id variable are set (channel alpha /
 #      beta / release from the version). Without them the step is skipped, nothing fails. CurseForge has no API for
 #      the project description: build/description-curseforge.md (workflow artifact) is pasted by hand.
 #      The mod is published on CurseForge only (project decision).
-# Started by hand (Actions > Release > Run workflow) it is a dry run: tests, jar check, release notes and the jar as a
-# workflow artifact, no GitHub release and no upload.
+# Started by hand (Actions > Release > Run workflow, pick the branch) it is a dry run: tests, jar check, release notes
+# and the jars as a workflow artifact, no GitHub release and no upload.
 #
 # Repository settings (Settings > Secrets and variables > Actions):
 #   Secret:    CURSEFORGE_TOKEN        CurseForge API token (https://legacy.curseforge.com/account/api-tokens)
@@ -53,25 +55,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up Java 21
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-read-only: true
-
-      - name: Version and channel
+      - name: Version, Minecraft version, loader and channel
         id: version
         run: |
-          version=$(grep '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '\r')
-          mc=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2 | tr -d '\r')
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "neoforge_jar=fast-craft-book-neoforge-$mc-$version.jar" >> "$GITHUB_OUTPUT"
-          echo "fabric_jar=fast-craft-book-fabric-$mc-$version.jar" >> "$GITHUB_OUTPUT"
+          prop() { grep "^$1=" gradle.properties | cut -d= -f2 | tr -d '\r'; }
+          version=$(prop mod_version)
+          mc=$(prop minecraft_version)
+          java=$(prop java_version)
+          if [ -d neoforge ]; then loader=neoforge; loader_name=NeoForge
+          elif [ -d forge ]; then loader=forge; loader_name=Forge
+          else echo "::error::neither neoforge/ nor forge/ in this branch"; exit 1; fi
+          {
+            echo "version=$version"
+            echo "mc=$mc"
+            echo "java=${java:-21}"
+            echo "loader=$loader"
+            echo "loader_name=$loader_name"
+            echo "loader_jar=fast-craft-book-$loader-$mc-$version.jar"
+            echo "fabric_jar=fast-craft-book-fabric-$mc-$version.jar"
+          } >> "$GITHUB_OUTPUT"
           case "$version" in
             *-alpha*) type=alpha ;;
             *-beta*|*-rc*) type=beta ;;
@@ -80,20 +82,34 @@ jobs:
           esac
           echo "type=$type" >> "$GITHUB_OUTPUT"
           if [ "$IS_TAG" = true ]; then
-            if [ "$GITHUB_REF_NAME" != "v$version" ]; then
-              echo "::error::tag $GITHUB_REF_NAME does not match mod_version $version (expected v$version)"
+            if [ "$GITHUB_REF_NAME" != "v$version+$mc" ]; then
+              echo "::error::tag $GITHUB_REF_NAME does not match this branch (expected v$version+$mc)"
               exit 1
             fi
             echo "expected=-PexpectedVersion=$version" >> "$GITHUB_OUTPUT"
           fi
-          echo "Fast Craft Book $version, channel $type, tag: $IS_TAG"
+          echo "Fast Craft Book $version for Minecraft $mc ($loader_name + Fabric, Java ${java:-21}), channel $type, tag: $IS_TAG"
 
-      - name: Build, check the jar, release notes
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          # the last one is the default; Gradle finds the other one as toolchain
+          java-version: |
+            ${{ steps.version.outputs.java }}
+            21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Build, check the jars, release notes
         run: |
           chmod +x gradlew
           ./gradlew assemble verifyReleaseJar releaseNotes curseforgeDescription ${{ steps.version.outputs.expected }} $GRADLE_ARGS
-          cat neoforge/build/verifyReleaseJar.txt fabric/build/verifyReleaseJar.txt
-          for jar in "${{ steps.version.outputs.neoforge_jar }}" "${{ steps.version.outputs.fabric_jar }}"; do
+          cat ${{ steps.version.outputs.loader }}/build/verifyReleaseJar.txt fabric/build/verifyReleaseJar.txt
+          for jar in "${{ steps.version.outputs.loader_jar }}" "${{ steps.version.outputs.fabric_jar }}"; do
             test -f "build/libs/$jar"
             (cd build/libs && sha256sum "$jar" > "$jar.sha256")
           done
@@ -101,13 +117,13 @@ jobs:
           echo "----- release notes -----"
           cat build/release-notes.md
 
-      - name: Upload jar
+      - name: Upload jars
         uses: actions/upload-artifact@v7
         with:
-          name: fast-craft-book-${{ steps.version.outputs.version }}
+          name: fast-craft-book-${{ steps.version.outputs.version }}+${{ steps.version.outputs.mc }}
           path: |
-            build/libs/${{ steps.version.outputs.neoforge_jar }}
-            build/libs/${{ steps.version.outputs.neoforge_jar }}.sha256
+            build/libs/${{ steps.version.outputs.loader_jar }}
+            build/libs/${{ steps.version.outputs.loader_jar }}.sha256
             build/libs/${{ steps.version.outputs.fabric_jar }}
             build/libs/${{ steps.version.outputs.fabric_jar }}.sha256
             build/release-notes.md
@@ -119,20 +135,21 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
-          name: Fast Craft Book ${{ steps.version.outputs.version }}
+          name: Fast Craft Book ${{ steps.version.outputs.version }} for Minecraft ${{ steps.version.outputs.mc }}
           body_path: build/release-notes.md
           files: |
-            build/libs/${{ steps.version.outputs.neoforge_jar }}
-            build/libs/${{ steps.version.outputs.neoforge_jar }}.sha256
+            build/libs/${{ steps.version.outputs.loader_jar }}
+            build/libs/${{ steps.version.outputs.loader_jar }}.sha256
             build/libs/${{ steps.version.outputs.fabric_jar }}
             build/libs/${{ steps.version.outputs.fabric_jar }}.sha256
           prerelease: ${{ steps.version.outputs.type != 'release' }}
-          make_latest: ${{ steps.version.outputs.type == 'release' }}
+          # one release per Minecraft version: GitHub picks the latest by date and version ("legacy")
+          make_latest: ${{ steps.version.outputs.type == 'release' && 'legacy' || 'false' }}
           fail_on_unmatched_files: true
 
-      # Two files in the same CurseForge project, one per loader. The recipe viewers are optional
-      # (one of JEI, EMI or REI is needed); the Fabric file needs Fabric API and Forge Config API Port.
-      - name: Publish to CurseForge (NeoForge)
+      # Two files per Minecraft version in the same CurseForge project, one per loader. The recipe viewers are
+      # optional (one of JEI, EMI or REI is needed); the Fabric file needs Fabric API and Forge Config API Port.
+      - name: Publish to CurseForge (${{ steps.version.outputs.loader_name }})
         if: env.IS_TAG == 'true' && env.CURSEFORGE_TOKEN != '' && env.CURSEFORGE_PROJECT_ID != ''
         uses: Kir-Antipov/mc-publish@v3.3
         with:
@@ -142,14 +159,14 @@ jobs:
             jei(optional)
             emi(optional)
             roughly-enough-items(optional)
-          files: build/libs/${{ steps.version.outputs.neoforge_jar }}
-          name: Fast Craft Book ${{ steps.version.outputs.version }} (NeoForge)
-          version: ${{ steps.version.outputs.version }}+neoforge
+          files: build/libs/${{ steps.version.outputs.loader_jar }}
+          name: Fast Craft Book ${{ steps.version.outputs.version }} (${{ steps.version.outputs.loader_name }} ${{ steps.version.outputs.mc }})
+          version: ${{ steps.version.outputs.version }}+${{ steps.version.outputs.loader }}-${{ steps.version.outputs.mc }}
           version-type: ${{ steps.version.outputs.type }}
           changelog-file: build/release-notes.md
-          loaders: neoforge
-          game-versions: "1.21.1"
-          java: "21"
+          loaders: ${{ steps.version.outputs.loader }}
+          game-versions: ${{ steps.version.outputs.mc }}
+          java: ${{ steps.version.outputs.java }}
 
       - name: Publish to CurseForge (Fabric)
         if: env.IS_TAG == 'true' && env.CURSEFORGE_TOKEN != '' && env.CURSEFORGE_PROJECT_ID != ''
@@ -165,10 +182,10 @@ jobs:
             roughly-enough-items(optional)
             modmenu(optional)
           files: build/libs/${{ steps.version.outputs.fabric_jar }}
-          name: Fast Craft Book ${{ steps.version.outputs.version }} (Fabric)
-          version: ${{ steps.version.outputs.version }}+fabric
+          name: Fast Craft Book ${{ steps.version.outputs.version }} (Fabric ${{ steps.version.outputs.mc }})
+          version: ${{ steps.version.outputs.version }}+fabric-${{ steps.version.outputs.mc }}
           version-type: ${{ steps.version.outputs.type }}
           changelog-file: build/release-notes.md
           loaders: fabric
-          game-versions: "1.21.1"
-          java: "21"
+          game-versions: ${{ steps.version.outputs.mc }}
+          java: ${{ steps.version.outputs.java }}
