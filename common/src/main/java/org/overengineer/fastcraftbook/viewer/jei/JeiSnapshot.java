@@ -1,18 +1,18 @@
 package org.overengineer.fastcraftbook.viewer.jei;
 
-import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
-import org.overengineer.fastcraftbook.Diagnostics;
+import org.overengineer.fastcraftbook.index.CategoryHashes;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.viewer.ExtractionLoop;
+import org.overengineer.fastcraftbook.viewer.ExtractionStats;
+import org.overengineer.fastcraftbook.viewer.ItemNameHashes;
 import org.overengineer.fastcraftbook.viewer.IndexCacheStore;
 import org.overengineer.fastcraftbook.viewer.ItemVariants;
 import org.overengineer.fastcraftbook.viewer.RecipeSnapshot;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.function.BooleanSupplier;
 
 /** JEI's category and recipe lists for one index build (see {@link JeiRecipeExtractor}). */
@@ -25,11 +25,6 @@ final class JeiSnapshot implements RecipeSnapshot {
         this.extractor = extractor;
         this.registries = registries;
         this.categories = extractor.collect();
-    }
-
-    @Override
-    public long collectNanos() {
-        return extractor.stats.collectNanos;
     }
 
     @Override
@@ -58,41 +53,40 @@ final class JeiSnapshot implements RecipeSnapshot {
     }
 
     @Override
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public void hashRecipes(IndexCacheStore.Hasher md) {
+    public CategoryHashes hashCategories(ItemNameHashes items) {
+        CategoryHashes.Builder b = new CategoryHashes.Builder();
         for (JeiRecipeExtractor.CategoryRecipes cr : categories) {
-            IRecipeCategory category = cr.category();
-            md.add("cat:" + category.getRecipeType().getUid() + "#" + cr.recipes().size());
-            int pos = 0;
-            for (Object recipe : cr.recipes()) {
-                Identifier name = null;
-                try {
-                    name = category.getRegistryName(recipe);
-                } catch (RuntimeException ignored) {
-                    // synthetic recipe without a name
-                }
-                if (name != null) {
-                    md.add(name);
+            List<?> recipes = cr.recipes();
+            b.begin(cr.category().getRecipeType().getUid().toString(), recipes.size());
+            for (int pos = 0; pos < recipes.size(); pos++) {
+                Object recipe = recipes.get(pos);
+                String key = JeiRecipeExtractor.key(cr.category(), recipe);
+                long element;
+                if (key != null) {
+                    element = CategoryHashes.hash(key);
                     if (recipe instanceof RecipeHolder<?> holder) {
-                        md.addLong(IndexCacheStore.contentHash(holder.value(), registries));
+                        element = element * 31 + IndexCacheStore.contentHash(holder.value(), registries, items);
                     }
                 } else {
                     // unnamed recipes are identified by position and class only
-                    md.add("#" + pos + ":" + recipe.getClass().getName());
+                    element = CategoryHashes.hash("#" + pos + ":" + recipe.getClass().getName());
                 }
-                pos++;
+                b.recipe(pos, key, element);
             }
+            b.end();
         }
+        return b.build();
     }
 
     @Override
-    public @Nullable RecipeIndex build(BooleanSupplier cancelled, @Nullable ClientThread clientThread) {
-        return extractor.build(categories, cancelled, clientThread);
+    public @Nullable RecipeIndex build(BooleanSupplier cancelled, @Nullable ClientThread clientThread,
+                                       @Nullable ExtractionLoop.Reuse reuse) {
+        return extractor.build(categories, cancelled, clientThread, reuse);
     }
 
     @Override
     public int[] sourcePositions() {
-        return extractor.sourcePositions;
+        return extractor.loop.sourcePositions;
     }
 
     @Override
@@ -101,27 +95,12 @@ final class JeiSnapshot implements RecipeSnapshot {
     }
 
     @Override
-    public String buildStats(int recipes) {
-        JeiRecipeExtractor.Stats s = extractor.stats;
-        return " path1=" + s.path1 + " path3=" + s.path3 + " path4=" + s.path4 + " ("
-                + (recipes == 0 ? "0" : String.format(Locale.ROOT, "%.2f", 100.0 * s.path4 / recipes)) + "%) skipped="
-                + s.skipped + " variants=" + extractor.variants.size();
+    public ExtractionStats stats() {
+        return extractor.stats;
     }
 
     @Override
-    public @Nullable String buildNote() {
-        JeiRecipeExtractor.Stats s = extractor.stats;
-        if (s.clientThreadCategories.isEmpty()) {
-            return null;
-        }
-        return "Recipe layouts of " + s.clientThreadCategories.size() + " JEI categories were read on the client thread ("
-                + Diagnostics.ms(s.clientThreadNanos) + " ms in slices): " + s.clientThreadCategories;
-    }
-
-    @Override
-    public String buildTimings() {
-        JeiRecipeExtractor.Stats s = extractor.stats;
-        return "collect=" + Diagnostics.ms(s.collectNanos) + " extract=" + Diagnostics.ms(s.extractNanos) + " assemble="
-                + Diagnostics.ms(s.buildNanos);
+    public String clientThreadNote(int categories) {
+        return "Recipe layouts of " + categories + " JEI categories";
     }
 }

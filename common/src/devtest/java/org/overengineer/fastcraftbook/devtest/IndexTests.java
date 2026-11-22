@@ -1,0 +1,191 @@
+package org.overengineer.fastcraftbook.devtest;
+
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import org.overengineer.fastcraftbook.BookRuntime;
+import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.viewer.IndexCacheStore;
+import org.overengineer.fastcraftbook.viewer.ItemVariants;
+
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The index build itself: a recipe whose data throws must not cost the whole index (ATM11), and
+ * the disk cache is used per category.
+ */
+final class IndexTests {
+    /** Read by the synthetic JEI plugin's broken recipe: its ingredients throw while this is set. */
+    static volatile boolean brokenVanilla;
+    static final Identifier BROKEN_ID = Identifier.fromNamespaceAndPath("fcbtest", "broken_vanilla");
+    /** A category every viewer has. */
+    private static final String STALE = "minecraft:smelting";
+
+    private IndexTests() {
+    }
+
+    static void add(Scenario s) {
+        brokenRecipe(s, false);
+        brokenRecipe(s, true);
+        s.run("broken recipe: back to normal", mc -> {
+            brokenVanilla = false;
+            BookRuntime.debugClientThreadCategories = Set.of();
+        });
+        rebuild(s, "broken recipe: rebuild without it", true);
+        cache(s);
+    }
+
+    /**
+     * ATM11: Aquaculture adds shapeless recipes whose ingredients throw when read. One of them
+     * aborted the client-thread pass and the index was discarded. Now the recipe is skipped, on the
+     * index thread as well as on the client thread.
+     */
+    private static void brokenRecipe(Scenario s, boolean clientThread) {
+        String where = clientThread ? " (crafting read on the client thread)" : "";
+        int[] before = {-1};
+        RecipeIndex[] old = {null};
+        s.run("broken recipe: rebuild with throwing ingredients" + where, mc -> {
+            RecipeIndex idx = BookRuntime.index();
+            int broken = count(idx, BROKEN_ID.toString());
+            if (!DevTest.jeiSource() || broken == 0 && !brokenVanilla) {
+                s.log("SKIP broken recipe" + where + " (" + BROKEN_ID + " comes from the JEI test plugin; the index comes from "
+                        + BookRuntime.viewer().id() + ")");
+                return;
+            }
+            old[0] = idx;
+            before[0] = idx.recipeCount + (brokenVanilla ? 1 : 0); // the second run starts without it
+            brokenVanilla = true;
+            BookRuntime.debugClientThreadCategories = clientThread ? Set.of("minecraft:crafting") : Set.of();
+            BookRuntime.regenerate(); // without a cache: every category is read
+        });
+        s.step("broken recipe: index built" + where, 20 * 60, mc -> before[0] < 0
+                || BookRuntime.index() != null && BookRuntime.index() != old[0]);
+        s.run("broken recipe: checks" + where, mc -> {
+            if (before[0] < 0) {
+                return;
+            }
+            RecipeIndex idx = BookRuntime.index();
+            BookRuntime.BuildReport report = BookRuntime.lastBuild;
+            s.check(idx != null && idx.recipeCount == before[0] - 1 && count(idx, BROKEN_ID.toString()) == 0,
+                    "a recipe whose ingredients throw is skipped, the rest is indexed" + where + " ("
+                            + (idx == null ? "no index" : idx.recipeCount + " of " + before[0]) + ")");
+            s.check(report != null && report.failed() == 1, "and counted for the warning line ("
+                    + (report == null ? "-" : report.failed()) + ")");
+        });
+    }
+
+    /** Builds again and waits for the result; {@code fresh}: without the disk cache. */
+    private static void rebuild(Scenario s, String name, boolean fresh) {
+        RecipeIndex[] old = {null};
+        int[] gen = {0};
+        s.run(name, mc -> {
+            old[0] = BookRuntime.index();
+            BookRuntime.BuildReport last = BookRuntime.lastBuild;
+            gen[0] = last == null ? 0 : last.generation();
+            if (fresh) {
+                BookRuntime.regenerate();
+            } else {
+                BookRuntime.scheduleRebuild();
+            }
+        });
+        s.step(name + ": done", 20 * 60, mc -> {
+            BookRuntime.BuildReport last = BookRuntime.lastBuild;
+            return BookRuntime.index() != null && BookRuntime.index() != old[0] && last != null && last.generation() > gen[0];
+        });
+    }
+
+    /**
+     * The disk cache (ATM10AA never hit it): a rebuild in the same session takes every category
+     * from the cache, and a changed category is read again while the others come from the cache.
+     * Either way the index is the same as a fresh build's.
+     */
+    private static void cache(Scenario s) {
+        long[] fresh = {0};
+        s.run("cache: fingerprint of the fresh build", mc -> {
+            fresh[0] = fingerprint(BookRuntime.index(), BookRuntime.variants());
+            s.log("cache: fresh build " + BookRuntime.lastBuild);
+        });
+        rebuild(s, "cache: rebuild", false);
+        s.run("cache: everything from the cache", mc -> {
+            RecipeIndex idx = BookRuntime.index();
+            BookRuntime.BuildReport r = BookRuntime.lastBuild;
+            s.log("cache: load " + r);
+            s.check(r.reused() == idx.categoryCount() && r.read().isEmpty() && !r.saved(),
+                    "a rebuild takes every category from the disk cache (" + r.reused() + "/" + idx.categoryCount()
+                            + " cached, read " + r.read() + ", " + String.format(java.util.Locale.ROOT, "%.1f", r.millis())
+                            + " ms)");
+            s.check(fingerprint(idx, BookRuntime.variants()) == fresh[0], "the cached index is the same as the fresh one");
+            // cached variants stay in their saved form; a stack is matched by encoding it
+            ItemStack water = waterBottle();
+            int v = BookRuntime.variants().variantOf(water);
+            boolean used = false;
+            for (int k = 0; k < idx.ingItemValues.length && v >= 0; k++) {
+                used |= idx.ingItemValues[k] == v;
+            }
+            s.check(v >= BookRuntime.variants().firstId() && used && BookRuntime.variants().stack(v) != null,
+                    "a water bottle is matched to its cached variant (" + v + ")");
+            IndexCacheStore.debugStaleCategory = STALE;
+        });
+        rebuild(s, "cache: rebuild with a changed category", false);
+        s.run("cache: only the changed category is read", mc -> {
+            IndexCacheStore.debugStaleCategory = null;
+            RecipeIndex idx = BookRuntime.index();
+            BookRuntime.BuildReport r = BookRuntime.lastBuild;
+            s.log("cache: partial load " + r);
+            s.check(r.read().equals(List.of(STALE)) && r.reused() == idx.categoryCount() - 1 && r.saved(),
+                    "a changed category is read again, the others come from the cache (read " + r.read() + ", "
+                            + r.reused() + "/" + idx.categoryCount() + " cached)");
+            s.check(fingerprint(idx, BookRuntime.variants()) == fresh[0], "and the index is still the same");
+        });
+    }
+
+    /**
+     * What the book shows of an index: per category its recipes in base order with key, result,
+     * flags and slots (items order-independent, variants by their stack).
+     */
+    static long fingerprint(RecipeIndex idx, ItemVariants variants) {
+        long h = 17;
+        for (int c = 0; c < idx.categoryCount(); c++) {
+            h = h * 31 + idx.categoryUid[c].hashCode();
+            for (int r : idx.categoryOrder[c]) {
+                h = h * 31 + (idx.recipeKey[r] == null ? 0 : idx.recipeKey[r].hashCode());
+                h = h * 31 + item(idx.recipeResultItem[r], variants);
+                h = h * 31 + idx.recipeResultCount[r] * 7 + idx.recipeSearchName[r].hashCode();
+                h = h * 31 + (RecipeIndex.bit(idx.fits2x2, r) ? 1 : 0) + (RecipeIndex.bit(idx.fits3x3, r) ? 2 : 0)
+                        + (RecipeIndex.bit(idx.approximated, r) ? 4 : 0);
+                for (int sl = idx.recipeSlotOffsets[r]; sl < idx.recipeSlotOffsets[r + 1]; sl++) {
+                    int ing = idx.recipeSlotIng[sl];
+                    long items = 0;
+                    for (int k = idx.ingItemOffsets[ing]; k < idx.ingItemOffsets[ing + 1]; k++) {
+                        items += org.overengineer.fastcraftbook.index.CategoryHashes.mix(item(idx.ingItemValues[k], variants));
+                    }
+                    h = h * 31 + items + idx.recipeSlotAmount[sl] * 3L + (idx.ingAlwaysSat[ing] ? 1 : 0);
+                }
+            }
+        }
+        return h;
+    }
+
+    private static long item(int id, ItemVariants variants) {
+        // variant ids are numbered in the order they are met: compare only that it is one (a
+        // variant that cannot be saved has no stack after a cache load)
+        return id < variants.firstId() ? id : -2;
+    }
+
+    static ItemStack waterBottle() {
+        return net.minecraft.world.item.alchemy.PotionContents.createItemStack(net.minecraft.world.item.Items.POTION,
+                net.minecraft.world.item.alchemy.Potions.WATER);
+    }
+
+    /** Recipes in the index whose key ends with the given recipe id. */
+    static int count(RecipeIndex idx, String id) {
+        int n = 0;
+        for (int r = 0; r < idx.recipeCount; r++) {
+            String k = idx.recipeKey[r];
+            if (k != null && k.endsWith("|" + id)) {
+                n++;
+            }
+        }
+        return n;
+    }
+}
