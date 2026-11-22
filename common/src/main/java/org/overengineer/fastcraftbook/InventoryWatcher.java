@@ -51,6 +51,9 @@ public final class InventoryWatcher {
     private int netSize;
     private int netVersion;
 
+    // first full read of a newly opened network terminal: one debug line with its size
+    private boolean reportNetwork;
+
     public void reset() {
         lastHash = Long.MIN_VALUE;
         lastMenu = null;
@@ -61,9 +64,20 @@ public final class InventoryWatcher {
     public void tick(Player player, CraftabilityState state) {
         AbstractContainerMenu menu = player.containerMenu;
         NetworkStock stock = StorageNetworks.forMenu(menu);
-        if (menu != lastMenu) {
+        boolean opened = menu != lastMenu;
+        if (opened) {
+            reportNetwork = stock != null;
             lastMenu = menu;
             pollIn = 0; // read a newly opened terminal right away
+            if (Diagnostics.debug() && stock == null && menu != null) {
+                String adapter = StorageNetworks.adapterName(menu);
+                if (adapter != null) {
+                    Diagnostics.debug("storage adapter {} for {}: its slots count, no network ({})", adapter,
+                            menu.getClass().getSimpleName(), StorageNetworks.isTerminal(menu)
+                                    && !FastCraftBookConfig.bool(FastCraftBookConfig.COUNT_NETWORK_STORAGE)
+                                    ? "countNetworkStorage=false or not a network" : "not a network");
+                }
+            }
         }
         long hash = scan(player);
         if (stock != null) {
@@ -87,6 +101,13 @@ public final class InventoryWatcher {
             netSize = 0;
             scanNetwork(stock, menu, acc);
             netVersion++;
+            if (reportNetwork && Diagnostics.debug()) {
+                Diagnostics.debug("storage adapter {} for {}: network with {} item types", stock.getClass().getSimpleName(),
+                        menu.getClass().getSimpleName(), netSize);
+            } else if (Diagnostics.trace()) {
+                Diagnostics.traceThrottled("network " + stock.getClass().getName(), "storage network changed: {} item types", netSize);
+            }
+            reportNetwork = false;
         }
         long t0 = System.nanoTime();
         CraftabilityState.Change change = state.update(ids, amounts, acc.n);

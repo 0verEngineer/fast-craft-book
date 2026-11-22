@@ -57,6 +57,7 @@ final class Scenarios {
         ViewerTests.deferredRecipes(s);
         IndexTests.add(s);
         SettingsTests.add(s);
+        LoggingTests.add(s);
         s.run("render-thread-only category", mc -> {
             // M05: a JEI category whose setRecipe fails off the render thread is read on the client thread
             if (!DevTest.jeiSource()) {

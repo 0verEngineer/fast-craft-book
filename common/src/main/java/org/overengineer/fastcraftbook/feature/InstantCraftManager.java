@@ -50,6 +50,14 @@ public final class InstantCraftManager {
         expectedItem = -1;
     }
 
+    /** Disarms and writes why into the debug log. */
+    private static void stopped(String why) {
+        disarm();
+        if (org.overengineer.fastcraftbook.Diagnostics.debug()) {
+            org.overengineer.fastcraftbook.Diagnostics.debug("instant craft stopped: {}", why);
+        }
+    }
+
     public static boolean armed() {
         return containerId >= 0;
     }
@@ -58,14 +66,18 @@ public final class InstantCraftManager {
         if (containerId < 0) {
             return;
         }
-        if (mc.player == null || mc.gameMode == null || mc.player.containerMenu.containerId != containerId || --ticksLeft < 0) {
-            disarm();
+        if (mc.player == null || mc.gameMode == null || mc.player.containerMenu.containerId != containerId) {
+            stopped("the screen closed or changed");
+            return;
+        }
+        if (--ticksLeft < 0) {
+            stopped("no result appeared within " + TIMEOUT_TICKS + " ticks");
             return;
         }
         AbstractContainerMenu menu = mc.player.containerMenu;
         int slot = findResultSlot(menu);
         if (slot < 0) {
-            disarm();
+            stopped("no result slot in " + menu.getClass().getSimpleName());
             return;
         }
         ItemStack result = menu.getSlot(slot).getItem(); // getSlot: some menus keep slots outside menu.slots
@@ -74,6 +86,9 @@ public final class InstantCraftManager {
         }
         if (BuiltInRegistries.ITEM.getId(result.getItem()) == expectedItem) {
             takeResult(mc, menu, slot, max);
+        } else {
+            stopped("the result slot holds " + BuiltInRegistries.ITEM.getKey(result.getItem()) + ", not the recipe's result");
+            return;
         }
         disarm();
     }
@@ -97,6 +112,9 @@ public final class InstantCraftManager {
      */
     private static void craftOnce(Minecraft mc, AbstractContainerMenu menu, int resultSlot) {
         if (!menu.getCarried().isEmpty()) {
+            if (org.overengineer.fastcraftbook.Diagnostics.debug()) {
+                org.overengineer.fastcraftbook.Diagnostics.debug("instant craft: result left in the grid, the cursor holds an item");
+            }
             return; // the cursor is busy: do nothing rather than mix stacks
         }
         int target = -1;
@@ -108,6 +126,9 @@ public final class InstantCraftManager {
             }
         }
         if (target < 0) {
+            if (org.overengineer.fastcraftbook.Diagnostics.debug()) {
+                org.overengineer.fastcraftbook.Diagnostics.debug("instant craft: result left in the grid, no free inventory slot");
+            }
             return; // no free slot: leave the result in the grid
         }
         click(mc, menu, resultSlot, ContainerInput.PICKUP);
@@ -167,7 +188,7 @@ public final class InstantCraftManager {
         disarm();
         if (!clickFailureLogged) {
             clickFailureLogged = true;
-            org.overengineer.fastcraftbook.Diagnostics.LOG.warn("Instant craft: the screen did not take a click, stopped", t);
+            org.overengineer.fastcraftbook.Diagnostics.warn("Instant craft: the screen did not take a click, stopped", t);
         }
     }
 

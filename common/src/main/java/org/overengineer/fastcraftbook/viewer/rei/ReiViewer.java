@@ -147,8 +147,8 @@ public final class ReiViewer implements RecipeViewer {
                 }
             }
         } catch (RuntimeException | LinkageError e) {
-            if (Diagnostics.ENABLED) {
-                Diagnostics.LOG.warn("[diag] REI handler lookup failed", e);
+            if (Diagnostics.debug()) {
+                Diagnostics.debug("REI handler lookup failed", e);
             }
         }
         return false;
@@ -202,8 +202,8 @@ public final class ReiViewer implements RecipeViewer {
             }
             return Result.NO_HANDLER;
         } catch (RuntimeException | LinkageError e) {
-            if (Diagnostics.ENABLED) {
-                Diagnostics.LOG.warn("[diag] REI transfer failed", e);
+            if (Diagnostics.debug()) {
+                Diagnostics.debug("REI transfer failed", e);
             }
             return Result.ERROR;
         }
