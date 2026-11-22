@@ -71,7 +71,13 @@ public final class RecipeInputs {
     public static ItemStack result(Recipe<?> recipe, ContextMap context) {
         try {
             for (RecipeDisplay display : recipe.display()) {
-                ItemStack stack = display.result().resolveForFirstStack(context);
+                net.minecraft.world.item.crafting.display.SlotDisplay slot = display.result();
+                if (slot instanceof net.minecraft.world.item.crafting.display.SlotDisplay.SmithingTrimDemoSlotDisplay trim) {
+                    // the demo trims a random base item with a random material, seeded by the display
+                    // object's identity: another result on every call. Its base is the same each time.
+                    slot = trim.base();
+                }
+                ItemStack stack = slot.resolveForFirstStack(context);
                 if (!stack.isEmpty()) {
                     return stack;
                 }

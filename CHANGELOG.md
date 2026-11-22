@@ -58,6 +58,10 @@
   everything. "Index loaded from cache" now says how many categories came from the cache and which
   were read again. The index is the same as after a fresh build (same order, same groups). The
   cache is rebuilt once.
+- The armor trim smithing recipes changed their result on every read (vanilla's trim demo picks a
+  random armor piece and material, seeded by an object identity), so the smithing category never
+  came from the cache and its entries showed a different item after every rebuild. Their result is
+  now the demo's base item.
 
 ### Cache load time
 
