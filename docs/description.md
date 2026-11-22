@@ -3,7 +3,8 @@
 **A fast, client-only recipe book for big modpacks: see what you can craft right now, at any station. For JEI, EMI and REI.**
 
 Fast Craft Book adds a recipe book panel next to every container screen your recipe viewer (JEI,
-EMI or REI) can move ingredients into: crafting table, inventory, furnaces, brewing stand, smithing table, AE2 terminals, Refined
+EMI or REI) can move ingredients into, on Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3 with NeoForge
+(Forge on 1.20.1) or Fabric: crafting table, inventory, furnaces, brewing stand, smithing table, AE2 terminals, Refined
 Storage grids, Mekanism QIO dashboards, Sophisticated Storage crafting upgrades and other mod
 GUIs. It answers one question: *what can I craft right now, here?*
 
@@ -21,7 +22,8 @@ which recipes are touched by the few dozen item types you carry?
   depend on what you carry, not on how many recipes the pack has.
 - **Search as you type** with the syntax of your recipe viewer: names, `@mod` (name or id),
   `#tag`, `$tooltip`, `-word` to exclude, `a|b` for either and `"quoted words"`.
-- **Quiet logs:** one line per index build, nothing per recipe.
+- **Quiet logs:** one line per index build, nothing per recipe. A separate debug log and a copyable diagnostics
+  report for bug reports are one setting away.
 
 ## Features
 
@@ -35,7 +37,8 @@ which recipes are touched by the few dozen item types you carry?
   (configurable depth, default 2 levels).
 - **Storage networks.** In AE2 terminals, Refined Storage grids and Mekanism QIO dashboards the
   items in the network count too, and a click takes the ingredients from there. Sophisticated
-  Storage chests and backpacks with a crafting upgrade count their contents as well.
+  Storage chests and backpacks with a crafting upgrade count their contents as well (which of these mods exist
+  depends on the Minecraft version and loader, see below).
 - **Machines.** Items in a furnace's input and output slots count; results can be used right away.
 - **Alternatives** of the same result are grouped; the item's own recipe is preferred over extra
   recipes a pack adds.
@@ -65,12 +68,33 @@ All keys can be rebound, all options are in the mod's config screen.
 
 ## Requirements
 
-- Minecraft 1.21.1, NeoForge 21.1 or Fabric (with Fabric API and Forge Config API Port; Mod Menu
-  shows the settings)
-- One recipe viewer: JEI 19.52 or newer, EMI 1.1.20 or newer, or REI 16
-- **Client only.** Nothing is needed on the server.
+One file per Minecraft version and loader. Every version has the same features and gets every fix.
+
+| Minecraft | Loaders | Recipe viewers | Storage mods |
+|---|---|---|---|
+| 1.20.1 | Forge 47, Fabric | JEI 15.20+, EMI 1.1.20+, REI 12 | Forge: AE2, Refined Storage, Mekanism QIO, Sophisticated Storage; Fabric: AE2 |
+| 1.21.1 | NeoForge 21.1, Fabric | JEI 19.52+, EMI 1.1.20+, REI 16 | NeoForge: AE2, Refined Storage, Mekanism QIO, Sophisticated Storage; Fabric: Refined Storage |
+| 1.21.11 | NeoForge 21.11, Fabric | JEI 27.36+, REI 21.11 | NeoForge: Sophisticated Storage |
+| 26.1.2 | NeoForge 26.1.2, Fabric | JEI 29.35+, REI 26.1 | NeoForge: AE2, Refined Storage, Sophisticated Storage; Fabric: Refined Storage |
+| 26.2 | NeoForge 26.2, Fabric | JEI 30.30+, REI 26.2 | NeoForge: AE2 (alpha), Sophisticated Storage |
+| 26.3 | NeoForge 26.3, Fabric | JEI 31+, REI 26.3 | NeoForge: AE2 (alpha), Sophisticated Storage |
+
+- Fabric needs Fabric API and Forge Config API Port; Mod Menu shows the settings (from 1.21.1 on; on 1.20.1 the
+  options are in the config file).
+- One recipe viewer is needed. EMI has builds only up to 1.21.1.
+- **Client only.** Nothing is needed on the server. From 1.21.2 on the client no longer receives the recipes, so on
+  a server the book sees what your recipe viewer sees there (as in any modpack).
+
+## Bug reports
+
+Set "Log level" to DEBUG in the settings, reproduce the problem, then press "Diagnostics: Copy to clipboard" (or
+type `/fastcraftbook diag`) and paste the report into a
+[GitHub issue](https://github.com/0verEngineer/fast-craft-book/issues/new/choose), together with `logs/latest.log`
+and `logs/fastcraftbook-debug.log`.
 
 ## Links
 
 - Source code and issues: https://github.com/0verEngineer/fast-craft-book
 - License: MIT
+- AI disclosure: developed with the help of AI coding tools. No image comes from an AI generator; the screenshots
+  on this page are real in-game captures of the mod.
