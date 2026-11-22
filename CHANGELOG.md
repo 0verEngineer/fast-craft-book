@@ -28,6 +28,13 @@
   and the last 20 warnings. The client command `/fastcraftbook diag` shows the same report in the
   chat and writes it into `latest.log`. The GitHub issue form asks for it (no field is required).
 
+### Settings changed twice quickly
+
+- A setting changed twice within a moment (a switch in the book, or the log level in the settings)
+  could jump back to the first change: the config watcher's reload of the first save compared the
+  values while the second change was being set and put the older one back. The reload check and the
+  book's own changes no longer interleave.
+
 ## [0.2.1-beta.1] - 2026-11-22
 
 ### Minecraft 1.21.11
