@@ -6,15 +6,14 @@ import me.shedaniel.rei.api.common.display.Display;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.Nullable;
-import org.overengineer.fastcraftbook.Diagnostics;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.viewer.ExtractionStats;
 import org.overengineer.fastcraftbook.viewer.IndexCacheStore;
 import org.overengineer.fastcraftbook.viewer.ItemVariants;
 import org.overengineer.fastcraftbook.viewer.RecipeSnapshot;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.BooleanSupplier;
 
 /** REI's categories and displays for one index build (see {@link ReiRecipeExtractor}). */
@@ -34,23 +33,22 @@ final class ReiSnapshot implements RecipeSnapshot {
             if (ReiRecipeExtractor.isInformational(uid)) {
                 continue;
             }
-            List<Display> list = new ArrayList<>();
-            List<Object> origins = new ArrayList<>();
-            for (Display d : displays.get(config.getCategoryIdentifier())) {
-                if (!includeHidden && displays.isDisplayInvisible(d)) {
-                    continue;
+            try {
+                List<Display> list = new ArrayList<>();
+                List<Object> origins = new ArrayList<>();
+                for (Display d : displays.get(config.getCategoryIdentifier())) {
+                    if (!includeHidden && displays.isDisplayInvisible(d)) {
+                        continue;
+                    }
+                    list.add(d);
+                    origins.add(displays.getDisplayOrigin(d));
                 }
-                list.add(d);
-                origins.add(displays.getDisplayOrigin(d));
+                categories.add(new ReiRecipeExtractor.CategoryRecipes(config, uid, list, origins));
+            } catch (RuntimeException | LinkageError e) {
+                extractor.stats.failCategory(uid, e);
             }
-            categories.add(new ReiRecipeExtractor.CategoryRecipes(config, uid, list, origins));
         }
         extractor.stats.collectNanos = System.nanoTime() - t0;
-    }
-
-    @Override
-    public long collectNanos() {
-        return extractor.stats.collectNanos;
     }
 
     @Override
@@ -105,7 +103,7 @@ final class ReiSnapshot implements RecipeSnapshot {
 
     @Override
     public int[] sourcePositions() {
-        return extractor.sourcePositions;
+        return extractor.loop.sourcePositions;
     }
 
     @Override
@@ -114,27 +112,12 @@ final class ReiSnapshot implements RecipeSnapshot {
     }
 
     @Override
-    public String buildTimings() {
-        ReiRecipeExtractor.Stats s = extractor.stats;
-        return "collect=" + Diagnostics.ms(s.collectNanos) + " extract=" + Diagnostics.ms(s.extractNanos) + " assemble="
-                + Diagnostics.ms(s.buildNanos);
+    public ExtractionStats stats() {
+        return extractor.stats;
     }
 
     @Override
-    public String buildStats(int recipes) {
-        ReiRecipeExtractor.Stats s = extractor.stats;
-        return " path1=" + s.path1 + " path3=" + s.path3 + " path4=" + s.path4 + " ("
-                + (recipes == 0 ? "0" : String.format(Locale.ROOT, "%.2f", 100.0 * s.path4 / recipes)) + "%) skipped="
-                + s.skipped + " variants=" + extractor.variants.size();
-    }
-
-    @Override
-    public @Nullable String buildNote() {
-        ReiRecipeExtractor.Stats s = extractor.stats;
-        if (s.clientThreadCategories.isEmpty()) {
-            return null;
-        }
-        return "Displays of " + s.clientThreadCategories.size() + " REI categories were read on the client thread ("
-                + Diagnostics.ms(s.clientThreadNanos) + " ms in slices): " + s.clientThreadCategories;
+    public String clientThreadNote(int categories) {
+        return "Displays of " + categories + " REI categories";
     }
 }

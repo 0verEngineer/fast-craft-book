@@ -1,8 +1,10 @@
 package org.overengineer.fastcraftbook.viewer;
 
 import org.jetbrains.annotations.Nullable;
+import org.overengineer.fastcraftbook.Diagnostics;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 
+import java.util.Locale;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -17,9 +19,6 @@ public interface RecipeSnapshot {
     interface ClientThread {
         boolean runSliced(BooleanSupplier step, BooleanSupplier cancelled);
     }
-
-    /** Time the snapshot took on the client thread. */
-    long collectNanos();
 
     int categoryCount();
 
@@ -49,12 +48,39 @@ public interface RecipeSnapshot {
     /** After {@link #build}: the variant table the index was built with. */
     ItemVariants variants();
 
-    /** After {@link #build}: the time split for the "Index built" log line ("collect=... extract=..."). */
-    String buildTimings();
+    /** Counters of the snapshot and the build. */
+    ExtractionStats stats();
 
-    /** After {@link #build}: extra fields for the "Index built" log line (" path1=..."), may be empty. */
-    String buildStats(int recipes);
+    /** "Recipe layouts of N JEI categories", for the client-thread note. */
+    String clientThreadNote(int categories);
+
+    /** Time the snapshot took on the client thread. */
+    default long collectNanos() {
+        return stats().collectNanos;
+    }
+
+    /** After {@link #build}: the time split for the "Index built" log line ("collect=... extract=..."). */
+    default String buildTimings() {
+        ExtractionStats s = stats();
+        return "collect=" + Diagnostics.ms(s.collectNanos) + " extract=" + Diagnostics.ms(s.extractNanos) + " assemble="
+                + Diagnostics.ms(s.buildNanos);
+    }
+
+    /** After {@link #build}: extra fields for the "Index built" log line (" path1=..."). */
+    default String buildStats(int recipes) {
+        ExtractionStats s = stats();
+        return " path1=" + s.path1 + " path3=" + s.path3 + " path4=" + s.path4 + " ("
+                + (recipes == 0 ? "0" : String.format(Locale.ROOT, "%.2f", 100.0 * s.path4 / recipes)) + "%) skipped="
+                + s.skipped + " variants=" + variants().size();
+    }
 
     /** After {@link #build}: an extra info line (categories read on the client thread), or null. */
-    @Nullable String buildNote();
+    default @Nullable String buildNote() {
+        ExtractionStats s = stats();
+        if (s.clientThreadCategories.isEmpty()) {
+            return null;
+        }
+        return clientThreadNote(s.clientThreadCategories.size()) + " were read on the client thread ("
+                + Diagnostics.ms(s.clientThreadNanos) + " ms in slices): " + s.clientThreadCategories;
+    }
 }

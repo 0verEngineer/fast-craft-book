@@ -105,6 +105,7 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         addDirectHolderRecipe(registration);
+        addBrokenVanillaRecipe(registration);
         registration.addRecipes(RENDER_ONLY, List.of(new RenderOnlyRecipe(Items.DIAMOND, Items.EMERALD),
                 new RenderOnlyRecipe(Items.EMERALD, Items.DIAMOND), new RenderOnlyRecipe(Items.GOLD_INGOT, Items.IRON_INGOT)));
         if (COUNT <= 0) {
@@ -141,5 +142,24 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
      */
     private static void addDirectHolderRecipe(IRecipeRegistration registration) {
         // 1.21 only: enchantments are not a data-driven registry on 1.20.1, there are no direct holders
+    }
+
+    /**
+     * Reproduces Aquaculture's fillet recipes in ATM11: a plain shapeless crafting recipe whose
+     * ingredients throw when read (an unbound tag). It behaves until the in-game test switches
+     * {@link IndexTests#brokenVanilla} on, so JEI itself registers it normally.
+     */
+    private static void addBrokenVanillaRecipe(IRecipeRegistration registration) {
+        NonNullList<Ingredient> ings = NonNullList.of(Ingredient.EMPTY, Ingredient.of(Items.STRUCTURE_VOID));
+        ShapelessRecipe recipe = new ShapelessRecipe(IndexTests.BROKEN_ID, "", CraftingBookCategory.MISC, new ItemStack(Items.BARRIER), ings) {
+            @Override
+            public NonNullList<Ingredient> getIngredients() {
+                if (IndexTests.brokenVanilla) {
+                    throw new UnsupportedOperationException("Tag TagKey[minecraft:item / c:tools/knife] can't be dereferenced (test)");
+                }
+                return super.getIngredients();
+            }
+        };
+        registration.addRecipes(RecipeTypes.CRAFTING, List.<CraftingRecipe>of(recipe));
     }
 }
