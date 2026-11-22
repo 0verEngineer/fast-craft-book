@@ -1955,6 +1955,11 @@ public final class BookPanel {
         return list != null && position < list.size() && needsNetwork(debugDisplayedRecipe(position));
     }
 
+    /** The recipe under the mouse as of the last frame (-1: none); key actions use it. */
+    public int debugHoveredRecipe() {
+        return hoveredRecipe;
+    }
+
     public int debugPageSize() {
         return pageSize();
     }
