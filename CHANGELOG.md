@@ -1,5 +1,33 @@
 # Changelog
 
+## [Unreleased]
+
+### Log level and debug log
+
+- Finding out why the book misbehaves in someone's pack needed the JVM argument
+  `-Dfastcraftbook.diag=true` (a restart, and hard to find for players), its lines went into
+  `latest.log`, and the places where problems are hardest to see logged nothing at all: which
+  recipe viewer the book reads from, which recipe categories a screen gets, why a clicked recipe
+  was not transferred, why instant craft or intermediate crafting stopped, which storage adapter a
+  terminal uses. New option `logLevel` (settings and config file, takes effect immediately):
+  `NORMAL` (as before), `DEBUG` (the former diagnostic lines plus aggregated lines for all of the
+  above and for changed config values) and `TRACE` (also a line per category read, screen opened
+  and transfer, the same line at most once per 10 seconds). These lines go only into
+  `logs/fastcraftbook-debug.log`, so `latest.log` stays as quiet as before; nothing is logged per
+  recipe on any level. `-Dfastcraftbook.diag=true` still works and forces at least `DEBUG`. At
+  `NORMAL` the cost is one field read per event (the in-game frame time and open measurements are
+  unchanged).
+
+### Diagnostics report
+
+- A bug report needed several rounds of questions (which versions, which viewer, how many recipes,
+  whether JEI/EMI Optimizations is installed). "Diagnostics: Copy to clipboard" at the end of the
+  settings (next to "Recipe data: Regenerate"; on 1.20.1 in the book's settings screen) copies a
+  short report: versions of the game, the loader, the recipe viewers and the storage mods, the
+  viewer the index comes from, the index numbers, the state of JEI/EMI Optimizations, the log level
+  and the last 20 warnings. The client command `/fastcraftbook diag` shows the same report in the
+  chat and writes it into `latest.log`. The GitHub issue form asks for it (no field is required).
+
 ## [0.2.1-beta.1] - 2026-11-22
 
 ### Minecraft 26.3

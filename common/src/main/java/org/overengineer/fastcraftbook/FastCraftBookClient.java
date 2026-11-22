@@ -25,7 +25,7 @@ public final class FastCraftBookClient {
     /** Called once by the loader module, after {@link Platform#set}. */
     public static void init() {
         if (!Viewers.anyInstalled()) {
-            Diagnostics.LOG.warn("No recipe viewer installed (JEI, EMI or REI): the book has no recipes to show");
+            Diagnostics.warn("No recipe viewer installed (JEI, EMI or REI): the book has no recipes to show");
         }
         BookRuntime.addIndexListener(() -> {
             StationResolver.clear();
@@ -37,9 +37,16 @@ public final class FastCraftBookClient {
         });
     }
 
+    private static boolean configApplied;
+
     /** End of every client tick. */
     public static void tick() {
         Minecraft mc = Minecraft.getInstance();
+        if (!configApplied && FastCraftBookConfig.SPEC.isLoaded()) {
+            // the loaders load the client config after construction; no loader-specific event needed
+            configApplied = true;
+            configChanged();
+        }
         BookRuntime.tick(mc);
         InstantCraftManager.tick(mc);
         ChainCrafter.tick(mc);
@@ -65,7 +72,19 @@ public final class FastCraftBookClient {
 
     /** The config file changed; may be called from any thread. */
     public static void configReloaded() {
-        Minecraft.getInstance().execute(BookController::invalidate);
+        Minecraft.getInstance().execute(() -> {
+            configChanged();
+            BookController.invalidate();
+        });
+    }
+
+    /** Client thread: applies the log level and writes what changed into the debug log. */
+    private static void configChanged() {
+        FastCraftBookConfig.applyLogLevel();
+        String changed = FastCraftBookConfig.changedValues();
+        if (changed != null && Diagnostics.debug()) {
+            Diagnostics.debug("config changed: {}", changed);
+        }
     }
 
     /** The loader's config watcher reloaded the file (its own thread). */
