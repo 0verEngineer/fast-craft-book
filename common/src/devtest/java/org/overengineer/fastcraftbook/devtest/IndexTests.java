@@ -18,8 +18,8 @@ final class IndexTests {
     /** Read by the synthetic JEI plugin's broken recipe: its ingredients throw while this is set. */
     static volatile boolean brokenVanilla;
     static final Identifier BROKEN_ID = Identifier.fromNamespaceAndPath("fcbtest", "broken_vanilla");
-    /** A category every viewer has. */
-    private static final String STALE = "minecraft:smelting";
+    /** Furnace recipes: JEI 15 (1.20.1) names the category minecraft:furnace, the others minecraft:smelting. */
+    private static final List<String> STALE = List.of("minecraft:smelting", "minecraft:furnace");
 
     private IndexTests() {
     }
@@ -101,6 +101,7 @@ final class IndexTests {
      */
     private static void cache(Scenario s) {
         long[] fresh = {0};
+        String[] stale = {null};
         s.run("cache: fingerprint of the fresh build", mc -> {
             fresh[0] = fingerprint(BookRuntime.index(), BookRuntime.variants());
             s.log("cache: fresh build " + BookRuntime.lastBuild);
@@ -124,7 +125,13 @@ final class IndexTests {
             }
             s.check(v >= BookRuntime.variants().firstId() && used && BookRuntime.variants().stack(v) != null,
                     "a water bottle is matched to its cached variant (" + v + ")");
-            IndexCacheStore.debugStaleCategory = STALE;
+            for (int c = 0; c < idx.categoryCount() && stale[0] == null; c++) {
+                if (STALE.contains(idx.categoryUid[c])) {
+                    stale[0] = idx.categoryUid[c];
+                }
+            }
+            IndexCacheStore.debugStaleCategory = stale[0] != null ? stale[0] : idx.categoryUid[idx.categoryCount() - 1];
+            stale[0] = IndexCacheStore.debugStaleCategory;
         });
         rebuild(s, "cache: rebuild with a changed category", false);
         s.run("cache: only the changed category is read", mc -> {
@@ -132,7 +139,7 @@ final class IndexTests {
             RecipeIndex idx = BookRuntime.index();
             BookRuntime.BuildReport r = BookRuntime.lastBuild;
             s.log("cache: partial load " + r);
-            s.check(r.read().equals(List.of(STALE)) && r.reused() == idx.categoryCount() - 1 && r.saved(),
+            s.check(r.read().equals(List.of(stale[0])) && r.reused() == idx.categoryCount() - 1 && r.saved(),
                     "a changed category is read again, the others come from the cache (read " + r.read() + ", "
                             + r.reused() + "/" + idx.categoryCount() + " cached)");
             s.check(fingerprint(idx, BookRuntime.variants()) == fresh[0], "and the index is still the same");
