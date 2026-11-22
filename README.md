@@ -1,9 +1,10 @@
-<img src="docs/images/icon.png" alt="Fast Craft Book icon: a green recipe book with a lightning bolt" width="96" align="right">
+<p align="center"><img src="docs/images/icon.png" alt="Fast Craft Book icon: a green recipe book with a lightning bolt" width="128"></p>
 
 # Fast Craft Book
 
-A fast, client-only recipe book for Minecraft 1.20.1 (Forge and Fabric), built on top of a recipe viewer
-(JEI, EMI or REI). It answers one question: **what can I craft right now, at this station?**
+A fast, client-only recipe book for Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3, on NeoForge (Forge on
+1.20.1) and Fabric, built on top of a recipe viewer (JEI, EMI or REI). It answers one question: **what can I craft
+right now, at this station?**
 It works in every container screen the viewer knows how to move ingredients into: crafting
 table, inventory, furnaces, brewing stand, smithing table, AE2 terminals, Refined Storage grids,
 Mekanism QIO dashboards, Sophisticated Storage crafting upgrades and other mod GUIs.
@@ -31,7 +32,8 @@ is effectively instant, also in packs with hundreds of thousands of recipes:
   (the predecessor needed about 8 seconds on every open in the same pack).
 - **Search as you type** in well under 20 ms, with the syntax of JEI, EMI and REI (mod names,
   tags, tooltips, `-word`, `a|b`), reusing the previous result while you type more.
-- **Quiet logs:** one line per index build, nothing per recipe.
+- **Quiet logs:** one line per index build, nothing per recipe. A debug log for bug reports is
+  one setting away (see [Diagnostics and bug reports](#diagnostics-and-bug-reports)).
 
 ## Items in machines
 
@@ -57,22 +59,40 @@ the recipe, so one has to be open.
 Sophisticated Storage chests, barrels and backpacks with a crafting upgrade work like a station:
 the storage's slots and the upgrade's grid count, a click fills the upgrade's grid.
 
+Which of these mods exist depends on the Minecraft version and the loader, see the table under
+[Requirements](#requirements).
+
 ## Requirements
 
-- Minecraft 1.20.1, Forge 47.x or Fabric (Fabric Loader 0.16, Fabric API and Forge Config API
-  Port 8). One jar per loader. This is the `1.20.1` branch; `master` is Minecraft 1.21.1.
-- A recipe viewer: JEI 15.20 or newer (developed against 15.74.0.234), EMI 1.1.20 or newer
-  (1.1.24) or REI 12 (12.1.785). Without one the book only shows a hint that one is missing.
-  With EMI installed next to JEI, EMI replaces JEI's runtime and the book reads from EMI;
-  `recipeViewer` in the config picks one explicitly.
-- No generic settings screen on 1.20.1 (neither Forge nor Forge Config API Port 8 has one): the
-  options are in `config/fastcraftbook-client.toml` and are picked up when the file is saved. The
-  gear button opens a small screen of the book with a button for that file and "Recipe data:
-  Regenerate".
-- Client only. Nothing needs to be installed on the server. JEI on the server enables JEI's
-  own transfer handlers; without it the vanilla recipe-book packet is used where possible.
-- Storage terminals: on Forge AE2 15, Refined Storage 1.12, Mekanism QIO 10.4 and Sophisticated
-  Storage; on Fabric AE2 15 (the others have no Fabric version for 1.20.1).
+One jar per Minecraft version and loader: `fast-craft-book-<loader>-<minecraft>-<version>.jar`. Every version has
+the same features and gets every fix; each one is built from its own branch.
+
+| Minecraft | Java | Loaders | Recipe viewers | Storage mods (NeoForge / Forge) | Storage mods (Fabric) | Branch |
+|---|---|---|---|---|---|---|
+| 1.20.1 | 17 | Forge 47, Fabric | JEI 15.20+, EMI 1.1.20+, REI 12 | AE2 15, Refined Storage 1.12, Mekanism QIO 10.4, Sophisticated Storage | AE2 15 | `1.20.1` |
+| 1.21.1 (main version, ATM10) | 21 | NeoForge 21.1, Fabric | JEI 19.52+, EMI 1.1.20+, REI 16 | AE2, Refined Storage 2, Mekanism QIO, Sophisticated Storage | Refined Storage 2 | `master` |
+| 1.21.11 | 21 | NeoForge 21.11, Fabric | JEI 27.36+, REI 21.11 | Sophisticated Storage | none | `1.21.11` |
+| 26.1.2 | 25 | NeoForge 26.1.2, Fabric | JEI 29.35+, REI 26.1 | AE2 26.1, Refined Storage 3.2, Sophisticated Storage | Refined Storage | `26.1.2` |
+| 26.2 | 25 | NeoForge 26.2, Fabric | JEI 30.30+, REI 26.2 | AE2 26.2 (alpha), Sophisticated Storage | none | `26.2` |
+| 26.3 | 25 | NeoForge 26.3, Fabric | JEI 31+, REI 26.3 | AE2 26.3 (alpha), Sophisticated Storage | none | `26.3` |
+
+- **Fabric** needs Fabric Loader 0.16 or newer, Fabric API and Forge Config API Port (the version for that
+  Minecraft version). From 1.21.1 on, Mod Menu shows the settings.
+- **1.20.1** has no generic settings screen (neither Forge nor Forge Config API Port 8 has one): the options are in
+  `config/fastcraftbook-client.toml` and are picked up when the file is saved. The gear button opens a small screen
+  of the book with a button for that file, the log level, "Recipe data: Regenerate" and "Diagnostics: Copy to
+  clipboard".
+- **A recipe viewer** is needed; without one the book only shows a hint that one is missing. EMI has builds only up
+  to 1.21.1; its backend comes back on the newer versions once there is one. With EMI installed next to JEI, EMI
+  replaces JEI's runtime and the book reads from EMI. `recipeViewer` in the config picks one explicitly.
+- **Client only.** Nothing needs to be installed on the server. Up to 1.21.1, JEI on the server enables JEI's own
+  transfer handlers; without it the vanilla recipe-book packet is used where possible. Since Minecraft 1.21.2
+  (1.21.11 and 26.x) the client no longer receives the recipes: the book sees what the recipe viewer sees, which on
+  a server needs the viewer installed there too (as in any modpack). In singleplayer everything works. The vanilla
+  recipe-book packet (placement without a viewer handler), the "new recipe" markers and the exact "unlocked only"
+  filter then work in singleplayer; on a server "unlocked" is judged by the result item.
+- Storage mods on the newer versions: AE2, Refined Storage and Mekanism have no 1.21.11 build, Mekanism none for
+  26.x, Refined Storage none for 26.2 and 26.3 (its adapter is in, for when it gets one).
 
 ## Using the book
 
@@ -135,28 +155,52 @@ small steps over a few ticks, the first time they are searched. `syncViewerSearc
 default) keeps the book's search text and the viewer's search field the same, both ways.
 
 All keys can be rebound in the controls menu. All options are in the mod's config screen
-(Mods list or the gear in the panel header), see `config/fastcraftbook-client.toml`.
+(Mods list or the gear in the panel header; on 1.20.1 in the config file), see
+`config/fastcraftbook-client.toml`.
 
 `/fastcraftbook set pagesound <sound id>` changes the page flip sound (`default` restores it).
+`/fastcraftbook diag` shows the diagnostics report (see below).
 
-## Performance and diagnostics
+## Diagnostics and bug reports
 
-Normal operation writes exactly one log line when the recipe index is built or loaded:
+Normal operation writes exactly one line into `latest.log` when the recipe index is built or loaded, plus warnings
+about real problems:
 
 ```
 Index built: recipes=... ingredients=... idx.build=...ms ... idx.memory=...MB path1=... path3=... path4=...
 Index loaded from cache: recipes=... cached=... read=... idx.cacheload=...ms ...
 ```
 
-Start the game with `-Dfastcraftbook.diag=true` for aggregated timings every 30 seconds
-(average/maximum and count per field) and a few lifecycle lines (JEI runtime available or
-restarting, index build discarded). Nothing is ever logged per recipe.
+**Log level.** The option `logLevel` (settings, or `config/fastcraftbook-client.toml`) takes effect immediately:
+
+- `NORMAL` (default): only the lines above.
+- `DEBUG`: also aggregated timings every 30 seconds (average/maximum and count per field, see the table), which
+  recipe viewer the book reads from and why, the station found for each type of screen (categories, transfer or
+  not), why a clicked recipe was not transferred, why instant craft or intermediate crafting stopped, the storage
+  adapter of a terminal and its number of item types, changed config values and a few lifecycle lines (viewer
+  runtime available or restarting, index build discarded, waiting for JEI/EMI Optimizations).
+- `TRACE`: also a line per category read during an index build, per screen opened and per transfer, the same line
+  at most once per 10 seconds.
+
+`DEBUG` and `TRACE` lines go only into their own file, `logs/fastcraftbook-debug.log` (the previous session's is
+`fastcraftbook-debug.1.log`), so `latest.log` stays clean. Nothing is ever logged per recipe. The JVM argument
+`-Dfastcraftbook.diag=true` forces at least `DEBUG` from the start, for problems that happen before the config is
+read.
+
+**Reporting a bug.** At the end of the client settings (1.20.1: the book's settings screen, gear button),
+"Diagnostics: Copy to clipboard" copies a short report: the versions of the game, the loader, the recipe viewers and
+the storage mods, which viewer the index comes from, the index numbers (recipes, categories, build time, from the
+cache or not), the state of JEI/EMI Optimizations, the log level and the last 20 warnings. `/fastcraftbook diag`
+shows the same report in the chat and writes it into `latest.log`. Please open an
+[issue](https://github.com/0verEngineer/fast-craft-book/issues/new/choose) with that report, `latest.log` and, with
+`logLevel = DEBUG` set before reproducing the problem, `logs/fastcraftbook-debug.log`. No field of the issue form is
+required.
 
 | field | meaning |
 |---|---|
 | `open` | the book's own work from opening a screen (or the book) to its first complete frame |
 | `open.list` | part of `open` spent on station lookup and list building |
-| `open.wall` | wall clock to that frame: includes the host screen, JEI's overlay and other mods |
+| `open.wall` | wall clock to that frame: includes the host screen, the viewer's overlay and other mods |
 | `open.wait` | screen opened before the index was ready: time until it arrived |
 | `page`, `search` | page flip, search query |
 | `exact.page` | exact craftability checks of one page (only frames that checked anything) |
@@ -166,11 +210,13 @@ restarting, index build discarded). Nothing is ever logged per recipe.
 The index is cached in `fastcraftbook/cache/`, per recipe category: at the next start the
 categories whose recipes are unchanged come from the cache (`cached=`), changed and new ones are
 read from the recipe viewer again (`read=`). A change of mods, items, tags or the language
-rebuilds it completely. "Recipe data: Regenerate" in the settings screen (gear button) deletes the
+rebuilds it completely. "Recipe data: Regenerate" next to the diagnostics button deletes the
 cache and builds the index again by hand. A recipe whose data throws while it is read is left
 out, with one warning line naming a few of them.
 
 ## Building and testing
+
+This is the `1.20.1` branch: Minecraft 1.20.1, Forge and Fabric (Java 17). The other versions are built from the branches named in the table under [Requirements](#requirements).
 
 ```
 ./gradlew build            # both jars in build/libs: fast-craft-book-forge-1.20.1-... and fast-craft-book-fabric-1.20.1-...
@@ -231,3 +277,10 @@ Port at compile time (Forge provides it at runtime).
 ## License
 
 MIT
+
+### AI disclosure
+
+Fast Craft Book is developed with the help of AI coding tools. No image comes from an AI generator: the icon and
+the GUI sprites are pixel art drawn by the mod's own scripts (`tools/icon.py`, `tools/sprites.py`), and the
+screenshots in this README and on the mod page are real in-game captures, taken automatically by the test
+client.
