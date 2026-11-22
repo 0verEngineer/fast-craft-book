@@ -4,6 +4,7 @@ import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.IntFunction;
 import java.util.function.IntUnaryOperator;
 
@@ -32,6 +33,7 @@ public final class CachedRecipes {
     private final int[] ingNew;
     private final int[] itemNew;
     private RecipeIndexBuilder internedFor;
+    private int[][] byCategory;
 
     /**
      * @param savedPositions per cached recipe its position in its category when it was saved
@@ -70,45 +72,35 @@ public final class CachedRecipes {
             internedFor = builder;
             Arrays.fill(ingNew, -1);
         }
-        int[] members = cached.categoryOrder[category];
-        // cached recipes in their saved order, so that recipes with the same key map in order
-        long[] bySaved = new long[members.length];
-        for (int i = 0; i < members.length; i++) {
-            bySaved[i] = ((long) savedPositions[members[i]] << 32) | members[i];
-        }
-        Arrays.sort(bySaved);
-
-        Map<String, Object> free = new HashMap<>();
-        for (int pos = 0; pos < currentKeys.length; pos++) {
-            String k = currentKeys[pos];
-            if (k != null) {
-                Object prev = free.putIfAbsent(k, pos);
-                if (prev != null) {
-                    ArrayDeque<Integer> queue;
-                    if (prev instanceof Integer first) {
-                        queue = new ArrayDeque<>();
-                        queue.add(first);
-                        free.put(k, queue);
-                    } else {
-                        @SuppressWarnings("unchecked") ArrayDeque<Integer> q = (ArrayDeque<Integer>) prev;
-                        queue = q;
-                    }
-                    queue.add(pos);
-                }
-            }
-        }
-        boolean[] used = new boolean[currentKeys.length];
+        int[] members = membersInSavedOrder(category);
         long[] byCurrent = new long[members.length];
-        for (int i = 0; i < bySaved.length; i++) {
-            int r = (int) bySaved[i];
-            int pos = position(r, free, currentKeys);
-            if (pos < 0 || used[pos] || !mappable(r)) {
-                return -1;
-            }
-            used[pos] = true;
+        // usually the viewer's order is unchanged: every recipe is still at its saved position
+        boolean samePositions = true;
+        for (int i = 0; i < members.length && samePositions; i++) {
+            int r = members[i];
+            int pos = savedPositions[r];
+            samePositions = pos >= 0 && pos < currentKeys.length && Objects.equals(currentKeys[pos], cached.recipeKey[r]);
             byCurrent[i] = ((long) pos << 32) | r;
         }
-        Arrays.sort(byCurrent);
+        if (!samePositions) {
+            Map<String, Object> free = freeKeys(currentKeys);
+            boolean[] used = new boolean[currentKeys.length];
+            for (int i = 0; i < members.length; i++) {
+                int r = members[i];
+                int pos = position(r, free, currentKeys);
+                if (pos < 0 || used[pos]) {
+                    return -1;
+                }
+                used[pos] = true;
+                byCurrent[i] = ((long) pos << 32) | r;
+            }
+            Arrays.sort(byCurrent);
+        }
+        for (int r : members) {
+            if (!mappable(r)) {
+                return -1;
+            }
+        }
         for (long e : byCurrent) {
             int r = (int) e;
             int pos = (int) (e >>> 32);
@@ -132,6 +124,69 @@ public final class CachedRecipes {
             positions[id] = pos;
         }
         return byCurrent.length;
+    }
+
+    /** The cached recipes of a category in their saved order (recipes are added in position order). */
+    private int[] membersInSavedOrder(int category) {
+        if (byCategory == null) {
+            int[] counts = new int[cached.categoryCount() + 1];
+            for (int r = 0; r < cached.recipeCount; r++) {
+                counts[cached.recipeCategoryId[r] + 1]++;
+            }
+            for (int c = 0; c < cached.categoryCount(); c++) {
+                counts[c + 1] += counts[c];
+            }
+            int[] values = new int[cached.recipeCount];
+            int[] cursor = Arrays.copyOf(counts, cached.categoryCount());
+            for (int r = 0; r < cached.recipeCount; r++) {
+                values[cursor[cached.recipeCategoryId[r]]++] = r;
+            }
+            byCategory = new int[cached.categoryCount()][];
+            for (int c = 0; c < cached.categoryCount(); c++) {
+                int[] m = Arrays.copyOfRange(values, counts[c], counts[c + 1]);
+                // by saved position, so that recipes with the same key map in order
+                boolean sorted = true;
+                for (int i = 1; i < m.length && sorted; i++) {
+                    sorted = savedPositions[m[i - 1]] < savedPositions[m[i]];
+                }
+                if (!sorted) {
+                    long[] keyed = new long[m.length];
+                    for (int i = 0; i < m.length; i++) {
+                        keyed[i] = ((long) savedPositions[m[i]] << 32) | m[i];
+                    }
+                    Arrays.sort(keyed);
+                    for (int i = 0; i < m.length; i++) {
+                        m[i] = (int) keyed[i];
+                    }
+                }
+                byCategory[c] = m;
+            }
+        }
+        return byCategory[category];
+    }
+
+    /** Current key -> its position (or a queue of positions for a key that occurs more than once). */
+    private static Map<String, Object> freeKeys(String[] currentKeys) {
+        Map<String, Object> free = new HashMap<>(currentKeys.length * 2);
+        for (int pos = 0; pos < currentKeys.length; pos++) {
+            String k = currentKeys[pos];
+            if (k != null) {
+                Object prev = free.putIfAbsent(k, pos);
+                if (prev != null) {
+                    ArrayDeque<Integer> queue;
+                    if (prev instanceof Integer first) {
+                        queue = new ArrayDeque<>();
+                        queue.add(first);
+                        free.put(k, queue);
+                    } else {
+                        @SuppressWarnings("unchecked") ArrayDeque<Integer> q = (ArrayDeque<Integer>) prev;
+                        queue = q;
+                    }
+                    queue.add(pos);
+                }
+            }
+        }
+        return free;
     }
 
     private int position(int r, Map<String, Object> free, String[] currentKeys) {
