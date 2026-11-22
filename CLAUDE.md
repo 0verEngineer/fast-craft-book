@@ -140,7 +140,9 @@ Release jars: `build/libs/fast-craft-book-<loader>-1.21.11-<mod_version>.jar`.
   screenshots.
 - The test client runs with `-Dfastcraftbook.diag=true` (DEBUG from the start, timings for the
   `diag:` line); `LoggingTests` switches that floor off (`Diagnostics.debugIgnoreProperty`) to
-  check NORMAL, and switches it on again.
+  check NORMAL, and switches it on again. The copy diagnostics check swaps
+  `DiagnosticsReport.clipboard` for a capture: never touch the real clipboard of the person at
+  the computer.
 - `BookPanel` exposes `debug*` methods for the scenario. Add a hook there rather than reaching
   into private state with reflection.
 - Add a scenario check for every fixed bug that can be reproduced in the dev world. For a fix,

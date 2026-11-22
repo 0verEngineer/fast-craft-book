@@ -104,6 +104,15 @@ public final class StorageNetworks {
         return null;
     }
 
+    /** Simple class names of the adapters of the installed storage mods (diagnostics report). */
+    public static List<String> adapterNames() {
+        List<String> out = new ArrayList<>();
+        for (NetworkStock s : adapters()) {
+            out.add(s.getClass().getSimpleName());
+        }
+        return out;
+    }
+
     /** The network adapter for the open menu, or null (not a network terminal, or switched off in the config). */
     public static @Nullable NetworkStock forMenu(@Nullable AbstractContainerMenu menu) {
         if (menu == null || !FastCraftBookConfig.bool(FastCraftBookConfig.COUNT_NETWORK_STORAGE)) {
