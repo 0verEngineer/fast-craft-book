@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.2.0-beta.1] - 2026-11-16
+## [0.2.1-beta.1] - 2026-11-22
 
 ### Minecraft 26.3
 
@@ -89,6 +89,8 @@
   recipes, 1,757 variants) a cache load takes 10 ms instead of 38 ms, the part that takes the
   categories over 4 ms instead of 28 ms; taking all recipes of a synthetic 283,000-recipe index
   from the cache, with every item id remapped, takes about 170 ms instead of 225 ms.
+
+## [0.2.0-beta.1] - 2026-11-16
 
 ### Favorites
 
