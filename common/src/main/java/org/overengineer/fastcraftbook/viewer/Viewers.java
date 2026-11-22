@@ -89,6 +89,18 @@ public final class Viewers {
         return chosen != null ? chosen : first(LOOKUP_ORDER);
     }
 
+    /** "installed: jei (ready), rei (not ready)" for the debug log and the diagnostics report. */
+    public static String describe() {
+        StringBuilder sb = new StringBuilder("installed: ");
+        int n = 0;
+        for (String[] m : MOD_IDS) {
+            if (Platform.installed() && Platform.get().isModLoaded(m[1])) {
+                sb.append(n++ == 0 ? "" : ", ").append(m[0]).append(ready(m[0]) != null ? " (ready)" : " (not ready)");
+            }
+        }
+        return n == 0 ? "no viewer installed" : sb.toString();
+    }
+
     /** True if at least one supported viewer mod is installed (the book is useless without). */
     public static boolean anyInstalled() {
         if (!Platform.installed()) {

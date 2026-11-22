@@ -179,8 +179,8 @@ public final class ItemSearch implements SearchEngine.ItemLookup, SearchEngine.M
         }
         buildNanos += System.nanoTime() - t0;
         if (next >= t.length) {
-            if (Diagnostics.ENABLED) {
-                Diagnostics.LOG.info("[diag] tooltips read: items={} failed={} time={}ms", t.length, failed,
+            if (Diagnostics.debug()) {
+                Diagnostics.debug("tooltips read: items={} failed={} time={}ms", t.length, failed,
                         Diagnostics.ms(buildNanos));
             }
             if (onTooltipsReady != null) {

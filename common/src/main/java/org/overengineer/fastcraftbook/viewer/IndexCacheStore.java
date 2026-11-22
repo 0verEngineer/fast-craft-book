@@ -270,8 +270,8 @@ public final class IndexCacheStore {
             }
             return new Loaded(new CachedRecipes(idx, positions, remap), uids, hashA, hashB, counts, t1 - t0, t2 - t1, t3 - t2);
         } catch (IOException | RuntimeException e) {
-            if (Diagnostics.ENABLED) {
-                Diagnostics.LOG.warn("[diag] index cache unreadable, rebuilding", e);
+            if (Diagnostics.debug()) {
+                Diagnostics.debug("index cache unreadable, rebuilding", e);
             }
             return null;
         }
@@ -355,8 +355,8 @@ public final class IndexCacheStore {
                 }
                 list.add(encoded);
             }
-            if (unsaved > 0 && Diagnostics.ENABLED) {
-                Diagnostics.LOG.warn("[diag] index cache: {} item variant(s) not serializable, kept as placeholders "
+            if (unsaved > 0 && Diagnostics.debug()) {
+                Diagnostics.debug("index cache: {} item variant(s) not serializable, kept as placeholders "
                         + "(first: {})", unsaved, firstUnsaved);
             }
             CompoundTag tag = new CompoundTag();
@@ -371,8 +371,8 @@ public final class IndexCacheStore {
             Files.move(tmp, dir.resolve(key + ".bin"), StandardCopyOption.REPLACE_EXISTING);
             prune(dir);
         } catch (IOException | RuntimeException e) {
-            if (Diagnostics.ENABLED) {
-                Diagnostics.LOG.warn("[diag] could not write index cache", e);
+            if (Diagnostics.debug()) {
+                Diagnostics.debug("could not write index cache", e);
             }
         }
     }
@@ -388,7 +388,7 @@ public final class IndexCacheStore {
                 Files.deleteIfExists(p);
             }
         } catch (IOException e) {
-            Diagnostics.LOG.warn("Could not delete the index cache in {}: {}", dir, e.toString());
+            Diagnostics.warn("Could not delete the index cache in {}: {}", dir, e.toString());
         }
     }
 

@@ -34,12 +34,12 @@ public final class DeferredJeiRecipes {
         try {
             Class<?> load = Class.forName(LOAD_CLASS, false, DeferredJeiRecipes.class.getClassLoader());
             MethodHandle h = MethodHandles.publicLookup().findStatic(load, "loading", MethodType.methodType(boolean.class));
-            if (Diagnostics.ENABLED) {
-                Diagnostics.LOG.info("[diag] JEI/EMI Optimizations found: the index waits for its deferred recipes");
+            if (Diagnostics.debug()) {
+                Diagnostics.debug("JEI/EMI Optimizations found: the index waits for its deferred recipes");
             }
             return h;
         } catch (ReflectiveOperationException | LinkageError | SecurityException e) {
-            Diagnostics.LOG.warn("JEI/EMI Optimizations found but its loading state is not readable ({}); "
+            Diagnostics.warn("JEI/EMI Optimizations found but its loading state is not readable ({}); "
                     + "the book may index before its deferred recipes are in", e.toString());
             return null;
         }
