@@ -115,6 +115,15 @@ final class IndexTests {
                             + " cached, read " + r.read() + ", " + String.format(java.util.Locale.ROOT, "%.1f", r.millis())
                             + " ms)");
             s.check(fingerprint(idx, BookRuntime.variants()) == fresh[0], "the cached index is the same as the fresh one");
+            // cached variants stay in their saved form; a stack is matched by encoding it
+            ItemStack water = waterBottle();
+            int v = BookRuntime.variants().variantOf(water);
+            boolean used = false;
+            for (int k = 0; k < idx.ingItemValues.length && v >= 0; k++) {
+                used |= idx.ingItemValues[k] == v;
+            }
+            s.check(v >= BookRuntime.variants().firstId() && used && BookRuntime.variants().stack(v) != null,
+                    "a water bottle is matched to its cached variant (" + v + ")");
             IndexCacheStore.debugStaleCategory = STALE;
         });
         rebuild(s, "cache: rebuild with a changed category", false);
@@ -161,6 +170,11 @@ final class IndexTests {
         // variant ids are numbered in the order they are met: compare only that it is one (a
         // variant that cannot be saved has no stack after a cache load)
         return id < variants.firstId() ? id : -2;
+    }
+
+    static ItemStack waterBottle() {
+        return net.minecraft.world.item.alchemy.PotionUtils.setPotion(new ItemStack(net.minecraft.world.item.Items.POTION),
+                net.minecraft.world.item.alchemy.Potions.WATER);
     }
 
     /** Recipes in the index whose key ends with the given recipe id. */

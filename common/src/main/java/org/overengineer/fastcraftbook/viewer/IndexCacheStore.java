@@ -249,7 +249,9 @@ public final class IndexCacheStore {
                 }
             }
             long t3 = System.nanoTime();
-            // variants are parsed when a category that uses them is taken (CachedRecipes caches the result)
+            // variants are looked up when a category that uses them is taken (CachedRecipes caches
+            // the result); they stay in their saved form (ItemVariants)
+            variants.useSavedForms();
             IntUnaryOperator remap = old -> {
                 if (old < plain.length) {
                     return plain[old];
@@ -259,15 +261,7 @@ public final class IndexCacheStore {
                     return -1;
                 }
                 CompoundTag entry = variantTags.getCompound(v);
-                if (entry.contains(UNSAVED)) {
-                    return variants.reserve();
-                }
-                try {
-                    ItemStack stack = ItemStack.of(entry);
-                    return stack.isEmpty() ? -1 : variants.idForRecipe(stack); // empty: the item is gone
-                } catch (RuntimeException e) {
-                    return -1;
-                }
+                return entry.contains(UNSAVED) ? variants.reserve() : variants.fromCache(entry); // -1: the item is gone
             };
             try {
                 Files.setLastModifiedTime(file, FileTime.fromMillis(System.currentTimeMillis())); // kept by prune
@@ -338,12 +332,15 @@ public final class IndexCacheStore {
             ListTag list = new ListTag();
             int unsaved = 0;
             String firstUnsaved = null;
-            for (ItemStack s : variants.stacksInOrder()) {
-                Tag encoded;
-                try {
-                    encoded = s.isEmpty() ? null : s.save(new CompoundTag());
-                } catch (RuntimeException e) {
-                    encoded = null;
+            for (ItemVariants.Entry e : variants.entries()) {
+                Tag encoded = e.form();
+                ItemStack s = e.stack() == null ? ItemStack.EMPTY : e.stack();
+                if (encoded == null && !s.isEmpty()) {
+                    try {
+                        encoded = s.save(new CompoundTag());
+                    } catch (RuntimeException ex) {
+                        encoded = null;
+                    }
                 }
                 if (encoded == null) {
                     // e.g. an enchanted book built by a mod with a direct (unregistered) enchantment

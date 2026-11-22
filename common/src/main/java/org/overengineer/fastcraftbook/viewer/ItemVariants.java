@@ -1,8 +1,12 @@
 package org.overengineer.fastcraftbook.viewer;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -14,28 +18,114 @@ import java.util.Map;
  * registry range. Only variants that actually occur in recipes get an id. The inventory watcher
  * reports a stack under its plain item id and, if known, additionally under its variant id.
  *
- * <p>Built on the index thread, read-only afterwards (published together with the index).
+ * <p>Variants taken from the disk cache are kept in their saved form (the stack saved with
+ * count 1) and are not decoded (on 1.21 decoding a few thousand component stacks was most of a
+ * cache load; kept the same here). A stack is matched against the saved forms by encoding
+ * it instead, once per distinct stack, and only for items that have such a variant.
+ *
+ * <p>Filled on the index thread; afterwards the client thread looks stacks up (and remembers
+ * matches) while the index thread may still write the cache file: all access is synchronized.
  */
 public final class ItemVariants {
+    /** Remembered misses of {@link #variantOf} before the memory is cleared (damaged tools differ by damage). */
+    private static final int MAX_MISSES = 4096;
+
     private final int base = BuiltInRegistries.ITEM.size();
+    /** Known stacks (count 1) -> variant id. */
     private final Map<Key, Integer> ids = new HashMap<>();
+    /** Saved form -> variant id: every variant from the cache, and new ones while a cache is used. */
+    private final Map<Tag, Integer> byForm = new HashMap<>();
+    /** Stacks known not to be a variant (only while some cached variants are not decoded). */
+    private final Map<Key, Boolean> misses = new HashMap<>();
+    private ItemStack[] stacks = new ItemStack[16];
+    private Tag[] forms = new Tag[16];
+    private int[] baseItems = new int[16];
     private int size;
+    /** Plain item id -> number of cached variants of it not matched to a stack yet. */
+    private final Map<Integer, Integer> undecoded = new HashMap<>();
+    private boolean savedForms;
 
     /** Id to use for a recipe slot stack: variant id if it carries components, else the item id. */
-    public int idForRecipe(ItemStack stack) {
-        if (org.overengineer.fastcraftbook.viewer.ItemStacks.plain(stack)) {
+    public synchronized int idForRecipe(ItemStack stack) {
+        if (ItemStacks.plain(stack)) {
             return BuiltInRegistries.ITEM.getId(stack.getItem());
         }
-        return ids.computeIfAbsent(new Key(stack.copyWithCount(1)), k -> base + size++);
+        ItemStack one = stack.copyWithCount(1);
+        Key key = new Key(one);
+        Integer id = ids.get(key);
+        if (id != null) {
+            return id;
+        }
+        Tag form = savedForms ? encode(one) : null;
+        Integer cached = form == null ? null : byForm.get(form);
+        int v;
+        if (cached != null) {
+            v = cached;
+            matched(v, one);
+        } else {
+            v = allocate(one, form, BuiltInRegistries.ITEM.getId(one.getItem()));
+            if (form != null) {
+                byForm.put(form, v);
+            }
+        }
+        ids.put(key, v);
+        return v;
+    }
+
+    /**
+     * Index thread, before a build that takes categories from the disk cache: new variants get
+     * their saved form too, so that one met in a category read from the viewer and the same one
+     * from the cache share an id.
+     */
+    public synchronized void useSavedForms() {
+        this.savedForms = true;
+    }
+
+    /**
+     * Index thread, cache load: the id of a variant saved in the cache ({@code form}, a stack
+     * encoded with count 1), without decoding it. -1 if its item no longer exists.
+     */
+    public synchronized int fromCache(Tag form) {
+        Integer id = byForm.get(form);
+        if (id != null) {
+            return id;
+        }
+        int item = itemOf(form);
+        if (item < 0) {
+            return -1;
+        }
+        int v = allocate(null, form, item);
+        byForm.put(form, v);
+        undecoded.merge(item, 1, Integer::sum);
+        return v;
     }
 
     /** Variant id of an inventory stack, or -1 if no recipe asks for this exact variant. */
-    public int variantOf(ItemStack stack) {
-        if (ids.isEmpty() || org.overengineer.fastcraftbook.viewer.ItemStacks.plain(stack)) {
+    public synchronized int variantOf(ItemStack stack) {
+        if (size == 0 || ItemStacks.plain(stack)) {
             return -1;
         }
-        Integer id = ids.get(new Key(stack));
-        return id == null ? -1 : id;
+        Key key = new Key(stack);
+        Integer id = ids.get(key);
+        if (id != null) {
+            return id;
+        }
+        if (!savedForms || !undecoded.containsKey(BuiltInRegistries.ITEM.getId(stack.getItem())) || misses.containsKey(key)) {
+            return -1;
+        }
+        ItemStack one = stack.copyWithCount(1);
+        Tag form = encode(one);
+        Integer cached = form == null ? null : byForm.get(form);
+        if (cached == null || stacks[cached - base] != null) {
+            if (misses.size() >= MAX_MISSES) {
+                misses.clear();
+            }
+            misses.put(new Key(one), Boolean.TRUE);
+            return -1;
+        }
+        matched(cached, one);
+        ids.put(new Key(one), cached);
+        return cached;
     }
 
     /** Id of the first variant (= item registry size). */
@@ -44,14 +134,11 @@ public final class ItemVariants {
     }
 
     /** Plain item id of each variant (index = variant id - {@link #firstId()}), -1 if unknown. */
-    public int[] baseItems() {
-        int[] out = new int[size()];
-        java.util.Arrays.fill(out, -1);
-        ids.forEach((k, id) -> out[id - base] = BuiltInRegistries.ITEM.getId(k.stack.getItem()));
-        return out;
+    public synchronized int[] baseItems() {
+        return Arrays.copyOf(baseItems, size);
     }
 
-    public int size() {
+    public synchronized int size() {
         return size;
     }
 
@@ -60,19 +147,63 @@ public final class ItemVariants {
      * unregistered holder). A stack from the server always carries registry references, so it
      * could not match such a variant anyway.
      */
-    public int reserve() {
+    public synchronized int reserve() {
+        return allocate(null, null, -1);
+    }
+
+    /** What the disk cache writes per variant id: its saved form, else its stack (both null: reserved). */
+    public record Entry(@Nullable ItemStack stack, @Nullable Tag form) {
+    }
+
+    /** Variants in id order (id = item registry size + position), for the disk cache. */
+    public synchronized java.util.List<Entry> entries() {
+        Entry[] out = new Entry[size];
+        for (int i = 0; i < size; i++) {
+            out[i] = new Entry(stacks[i], forms[i]);
+        }
+        return java.util.List.of(out);
+    }
+
+    /** The decoded stack of a variant, or null (not decoded yet, or reserved). In-game test. */
+    public synchronized @Nullable ItemStack stack(int id) {
+        int i = id - base;
+        return i >= 0 && i < size ? stacks[i] : null;
+    }
+
+    private int allocate(@Nullable ItemStack stack, @Nullable Tag form, int item) {
+        if (size == stacks.length) {
+            stacks = Arrays.copyOf(stacks, size * 2);
+            forms = Arrays.copyOf(forms, size * 2);
+            baseItems = Arrays.copyOf(baseItems, size * 2);
+        }
+        stacks[size] = stack;
+        forms[size] = form;
+        baseItems[size] = item;
         return base + size++;
     }
 
-    /**
-     * Variant stacks in id order (id = item registry size + position), for the disk cache; an
-     * empty stack for a reserved id.
-     */
-    public java.util.List<ItemStack> stacksInOrder() {
-        ItemStack[] out = new ItemStack[size];
-        java.util.Arrays.fill(out, ItemStack.EMPTY);
-        ids.forEach((k, id) -> out[id - base] = k.stack);
-        return java.util.List.of(out);
+    private void matched(int id, ItemStack stack) {
+        int i = id - base;
+        if (stacks[i] == null) {
+            stacks[i] = stack;
+            undecoded.computeIfPresent(baseItems[i], (k, n) -> n > 1 ? n - 1 : null);
+        }
+    }
+
+    private @Nullable Tag encode(ItemStack one) {
+        try {
+            return one.save(new net.minecraft.nbt.CompoundTag());
+        } catch (RuntimeException e) {
+            return null; // e.g. a direct (unregistered) holder: cannot match a saved form anyway
+        }
+    }
+
+    private static int itemOf(Tag form) {
+        if (!(form instanceof net.minecraft.nbt.CompoundTag tag)) {
+            return -1;
+        }
+        ResourceLocation rl = ResourceLocation.tryParse(tag.getString("id"));
+        return rl != null && BuiltInRegistries.ITEM.containsKey(rl) ? BuiltInRegistries.ITEM.getId(BuiltInRegistries.ITEM.get(rl)) : -1;
     }
 
     /** Stack identity by item + components, ignoring the count. */
@@ -82,12 +213,12 @@ public final class ItemVariants {
 
         Key(ItemStack stack) {
             this.stack = stack;
-            this.hash = org.overengineer.fastcraftbook.viewer.ItemStacks.hashItemAndTag(stack);
+            this.hash = ItemStacks.hashItemAndTag(stack);
         }
 
         @Override
         public boolean equals(Object o) {
-            return o instanceof Key k && k.hash == hash && org.overengineer.fastcraftbook.viewer.ItemStacks.sameItemSameTag(k.stack, stack);
+            return o instanceof Key k && k.hash == hash && ItemStacks.sameItemSameTag(k.stack, stack);
         }
 
         @Override

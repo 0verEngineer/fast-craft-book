@@ -46,6 +46,18 @@
   were read again. The index is the same as after a fresh build (same order, same groups). The
   cache is rebuilt once.
 
+### Cache load time
+
+- Loading the index from the cache took 568 ms with REI on 1.21.11 for an index of 2,442 recipes,
+  545 ms of it reading a 0.2 MB file (target: 200 ms). Most of it was decoding the item variants
+  stored with the index (potions, enchanted books, a few thousand in big packs) through the item
+  codecs. Cached variants now stay in their saved form; a stack in the inventory or a storage
+  network is matched by encoding it instead, once per distinct stack and only for items that have
+  such variants. Grouping recipes by result no longer boxes every key. In the dev client (2,469
+  recipes, 1,757 variants) a cache load takes 10 ms instead of 38 ms, the part that takes the
+  categories over 4 ms instead of 28 ms; taking all recipes of a synthetic 283,000-recipe index
+  from the cache, with every item id remapped, takes about 170 ms instead of 225 ms.
+
 ### Favorites
 
 - Pins only put single recipes at the top: in every creative tab and with any search, and the
