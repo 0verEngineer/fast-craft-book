@@ -1,12 +1,13 @@
 package org.overengineer.fastcraftbook.viewer.jei;
 
-import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.Nullable;
+import org.overengineer.fastcraftbook.index.CategoryHashes;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.viewer.ExtractionLoop;
 import org.overengineer.fastcraftbook.viewer.ExtractionStats;
+import org.overengineer.fastcraftbook.viewer.ItemNameHashes;
 import org.overengineer.fastcraftbook.viewer.IndexCacheStore;
 import org.overengineer.fastcraftbook.viewer.ItemVariants;
 import org.overengineer.fastcraftbook.viewer.RecipeSnapshot;
@@ -52,36 +53,35 @@ final class JeiSnapshot implements RecipeSnapshot {
     }
 
     @Override
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public void hashRecipes(IndexCacheStore.Hasher md) {
+    public CategoryHashes hashCategories(ItemNameHashes items) {
+        CategoryHashes.Builder b = new CategoryHashes.Builder();
         for (JeiRecipeExtractor.CategoryRecipes cr : categories) {
-            IRecipeCategory category = cr.category();
-            md.add("cat:" + category.getRecipeType().getUid() + "#" + cr.recipes().size());
-            int pos = 0;
-            for (Object recipe : cr.recipes()) {
-                ResourceLocation name = null;
-                try {
-                    name = category.getRegistryName(recipe);
-                } catch (RuntimeException ignored) {
-                    // synthetic recipe without a name
-                }
-                if (name != null) {
-                    md.add(name);
+            List<?> recipes = cr.recipes();
+            b.begin(cr.category().getRecipeType().getUid().toString(), recipes.size());
+            for (int pos = 0; pos < recipes.size(); pos++) {
+                Object recipe = recipes.get(pos);
+                String key = JeiRecipeExtractor.key(cr.category(), recipe);
+                long element;
+                if (key != null) {
+                    element = CategoryHashes.hash(key);
                     if (recipe instanceof Recipe<?> holder) {
-                        md.addLong(IndexCacheStore.contentHash(holder, registries));
+                        element = element * 31 + IndexCacheStore.contentHash(holder, registries, items);
                     }
                 } else {
                     // unnamed recipes are identified by position and class only
-                    md.add("#" + pos + ":" + recipe.getClass().getName());
+                    element = CategoryHashes.hash("#" + pos + ":" + recipe.getClass().getName());
                 }
-                pos++;
+                b.recipe(pos, key, element);
             }
+            b.end();
         }
+        return b.build();
     }
 
     @Override
-    public @Nullable RecipeIndex build(BooleanSupplier cancelled, @Nullable ClientThread clientThread) {
-        return extractor.build(categories, cancelled, clientThread);
+    public @Nullable RecipeIndex build(BooleanSupplier cancelled, @Nullable ClientThread clientThread,
+                                       @Nullable ExtractionLoop.Reuse reuse) {
+        return extractor.build(categories, cancelled, clientThread, reuse);
     }
 
     @Override

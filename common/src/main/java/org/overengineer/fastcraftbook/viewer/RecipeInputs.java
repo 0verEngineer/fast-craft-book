@@ -75,10 +75,23 @@ public final class RecipeInputs {
                 name = "";
             }
             mod = BuiltInRegistries.ITEM.getKey(result.getItem()).getNamespace();
-            resultKey = org.overengineer.fastcraftbook.viewer.ItemStacks.hashItemAndTag(result);
+            resultKey = resultKey(result);
         }
         return new RecipeInput(catId, slots, always, amounts, resultItem, result.getCount(), resultKey, name, mod, key,
                 handle, fits2, fits3, approx);
+    }
+
+    /**
+     * Same-result key (recipes with the same result item and key form one entry): 0 for a plain
+     * item, else the hash of its NBT tag, which is the same in every session. The disk cache keeps
+     * keys across starts, and numeric item ids may change between starts.
+     */
+    private static int resultKey(ItemStack result) {
+        if (org.overengineer.fastcraftbook.viewer.ItemStacks.plain(result)) {
+            return 0;
+        }
+        int h = result.getTag().hashCode();
+        return h == 0 ? 1 : h;
     }
 
     public ItemStack safeResult(Recipe<?> recipe) {

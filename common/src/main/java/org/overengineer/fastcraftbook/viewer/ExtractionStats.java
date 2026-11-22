@@ -18,6 +18,10 @@ public final class ExtractionStats {
     /** Categories the viewer could not list (client thread, while taking the snapshot): left out. */
     public int failedCategories;
     public final List<String> failedExamples = new ArrayList<>();
+    /** Categories taken from the disk cache, and their recipes. */
+    public int reusedCategories, reusedRecipes;
+    /** Categories read from the viewer in this build. */
+    public final List<String> readCategories = new ArrayList<>();
     public long collectNanos, extractNanos, buildNanos;
     /** Categories whose recipes were read on the client thread, and the time spent there. */
     public final List<String> clientThreadCategories = new ArrayList<>();
