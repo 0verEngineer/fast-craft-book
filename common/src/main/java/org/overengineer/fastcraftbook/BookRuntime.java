@@ -192,8 +192,12 @@ public final class BookRuntime {
                 : mc.getConnection() != null ? mc.getConnection().registryAccess() : RegistryAccess.EMPTY;
         int gen = generation.incrementAndGet();
         long c0 = System.nanoTime();
-        RecipeSnapshot snapshot = source.snapshot(access, FastCraftBookConfig.includeHiddenRecipes(),
-                FastCraftBookConfig.mainThreadCategories());
+        java.util.Set<String> clientThreadCategories = FastCraftBookConfig.mainThreadCategories();
+        if (!debugClientThreadCategories.isEmpty()) {
+            clientThreadCategories = new java.util.HashSet<>(clientThreadCategories);
+            clientThreadCategories.addAll(debugClientThreadCategories);
+        }
+        RecipeSnapshot snapshot = source.snapshot(access, FastCraftBookConfig.includeHiddenRecipes(), clientThreadCategories);
         if (Diagnostics.ENABLED) {
             Diagnostics.LOG.info("[diag] {} recipe snapshot taken on the client thread in {}ms, building in the background",
                     source.displayName(), Diagnostics.ms(System.nanoTime() - c0));
@@ -208,6 +212,14 @@ public final class BookRuntime {
         thread.setPriority(Thread.NORM_PRIORITY - 1);
         thread.start();
     }
+
+    /** What the last finished index build did (in-game test); {@code failed}: recipes left out because they threw. */
+    public record BuildReport(int generation, int recipes, int failed) {
+    }
+
+    public static volatile @Nullable BuildReport lastBuild;
+    /** In-game test: categories read on the client thread in addition to the config's. */
+    public static volatile java.util.Set<String> debugClientThreadCategories = java.util.Set.of();
 
     private static void build(int gen, RecipeViewer source, RecipeSnapshot snapshot, RegistryAccess access, String language,
                               boolean includeHidden) {
@@ -229,6 +241,7 @@ public final class BookRuntime {
                         Diagnostics.ms(tKey - t0), Diagnostics.ms(t1 - tKey),
                         String.format(java.util.Locale.ROOT, "%.1f", index.estimateBytes() / 1048576.0));
                 published = new Published(gen, index, cached.variants(), source);
+                lastBuild = new BuildReport(gen, index.recipeCount, 0);
                 return;
             }
             RecipeIndex index = snapshot.build(() -> generation.get() != gen, BookRuntime::runSliced);
@@ -246,8 +259,13 @@ public final class BookRuntime {
             if (note != null) {
                 Diagnostics.LOG.info(note);
             }
+            String failures = snapshot.stats().failureLine();
+            if (failures != null) {
+                Diagnostics.LOG.warn(failures);
+            }
             published = new Published(gen, index, snapshot.variants(), source);
             IndexCacheStore.save(key, index, snapshot.sourcePositions(), snapshot.variants(), access);
+            lastBuild = new BuildReport(gen, recipes, snapshot.stats().failed);
         } catch (Throwable t) {
             Diagnostics.LOG.error("Index build failed", t);
         }
@@ -285,8 +303,8 @@ public final class BookRuntime {
             Thread.currentThread().interrupt();
             return false;
         } catch (java.util.concurrent.ExecutionException e) {
-            Diagnostics.LOG.error("Reading recipe layouts on the client thread failed", e.getCause());
-            return false;
+            // recipes that throw are skipped inside the step; this is a bug in the loop itself
+            throw new IllegalStateException("Reading recipes on the client thread failed", e.getCause());
         } finally {
             slicedStep = null;
         }

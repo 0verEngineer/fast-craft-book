@@ -8,15 +8,14 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
-import org.overengineer.fastcraftbook.Diagnostics;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.viewer.ExtractionStats;
 import org.overengineer.fastcraftbook.viewer.IndexCacheStore;
 import org.overengineer.fastcraftbook.viewer.ItemVariants;
 import org.overengineer.fastcraftbook.viewer.RecipeSnapshot;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.BooleanSupplier;
 
 /** EMI's category and recipe lists for one index build (see {@link EmiRecipeExtractor}). */
@@ -35,14 +34,13 @@ final class EmiSnapshot implements RecipeSnapshot {
             if (EmiRecipeExtractor.isInformational(category.getId())) {
                 continue;
             }
-            categories.add(new EmiRecipeExtractor.CategoryRecipes(category, List.copyOf(manager.getRecipes(category))));
+            try {
+                categories.add(new EmiRecipeExtractor.CategoryRecipes(category, List.copyOf(manager.getRecipes(category))));
+            } catch (RuntimeException | LinkageError e) {
+                extractor.stats.failCategory(String.valueOf(category.getId()), e);
+            }
         }
         extractor.stats.collectNanos = System.nanoTime() - t0;
-    }
-
-    @Override
-    public long collectNanos() {
-        return extractor.stats.collectNanos;
     }
 
     @Override
@@ -108,7 +106,7 @@ final class EmiSnapshot implements RecipeSnapshot {
 
     @Override
     public int[] sourcePositions() {
-        return extractor.sourcePositions;
+        return extractor.loop.sourcePositions;
     }
 
     @Override
@@ -117,27 +115,12 @@ final class EmiSnapshot implements RecipeSnapshot {
     }
 
     @Override
-    public String buildTimings() {
-        EmiRecipeExtractor.Stats s = extractor.stats;
-        return "collect=" + Diagnostics.ms(s.collectNanos) + " extract=" + Diagnostics.ms(s.extractNanos) + " assemble="
-                + Diagnostics.ms(s.buildNanos);
+    public ExtractionStats stats() {
+        return extractor.stats;
     }
 
     @Override
-    public String buildStats(int recipes) {
-        EmiRecipeExtractor.Stats s = extractor.stats;
-        return " path1=" + s.path1 + " path3=" + s.path3 + " path4=" + s.path4 + " ("
-                + (recipes == 0 ? "0" : String.format(Locale.ROOT, "%.2f", 100.0 * s.path4 / recipes)) + "%) skipped="
-                + s.skipped + " variants=" + extractor.variants.size();
-    }
-
-    @Override
-    public @Nullable String buildNote() {
-        EmiRecipeExtractor.Stats s = extractor.stats;
-        if (s.clientThreadCategories.isEmpty()) {
-            return null;
-        }
-        return "Recipes of " + s.clientThreadCategories.size() + " EMI categories were read on the client thread ("
-                + Diagnostics.ms(s.clientThreadNanos) + " ms in slices): " + s.clientThreadCategories;
+    public String clientThreadNote(int categories) {
+        return "Recipes of " + categories + " EMI categories";
     }
 }

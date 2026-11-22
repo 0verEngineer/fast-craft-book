@@ -5,14 +5,13 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
-import org.overengineer.fastcraftbook.Diagnostics;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.viewer.ExtractionStats;
 import org.overengineer.fastcraftbook.viewer.IndexCacheStore;
 import org.overengineer.fastcraftbook.viewer.ItemVariants;
 import org.overengineer.fastcraftbook.viewer.RecipeSnapshot;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.function.BooleanSupplier;
 
 /** JEI's category and recipe lists for one index build (see {@link JeiRecipeExtractor}). */
@@ -25,11 +24,6 @@ final class JeiSnapshot implements RecipeSnapshot {
         this.extractor = extractor;
         this.registries = registries;
         this.categories = extractor.collect();
-    }
-
-    @Override
-    public long collectNanos() {
-        return extractor.stats.collectNanos;
     }
 
     @Override
@@ -92,7 +86,7 @@ final class JeiSnapshot implements RecipeSnapshot {
 
     @Override
     public int[] sourcePositions() {
-        return extractor.sourcePositions;
+        return extractor.loop.sourcePositions;
     }
 
     @Override
@@ -101,27 +95,12 @@ final class JeiSnapshot implements RecipeSnapshot {
     }
 
     @Override
-    public String buildStats(int recipes) {
-        JeiRecipeExtractor.Stats s = extractor.stats;
-        return " path1=" + s.path1 + " path3=" + s.path3 + " path4=" + s.path4 + " ("
-                + (recipes == 0 ? "0" : String.format(Locale.ROOT, "%.2f", 100.0 * s.path4 / recipes)) + "%) skipped="
-                + s.skipped + " variants=" + extractor.variants.size();
+    public ExtractionStats stats() {
+        return extractor.stats;
     }
 
     @Override
-    public @Nullable String buildNote() {
-        JeiRecipeExtractor.Stats s = extractor.stats;
-        if (s.clientThreadCategories.isEmpty()) {
-            return null;
-        }
-        return "Recipe layouts of " + s.clientThreadCategories.size() + " JEI categories were read on the client thread ("
-                + Diagnostics.ms(s.clientThreadNanos) + " ms in slices): " + s.clientThreadCategories;
-    }
-
-    @Override
-    public String buildTimings() {
-        JeiRecipeExtractor.Stats s = extractor.stats;
-        return "collect=" + Diagnostics.ms(s.collectNanos) + " extract=" + Diagnostics.ms(s.extractNanos) + " assemble="
-                + Diagnostics.ms(s.buildNanos);
+    public String clientThreadNote(int categories) {
+        return "Recipe layouts of " + categories + " JEI categories";
     }
 }

@@ -14,8 +14,9 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
-import org.overengineer.fastcraftbook.index.RecipeIndexBuilder;
 import org.overengineer.fastcraftbook.index.RecipeInput;
+import org.overengineer.fastcraftbook.viewer.ExtractionLoop;
+import org.overengineer.fastcraftbook.viewer.ExtractionStats;
 import org.overengineer.fastcraftbook.viewer.ItemVariants;
 import org.overengineer.fastcraftbook.viewer.RecipeInputs;
 import org.overengineer.fastcraftbook.viewer.RecipeSnapshot;
@@ -42,19 +43,10 @@ final class EmiRecipeExtractor {
     record CategoryRecipes(EmiRecipeCategory category, List<EmiRecipe> recipes) {
     }
 
-    static final class Stats {
-        int path1, path3, path4, skipped;
-        long collectNanos, extractNanos, buildNanos;
-        final List<String> clientThreadCategories = new ArrayList<>();
-        long clientThreadNanos;
-    }
-
-    private static final long SLICE_NANOS = 3_000_000L;
-
     private final RecipeInputs inputs;
-    final Stats stats = new Stats();
+    final ExtractionLoop loop = new ExtractionLoop();
+    final ExtractionStats stats = loop.stats;
     final ItemVariants variants = new ItemVariants();
-    int[] sourcePositions = new int[0];
 
     EmiRecipeExtractor(RegistryAccess registryAccess) {
         this.inputs = new RecipeInputs(registryAccess);
@@ -72,86 +64,49 @@ final class EmiRecipeExtractor {
                 || s.equals("minecraft:world_interaction") || s.equals("minecraft:tag");
     }
 
-    /** Thrown on the index thread: the category goes to the client thread. */
-    private static final class NeedsClientThread extends RuntimeException {
-        NeedsClientThread() {
-            super(null, null, false, false);
-        }
-    }
-
     @Nullable RecipeIndex build(List<CategoryRecipes> categories, BooleanSupplier cancelled,
                                 @Nullable RecipeSnapshot.ClientThread clientThread) {
-        long t0 = System.nanoTime();
-        RecipeIndexBuilder builder = new RecipeIndexBuilder();
-        int total = 0;
-        for (CategoryRecipes cr : categories) {
-            total += cr.recipes().size();
-        }
-        int[] positions = new int[total];
-        List<int[]> deferred = new ArrayList<>();
-        for (int ci = 0; ci < categories.size(); ci++) {
-            CategoryRecipes cr = categories.get(ci);
-            int catId = builder.category(cr.category().getId().toString(), cr.category());
-            List<EmiRecipe> recipes = cr.recipes();
-            for (int pos = 0; pos < recipes.size(); pos++) {
-                if ((pos & 1023) == 0 && cancelled.getAsBoolean()) {
-                    return null;
-                }
-                RecipeInput in;
-                try {
-                    in = extract(cr.category(), recipes.get(pos), catId, clientThread != null);
-                } catch (NeedsClientThread e) {
-                    deferred.add(new int[]{ci, catId, pos});
-                    break;
-                }
-                if (in != null) {
-                    positions[builder.add(in)] = pos;
-                } else {
-                    stats.skipped++;
-                }
+        return loop.run(new ExtractionLoop.Reader() {
+            @Override
+            public int categoryCount() {
+                return categories.size();
             }
-        }
-        if (!deferred.isEmpty() && clientThread != null) {
-            int[] at = {0, deferred.get(0)[2]};
-            boolean finished = clientThread.runSliced(() -> {
-                long s0 = System.nanoTime();
-                while (at[0] < deferred.size() && System.nanoTime() - s0 < SLICE_NANOS) {
-                    int[] d = deferred.get(at[0]);
-                    CategoryRecipes cr = categories.get(d[0]);
-                    if (at[1] >= cr.recipes().size()) {
-                        stats.clientThreadCategories.add(cr.category().getId().toString());
-                        at[0]++;
-                        at[1] = at[0] < deferred.size() ? deferred.get(at[0])[2] : 0;
-                        continue;
-                    }
-                    RecipeInput in = extract(cr.category(), cr.recipes().get(at[1]), d[1], false);
-                    if (in != null) {
-                        positions[builder.add(in)] = at[1];
-                    } else {
-                        stats.skipped++;
-                    }
-                    at[1]++;
-                }
-                stats.clientThreadNanos += System.nanoTime() - s0;
-                return at[0] >= deferred.size();
-            }, cancelled);
-            if (!finished) {
-                return null;
+
+            @Override
+            public String uid(int category) {
+                return categories.get(category).category().getId().toString();
             }
-        }
-        sourcePositions = java.util.Arrays.copyOf(positions, builder.recipeCount());
-        long t1 = System.nanoTime();
-        RecipeIndex index = builder.build(BuiltInRegistries.ITEM.size());
-        stats.extractNanos = t1 - t0;
-        stats.buildNanos = System.nanoTime() - t1;
-        return index;
+
+            @Override
+            public Object categoryHandle(int category) {
+                return categories.get(category).category();
+            }
+
+            @Override
+            public int recipeCount(int category) {
+                return categories.get(category).recipes().size();
+            }
+
+            @Override
+            public @Nullable RecipeInput read(int category, int position, int catId, boolean offThread) {
+                CategoryRecipes cr = categories.get(category);
+                return extract(cr.category(), cr.recipes().get(position), catId, offThread);
+            }
+
+            @Override
+            public @Nullable String describe(int category, int position) {
+                CategoryRecipes cr = categories.get(category);
+                return key(cr.category(), cr.recipes().get(position));
+            }
+        }, java.util.Set.of(), cancelled, clientThread);
     }
 
+    /** The recipe's key in the index ("category id|recipe id"), or null if it has no id. Never throws. */
     static @Nullable String key(EmiRecipeCategory category, EmiRecipe recipe) {
         try {
             ResourceLocation id = recipe.getId();
             return id == null ? null : category.getId() + "|" + id;
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | LinkageError e) {
             return null;
         }
     }
@@ -179,7 +134,7 @@ final class EmiRecipeExtractor {
             // keep permissive defaults
         }
 
-        // Path 1
+        // Path 1 (a recipe object whose ingredients throw is skipped and counted by the loop)
         if (vanilla != null && RecipeInputs.isPlainVanilla(vanilla)) {
             RecipeInput in = inputs.fromVanilla(vanilla, catId, key, recipe, fits2, fits3);
             if (in != null) {
@@ -197,7 +152,7 @@ final class EmiRecipeExtractor {
             return in;
         } catch (RuntimeException | LinkageError e) {
             if (offThread) {
-                throw new NeedsClientThread();
+                throw ExtractionLoop.NeedsClientThread.INSTANCE;
             }
         }
 

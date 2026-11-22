@@ -41,7 +41,9 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
   thread (`Minecraft.execute`) before touching UI or state. JEI categories' `setRecipe` runs on the
   index thread (path 3 of `viewer/jei/JeiRecipeExtractor`); a category that throws there is continued on the
   client thread in 3 ms slices (`BookRuntime.runSliced`), `mainThreadCategories` lists known
-  problem cases. Silent corruption off-thread remains an accepted, documented risk.
+  problem cases. Silent corruption off-thread remains an accepted, documented risk. A recipe whose
+  data throws while it is read (on either thread) is skipped and counted, one warning line per
+  build (`viewer/ExtractionLoop`, shared by all viewers); it must never cost the whole index.
 
 ## Performance targets (from the original brief)
 
