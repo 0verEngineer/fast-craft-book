@@ -105,6 +105,7 @@ final class Scenarios {
         IntermediatesTests.add(s); // from here on the inventory is replaced
         MachineSlotTests.add(s);
         OrderTests.add(s);
+        AssembleTests.add(s);
         ViewerTests.switchSource(s); // with JEI and EMI both loaded: rebuild from EMI and back
         return s;
     }

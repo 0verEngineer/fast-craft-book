@@ -1,0 +1,9 @@
+{
+  "type": "fcbtest:material_variant",
+  "category": "building",
+  "ingredients": [
+    [{"item": "minecraft:stone_bricks"}, {"item": "minecraft:cobblestone"}, {"item": "minecraft:granite"}],
+    {"item": "minecraft:amethyst_shard"}
+  ],
+  "result": {"id": "minecraft:stone_brick_wall", "count": 2}
+}

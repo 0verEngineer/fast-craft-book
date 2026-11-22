@@ -27,6 +27,9 @@ public final class FabricDevTest implements ClientModInitializer, DevHooks {
     @Override
     public void onInitializeClient() {
         DevHooks.set(this);
+        // the test recipe type whose result depends on its ingredients (dev runtime only)
+        net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER,
+                MaterialVariantRecipe.SERIALIZER_ID, MaterialVariantRecipe.SERIALIZER);
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
             DevTest.onScreenInit(screen);
             var render = ScreenEvents.afterRender(screen);
