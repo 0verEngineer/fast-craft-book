@@ -49,6 +49,8 @@
   "fastcraftbook.craftableOnly.on": "Nur herstellbare: AN",
   "fastcraftbook.craftableOnly.off": "Nur herstellbare: AUS",
   "fastcraftbook.craftableOnly.explain": "Wenn an, werden nur Rezepte angezeigt, die du gerade mit deinem Inventar herstellen kannst.",
+  "fastcraftbook.sort": "Neu sortieren",
+  "fastcraftbook.sort.explain": "Solange das Fenster offen ist, bleiben die Einträge an ihrem Platz. Dies sortiert die Liste sofort neu, wie beim erneuten Öffnen: herstellbare zuerst, dann über Zwischenschritte, dann der Rest. Favoriten bleiben oben.",
   "fastcraftbook.empty.craftable": "Davon kannst du gerade nichts mit deinem Inventar herstellen.",
   "fastcraftbook.empty.showUncraftable": "Alle Rezepte anzeigen",
   "fastcraftbook.empty.showUncraftable.tooltip": "Schaltet 'Nur herstellbare' aus.",

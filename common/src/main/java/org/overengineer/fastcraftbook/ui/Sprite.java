@@ -41,10 +41,6 @@ public record Sprite(@Nullable ResourceLocation texture, int u, int v, int w, in
     static final Sprite PAGE_FWD_HL = book(1, 226, 12, 17);
     static final Sprite PAGE_BACK = book(14, 208, 12, 17);
     static final Sprite PAGE_BACK_HL = book(14, 226, 12, 17);
-    static final Sprite SWITCH_OFF = book(152, 41, 26, 16);
-    static final Sprite SWITCH_OFF_HL = book(152, 59, 26, 16);
-    static final Sprite SWITCH_ON = book(180, 41, 26, 16);
-    static final Sprite SWITCH_ON_HL = book(180, 59, 26, 16);
     static final Sprite BUTTON = new Sprite(WIDGETS, 0, 66, 200, 20, 256, 256, 20, 4);
     static final Sprite BUTTON_HL = new Sprite(WIDGETS, 0, 86, 200, 20, 256, 256, 20, 4);
     static final Sprite TEXT_FIELD = new Sprite(null, 0xFFA0A0A0, 0, 0, 0, 0, 0, 0, 0);
