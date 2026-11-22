@@ -5,6 +5,7 @@ import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.world.level.block.Blocks;
 import org.overengineer.fastcraftbook.DebugLog;
 import org.overengineer.fastcraftbook.Diagnostics;
+import org.overengineer.fastcraftbook.DiagnosticsReport;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
 import org.overengineer.fastcraftbook.FastCraftBookConfig.LogLevel;
 import org.overengineer.fastcraftbook.query.StationResolver;
@@ -18,7 +19,7 @@ import java.nio.file.Path;
  * M19: the {@code logLevel} option. NORMAL writes nothing into the debug log, DEBUG and TRACE
  * write their lines there (and only there), the change takes effect without a restart. The test
  * client runs with {@code -Dfastcraftbook.diag=true}, which forces DEBUG; the test switches that
- * floor off for its NORMAL checks.
+ * floor off for its NORMAL checks. Also {@code /fastcraftbook diag}.
  */
 final class LoggingTests {
     private LoggingTests() {
@@ -77,6 +78,21 @@ final class LoggingTests {
             s.check(read().contains("log level NORMAL, debug log closed"), "back at NORMAL the debug log is closed");
             Diagnostics.debugIgnoreProperty(false); // the timings of the later steps need DEBUG again
             s.check(Diagnostics.level() == Diagnostics.DEBUG, "-Dfastcraftbook.diag=true forces DEBUG again");
+        });
+        command(s);
+    }
+
+    /** {@code /fastcraftbook diag}: a client command, so it also works without the mod on the server. */
+    static void command(Scenario s) {
+        int[] runs = new int[1];
+        s.run("diag command", mc -> {
+            runs[0] = DiagnosticsReport.debugCommandRuns;
+            mc.player.connection.sendCommand("fastcraftbook diag");
+        });
+        s.step("diag command ran", 40, mc -> DiagnosticsReport.debugCommandRuns > runs[0]);
+        s.run("diag command report", mc -> {
+            s.check(DiagnosticsReport.debugCommandRuns > runs[0], "/fastcraftbook diag runs on the client");
+            s.check(latestLogContains("Fast Craft Book diagnostics"), "and writes the report into latest.log");
         });
     }
 

@@ -18,6 +18,16 @@
   `NORMAL` the cost is one field read per event (the in-game frame time and open measurements are
   unchanged).
 
+### Diagnostics report
+
+- A bug report needed several rounds of questions (which versions, which viewer, how many recipes,
+  whether JEI/EMI Optimizations is installed). "Diagnostics: Copy to clipboard" at the end of the
+  settings (next to "Recipe data: Regenerate"; on 1.20.1 in the book's settings screen) copies a
+  short report: versions of the game, the loader, the recipe viewers and the storage mods, the
+  viewer the index comes from, the index numbers, the state of JEI/EMI Optimizations, the log level
+  and the last 20 warnings. The client command `/fastcraftbook diag` shows the same report in the
+  chat and writes it into `latest.log`. The GitHub issue form asks for it (no field is required).
+
 ## [0.2.1-beta.1] - 2026-11-22
 
 ### Recipes that throw

@@ -33,6 +33,7 @@ final class NoViewerTests {
             mc.player.closeContainer();
         });
         s.sleep(5);
+        LoggingTests.command(s);
         return s;
     }
 }
