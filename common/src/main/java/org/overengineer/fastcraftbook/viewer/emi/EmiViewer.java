@@ -158,8 +158,8 @@ public final class EmiViewer implements RecipeViewer {
                 }
             }
         } catch (RuntimeException | LinkageError e) {
-            if (Diagnostics.ENABLED) {
-                Diagnostics.LOG.warn("[diag] EMI handler lookup failed", e);
+            if (Diagnostics.debug()) {
+                Diagnostics.debug("EMI handler lookup failed", e);
             }
         }
         return false;
@@ -191,8 +191,8 @@ public final class EmiViewer implements RecipeViewer {
             }
             return Result.TRANSFERRED;
         } catch (RuntimeException | LinkageError e) {
-            if (Diagnostics.ENABLED) {
-                Diagnostics.LOG.warn("[diag] EMI transfer failed", e);
+            if (Diagnostics.debug()) {
+                Diagnostics.debug("EMI transfer failed", e);
             }
             return Result.ERROR;
         }

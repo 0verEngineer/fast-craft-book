@@ -1,5 +1,23 @@
 # Changelog
 
+## [Unreleased]
+
+### Log level and debug log
+
+- Finding out why the book misbehaves in someone's pack needed the JVM argument
+  `-Dfastcraftbook.diag=true` (a restart, and hard to find for players), its lines went into
+  `latest.log`, and the places where problems are hardest to see logged nothing at all: which
+  recipe viewer the book reads from, which recipe categories a screen gets, why a clicked recipe
+  was not transferred, why instant craft or intermediate crafting stopped, which storage adapter a
+  terminal uses. New option `logLevel` (settings and config file, takes effect immediately):
+  `NORMAL` (as before), `DEBUG` (the former diagnostic lines plus aggregated lines for all of the
+  above and for changed config values) and `TRACE` (also a line per category read, screen opened
+  and transfer, the same line at most once per 10 seconds). These lines go only into
+  `logs/fastcraftbook-debug.log`, so `latest.log` stays as quiet as before; nothing is logged per
+  recipe on any level. `-Dfastcraftbook.diag=true` still works and forces at least `DEBUG`. At
+  `NORMAL` the cost is one field read per event (the in-game frame time and open measurements are
+  unchanged).
+
 ## [0.2.1-beta.1] - 2026-11-22
 
 ### Recipes that throw

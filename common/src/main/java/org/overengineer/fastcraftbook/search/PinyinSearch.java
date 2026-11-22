@@ -76,7 +76,7 @@ public final class PinyinSearch {
                 table = PinyinTable.load(in);
             } catch (IOException | RuntimeException e) {
                 tableFailed = true;
-                Diagnostics.LOG.warn("Pinyin table unavailable, pinyin search disabled", e);
+                Diagnostics.warn("Pinyin table unavailable, pinyin search disabled", e);
             }
         }
         return table;

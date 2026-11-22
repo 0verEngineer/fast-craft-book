@@ -52,6 +52,11 @@ public final class StationResolver {
         }
         Station cached = CACHE.get(menu.getClass());
         if (cached != null) {
+            if (org.overengineer.fastcraftbook.Diagnostics.trace()) {
+                org.overengineer.fastcraftbook.Diagnostics.traceThrottled("station " + menu.getClass().getName(),
+                        "station {} (cached): {} categories{}", menu.getClass().getSimpleName(), cached.categories().length,
+                        cached.transfer() ? "" : " (no transfer)");
+            }
             return cached;
         }
         int[] cats = new int[idx.categoryCount()];
@@ -80,13 +85,13 @@ public final class StationResolver {
         }
         Station s = new Station(java.util.Arrays.copyOf(cats, n), grid, transfer);
         CACHE.put(menu.getClass(), s);
-        if (org.overengineer.fastcraftbook.Diagnostics.ENABLED) {
+        if (org.overengineer.fastcraftbook.Diagnostics.debug()) {
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < n; i++) {
                 sb.append(i == 0 ? "" : " ").append(idx.categoryUid[cats[i]]);
             }
-            org.overengineer.fastcraftbook.Diagnostics.LOG.info("[diag] station {}: {} categories [{}]{}",
-                    menu.getClass().getSimpleName(), n, sb, transfer ? "" : " (no transfer)");
+            org.overengineer.fastcraftbook.Diagnostics.debug("station {} ({}): {} categories [{}]{}, grid {}",
+                    menu.getClass().getSimpleName(), menu.getClass().getName(), n, sb, transfer ? "" : " (no transfer)", grid);
         }
         return s;
     }
