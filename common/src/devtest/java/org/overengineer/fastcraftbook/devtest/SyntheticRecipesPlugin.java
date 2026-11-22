@@ -107,6 +107,7 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         addDirectHolderRecipe(registration);
+        addBrokenVanillaRecipe(registration);
         registration.addRecipes(RENDER_ONLY, List.of(new RenderOnlyRecipe(Items.DIAMOND, Items.EMERALD),
                 new RenderOnlyRecipe(Items.EMERALD, Items.DIAMOND), new RenderOnlyRecipe(Items.GOLD_INGOT, Items.IRON_INGOT)));
         if (COUNT <= 0) {
@@ -159,5 +160,25 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
         registration.addRecipes(RecipeTypes.ANVIL, List.of(registration.getVanillaRecipeFactory()
                 .createAnvilRecipe(new ItemStack(Items.IRON_SWORD), List.of(book), List.of(new ItemStack(Items.IRON_SWORD)),
                         Identifier.fromNamespaceAndPath("fcbtest", "direct_holder_book"))));
+    }
+
+    /**
+     * Reproduces Aquaculture's fillet recipes in ATM11: a plain shapeless crafting recipe whose
+     * ingredients throw when read (an unbound tag). It behaves until the in-game test switches
+     * {@link IndexTests#brokenVanilla} on, so JEI itself registers it normally.
+     */
+    private static void addBrokenVanillaRecipe(IRecipeRegistration registration) {
+        ShapelessRecipe recipe = new ShapelessRecipe("", CraftingBookCategory.MISC, new ItemStack(Items.BARRIER),
+                List.of(Ingredient.of(Items.STRUCTURE_VOID))) {
+            @Override
+            public net.minecraft.world.item.crafting.PlacementInfo placementInfo() {
+                if (IndexTests.brokenVanilla) {
+                    throw new UnsupportedOperationException("Tag TagKey[minecraft:item / c:tools/knife] can't be dereferenced (test)");
+                }
+                return super.placementInfo();
+            }
+        };
+        registration.addRecipes(RecipeTypes.CRAFTING, List.of(new RecipeHolder<CraftingRecipe>(
+                net.minecraft.resources.ResourceKey.create(Registries.RECIPE, IndexTests.BROKEN_ID), recipe)));
     }
 }

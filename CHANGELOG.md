@@ -26,6 +26,16 @@
 - Storage on 1.21.11: Sophisticated Storage on NeoForge; AE2, Refined Storage and Mekanism have no
   1.21.11 build. The key category is now "key.category.fastcraftbook.main".
 
+### Recipes that throw
+
+- One broken recipe cost the whole index: in ATM11, Aquaculture's JEI plugin adds fish fillet
+  recipes whose knife ingredient is a data generation placeholder tag that throws when it is read
+  ("can't be dereferenced during construction"). Reading one of them on the client thread aborted
+  the build, the index was discarded and the book had no recipes at all. A recipe whose data throws
+  is now left out and counted, on the index thread and on the client thread, with every recipe
+  viewer; a category whose recipe list the viewer cannot hand over is left out the same way. One
+  warning line per build names the count and the first three.
+
 ### Favorites
 
 - Pins only put single recipes at the top: in every creative tab and with any search, and the

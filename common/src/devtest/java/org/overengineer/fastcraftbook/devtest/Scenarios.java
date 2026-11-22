@@ -53,6 +53,7 @@ final class Scenarios {
         s.run("empty inventory", mc -> DevTest.logCandidates(s, "V3 empty inventory"));
         ViewerTests.source(s);
         ViewerTests.deferredRecipes(s);
+        IndexTests.add(s);
         SettingsTests.add(s);
         s.run("render-thread-only category", mc -> {
             // M05: a JEI category whose setRecipe fails off the render thread is read on the client thread
