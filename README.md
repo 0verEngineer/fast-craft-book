@@ -22,8 +22,9 @@ is effectively instant, also in packs with hundreds of thousands of recipes:
 
 - **One-time build, in the background.** In ATM10 (about 283,000 recipes in 650 JEI
   categories) the recipe index is built once in about six seconds on a background thread while you
-  play; the game never waits for it. It is cached on disk, so later starts load it in a fraction
-  of a second and only rebuild when mods, recipes, tags or the language change.
+  play; the game never waits for it. It is cached on disk per recipe category, so later starts
+  load it in a fraction of a second and only read again the categories whose recipes changed
+  (everything when mods, tags or the language change).
 - **Opening the book costs milliseconds.** Opening a screen with the book, flipping pages and
   updating after an inventory change depend on the few dozen item types you carry, not on the
   number of recipes. With 283,000 recipes the book's own work to open is a few milliseconds
@@ -140,7 +141,7 @@ Normal operation writes exactly one log line when the recipe index is built or l
 
 ```
 Index built: recipes=... ingredients=... idx.build=...ms ... idx.memory=...MB path1=... path3=... path4=...
-Index loaded from cache: recipes=... idx.cacheload=...ms ...
+Index loaded from cache: recipes=... cached=... read=... idx.cacheload=...ms ...
 ```
 
 Start the game with `-Dfastcraftbook.diag=true` for aggregated timings every 30 seconds
@@ -158,9 +159,12 @@ restarting, index build discarded). Nothing is ever logged per recipe.
 | `grid` | drawing the recipe grid of one frame, item rendering included |
 | `casc.delta` | inventory change applied to the craftability state |
 
-The index is cached in `fastcraftbook/cache/` and rebuilt automatically when recipes, mods,
-items or the language change. "Recipe data: Regenerate" at the end of the client settings
-deletes the cache and builds the index again by hand.
+The index is cached in `fastcraftbook/cache/`, per recipe category: at the next start the
+categories whose recipes are unchanged come from the cache (`cached=`), changed and new ones are
+read from the recipe viewer again (`read=`). A change of mods, items, tags or the language
+rebuilds it completely. "Recipe data: Regenerate" at the end of the client settings deletes the
+cache and builds the index again by hand. A recipe whose data throws while it is read is left
+out, with one warning line naming a few of them.
 
 ## Building and testing
 

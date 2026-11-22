@@ -75,10 +75,42 @@ public final class RecipeInputs {
                 name = "";
             }
             mod = BuiltInRegistries.ITEM.getKey(result.getItem()).getNamespace();
-            resultKey = ItemStack.hashItemAndComponents(result);
+            resultKey = resultKey(result);
         }
         return new RecipeInput(catId, slots, always, amounts, resultItem, result.getCount(), resultKey, name, mod, key,
                 handle, fits2, fits3, approx);
+    }
+
+    private final java.util.Map<net.minecraft.core.component.DataComponentPatch, Integer> patchKeys = new java.util.HashMap<>();
+    private net.minecraft.resources.@Nullable RegistryOps<net.minecraft.nbt.Tag> nbtOps;
+
+    /**
+     * Same-result key (recipes with the same result item and key form one entry): 0 for a plain
+     * item, else a hash of the components that is the same in every session. The disk cache
+     * keeps keys across starts, and {@code ItemStack.hashItemAndComponents} hashes object
+     * identities (the item, component types, registry holders).
+     */
+    private int resultKey(ItemStack result) {
+        net.minecraft.core.component.DataComponentPatch patch = result.getComponentsPatch();
+        if (patch.isEmpty()) {
+            return 0;
+        }
+        return patchKeys.computeIfAbsent(patch, this::stableHash);
+    }
+
+    private int stableHash(net.minecraft.core.component.DataComponentPatch patch) {
+        int h;
+        try {
+            if (nbtOps == null) {
+                nbtOps = registryAccess.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+            }
+            net.minecraft.nbt.Tag tag = net.minecraft.core.component.DataComponentPatch.CODEC.encodeStart(nbtOps, patch)
+                    .result().orElse(null);
+            h = tag != null ? tag.hashCode() : patch.toString().hashCode();
+        } catch (RuntimeException e) {
+            h = patch.toString().hashCode();
+        }
+        return h == 0 ? 1 : h;
     }
 
     public ItemStack safeResult(Recipe<?> recipe) {

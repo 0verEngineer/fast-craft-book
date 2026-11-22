@@ -70,42 +70,63 @@ public final class RecipeIndexBuilder {
 
     /** Adds a recipe and returns its id. */
     public int add(RecipeInput in) {
-        int id = recipeCategory.size();
         int[][] slots = in.slotItems();
+        int[] ings = new int[slots.length];
+        int[] amounts = new int[slots.length];
         for (int s = 0; s < slots.length; s++) {
-            int[] items = slots[s];
-            boolean sat = in.slotAlwaysSat() != null && in.slotAlwaysSat()[s];
-            int ing = interner.intern(items, sat);
-            slotIng.add(ing);
-            int amount = in.slotAmounts() == null ? 1 : Math.max(1, in.slotAmounts()[s]);
-            slotAmount.add(amount);
-            if (items != null) {
-                for (int item : items) {
-                    if (item > maxItem) {
-                        maxItem = item;
-                    }
+            ings[s] = intern(slots[s], in.slotAlwaysSat() != null && in.slotAlwaysSat()[s]);
+            amounts[s] = in.slotAmounts() == null ? 1 : Math.max(1, in.slotAmounts()[s]);
+        }
+        return addInterned(in.category(), ings, amounts, in.resultItem(), in.resultCount(), in.resultKey(), in.searchName(),
+                in.modId(), in.key(), in.handle(), in.fits2x2(), in.fits3x3(), in.approximated());
+    }
+
+    /**
+     * Interns an ingredient (see {@link IngredientInterner#intern}) for {@link #addInterned}.
+     * Recipes taken from the disk cache intern each cached ingredient once instead of per slot.
+     */
+    public int intern(int[] items, boolean alwaysSat) {
+        if (items != null) {
+            for (int item : items) {
+                if (item > maxItem) {
+                    maxItem = item;
                 }
             }
         }
+        return interner.intern(items, alwaysSat);
+    }
+
+    /**
+     * Adds a recipe whose slots are already interned ({@link #intern}); amounts at least 1.
+     * Returns its id.
+     */
+    public int addInterned(int category, int[] slotIngs, int[] slotAmounts, int resultItem, int resultCount, int resultKey,
+                           String searchName, String modId, String key, Object handle, boolean fits2x2, boolean fits3x3,
+                           boolean approximated) {
+        int id = recipeCategory.size();
+        for (int s = 0; s < slotIngs.length; s++) {
+            slotIng.add(slotIngs[s]);
+            slotAmount.add(slotAmounts[s]);
+        }
         slotOffsets.add(slotIng.size());
-        recipeCategory.add(in.category());
-        categoryRecipes.get(in.category()).add(id);
-        recipeResultItem.add(in.resultItem());
-        recipeResultCount.add(in.resultCount());
-        recipeResultKey.add(in.resultKey());
-        if (in.resultItem() > maxItem) {
-            maxItem = in.resultItem();
+        recipeCategory.add(category);
+        categoryRecipes.get(category).add(id);
+        recipeResultItem.add(resultItem);
+        recipeResultCount.add(resultCount);
+        recipeResultKey.add(resultKey);
+        if (resultItem > maxItem) {
+            maxItem = resultItem;
         }
         // many recipes share a result: keep one name instance per distinct name
-        String name = in.searchName() == null ? "" : in.searchName();
+        String name = searchName == null ? "" : searchName;
         recipeSearchName.add(namePool.computeIfAbsent(name, n -> n));
-        String mod = in.modId() == null ? "" : in.modId();
+        String mod = modId == null ? "" : modId;
         recipeModId.add(modIdPool.computeIfAbsent(mod, m -> m));
-        recipeKey.add(in.key());
-        recipeHandle.add(in.handle());
-        fits2.add(in.fits2x2());
-        fits3.add(in.fits3x3());
-        approx.add(in.approximated());
+        recipeKey.add(key);
+        recipeHandle.add(handle);
+        fits2.add(fits2x2);
+        fits3.add(fits3x3);
+        approx.add(approximated);
         return id;
     }
 

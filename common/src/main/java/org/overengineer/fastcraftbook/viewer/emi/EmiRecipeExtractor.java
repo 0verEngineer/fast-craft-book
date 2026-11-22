@@ -65,7 +65,7 @@ final class EmiRecipeExtractor {
     }
 
     @Nullable RecipeIndex build(List<CategoryRecipes> categories, BooleanSupplier cancelled,
-                                @Nullable RecipeSnapshot.ClientThread clientThread) {
+                                @Nullable RecipeSnapshot.ClientThread clientThread, @Nullable ExtractionLoop.Reuse reuse) {
         return loop.run(new ExtractionLoop.Reader() {
             @Override
             public int categoryCount() {
@@ -98,7 +98,7 @@ final class EmiRecipeExtractor {
                 CategoryRecipes cr = categories.get(category);
                 return key(cr.category(), cr.recipes().get(position));
             }
-        }, java.util.Set.of(), cancelled, clientThread);
+        }, java.util.Set.of(), cancelled, clientThread, reuse);
     }
 
     /** The recipe's key in the index ("category id|recipe id"), or null if it has no id. Never throws. */

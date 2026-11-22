@@ -12,6 +12,19 @@
   viewer; a category whose recipe list the viewer cannot hand over is left out the same way. One
   warning line per build names the count and the first three.
 
+### Index cache per category
+
+- The disk cache never hit in ATM10 Aeronautics: some mods register their items in a different
+  order on every start (594 of 62,932 numeric item ids changed between two logins), a few JEI
+  plugins renumber or reorder their recipes on every start (JEI Stuff, brewing), and the cache key
+  covered all of it, numeric ids and order included. The cache now stores items by registry name
+  and maps them to the current ids when it loads, and it is kept per recipe category, each with an
+  order-independent hash: unchanged categories come from the cache, only changed and new ones are
+  read from the recipe viewer again. A change of mods, tags, items or the language still rebuilds
+  everything. "Index loaded from cache" now says how many categories came from the cache and which
+  were read again. The index is the same as after a fresh build (same order, same groups). The
+  cache is rebuilt once.
+
 ### Favorites
 
 - Pins only put single recipes at the top: in every creative tab and with any search, and the

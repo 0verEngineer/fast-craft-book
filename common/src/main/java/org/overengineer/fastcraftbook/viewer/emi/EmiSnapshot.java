@@ -5,11 +5,13 @@ import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.recipe.EmiRecipeManager;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
+import org.overengineer.fastcraftbook.index.CategoryHashes;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.viewer.ExtractionLoop;
 import org.overengineer.fastcraftbook.viewer.ExtractionStats;
+import org.overengineer.fastcraftbook.viewer.ItemNameHashes;
 import org.overengineer.fastcraftbook.viewer.IndexCacheStore;
 import org.overengineer.fastcraftbook.viewer.ItemVariants;
 import org.overengineer.fastcraftbook.viewer.RecipeSnapshot;
@@ -69,39 +71,39 @@ final class EmiSnapshot implements RecipeSnapshot {
     }
 
     @Override
-    public void hashRecipes(IndexCacheStore.Hasher md) {
+    public CategoryHashes hashCategories(ItemNameHashes items) {
+        CategoryHashes.Builder b = new CategoryHashes.Builder();
         for (EmiRecipeExtractor.CategoryRecipes cr : categories) {
-            md.add("cat:" + cr.category().getId() + "#" + cr.recipes().size());
-            int pos = 0;
-            for (EmiRecipe recipe : cr.recipes()) {
-                ResourceLocation id = null;
-                try {
-                    id = recipe.getId();
-                } catch (RuntimeException ignored) {
-                    // recipe without an id
-                }
-                if (id != null) {
-                    md.add(id);
+            b.begin(cr.category().getId().toString(), cr.recipes().size());
+            for (int pos = 0; pos < cr.recipes().size(); pos++) {
+                EmiRecipe recipe = cr.recipes().get(pos);
+                String key = EmiRecipeExtractor.key(cr.category(), recipe);
+                long element;
+                if (key != null) {
+                    element = CategoryHashes.hash(key);
                     RecipeHolder<?> backing = null;
                     try {
                         backing = recipe.getBackingRecipe();
-                    } catch (RuntimeException ignored) {
+                    } catch (RuntimeException | LinkageError ignored) {
                         // no vanilla object
                     }
                     if (backing != null) {
-                        md.addLong(IndexCacheStore.contentHash(backing.value(), registries));
+                        element = element * 31 + IndexCacheStore.contentHash(backing.value(), registries, items);
                     }
                 } else {
-                    md.add("#" + pos + ":" + recipe.getClass().getName());
+                    element = CategoryHashes.hash("#" + pos + ":" + recipe.getClass().getName());
                 }
-                pos++;
+                b.recipe(pos, key, element);
             }
+            b.end();
         }
+        return b.build();
     }
 
     @Override
-    public @Nullable RecipeIndex build(BooleanSupplier cancelled, @Nullable ClientThread clientThread) {
-        return extractor.build(categories, cancelled, clientThread);
+    public @Nullable RecipeIndex build(BooleanSupplier cancelled, @Nullable ClientThread clientThread,
+                                       @Nullable ExtractionLoop.Reuse reuse) {
+        return extractor.build(categories, cancelled, clientThread, reuse);
     }
 
     @Override

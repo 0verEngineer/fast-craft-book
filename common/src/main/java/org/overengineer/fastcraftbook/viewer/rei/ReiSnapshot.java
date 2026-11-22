@@ -6,8 +6,11 @@ import me.shedaniel.rei.api.common.display.Display;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
+import org.overengineer.fastcraftbook.index.CategoryHashes;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.viewer.ExtractionLoop;
 import org.overengineer.fastcraftbook.viewer.ExtractionStats;
+import org.overengineer.fastcraftbook.viewer.ItemNameHashes;
 import org.overengineer.fastcraftbook.viewer.IndexCacheStore;
 import org.overengineer.fastcraftbook.viewer.ItemVariants;
 import org.overengineer.fastcraftbook.viewer.RecipeSnapshot;
@@ -77,28 +80,39 @@ final class ReiSnapshot implements RecipeSnapshot {
     }
 
     @Override
-    public void hashRecipes(IndexCacheStore.Hasher md) {
+    public CategoryHashes hashCategories(ItemNameHashes items) {
+        CategoryHashes.Builder b = new CategoryHashes.Builder();
         for (ReiRecipeExtractor.CategoryRecipes cr : categories) {
-            md.add("cat:" + cr.uid() + "#" + cr.displays().size());
+            b.begin(cr.uid(), cr.displays().size());
             for (int pos = 0; pos < cr.displays().size(); pos++) {
                 Display d = cr.displays().get(pos);
                 String key = ReiRecipeExtractor.key(cr.uid(), d);
+                long element;
                 if (key != null) {
-                    md.add(key);
-                    RecipeHolder<?> backing = ReiRecipeExtractor.backing(d, cr.origins().get(pos));
+                    element = CategoryHashes.hash(key);
+                    RecipeHolder<?> backing = null;
+                    try {
+                        backing = ReiRecipeExtractor.backing(d, cr.origins().get(pos));
+                    } catch (RuntimeException | LinkageError ignored) {
+                        // no vanilla object
+                    }
                     if (backing != null) {
-                        md.addLong(IndexCacheStore.contentHash(backing.value(), registries));
+                        element = element * 31 + IndexCacheStore.contentHash(backing.value(), registries, items);
                     }
                 } else {
-                    md.add("#" + pos + ":" + d.getClass().getName());
+                    element = CategoryHashes.hash("#" + pos + ":" + d.getClass().getName());
                 }
+                b.recipe(pos, key, element);
             }
+            b.end();
         }
+        return b.build();
     }
 
     @Override
-    public @Nullable RecipeIndex build(BooleanSupplier cancelled, @Nullable ClientThread clientThread) {
-        return extractor.build(categories, cancelled, clientThread);
+    public @Nullable RecipeIndex build(BooleanSupplier cancelled, @Nullable ClientThread clientThread,
+                                       @Nullable ExtractionLoop.Reuse reuse) {
+        return extractor.build(categories, cancelled, clientThread, reuse);
     }
 
     @Override

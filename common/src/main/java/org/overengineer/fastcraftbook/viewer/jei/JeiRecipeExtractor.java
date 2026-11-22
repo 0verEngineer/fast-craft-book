@@ -112,7 +112,7 @@ public final class JeiRecipeExtractor {
 
     /** Background thread: build the index. */
     public RecipeIndex build(List<CategoryRecipes> categories) {
-        return build(categories, () -> false, null);
+        return build(categories, () -> false, null, null);
     }
 
     /**
@@ -120,7 +120,7 @@ public final class JeiRecipeExtractor {
      * result is no longer wanted (JEI restarted, /reload), so superseded builds do not pile up.
      */
     public @Nullable RecipeIndex build(List<CategoryRecipes> categories, java.util.function.BooleanSupplier cancelled,
-                                       @Nullable RecipeSnapshot.ClientThread clientThread) {
+                                       @Nullable RecipeSnapshot.ClientThread clientThread, @Nullable ExtractionLoop.Reuse reuse) {
         return loop.run(new ExtractionLoop.Reader() {
             @Override
             public int categoryCount() {
@@ -153,7 +153,7 @@ public final class JeiRecipeExtractor {
                 CategoryRecipes cr = categories.get(category);
                 return key(cr.category(), cr.recipes().get(position));
             }
-        }, clientThreadCategoryUids, cancelled, clientThread);
+        }, clientThreadCategoryUids, cancelled, clientThread, reuse);
     }
 
     /** The recipe's key in the index ("category uid|recipe id"), or null if it has no name. Never throws. */
