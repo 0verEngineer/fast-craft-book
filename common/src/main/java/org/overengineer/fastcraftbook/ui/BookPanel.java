@@ -1110,7 +1110,7 @@ public final class BookPanel {
             }
             boolean ok = craftable || via;
             sprite(g, ok ? (many ? SLOT_MANY_OK : SLOT_OK) : (many ? SLOT_MANY_NO : SLOT_NO), cx, cy + bob, CELL, CELL);
-            ItemStack stack = ResultStacks.get(idx, recipe);
+            ItemStack stack = ResultStacks.shown(idx, recipe);
 
             boolean partial = !craftable && !via && partialMarking && st.isPartial(recipe)
                     && (!onlyCarrying || (carriedItem >= 0 && usesItem(idx, recipe, carriedItem)));
@@ -1381,7 +1381,7 @@ public final class BookPanel {
             int cy = r[1] + 4 + (k / popupCols) * CELL;
             boolean ok = l.isRecipeCraftable(recipe);
             sprite(g, ok ? SLOT_OK : SLOT_NO, cx, cy, CELL, CELL);
-            ItemStack stack = ResultStacks.get(idx, recipe);
+            ItemStack stack = ResultStacks.shown(idx, recipe);
             g.renderItem(stack, cx + 4, cy + 4);
             if (in(mx, my, cx, cy, CELL, CELL)) {
                 hoveredCell = k;
@@ -1401,7 +1401,7 @@ public final class BookPanel {
         for (int k = 0; k < len; k++) {
             int cx = r[0] + 4 + (k % popupCols) * CELL;
             int cy = r[1] + 4 + (k / popupCols) * CELL;
-            g.renderItemDecorations(font, ResultStacks.get(idx, l.member(popupEntry, k)), cx + 4, cy + 4);
+            g.renderItemDecorations(font, ResultStacks.shown(idx, l.member(popupEntry, k)), cx + 4, cy + 4);
             if (k == hovered) {
                 g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x40FFFFFF);
             }
