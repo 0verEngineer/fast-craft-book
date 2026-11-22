@@ -2,6 +2,7 @@ package org.overengineer.fastcraftbook.viewer;
 
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.Diagnostics;
+import org.overengineer.fastcraftbook.index.CategoryHashes;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 
 import java.util.Locale;
@@ -31,21 +32,23 @@ public interface RecipeSnapshot {
     Object recipeHandle(int category, int position);
 
     /**
-     * Adds everything about the recipes that is baked into the index to the cache key: category
-     * uids, recipe names in order and, where known, their content.
+     * Index thread: per category an order-independent hash over everything about its recipes
+     * that is baked into the index (recipe names and, where known, their content, items by
+     * registry name) and per position the recipe's key, for the per-category disk cache.
      */
-    void hashRecipes(IndexCacheStore.Hasher hasher);
+    CategoryHashes hashCategories(ItemNameHashes items);
 
     /**
      * Index thread: builds the index, or null as soon as {@code cancelled} says the result is
-     * no longer wanted.
+     * no longer wanted. Categories {@code reuse} accepts are taken from the disk cache.
      */
-    @Nullable RecipeIndex build(BooleanSupplier cancelled, @Nullable ClientThread clientThread);
+    @Nullable RecipeIndex build(BooleanSupplier cancelled, @Nullable ClientThread clientThread,
+                                @Nullable ExtractionLoop.Reuse reuse);
 
     /** After {@link #build}: per recipe of the index, its position in its category of this snapshot. */
     int[] sourcePositions();
 
-    /** After {@link #build}: the variant table the index was built with. */
+    /** The variant table the index is built with (filled by {@link #build}). */
     ItemVariants variants();
 
     /** Counters of the snapshot and the build. */

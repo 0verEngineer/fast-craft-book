@@ -3,10 +3,13 @@ package org.overengineer.fastcraftbook;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.RegistryAccess;
 import org.jetbrains.annotations.Nullable;
+import org.overengineer.fastcraftbook.index.CategoryHashes;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.state.CraftabilityState;
 import org.overengineer.fastcraftbook.state.ExactMatcher;
+import org.overengineer.fastcraftbook.viewer.ExtractionStats;
 import org.overengineer.fastcraftbook.viewer.IndexCacheStore;
+import org.overengineer.fastcraftbook.viewer.ItemNameHashes;
 import org.overengineer.fastcraftbook.viewer.ItemVariants;
 import org.overengineer.fastcraftbook.viewer.RecipeSnapshot;
 import org.overengineer.fastcraftbook.viewer.RecipeViewer;
@@ -213,8 +216,13 @@ public final class BookRuntime {
         thread.start();
     }
 
-    /** What the last finished index build did (in-game test); {@code failed}: recipes left out because they threw. */
-    public record BuildReport(int generation, int recipes, int failed) {
+    /**
+     * What the last finished index build did (in-game test). {@code reused}: categories taken from
+     * the disk cache; {@code read}: categories read from the viewer; {@code saved}: whether the
+     * cache file was written.
+     */
+    public record BuildReport(int generation, int recipes, int reused, List<String> read, int failed, boolean saved,
+                              double millis) {
     }
 
     public static volatile @Nullable BuildReport lastBuild;
@@ -225,50 +233,67 @@ public final class BookRuntime {
                               boolean includeHidden) {
         try {
             long t0 = System.nanoTime();
-            String key = IndexCacheStore.key(source.id(), snapshot, language, includeHidden);
-            long tKey = System.nanoTime();
-            IndexCacheStore.Cached cached = IndexCacheStore.load(key, snapshot, access);
-            if (cached != null) {
-                long t1 = System.nanoTime();
-                if (generation.get() != gen) {
-                    superseded();
-                    return;
-                }
-                RecipeIndex index = cached.index();
-                Diagnostics.LOG.info("Index loaded from cache: recipes={} ingredients={} categories={} idx.cacheload={}ms "
-                                + "(key={} read={}) idx.memory={}MB",
-                        index.recipeCount, index.ingredientCount, index.categoryCount(), Diagnostics.ms(t1 - t0),
-                        Diagnostics.ms(tKey - t0), Diagnostics.ms(t1 - tKey),
-                        String.format(java.util.Locale.ROOT, "%.1f", index.estimateBytes() / 1048576.0));
-                published = new Published(gen, index, cached.variants(), source);
-                lastBuild = new BuildReport(gen, index.recipeCount, 0);
-                return;
+            ItemNameHashes items = new ItemNameHashes();
+            String key = IndexCacheStore.key(source.id(), language, includeHidden, items);
+            CategoryHashes hashes = snapshot.hashCategories(items);
+            String stale = IndexCacheStore.debugStaleCategory;
+            if (stale != null) {
+                hashes.salt(stale);
             }
-            RecipeIndex index = snapshot.build(() -> generation.get() != gen, BookRuntime::runSliced);
-            long total = System.nanoTime() - t0 + snapshot.collectNanos();
+            long tKey = System.nanoTime();
+            IndexCacheStore.Loaded cached = IndexCacheStore.load(key, snapshot.variants(), access);
+            long tLoad = System.nanoTime();
+            RecipeIndex index = snapshot.build(() -> generation.get() != gen, BookRuntime::runSliced,
+                    cached == null ? null : cached.reuse(snapshot, hashes));
+            long total = System.nanoTime() - t0;
             if (index == null || generation.get() != gen) {
                 superseded(); // the viewer restarted or the connection closed meanwhile
                 return;
             }
+            ExtractionStats stats = snapshot.stats();
             int recipes = index.recipeCount;
-            Diagnostics.LOG.info("Index built: recipes={} ingredients={} categories={} idx.build={}ms ({}) idx.memory={}MB{}{}",
-                    recipes, index.ingredientCount, index.categoryCount(), Diagnostics.ms(total), snapshot.buildTimings(),
-                    String.format(java.util.Locale.ROOT, "%.1f", index.estimateBytes() / 1048576.0),
-                    snapshot.buildStats(recipes), source.id().equals("jei") ? "" : " viewer=" + source.id());
+            String memory = String.format(java.util.Locale.ROOT, "%.1f", index.estimateBytes() / 1048576.0);
+            if (cached != null && stats.reusedCategories > 0) {
+                // one line, also when some categories changed and were read again
+                Diagnostics.LOG.info("Index loaded from cache: recipes={} ingredients={} categories={} cached={} read={}{} "
+                                + "idx.cacheload={}ms (key={} read={} parse={} remap={} assemble={} extract={}) idx.memory={}MB{}",
+                        recipes, index.ingredientCount, index.categoryCount(), stats.reusedCategories,
+                        stats.readCategories.size(), readList(stats.readCategories), Diagnostics.ms(total),
+                        Diagnostics.ms(tKey - t0), Diagnostics.ms(cached.readNanos), Diagnostics.ms(cached.parseNanos),
+                        Diagnostics.ms(cached.remapNanos), Diagnostics.ms(stats.buildNanos),
+                        Diagnostics.ms(stats.extractNanos), memory, source.id().equals("jei") ? "" : " viewer=" + source.id());
+            } else {
+                total += snapshot.collectNanos();
+                Diagnostics.LOG.info("Index built: recipes={} ingredients={} categories={} idx.build={}ms ({}) idx.memory={}MB{}{}",
+                        recipes, index.ingredientCount, index.categoryCount(), Diagnostics.ms(total), snapshot.buildTimings(),
+                        memory, snapshot.buildStats(recipes), source.id().equals("jei") ? "" : " viewer=" + source.id());
+            }
             String note = snapshot.buildNote();
             if (note != null) {
                 Diagnostics.LOG.info(note);
             }
-            String failures = snapshot.stats().failureLine();
+            String failures = stats.failureLine();
             if (failures != null) {
                 Diagnostics.LOG.warn(failures);
             }
             published = new Published(gen, index, snapshot.variants(), source);
-            IndexCacheStore.save(key, index, snapshot.sourcePositions(), snapshot.variants(), access);
-            lastBuild = new BuildReport(gen, recipes, snapshot.stats().failed);
+            boolean save = cached == null || !cached.coversExactly(stats);
+            if (save) {
+                IndexCacheStore.save(key, index, snapshot.sourcePositions(), snapshot.variants(), hashes, access);
+            }
+            lastBuild = new BuildReport(gen, recipes, stats.reusedCategories, List.copyOf(stats.readCategories), stats.failed,
+                    save, (System.nanoTime() - t0) / 1e6);
         } catch (Throwable t) {
             Diagnostics.LOG.error("Index build failed", t);
         }
+    }
+
+    /** " [a, b, c, ...]" for the categories read again next to a cache load (at most 5 named). */
+    private static String readList(List<String> read) {
+        if (read.isEmpty()) {
+            return "";
+        }
+        return " " + (read.size() <= 5 ? read : read.subList(0, 5) + "+" + (read.size() - 5));
     }
 
     private static void superseded() {

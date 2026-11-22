@@ -33,10 +33,14 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
 - **Quiet logs.** One info line per index build or cache load. Everything else only with
   `-Dfastcraftbook.diag=true`, aggregated, never per recipe. The previous mod logged ~180k lines
   per session; that is the thing to avoid.
-- **The disk cache key must cover everything baked into the index** (`IndexCacheStore.key`):
-  game version, language, includeHidden, the recipe viewer, item registry, mod versions, tag
-  contents, recipe names and recipe-manager contents (the viewer's `RecipeSnapshot.hashRecipes`). If you bake something new into the index, hash it too, and bump
-  the `fcb-cache-N` prefix when the format changes.
+- **The disk cache must cover everything baked into the index.** Global key
+  (`IndexCacheStore.key`, a change rebuilds everything): loader, game version, language,
+  includeHidden, the recipe viewer, the set of item names, mod versions, tag contents. Per category
+  (a change reads that category again, the others come from the cache): the viewer's
+  `RecipeSnapshot.hashCategories`, recipe names and recipe-manager contents, order-independent.
+  Items are stored and hashed by registry name, never by numeric id (ids change between starts in
+  some packs). If you bake something new into the index, hash it too (globally if it affects every
+  category), and bump the `fcb-cache-N` prefix when the format changes.
 - **Threads:** NeoForge fires `ModConfigEvent.Reloading` on its watcher thread: hop to the client
   thread (`Minecraft.execute`) before touching UI or state. JEI categories' `setRecipe` runs on the
   index thread (path 3 of `viewer/jei/JeiRecipeExtractor`); a category that throws there is continued on the

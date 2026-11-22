@@ -19,14 +19,14 @@ import java.util.Map;
 public final class ItemVariants {
     private final int base = BuiltInRegistries.ITEM.size();
     private final Map<Key, Integer> ids = new HashMap<>();
-    private int restoredSize;
+    private int size;
 
     /** Id to use for a recipe slot stack: variant id if it carries components, else the item id. */
     public int idForRecipe(ItemStack stack) {
         if (stack.getComponentsPatch().isEmpty()) {
             return BuiltInRegistries.ITEM.getId(stack.getItem());
         }
-        return ids.computeIfAbsent(new Key(stack.copyWithCount(1)), k -> base + ids.size());
+        return ids.computeIfAbsent(new Key(stack.copyWithCount(1)), k -> base + size++);
     }
 
     /** Variant id of an inventory stack, or -1 if no recipe asks for this exact variant. */
@@ -52,30 +52,27 @@ public final class ItemVariants {
     }
 
     public int size() {
-        return Math.max(ids.size(), restoredSize);
-    }
-
-    /** Variant stacks in id order (id = item registry size + position), for the disk cache. */
-    public java.util.List<ItemStack> stacksInOrder() {
-        ItemStack[] out = new ItemStack[ids.size()];
-        ids.forEach((k, id) -> out[id - base] = k.stack);
-        return java.util.List.of(out);
+        return size;
     }
 
     /**
-     * Restores a table written by {@link #stacksInOrder()}. An empty stack stands for a variant
-     * that could not be saved: its id stays reserved, but no inventory stack maps to it.
+     * A new id no inventory stack maps to: a cached variant that could not be saved (a direct,
+     * unregistered holder). A stack from the server always carries registry references, so it
+     * could not match such a variant anyway.
      */
-    public static ItemVariants restore(java.util.List<ItemStack> stacks) {
-        ItemVariants v = new ItemVariants();
-        for (int i = 0; i < stacks.size(); i++) {
-            ItemStack s = stacks.get(i);
-            if (!s.isEmpty()) {
-                v.ids.put(new Key(s), v.base + i);
-            }
-        }
-        v.restoredSize = stacks.size();
-        return v;
+    public int reserve() {
+        return base + size++;
+    }
+
+    /**
+     * Variant stacks in id order (id = item registry size + position), for the disk cache; an
+     * empty stack for a reserved id.
+     */
+    public java.util.List<ItemStack> stacksInOrder() {
+        ItemStack[] out = new ItemStack[size];
+        java.util.Arrays.fill(out, ItemStack.EMPTY);
+        ids.forEach((k, id) -> out[id - base] = k.stack);
+        return java.util.List.of(out);
     }
 
     /** Stack identity by item + components, ignoring the count. */

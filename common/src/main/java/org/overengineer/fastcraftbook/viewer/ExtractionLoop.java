@@ -12,9 +12,10 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 /**
- * The build loop all viewer backends share. Per category of the snapshot, in order: read its
- * recipes one by one on the index thread. A category whose reader cannot work off the render
- * thread ({@link NeedsClientThread}) is continued on the client thread in slices of 3 ms.
+ * The build loop all viewer backends share. Per category of the snapshot, in order: take its
+ * recipes from the disk cache if it is unchanged ({@link Reuse}), otherwise read them recipe by
+ * recipe on the index thread. A category whose reader cannot work off the render thread
+ * ({@link NeedsClientThread}) is continued on the client thread in slices of 3 ms.
  *
  * <p>A recipe whose data throws while it is read (a mod's recipe with an unbound tag, ATM11) is
  * skipped and counted ({@link ExtractionStats#failed}); it never costs the rest of the index.
@@ -52,6 +53,16 @@ public final class ExtractionLoop {
         @Nullable String describe(int category, int position);
     }
 
+    /** Takes unchanged categories from the disk cache. */
+    public interface Reuse {
+        /**
+         * Adds the cached recipes of snapshot category {@code category} under {@code catId} and
+         * records their positions ({@code positions[recipeId]}); false (nothing added) if the
+         * category has to be read.
+         */
+        boolean add(int category, int catId, RecipeIndexBuilder builder, int[] positions);
+    }
+
     public final ExtractionStats stats = new ExtractionStats();
     /** After {@link #run}: per recipe of the index, its position in its category of the snapshot. */
     public int[] sourcePositions = new int[0];
@@ -62,9 +73,10 @@ public final class ExtractionLoop {
      *
      * @param clientThreadUids categories always read on the client thread (config mainThreadCategories)
      * @param clientThread     null: everything on the calling thread (tests)
+     * @param reuse            unchanged categories from the disk cache, or null
      */
     public @Nullable RecipeIndex run(Reader reader, Set<String> clientThreadUids, BooleanSupplier cancelled,
-                                     @Nullable RecipeSnapshot.ClientThread clientThread) {
+                                     @Nullable RecipeSnapshot.ClientThread clientThread, @Nullable Reuse reuse) {
         long t0 = System.nanoTime();
         RecipeIndexBuilder builder = new RecipeIndexBuilder();
         int total = 0;
@@ -78,6 +90,15 @@ public final class ExtractionLoop {
         for (int ci = 0; ci < reader.categoryCount(); ci++) {
             String uid = reader.uid(ci);
             int catId = builder.category(uid, reader.categoryHandle(ci));
+            if (reuse != null) {
+                int before = builder.recipeCount();
+                if (reuse.add(ci, catId, builder, positions)) {
+                    stats.reusedCategories++;
+                    stats.reusedRecipes += builder.recipeCount() - before;
+                    continue;
+                }
+            }
+            stats.readCategories.add(uid);
             if (offThread && clientThreadUids.contains(uid)) {
                 deferred.add(new int[]{ci, catId, 0});
                 continue;
