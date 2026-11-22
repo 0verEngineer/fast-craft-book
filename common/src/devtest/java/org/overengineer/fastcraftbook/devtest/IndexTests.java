@@ -43,6 +43,7 @@ final class IndexTests {
     private static void brokenRecipe(Scenario s, boolean clientThread) {
         String where = clientThread ? " (crafting read on the client thread)" : "";
         int[] before = {-1};
+        int[] gen = {0};
         RecipeIndex[] old = {null};
         s.run("broken recipe: rebuild with throwing ingredients" + where, mc -> {
             RecipeIndex idx = BookRuntime.index();
@@ -53,13 +54,17 @@ final class IndexTests {
                 return;
             }
             old[0] = idx;
+            BookRuntime.BuildReport last = BookRuntime.lastBuild;
+            gen[0] = last == null ? 0 : last.generation();
             before[0] = idx.recipeCount + (brokenVanilla ? 1 : 0); // the second run starts without it
             brokenVanilla = true;
             BookRuntime.debugClientThreadCategories = clientThread ? Set.of("minecraft:crafting") : Set.of();
             BookRuntime.regenerate(); // without a cache: every category is read
         });
+        // the index is published before the build's report is written: wait for both
         s.step("broken recipe: index built" + where, 20 * 60, mc -> before[0] < 0
-                || BookRuntime.index() != null && BookRuntime.index() != old[0]);
+                || BookRuntime.index() != null && BookRuntime.index() != old[0] && BookRuntime.lastBuild != null
+                && BookRuntime.lastBuild.generation() > gen[0]);
         s.run("broken recipe: checks" + where, mc -> {
             if (before[0] < 0) {
                 return;
