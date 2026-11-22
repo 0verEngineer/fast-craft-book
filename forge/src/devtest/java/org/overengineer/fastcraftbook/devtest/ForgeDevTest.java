@@ -26,7 +26,12 @@ public final class ForgeDevTest implements DevHooks {
     }
 
     public ForgeDevTest() {
-        // the dev-only mod; its events are the static subscribers in Events
+        // the dev-only mod; its events are the static subscribers in Events. The test recipe type whose result
+        // depends on its ingredients is registered on the mod bus (dev runtime only).
+        net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus().addListener(
+                (net.minecraftforge.registries.RegisterEvent e) -> e.register(
+                        net.minecraft.core.registries.Registries.RECIPE_SERIALIZER, MaterialVariantRecipe.SERIALIZER_ID,
+                        () -> MaterialVariantRecipe.SERIALIZER));
     }
 
     @Override

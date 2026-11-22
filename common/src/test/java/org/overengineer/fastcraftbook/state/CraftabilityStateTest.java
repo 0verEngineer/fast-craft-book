@@ -164,6 +164,32 @@ class CraftabilityStateTest {
     }
 
     @Test
+    void assignmentNamesTheItemsACraftTakes() {
+        int[] planks = {PLANK_A, PLANK_B};
+        CraftabilityState st = state(
+                r(0, new int[][]{planks, planks, {STICK}}, null, null),
+                r(0, new int[][]{null, {IRON}}, null, null));
+        ExactMatcher m = new ExactMatcher(st);
+        inv(st, PLANK_A, 1, STICK, 1);
+        assertNull(m.assignment(0), "not craftable: no assignment");
+
+        inv(st, PLANK_A, 1, PLANK_B, 1, STICK, 1);
+        int[] a = m.assignment(0);
+        assertNotNull(a);
+        assertEquals(3, a.length);
+        int[] sortedPlanks = {a[0], a[1]};
+        java.util.Arrays.sort(sortedPlanks);
+        assertArrayEquals(new int[]{PLANK_A, PLANK_B}, sortedPlanks, "each plank once, as the inventory has them");
+        assertEquals(STICK, a[2]);
+
+        inv(st, PLANK_B, 5, STICK, 1);
+        assertArrayEquals(new int[]{PLANK_B, PLANK_B, STICK}, m.assignment(0), "the only plank type present");
+
+        inv(st, IRON, 1);
+        assertArrayEquals(new int[]{-1, IRON}, m.assignment(1), "a slot without item list stays unknown");
+    }
+
+    @Test
     void partialMarkingAndCountOnlyChanges() {
         CraftabilityState st = state(r(0, new int[][]{{IRON}, {GOLD}, {COAL}}, null, null));
         inv(st, IRON, 1, GOLD, 1);

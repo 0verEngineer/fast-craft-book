@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+### The result crafting gives
+
+- Recipes whose result is set from the ingredients when crafting (BettaCraft's aquarium cabinet in
+  the wood or stone it is made of, furniture mods' material variants) only carry a fixed example
+  result, and the book showed that one: the stone brick cabinet with cobblestone in the inventory,
+  the oak one with cherry planks, while crafting made the right one. For a craftable entry on the
+  visible page the book now assembles the recipe from the items the exact check picked, like the
+  crafting grid does, and shows that result as icon and tooltip. Only for real Minecraft recipes
+  (vanilla's own fixed-result recipe classes are skipped); entries that cannot be crafted, viewer-only
+  recipes and recipes whose code throws keep the example. Cached until the inventory changes,
+  visible page only.
+
 ## [0.2.2-beta.1] - 2026-11-22
 
 ### Log level and debug log
