@@ -77,10 +77,6 @@ public final class BookPanel {
     private static final Identifier PAGE_BACK_HL = sprite("recipe_book/page_backward_highlighted");
     private static final Identifier PAGE_FWD = sprite("recipe_book/page_forward");
     private static final Identifier PAGE_FWD_HL = sprite("recipe_book/page_forward_highlighted");
-    private static final Identifier SWITCH_ON = sprite("recipe_book/filter_enabled");
-    private static final Identifier SWITCH_ON_HL = sprite("recipe_book/filter_enabled_highlighted");
-    private static final Identifier SWITCH_OFF = sprite("recipe_book/filter_disabled");
-    private static final Identifier SWITCH_OFF_HL = sprite("recipe_book/filter_disabled_highlighted");
     private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
     private static final Identifier BUTTON_HL = Identifier.withDefaultNamespace("widget/button_highlighted");
     private static final Identifier TEXT_FIELD = Identifier.withDefaultNamespace("widget/text_field");
@@ -111,6 +107,9 @@ public final class BookPanel {
     /** Saved tab id of the favorites tab (not a creative tab). */
     private static final String FAVORITES_TAB = "fastcraftbook:favorites";
     private static final ItemStack CRAFTABLE_ONLY_ICON = new ItemStack(net.minecraft.world.item.Items.HOPPER);
+    private static final ItemStack INSTANT_CRAFT_ICON = new ItemStack(net.minecraft.world.item.Items.CRAFTING_TABLE);
+    /** The sort button's label, the same in every language (a translation could be too wide). */
+    private static final String SORT_LABEL = "Sort";
 
     private static final ItemSearch ITEM_SEARCH = new ItemSearch();
     private static final SearchEngine SEARCH = new SearchEngine(ITEM_SEARCH, ITEM_SEARCH);
@@ -662,7 +661,7 @@ public final class BookPanel {
      * the book); after the screen that has happened already, so it is drawn right away, one stratum up.
      */
     private void renderTooltip(GuiGraphics g, int mx, int my, boolean afterScreen) {
-        if (tooltip.isEmpty()) {
+        if (tooltip.isEmpty() || debugHideTooltip) {
             return;
         }
         List<net.minecraft.util.FormattedCharSequence> lines = new ArrayList<>(tooltip.size());
@@ -1426,34 +1425,31 @@ public final class BookPanel {
             String text = (page + 1) + "/" + pages;
             g.drawCenteredString(font, text, x + PAD + 16 + pagerTextWidth() / 2, fy + 5, 0xFFFFFFFF);
         }
-        if (bool(CRAFTABLE_ONLY_SHOW_BUTTON)) {
-            int cx = craftableOnlyButtonX();
+        int[] fb = footerButtons();
+        if (fb[SORT_X] >= 0) {
+            int sx = fb[SORT_X];
+            int sw = fb[SORT_W];
+            boolean hover = in(mx, my, sx, fy, sw, 16);
+            g.blitSprite(RenderPipelines.GUI_TEXTURED, hover ? OWN_SWITCH_OFF_HL : OWN_SWITCH_OFF, sx, fy, sw, 16);
+            g.drawString(font, SORT_LABEL, sx + (sw - font.width(SORT_LABEL) + 1) / 2, fy + 4, 0xFFFFFFFF);
+            if (hover) {
+                tooltip.add(Component.translatable("fastcraftbook.sort"));
+                tooltip.add(Component.translatable("fastcraftbook.sort.explain").withStyle(ChatFormatting.GRAY));
+            }
+        }
+        if (fb[CRAFTABLE_X] >= 0) {
             boolean on = bool(CRAFTABLE_ONLY_ENABLED);
-            int cw = craftableOnlyButtonW();
-            boolean hover = in(mx, my, cx, fy, cw, 16);
-            // styled like the instant craft switch: the same frame, the mark on the left, the icon (hopper) on
-            // the right; mark and frame are sprites, font glyphs for them are missing with some font mods
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, on ? (hover ? OWN_SWITCH_ON_HL : OWN_SWITCH_ON) : (hover ? OWN_SWITCH_OFF_HL : OWN_SWITCH_OFF),
-                    cx, fy, cw, 16);
-            boolean compact = cw < SWITCH_W;
-            g.pose().pushMatrix();
-            g.pose().translate(cx + (compact ? 2 : 11), fy + 1.5f);
-            g.pose().scale(0.8125f, 0.8125f);
-            g.renderItem(CRAFTABLE_ONLY_ICON, 0, 0);
-            g.pose().popMatrix();
-            int markW = on ? 9 : 8;
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, on ? SWITCH_CHECK : SWITCH_CROSS, compact ? cx + cw - markW - 1 : cx + 2,
-                    compact ? fy + 16 - 7 : fy + 5, markW, 6);
+            boolean hover = in(mx, my, fb[CRAFTABLE_X], fy, fb[CRAFTABLE_W], 16);
+            drawSwitch(g, fb[CRAFTABLE_X], fy, fb[CRAFTABLE_W], on, hover, CRAFTABLE_ONLY_ICON);
             if (hover) {
                 tooltip.add(Component.translatable(on ? "fastcraftbook.craftableOnly.on" : "fastcraftbook.craftableOnly.off"));
                 tooltip.add(Component.translatable("fastcraftbook.craftableOnly.explain").withStyle(ChatFormatting.GRAY));
             }
         }
-        if (bool(INSTANT_CRAFT_SHOW_BUTTON)) {
-            int sx = x + w - PAD - SWITCH_W;
+        if (fb[INSTANT_X] >= 0) {
             boolean on = bool(INSTANT_CRAFT_ENABLED);
-            boolean hover = in(mx, my, sx, fy, SWITCH_W, 16);
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, on ? (hover ? SWITCH_ON_HL : SWITCH_ON) : (hover ? SWITCH_OFF_HL : SWITCH_OFF), sx, fy, SWITCH_W, 16);
+            boolean hover = in(mx, my, fb[INSTANT_X], fy, fb[INSTANT_W], 16);
+            drawSwitch(g, fb[INSTANT_X], fy, fb[INSTANT_W], on, hover, INSTANT_CRAFT_ICON);
             if (hover) {
                 tooltip.add(Component.translatable(on ? "fastcraftbook.instant.on" : "fastcraftbook.instant.off"));
                 tooltip.add(Component.translatable("fastcraftbook.instant.explain").withStyle(ChatFormatting.GRAY));
@@ -1461,25 +1457,123 @@ public final class BookPanel {
         }
     }
 
-    /** Room for the page text; narrower than "999/999" when the footer switches leave less space. */
+    /**
+     * One footer switch: the book's own frame, the mark (check or cross, sprites with a shadow) on the left and
+     * the icon on the right; compact: the icon alone with the mark over its corner. Both switches are drawn here,
+     * so they look the same (the instant craft switch used to be vanilla's filter sprite, whose cross has no
+     * shadow and which has no check at all). Mark and frame are sprites, font glyphs for them are missing with
+     * some font mods.
+     */
+    private void drawSwitch(GuiGraphics g, int sx, int sy, int sw, boolean on, boolean hover, ItemStack icon) {
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, on ? (hover ? OWN_SWITCH_ON_HL : OWN_SWITCH_ON) : (hover ? OWN_SWITCH_OFF_HL : OWN_SWITCH_OFF),
+                sx, sy, sw, 16);
+        boolean compact = sw < SWITCH_W;
+        g.pose().pushMatrix();
+        g.pose().translate(sx + (compact ? 2 : 11), sy + 1.5f);
+        g.pose().scale(0.8125f, 0.8125f);
+        g.renderItem(icon, 0, 0);
+        g.pose().popMatrix();
+        int markW = on ? 9 : 8;
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, on ? SWITCH_CHECK : SWITCH_CROSS, compact ? sx + sw - markW - 1 : sx + 2,
+                compact ? sy + 16 - 7 : sy + 5, markW, 6);
+    }
+
+    // indices into footerButtons()
+    private static final int SORT_X = 0;
+    private static final int SORT_W = 1;
+    private static final int CRAFTABLE_X = 2;
+    private static final int CRAFTABLE_W = 3;
+    private static final int INSTANT_X = 4;
+    private static final int INSTANT_W = 5;
+
+    /**
+     * Places the footer buttons from the right: instant craft switch, craftable only switch, sort button (only
+     * with stableOrder, which is what it undoes); x = -1 for a hidden one. The switches get compact (16 px) one
+     * after the other when the pager would have too little room; the sort button is left out when even then the
+     * pager would not fit.
+     */
+    private int[] footerButtons() {
+        boolean instant = bool(INSTANT_CRAFT_SHOW_BUTTON);
+        boolean craftable = bool(CRAFTABLE_ONLY_SHOW_BUTTON);
+        int sortW = font.width(SORT_LABEL) + 6;
+        int room = w - 2 * PAD - (12 + 4 + font.width("99/99") + 4 + 12 + 2);
+        int minRoom = w - 2 * PAD - (12 + 4 + font.width("9/9") + 4 + 12 + 2);
+        int[][] widths = {{SWITCH_W, SWITCH_W}, {SWITCH_W, SWITCH_COMPACT_W}, {SWITCH_COMPACT_W, SWITCH_COMPACT_W}};
+        if (bool(STABLE_ORDER)) {
+            for (int[] v : widths) {
+                if (footerWidth(instant, v[0], craftable, v[1], sortW) <= room) {
+                    return placeFooter(instant, v[0], craftable, v[1], sortW);
+                }
+            }
+            for (int[] v : widths) {
+                if (footerWidth(instant, v[0], craftable, v[1], sortW) <= minRoom) {
+                    return placeFooter(instant, v[0], craftable, v[1], sortW);
+                }
+            }
+        }
+        for (int[] v : widths) {
+            if (footerWidth(instant, v[0], craftable, v[1], 0) <= room) {
+                return placeFooter(instant, v[0], craftable, v[1], 0);
+            }
+        }
+        return placeFooter(instant, SWITCH_COMPACT_W, craftable, SWITCH_COMPACT_W, 0);
+    }
+
+    private static int footerWidth(boolean instant, int instantW, boolean craftable, int craftableW, int sortW) {
+        int total = 0;
+        if (instant) total += instantW + 3;
+        if (craftable) total += craftableW + 3;
+        if (sortW > 0) total += sortW + 3;
+        return Math.max(0, total - 3);
+    }
+
+    private int[] placeFooter(boolean instant, int instantW, boolean craftable, int craftableW, int sortW) {
+        int[] out = {-1, 0, -1, 0, -1, 0};
+        int right = x + w - PAD;
+        if (instant) {
+            out[INSTANT_X] = right - instantW;
+            out[INSTANT_W] = instantW;
+            right = out[INSTANT_X] - 3;
+        }
+        if (craftable) {
+            out[CRAFTABLE_X] = right - craftableW;
+            out[CRAFTABLE_W] = craftableW;
+            right = out[CRAFTABLE_X] - 3;
+        }
+        if (sortW > 0) {
+            out[SORT_X] = right - sortW;
+            out[SORT_W] = sortW;
+        }
+        return out;
+    }
+
+    /** Left edge of the leftmost footer button, or the right edge of the footer without any. */
+    private int footerButtonsLeft() {
+        int[] fb = footerButtons();
+        int left = x + w - PAD + 3;
+        for (int i = 0; i < fb.length; i += 2) {
+            if (fb[i] >= 0) {
+                left = Math.min(left, fb[i]);
+            }
+        }
+        return left - 3;
+    }
+
+    /** Room for the page text; narrower than "999/999" when the footer buttons leave less space. */
     private int pagerTextWidth() {
         int wide = font.width("999/999");
-        int right = bool(CRAFTABLE_ONLY_SHOW_BUTTON) ? craftableOnlyButtonX()
-                : bool(INSTANT_CRAFT_SHOW_BUTTON) ? x + w - PAD - SWITCH_W : x + w - PAD;
-        int room = right - 2 - (x + PAD + 16 + 4 + 12);
+        int room = footerButtonsLeft() + 3 - 2 - (x + PAD + 16 + 4 + 12);
         return Math.max(font.width("9/9"), Math.min(wide, room));
     }
 
-    /** Left of the instant craft switch (or in its place when that one is hidden). */
-    private int craftableOnlyButtonX() {
-        return x + w - PAD - craftableOnlyButtonW() - (bool(INSTANT_CRAFT_SHOW_BUTTON) ? SWITCH_W + 3 : 0);
-    }
-
-    /** As wide as the instant craft switch, unless the footer then leaves the pager too little room. */
-    private int craftableOnlyButtonW() {
-        int switches = SWITCH_W + (bool(INSTANT_CRAFT_SHOW_BUTTON) ? 3 + SWITCH_W : 0);
-        int pager = 12 + 4 + font.width("99/99") + 4 + 12 + 2;
-        return w - 2 * PAD - switches >= pager ? SWITCH_W : SWITCH_COMPACT_W;
+    /**
+     * Sorts the list again like reopening the screen does (stableOrder keeps entries in place until then):
+     * craftable first, then via intermediates, then the rest, favorites on top; back to the first page.
+     */
+    void sortAgain() {
+        sticky = new BookList.StickyOrder();
+        list = null;
+        rebuild(false);
     }
 
     void toggleCraftableOnly() {
@@ -1587,11 +1681,16 @@ public final class BookPanel {
             return true;
         }
         int fy = footerY + 2;
-        if (bool(CRAFTABLE_ONLY_SHOW_BUTTON) && in(mx, my, craftableOnlyButtonX(), fy, craftableOnlyButtonW(), 16)) {
+        int[] fb = footerButtons();
+        if (fb[SORT_X] >= 0 && in(mx, my, fb[SORT_X], fy, fb[SORT_W], 16)) {
+            sortAgain();
+            return true;
+        }
+        if (fb[CRAFTABLE_X] >= 0 && in(mx, my, fb[CRAFTABLE_X], fy, fb[CRAFTABLE_W], 16)) {
             toggleCraftableOnly();
             return true;
         }
-        if (bool(INSTANT_CRAFT_SHOW_BUTTON) && in(mx, my, x + w - PAD - SWITCH_W, fy, SWITCH_W, 16)) {
+        if (fb[INSTANT_X] >= 0 && in(mx, my, fb[INSTANT_X], fy, fb[INSTANT_W], 16)) {
             FastCraftBookConfig.set(INSTANT_CRAFT_ENABLED, !bool(INSTANT_CRAFT_ENABLED));
             return true;
         }
@@ -1896,7 +1995,69 @@ public final class BookPanel {
 
     // test hooks (devtest)
     public int[] debugCraftableOnlyButtonCenter() {
-        return new int[]{craftableOnlyButtonX() + craftableOnlyButtonW() / 2, footerY + 2 + 8};
+        int[] fb = footerButtons();
+        return new int[]{fb[CRAFTABLE_X] + fb[CRAFTABLE_W] / 2, footerY + 2 + 8};
+    }
+
+    /** Center of the sort button, or null when it is not shown. */
+    public int[] debugSortButtonCenter() {
+        int[] fb = footerButtons();
+        return fb[SORT_X] < 0 ? null : new int[]{fb[SORT_X] + fb[SORT_W] / 2, footerY + 2 + 8};
+    }
+
+    /**
+     * Footer elements that overlap or leave the panel, as text (empty = none): the pager (arrows and page text),
+     * the sort button and the two switches.
+     */
+    public String debugFooterOverlaps() {
+        java.util.List<int[]> boxes = new java.util.ArrayList<>();
+        java.util.List<String> names = new java.util.ArrayList<>();
+        int px = x + PAD;
+        boxes.add(new int[]{px, px + 16 + pagerTextWidth() + 4 + 12});
+        names.add("pager");
+        int[] fb = footerButtons();
+        String[] n = {"sort", "craftableOnly", "instant"};
+        for (int i = 0; i < 3; i++) {
+            if (fb[2 * i] >= 0) {
+                boxes.add(new int[]{fb[2 * i], fb[2 * i] + fb[2 * i + 1]});
+                names.add(n[i]);
+            }
+        }
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < boxes.size(); i++) {
+            int[] a = boxes.get(i);
+            if (a[0] < x + PAD || a[1] > x + w - PAD) {
+                out.append(names.get(i)).append(" outside the panel; ");
+            }
+            for (int j = i + 1; j < boxes.size(); j++) {
+                int[] b = boxes.get(j);
+                if (a[0] < b[1] && b[0] < a[1]) {
+                    out.append(names.get(i)).append(" overlaps ").append(names.get(j)).append("; ");
+                }
+            }
+        }
+        return out.toString();
+    }
+
+    public int debugPanelWidth() {
+        return w;
+    }
+
+    /** x and width of the sort button, the craftable only and the instant craft switch (x = -1: hidden). */
+    public int[] debugFooterButtons() {
+        return footerButtons();
+    }
+
+    /** Top of the footer buttons. */
+    public int debugFooterY() {
+        return footerY + 2;
+    }
+
+    /** Test hook: no tooltip (it would cover what a pixel check looks at). */
+    public static boolean debugHideTooltip;
+
+    public void debugSetPage(int p) {
+        page = Math.max(0, Math.min(p, pageCount() - 1));
     }
 
     /** Test hooks read the list like the next frame would see it (a config reload drops it in between). */

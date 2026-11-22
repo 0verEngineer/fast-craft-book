@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Sort button
+
+- With `stableOrder` (default on) entries keep their place while the screen is open, so after
+  crafting (64 stone into 8 furnaces) entries you can no longer make stay between the craftable
+  ones until the screen is reopened. A **Sort** button at the bottom of the book, left of the
+  craftable only switch, sorts the list right away like reopening the screen does: craftable first,
+  then via intermediates, then the rest, favorites on top; it goes back to the first page. The label
+  is "Sort" in every language (a translation could be too wide), the tooltip is translated. It is
+  shown only with `stableOrder` on (without it the book sorts on every inventory change anyway). In
+  a narrow book the two switches get their compact form to make room; when even that is too narrow
+  the button is left out.
+
 ### The result crafting gives
 
 - Recipes whose result is set from the ingredients when crafting (BettaCraft's aquarium cabinet in
@@ -13,6 +25,14 @@
   (vanilla's own fixed-result recipe classes are skipped); entries that cannot be crafted, viewer-only
   recipes and recipes whose code throws keep the example. Cached until the inventory changes,
   visible page only.
+
+### The two switches look alike
+
+- The two switches at the bottom (craftable only, instant craft) looked different: the instant
+  craft switch was vanilla's recipe book filter sprite, whose red cross has no shadow and which has
+  no check mark at all when on. Both are now drawn the same way (the book's frame, the item icon,
+  the check or cross with a light shadow); the instant craft switch shows a crafting table as
+  before.
 
 ## [0.2.2-beta.1] - 2026-11-22
 

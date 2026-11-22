@@ -275,6 +275,7 @@ final class Scenarios {
         });
         SearchTests.add(s);
         FavoriteTests.add(s);
+        SwitchTests.add(s);
         s.run("fullscreen", mc -> panel().debugSetFullscreen(true));
         s.sleep(5);
         s.run("fullscreen shot", mc -> s.screenshot(mc, "crafting-fullscreen"));
