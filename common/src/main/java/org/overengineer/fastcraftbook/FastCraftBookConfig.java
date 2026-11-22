@@ -296,9 +296,11 @@ public final class FastCraftBookConfig {
 
     public static <T> void setValue(ForgeConfigSpec.ConfigValue<T> v, T value) {
         if (SPEC.isLoaded()) {
-            v.set(value);
-            OWN.put(v, value);
-            ownSaveNanos = System.nanoTime();
+            synchronized (OWN) { // atomic against fileReloaded on the watcher thread
+                v.set(value);
+                OWN.put(v, value);
+                ownSaveNanos = System.nanoTime();
+            }
             save();
         }
     }
@@ -317,22 +319,27 @@ public final class FastCraftBookConfig {
      * under load such a reload can read the file as it was before a later save: two quick changes
      * (a switch, then another) and the first reload put the older value back in memory while the
      * file kept the new one (seen in the in-game test on Fabric). Values the book set itself in the
-     * last seconds win over what such a reload brought; the file already holds them. Any thread.
+     * last seconds win over what such a reload brought; the file already holds them. Any thread;
+     * synchronized with {@link #setValue}, otherwise a reload running while the book sets a value
+     * could compare the new value with the previous entry and put the previous one back (seen with
+     * two quick log level changes on Forge 1.20.1).
      */
     @SuppressWarnings("unchecked")
     public static void fileReloaded() {
-        if (System.nanoTime() - ownSaveNanos > OWN_WINDOW_NANOS) {
-            OWN.clear();
-            return;
-        }
-        OWN.forEach((v, value) -> {
-            if (!value.equals(v.get())) {
-                ((ForgeConfigSpec.ConfigValue<Object>) v).set(value);
-                if (Diagnostics.debug()) {
-                    Diagnostics.debug("config reload brought an older value for {}, kept {}", String.join(".", v.getPath()), value);
-                }
+        synchronized (OWN) {
+            if (System.nanoTime() - ownSaveNanos > OWN_WINDOW_NANOS) {
+                OWN.clear();
+                return;
             }
-        });
+            OWN.forEach((v, value) -> {
+                if (!value.equals(v.get())) {
+                    ((ForgeConfigSpec.ConfigValue<Object>) v).set(value);
+                    if (Diagnostics.debug()) {
+                        Diagnostics.debug("config reload brought an older value for {}, kept {}", String.join(".", v.getPath()), value);
+                    }
+                }
+            });
+        }
     }
 
     /**
