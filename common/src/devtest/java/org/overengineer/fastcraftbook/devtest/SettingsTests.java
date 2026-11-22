@@ -6,7 +6,9 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.BookRuntime;
+import org.overengineer.fastcraftbook.DiagnosticsReport;
 import org.overengineer.fastcraftbook.platform.Platform;
+import org.overengineer.fastcraftbook.ui.DiagnosticsButton;
 import org.overengineer.fastcraftbook.ui.RegenerateButton;
 
 import java.io.IOException;
@@ -43,6 +45,25 @@ final class SettingsTests {
             Button b = regenerate(mc.screen);
             s.check(b != null, "the client settings end with the regenerate recipe data button");
             s.screenshot(mc, "settings-regenerate");
+            // M19: "copy diagnostics" next to it; the report goes to a capture, not the user's clipboard
+            Button diag = find(mc.screen, x -> x.getMessage().getString().equals(Component.translatable(DiagnosticsButton.BUTTON).getString()));
+            s.check(diag != null, "the client settings have the copy diagnostics button");
+            if (diag != null) {
+                String[] copied = {null};
+                java.util.function.Consumer<String> clipboard = DiagnosticsReport.clipboard;
+                DiagnosticsReport.clipboard = text -> copied[0] = text;
+                try {
+                    diag.onPress();
+                } finally {
+                    DiagnosticsReport.clipboard = clipboard;
+                }
+                String r = copied[0] == null ? "" : copied[0];
+                s.check(r.startsWith("Fast Craft Book diagnostics") && r.contains("fastcraftbook@") && r.contains("minecraft@")
+                        && r.contains("recipes=" + BookRuntime.index().recipeCount) && r.contains("source " + BookRuntime.viewer().id())
+                        && r.contains("JEI/EMI Optimizations: ") && r.contains("log level: ") && r.contains("warnings: "),
+                        "the button copies the report (versions, viewer, index, JEI/EMI Optimizations, log level, warnings)");
+                s.log("diagnostics report: " + r.replace('\n', '|'));
+            }
             before[0] = BookRuntime.index().recipeCount;
             s.check(cacheFiles() > 0, "an index cache file exists before (" + cacheFiles() + ")");
             b.onPress();

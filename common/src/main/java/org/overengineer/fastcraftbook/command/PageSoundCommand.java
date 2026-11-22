@@ -8,6 +8,7 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import org.overengineer.fastcraftbook.DiagnosticsReport;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
 import org.overengineer.fastcraftbook.ui.PageAnimation;
 
@@ -17,7 +18,8 @@ import java.util.function.BiConsumer;
  * {@code /fastcraftbook set pagesound <id>} (plan 7.6, equivalent of brbe's
  * {@code /brbe set pagesound}). Client-side command; the id is validated against the sounds the
  * client knows (including resource-pack sounds) and played once as a preview.
- * {@code /fastcraftbook set pagesound default} restores the default.
+ * {@code /fastcraftbook set pagesound default} restores the default. {@code /fastcraftbook diag}
+ * writes the diagnostics report ({@link DiagnosticsReport}) to the chat and the log.
  *
  * <p>Generic over the command source: NeoForge's client commands use {@code CommandSourceStack},
  * Fabric's their own source; the loader module passes how to answer.
@@ -41,6 +43,13 @@ public final class PageSoundCommand {
                                                 Minecraft.getInstance().getSoundManager().getAvailableSounds(), builder))
                                         .executes(ctx -> set(ctx, ctx.getArgument("id", ResourceLocation.class), success,
                                                 failure)))))
+                .then(LiteralArgumentBuilder.<S>literal("diag").executes(ctx -> {
+                    for (String line : DiagnosticsReport.forCommand()) {
+                        success.accept(ctx.getSource(), Component.literal(line));
+                    }
+                    success.accept(ctx.getSource(), Component.translatable("fastcraftbook.command.diag.logged"));
+                    return 1;
+                }))
                 .then(LiteralArgumentBuilder.<S>literal("get")
                         .then(LiteralArgumentBuilder.<S>literal("pagesound").executes(ctx -> {
                             success.accept(ctx.getSource(), Component.literal(
