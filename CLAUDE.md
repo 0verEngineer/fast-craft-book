@@ -289,14 +289,19 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
   while a port is still catching up.
 - Commit messages in English, one logical change per commit, subject in imperative mood.
 - **No `Co-Authored-By` trailer and no AI attribution in commits or PRs.**
-- Do not push unless asked.
+- Do not push unless asked. Standing permission (user): after every finished milestone, push all
+  release branches (`master`, `1.20.1`, `1.21.11`, `26.1.2`, `26.2`, `26.3`); release tags only when asked.
+- **A release after every finished milestone**, for every Minecraft version and loader: `mod_version` goes
+  up by one in the last digit (0.2.1-beta.1, 0.2.2-beta.1, ...), the same on all branches, with the
+  CHANGELOG heading on all branches and the release jars of every combination built and tested.
 - Every user-visible change gets a CHANGELOG entry in the top version section, describing the
   problem and the fix. The top section must be `## [<mod_version>] - <date>`: `releaseNotes`
   and the release workflow use it.
-- CI (`.github/workflows/build.yml`): build, unit tests, jar check on every push to master and
-  on pull requests. The in-game test is not in CI (needs a GPU): run it locally.
-- Release: see `RELEASING.md`. Published on GitHub and CurseForge only (no Modrinth). A tag
-  `v<mod_version>` runs `release.yml`: GitHub release plus CurseForge upload once
+- CI (`.github/workflows/build.yml`): build, unit tests, jar check on every push to a release branch
+  and on pull requests. The in-game test is not in CI (needs a GPU): run it locally.
+- Release: see `RELEASING.md`. Published on GitHub and CurseForge only (no Modrinth). Each branch is
+  released with its own tag `v<mod_version>+<minecraft_version>` (e.g. `v0.2.1-beta.1+26.1.2`), which runs
+  that branch's `release.yml`: GitHub release plus CurseForge upload once
   `CURSEFORGE_TOKEN` / `CURSEFORGE_PROJECT_ID` are set. The project description is
   `docs/description.md`; `gradlew curseforgeDescription` makes the copy for CurseForge's editor
   (no API for descriptions).
