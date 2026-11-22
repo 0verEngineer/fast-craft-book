@@ -107,6 +107,7 @@ final class Scenarios {
         IntermediatesTests.add(s); // from here on the inventory is replaced
         MachineSlotTests.add(s);
         OrderTests.add(s);
+        AssembleTests.add(s);
         ViewerTests.switchSource(s); // with JEI and EMI both loaded: rebuild from EMI and back
         return s;
     }
@@ -276,6 +277,7 @@ final class Scenarios {
         });
         SearchTests.add(s);
         FavoriteTests.add(s);
+        SwitchTests.add(s);
         s.run("fullscreen", mc -> panel().debugSetFullscreen(true));
         s.sleep(5);
         s.run("fullscreen shot", mc -> s.screenshot(mc, "crafting-fullscreen"));
