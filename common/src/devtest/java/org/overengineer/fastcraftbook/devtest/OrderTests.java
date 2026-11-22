@@ -6,6 +6,7 @@ import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.world.level.block.Blocks;
 import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
+import org.overengineer.fastcraftbook.feature.FavoriteManager;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.ui.BookPanel;
 
@@ -133,11 +134,13 @@ final class OrderTests {
             s.check(lost > 0, "gold recipes on the first entries are no longer craftable (" + lost + ")");
             s.check(moved == 0, "no entry moved while the screen is open (" + moved + " of " + n + ")");
             s.check(!craftablePrefix(p, n), "used up entries stay between the craftable ones");
-            FastCraftBookConfig.set(FastCraftBookConfig.STABLE_ORDER, false);
         });
+        sortButton(s);
+        s.run("order: stableOrder off", mc -> FastCraftBookConfig.set(FastCraftBookConfig.STABLE_ORDER, false));
         s.sleep(3);
         s.run("order: stableOrder off sorts at once", mc -> {
             BookPanel p = Scenarios.panel();
+            s.check(p.debugSortButtonCenter() == null, "no sort button without stableOrder");
             s.check(craftablePrefix(p, Math.min(LOOK, p.debugListSize())),
                     "stableOrder off: craftable entries first right away, without reopening");
             FastCraftBookConfig.set(FastCraftBookConfig.STABLE_ORDER, true);
@@ -153,6 +156,76 @@ final class OrderTests {
             cmd(mc, "clear @p");
         });
         s.sleep(5);
+    }
+
+    /**
+     * M20: the sort button (only with stableOrder) sorts the list like reopening the screen: the used up entries
+     * move behind the craftable ones, favorites stay on top, back to the first page.
+     */
+    private static void sortButton(Scenario s) {
+        int[] favorite = {-1};
+        s.run("order: sort button", mc -> {
+            BookPanel p = Scenarios.panel();
+            s.check(p.debugSortButtonCenter() != null, "the sort button is shown with stableOrder");
+            String overlaps = p.debugFooterOverlaps();
+            s.check(overlaps.isEmpty(), "sort button, switches and pager do not overlap (" + overlaps + " width "
+                    + p.debugPanelWidth() + ", buttons " + java.util.Arrays.toString(p.debugFooterButtons()) + ")");
+            // a craftable entry further down becomes a favorite: it has to stay on top after sorting
+            RecipeIndex idx = BookRuntime.index();
+            for (int i = 5; i < Math.min(LOOK, p.debugListSize()) && favorite[0] < 0; i++) {
+                int r = p.debugEntryRecipe(i);
+                if (p.debugEntryCraftable(i) && p.debugEntryLength(i) == 1 && !FavoriteManager.isFavorite(idx, r)) {
+                    favorite[0] = r;
+                }
+            }
+            if (favorite[0] >= 0) {
+                FavoriteManager.toggle(idx, favorite[0]);
+            }
+            s.screenshot(mc, "crafting-sort-button");
+        });
+        s.sleep(3);
+        s.run("order: sort click", mc -> {
+            BookPanel p = Scenarios.panel();
+            p.debugSetPage(1);
+            s.check(p.debugPage() == 1, "on page 2 before sorting");
+            int[] c = p.debugSortButtonCenter();
+            DevTest.click(mc, c[0], c[1], DevTest.LEFT);
+        });
+        s.sleep(3);
+        s.run("order: sorted by the button", mc -> {
+            BookPanel p = Scenarios.panel();
+            RecipeIndex idx = BookRuntime.index();
+            int n = Math.min(LOOK, p.debugListSize());
+            s.check(p.debugPage() == 0, "sorting goes back to the first page (" + (p.debugPage() + 1) + ")");
+            int firstOther = n;
+            for (int i = 0; i < n; i++) {
+                if ((p.debugEntryFlags(i) & org.overengineer.fastcraftbook.query.BookList.FLAG_FAVORITE) == 0) {
+                    firstOther = i;
+                    break;
+                }
+            }
+            boolean sorted = true;
+            boolean seenOther = false;
+            for (int i = firstOther; i < n; i++) {
+                boolean c = p.debugEntryCraftable(i);
+                sorted &= !(c && seenOther);
+                seenOther |= !c;
+            }
+            s.check(sorted, "after the sort button the craftable entries come first again, without reopening");
+            if (favorite[0] >= 0) {
+                boolean onTop = false;
+                for (int i = 0; i < firstOther; i++) {
+                    onTop |= p.debugEntryRecipe(i) == favorite[0];
+                }
+                s.check(onTop, "the favorite stays on top after sorting (" + name(idx, favorite[0]) + ", "
+                        + firstOther + " favorites)");
+                FavoriteManager.toggle(idx, favorite[0]);
+            } else {
+                s.log("SKIP favorite on top after sorting (no single craftable entry to mark)");
+            }
+            s.screenshot(mc, "crafting-sorted");
+        });
+        s.sleep(3);
     }
 
     private static String name(RecipeIndex idx, int r) {

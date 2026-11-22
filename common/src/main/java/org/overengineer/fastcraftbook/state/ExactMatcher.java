@@ -59,6 +59,8 @@ public final class ExactMatcher {
     private int edges;
     // amounts to ignore during checkWithout, else null
     private int[] minus;
+    // ingredient groups of the last check (assignment reads its graph)
+    private int lastGroups;
 
     public ExactMatcher(CraftabilityState state) {
         this(state, Integer.MAX_VALUE, new int[0]);
@@ -122,6 +124,7 @@ public final class ExactMatcher {
             }
             groupNeed[g] += idx.recipeSlotAmount[s];
         }
+        lastGroups = groups;
         if (groups == 0) {
             return true;
         }
@@ -221,6 +224,49 @@ public final class ExactMatcher {
         edgeLocal[edges] = local;
         edges++;
         return localCap[local];
+    }
+
+    /**
+     * The items a craft would take: per slot of the recipe (index order) the item id (or variant id) the exact
+     * check assigned to it, -1 for a slot it cannot check (no item list); null if the recipe cannot be crafted.
+     * Uncached; meant for the few entries of the visible page (the shown result of a recipe whose result depends
+     * on its ingredients).
+     */
+    public int[] assignment(int recipe) {
+        if (!check(recipe)) {
+            return null;
+        }
+        RecipeIndex idx = index;
+        int sStart = idx.recipeSlotOffsets[recipe];
+        int sEnd = idx.recipeSlotOffsets[recipe + 1];
+        int[] out = new int[sEnd - sStart];
+        Arrays.fill(out, -1);
+        // check() left the residual graph: the flow group -> item is the reverse edge's capacity (no graph when
+        // no slot can be checked)
+        int groups = lastGroups;
+        if (groups == 0) {
+            return out;
+        }
+        int itemBase = 1 + groups;
+        for (int s = sStart; s < sEnd; s++) {
+            int g = indexOf(groupIng, groups, idx.recipeSlotIng[s]);
+            if (g < 0) {
+                continue;
+            }
+            int need = idx.recipeSlotAmount[s];
+            for (int l = 0; l < items && need > 0; l++) {
+                int flow = cap[itemBase + l][1 + g];
+                if (flow > 0) {
+                    if (out[s - sStart] < 0) {
+                        out[s - sStart] = localItem[l];
+                    }
+                    int take = Math.min(flow, need);
+                    cap[itemBase + l][1 + g] -= take;
+                    need -= take;
+                }
+            }
+        }
+        return out;
     }
 
     /**
