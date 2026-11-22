@@ -1,0 +1,97 @@
+name: Bug report
+description: Something does not work as it should (missing recipes, a slow or frozen screen, a click that does nothing, a crash, another mod).
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **No field is required**: fill in what you know, everything helps.
+
+        The fastest way to a fix is the book's own diagnosis:
+        1. Settings of Fast Craft Book (mod list, or the gear in the book's header): set **Log level** to `DEBUG`
+           (or `logLevel = "DEBUG"` in `config/fastcraftbook-client.toml`). It takes effect immediately.
+        2. Reproduce the problem.
+        3. At the end of the settings, **Diagnostics: Copy to clipboard** (or `/fastcraftbook diag` in the chat) and
+           paste the report into the field **Diagnostics report** below.
+        4. Attach `logs/fastcraftbook-debug.log` and `logs/latest.log` in the field **Logs**.
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happened, and what did you expect instead?
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can we make it happen again? Which screen (crafting table, a machine, a terminal) and which recipe?
+      placeholder: |
+        1. Open ...
+        2. Click on ...
+        3. ...
+    validations:
+      required: false
+  - type: input
+    id: minecraft
+    attributes:
+      label: Minecraft version
+      placeholder: e.g. 1.21.1
+    validations:
+      required: false
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Loader
+      options:
+        - NeoForge
+        - Forge
+        - Fabric
+        - other / not sure
+    validations:
+      required: false
+  - type: dropdown
+    id: viewer
+    attributes:
+      label: Recipe viewer
+      multiple: true
+      options:
+        - JEI
+        - EMI
+        - REI
+        - none / not sure
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Fast Craft Book version
+      description: In the mod list or the name of the jar.
+      placeholder: e.g. 0.2.1-beta.1
+    validations:
+      required: false
+  - type: input
+    id: modpack
+    attributes:
+      label: Modpack
+      description: Name and version of the modpack, or "none".
+      placeholder: e.g. All the Mods 10 (5.x)
+    validations:
+      required: false
+  - type: textarea
+    id: report
+    attributes:
+      label: Diagnostics report
+      description: The text of "Diagnostics - Copy to clipboard" in the settings, or of `/fastcraftbook diag`.
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        `logs/fastcraftbook-debug.log` (with log level DEBUG), `logs/latest.log`, a crash report (`crash-reports/`) or
+        screenshots. Drag files into this field to attach them.
+    validations:
+      required: false
