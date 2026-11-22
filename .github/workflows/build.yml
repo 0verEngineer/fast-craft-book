@@ -1,4 +1,5 @@
-# Build and tests on every push to master and on pull requests:
+# Build and tests on every push to a release branch (master = 1.21.1, one branch per other Minecraft version) and on
+# pull requests:
 #   compile, unit tests (index, craftability, list, search, disk cache, 283k-recipe open benchmark),
 #   verifyReleaseJar (no devtest classes or data in the jar, version matches) and the CHANGELOG top section.
 # Not in CI: the in-game scenario (gradlew runTestClient) needs a window / GPU. Run it locally before a release.
@@ -6,10 +7,10 @@ name: Build
 
 on:
   push:
-    branches: [master]
+    branches: [master, "1.20.1", "1.21.11", "26.1.2", "26.2", "26.3"]
     paths-ignore: ["README.md", "CLAUDE.md", "docs/**", "LICENSE", ".gitignore", ".gitattributes"]
   pull_request:
-    branches: [master]
+    branches: [master, "1.20.1", "1.21.11", "26.1.2", "26.2", "26.3"]
     paths-ignore: ["README.md", "CLAUDE.md", "docs/**", "LICENSE", ".gitignore", ".gitattributes"]
   workflow_dispatch:
   workflow_call:
@@ -39,23 +40,32 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up Java 21
+      - name: Java version of this branch
+        id: java
+        run: |
+          java=$(grep '^java_version=' gradle.properties | cut -d= -f2 | tr -d '\r')
+          echo "version=${java:-21}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Java
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          # the last one is the default; Gradle finds the other one as toolchain
+          java-version: |
+            ${{ steps.java.outputs.version }}
+            21
 
       - name: Set up Gradle (cache, wrapper validation)
         uses: gradle/actions/setup-gradle@v6
         with:
-          # only master writes the cache; pull requests and tags read it
-          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+          # pushes to a release branch write the cache; pull requests and tags read it
+          cache-read-only: ${{ github.event_name != 'push' || !startsWith(github.ref, 'refs/heads/') }}
 
       - name: Build, unit tests, release jar check, release notes
         run: |
           chmod +x gradlew
           ./gradlew build releaseNotes $GRADLE_ARGS
-          cat neoforge/build/verifyReleaseJar.txt fabric/build/verifyReleaseJar.txt
+          cat */build/verifyReleaseJar.txt
 
       - name: Upload jar
         uses: actions/upload-artifact@v7

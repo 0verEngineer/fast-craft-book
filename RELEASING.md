@@ -1,7 +1,12 @@
 # Releasing
 
-Fast Craft Book is published on GitHub (releases) and CurseForge. Pushing a tag `v<mod_version>`
-builds, tests and publishes; the CurseForge project description is maintained by hand.
+Fast Craft Book is published on GitHub (releases) and CurseForge. Every Minecraft version has its own
+branch (`master` is 1.21.1; `1.20.1`, `1.21.11`, `26.1.2`, `26.2`, `26.3`) and is released with its own tag
+`v<mod_version>+<minecraft_version>`, e.g. `v0.2.1-beta.1+26.1.2`. Pushing it builds, tests and publishes
+that branch (both loaders); the CurseForge project description is maintained by hand.
+
+After every finished milestone there is a release for every Minecraft version and loader: `mod_version`
+goes up by one in the last digit (0.2.1-beta.1, 0.2.2-beta.1, ...) and is the same on all branches.
 
 ## One-time setup
 
@@ -29,11 +34,12 @@ upload is skipped.
 
 ## Every release
 
-1. Set `mod_version` in `gradle.properties`. Pre-releases use `-alpha.n`, `-beta.n` or `-rc.n`
-   (they become GitHub pre-releases and CurseForge alpha/beta files).
-2. Put the changes into a section `## [<mod_version>] - <yyyy-mm-dd>` at the top of `CHANGELOG.md`;
-   it becomes the release notes.
-3. Run the checks locally, including what CI cannot run:
+1. Set `mod_version` in `gradle.properties` on every branch (the same version everywhere). Pre-releases
+   use `-alpha.n`, `-beta.n` or `-rc.n` (they become GitHub pre-releases and CurseForge alpha/beta files).
+2. Put the changes into a section `## [<mod_version>] - <yyyy-mm-dd>` at the top of `CHANGELOG.md`
+   on every branch; it becomes the release notes.
+3. Run the checks locally on every branch, including what CI cannot run (the commands below are
+   `master`'s; `1.20.1` has `forge` instead of `neoforge`, the other branches have their own viewer list):
    ```
    ./gradlew build releaseNotes            # unit tests, jar check, release notes
    ./gradlew :neoforge:runTestClient       # in-game scenario on NeoForge, must end with RESULT OK
@@ -42,19 +48,29 @@ upload is skipped.
    ./gradlew :fabric:runTestClient -Pstorage     # with Refined Storage (the only one with a Fabric build)
    # and with the other viewers: -Pviewer=emi, rei, jei+emi, jei+rei, none
    ```
-4. Commit, push, then tag and push the tag:
+4. Commit and push all branches, then tag each branch with its Minecraft version and push the tags:
    ```
-   git tag v<mod_version>
-   git push origin v<mod_version>
+   git tag v<mod_version>+1.21.1 master
+   git tag v<mod_version>+1.20.1 1.20.1
+   git tag v<mod_version>+1.21.11 1.21.11
+   git tag v<mod_version>+26.1.2 26.1.2
+   git tag v<mod_version>+26.2 26.2
+   git tag v<mod_version>+26.3 26.3
+   git push origin v<mod_version>+1.21.1 v<mod_version>+1.20.1 v<mod_version>+1.21.11 \
+     v<mod_version>+26.1.2 v<mod_version>+26.2 v<mod_version>+26.3
    ```
-5. Watch the **Release** workflow (Actions). It runs the build and tests, checks that the tag matches
-   `mod_version`, builds both jars (`fast-craft-book-neoforge-...` and `fast-craft-book-fabric-...`),
-   creates the GitHub release with both jars and their SHA-256 and uploads them as two files of the
-   same CurseForge project: loader NeoForge, and loader Fabric with Fabric API and Forge Config API
-   Port as required dependencies. JEI, EMI and REI are optional dependencies of both.
+   A tag that does not match its branch (`v<mod_version>+<minecraft_version>` from `gradle.properties`)
+   stops the release before anything is published.
+5. Watch the **Release** workflow (Actions), one run per tag. It runs the build and tests, checks that
+   the tag matches `mod_version` and `minecraft_version`, builds both jars
+   (`fast-craft-book-neoforge-<mc>-...` or `fast-craft-book-forge-<mc>-...`, and
+   `fast-craft-book-fabric-<mc>-...`), creates a GitHub release "Fast Craft Book <version> for Minecraft
+   <mc>" with both jars and their SHA-256 and uploads them as two files of the same CurseForge project
+   for that game version: loader NeoForge (Forge on 1.20.1), and loader Fabric with Fabric API and Forge
+   Config API Port as required dependencies. JEI, EMI and REI are optional dependencies of both.
 
-A dry run without publishing: Actions > Release > Run workflow on `master`. The jar, the release
-notes and the CurseForge description come out as workflow artifacts.
+A dry run without publishing: Actions > Release > Run workflow, on the branch to check. The jars, the
+release notes and the CurseForge description come out as workflow artifacts.
 
 ## Description
 
