@@ -30,6 +30,8 @@ public final class FabricDevTest implements ClientModInitializer, DevHooks {
         // the test recipe type whose result depends on its ingredients (dev runtime only)
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER,
                 MaterialVariantRecipe.SERIALIZER_ID, MaterialVariantRecipe.SERIALIZER);
+        // since 1.21.2 Fabric sends a client (and JEI) only the recipes of serializers registered for it
+        net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization.synchronizeRecipeSerializer(MaterialVariantRecipe.SERIALIZER);
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
             DevTest.onScreenInit(screen);
             // the side panel draws after the background, the fullscreen book after the screen
