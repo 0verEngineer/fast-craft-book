@@ -49,6 +49,8 @@
   "fastcraftbook.craftableOnly.on": "Craftable only: ON",
   "fastcraftbook.craftableOnly.off": "Craftable only: OFF",
   "fastcraftbook.craftableOnly.explain": "When on, only recipes you can craft right now with your inventory are listed.",
+  "fastcraftbook.sort": "Sort again",
+  "fastcraftbook.sort.explain": "Entries keep their place while the screen is open. This sorts the list now, like reopening the screen: craftable first, then via intermediates, then the rest. Favorites stay on top.",
   "fastcraftbook.empty.craftable": "Nothing here can be crafted with your inventory right now.",
   "fastcraftbook.empty.showUncraftable": "Show all recipes",
   "fastcraftbook.empty.showUncraftable.tooltip": "Turns off the 'craftable only' switch.",
