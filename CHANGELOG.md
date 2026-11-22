@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.2-beta.1] - 2026-11-22
 
 ### Log level and debug log
 
