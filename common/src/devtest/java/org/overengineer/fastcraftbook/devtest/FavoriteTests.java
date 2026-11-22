@@ -43,7 +43,11 @@ final class FavoriteTests {
             int[] c = p.debugCellCenter(Math.min(p.debugListSize(), p.debugPageSize()) - 1);
             DevTest.hover(mc, c[0], c[1]);
         });
-        s.sleep(2);
+        // the hovered entry is found while the book renders; with few frames per tick (a busy machine, the
+        // inactivity fps limit) two ticks could pass without a frame, and key A then had nothing to act on
+        s.step("favorite: wait until the book sees the hover", 60, mc -> {
+            return Scenarios.panel().debugHoveredRecipe() >= 0;
+        });
         s.run("favorite: key A", mc -> {
             BookPanel p = Scenarios.panel();
             int slot = Math.min(p.debugListSize(), p.debugPageSize()) - 1;
