@@ -70,42 +70,63 @@ public final class RecipeIndexBuilder {
 
     /** Adds a recipe and returns its id. */
     public int add(RecipeInput in) {
-        int id = recipeCategory.size();
         int[][] slots = in.slotItems();
+        int[] ings = new int[slots.length];
+        int[] amounts = new int[slots.length];
         for (int s = 0; s < slots.length; s++) {
-            int[] items = slots[s];
-            boolean sat = in.slotAlwaysSat() != null && in.slotAlwaysSat()[s];
-            int ing = interner.intern(items, sat);
-            slotIng.add(ing);
-            int amount = in.slotAmounts() == null ? 1 : Math.max(1, in.slotAmounts()[s]);
-            slotAmount.add(amount);
-            if (items != null) {
-                for (int item : items) {
-                    if (item > maxItem) {
-                        maxItem = item;
-                    }
+            ings[s] = intern(slots[s], in.slotAlwaysSat() != null && in.slotAlwaysSat()[s]);
+            amounts[s] = in.slotAmounts() == null ? 1 : Math.max(1, in.slotAmounts()[s]);
+        }
+        return addInterned(in.category(), ings, amounts, in.resultItem(), in.resultCount(), in.resultKey(), in.searchName(),
+                in.modId(), in.key(), in.handle(), in.fits2x2(), in.fits3x3(), in.approximated());
+    }
+
+    /**
+     * Interns an ingredient (see {@link IngredientInterner#intern}) for {@link #addInterned}.
+     * Recipes taken from the disk cache intern each cached ingredient once instead of per slot.
+     */
+    public int intern(int[] items, boolean alwaysSat) {
+        if (items != null) {
+            for (int item : items) {
+                if (item > maxItem) {
+                    maxItem = item;
                 }
             }
         }
+        return interner.intern(items, alwaysSat);
+    }
+
+    /**
+     * Adds a recipe whose slots are already interned ({@link #intern}); amounts at least 1.
+     * Returns its id.
+     */
+    public int addInterned(int category, int[] slotIngs, int[] slotAmounts, int resultItem, int resultCount, int resultKey,
+                           String searchName, String modId, String key, Object handle, boolean fits2x2, boolean fits3x3,
+                           boolean approximated) {
+        int id = recipeCategory.size();
+        for (int s = 0; s < slotIngs.length; s++) {
+            slotIng.add(slotIngs[s]);
+            slotAmount.add(slotAmounts[s]);
+        }
         slotOffsets.add(slotIng.size());
-        recipeCategory.add(in.category());
-        categoryRecipes.get(in.category()).add(id);
-        recipeResultItem.add(in.resultItem());
-        recipeResultCount.add(in.resultCount());
-        recipeResultKey.add(in.resultKey());
-        if (in.resultItem() > maxItem) {
-            maxItem = in.resultItem();
+        recipeCategory.add(category);
+        categoryRecipes.get(category).add(id);
+        recipeResultItem.add(resultItem);
+        recipeResultCount.add(resultCount);
+        recipeResultKey.add(resultKey);
+        if (resultItem > maxItem) {
+            maxItem = resultItem;
         }
         // many recipes share a result: keep one name instance per distinct name
-        String name = in.searchName() == null ? "" : in.searchName();
+        String name = searchName == null ? "" : searchName;
         recipeSearchName.add(namePool.computeIfAbsent(name, n -> n));
-        String mod = in.modId() == null ? "" : in.modId();
+        String mod = modId == null ? "" : modId;
         recipeModId.add(modIdPool.computeIfAbsent(mod, m -> m));
-        recipeKey.add(in.key());
-        recipeHandle.add(in.handle());
-        fits2.add(in.fits2x2());
-        fits3.add(in.fits3x3());
-        approx.add(in.approximated());
+        recipeKey.add(key);
+        recipeHandle.add(handle);
+        fits2.add(fits2x2);
+        fits3.add(fits3x3);
+        approx.add(approximated);
         return id;
     }
 
@@ -211,16 +232,30 @@ public final class RecipeIndexBuilder {
         int[] categoryGroupOffsets = new int[categoryOrder.length + 1];
         IntList categoryGroups = new IntList();
         for (int c = 0; c < categoryOrder.length; c++) {
-            Map<Long, Integer> byKey = new HashMap<>();
-            for (int r : categoryOrder[c]) {
-                Integer g = resultItems[r] == RecipeIndex.NO_ITEM ? null : byKey.get(groupKey(resultItems[r], resultKeys[r]));
-                if (g == null) {
+            // the base order is by result item: recipes with the same item are adjacent, so a group
+            // is found among the groups of the current run of that item
+            int[] order = categoryOrder[c];
+            int runStart = groupFirst.size();
+            int runItem = Integer.MIN_VALUE;
+            for (int r : order) {
+                int item = resultItems[r];
+                if (item != runItem) {
+                    runItem = item;
+                    runStart = groupFirst.size();
+                }
+                int g = -1;
+                if (item != RecipeIndex.NO_ITEM) {
+                    for (int k = runStart; k < groupFirst.size(); k++) {
+                        if (resultKeys[groupFirst.get(k)] == resultKeys[r]) {
+                            g = k;
+                            break;
+                        }
+                    }
+                }
+                if (g < 0) {
                     g = groupFirst.size();
                     groupFirst.add(r);
                     categoryGroups.add(g);
-                    if (resultItems[r] != RecipeIndex.NO_ITEM) {
-                        byKey.put(groupKey(resultItems[r], resultKeys[r]), g);
-                    }
                 }
                 recipeGroup[r] = g;
                 groupSize[g]++;
@@ -241,15 +276,15 @@ public final class RecipeIndexBuilder {
         }
         // Global merge groups by result key only.
         int[] recipeMergeGroup = new int[recipes];
-        Map<Long, Integer> mergeByKey = new HashMap<>();
+        LongIntMap mergeByKey = new LongIntMap(recipes);
         int mergeGroups = 0;
         for (int r = 0; r < recipes; r++) {
             if (resultItems[r] == RecipeIndex.NO_ITEM) {
                 recipeMergeGroup[r] = mergeGroups++;
             } else {
                 long key = groupKey(resultItems[r], resultKeys[r]);
-                Integer g = mergeByKey.get(key);
-                if (g == null) {
+                int g = mergeByKey.get(key);
+                if (g < 0) {
                     g = mergeGroups++;
                     mergeByKey.put(key, g);
                 }
@@ -299,6 +334,41 @@ public final class RecipeIndexBuilder {
     private static void prefixSum(int[] a) {
         for (int i = 1; i < a.length; i++) {
             a[i] += a[i - 1];
+        }
+    }
+
+    /** Open-addressing map from long keys to non-negative ints (no boxing; 283k merge keys). */
+    static final class LongIntMap {
+        private final long[] keys;
+        private final int[] values;
+        private final int mask;
+
+        LongIntMap(int expected) {
+            int cap = Integer.highestOneBit(Math.max(4, expected * 2 - 1)) << 1;
+            keys = new long[cap];
+            values = new int[cap];
+            Arrays.fill(values, -1);
+            mask = cap - 1;
+        }
+
+        private int slot(long key) {
+            long h = key * 0x9E3779B97F4A7C15L;
+            int i = (int) (h ^ (h >>> 32)) & mask;
+            while (values[i] >= 0 && keys[i] != key) {
+                i = (i + 1) & mask;
+            }
+            return i;
+        }
+
+        /** The value, or -1 if absent. */
+        int get(long key) {
+            return values[slot(key)];
+        }
+
+        void put(long key, int value) {
+            int i = slot(key);
+            keys[i] = key;
+            values[i] = value;
         }
     }
 

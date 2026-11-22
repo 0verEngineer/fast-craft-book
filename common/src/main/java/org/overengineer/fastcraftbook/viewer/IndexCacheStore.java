@@ -16,6 +16,8 @@ import net.minecraft.world.item.crafting.Recipe;
 import org.overengineer.fastcraftbook.platform.Platform;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.Diagnostics;
+import org.overengineer.fastcraftbook.index.CachedRecipes;
+import org.overengineer.fastcraftbook.index.CategoryHashes;
 import org.overengineer.fastcraftbook.index.IndexDiskCache;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 
@@ -24,31 +26,43 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
+import java.nio.file.attribute.FileTime;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.IntUnaryOperator;
 import java.util.stream.Stream;
 
 /**
- * Disk cache of the index (plan, phase 1): {@code <game dir>/fastcraftbook/cache/<key>.bin}.
+ * Disk cache of the index: {@code <game dir>/fastcraftbook/cache/<key>.bin}, one file per global
+ * key, reused per category.
  *
- * <p>Key = hash over the format, game version, language (search names are localized), the item
- * registry, all mod versions, the contents of every item tag, the recipe viewer the index was
- * read from and what that viewer's snapshot hashes ({@link RecipeSnapshot#hashRecipes}: per
- * category every recipe's name in the viewer's order plus, for recipe-manager recipes, their
- * ingredients and result, since KubeJS replaceInput or a datapack keeps the id but changes the
- * content). A mismatch simply means a rebuild. Recipes are mapped back to the viewer's current
- * objects by their position in the snapshot, which is valid because the key covers that order.
+ * <p>Global key ({@link #key}): format, loader, game version, language (search names are
+ * localized), includeHidden, the recipe viewer, the set of item names, all mod versions and the
+ * contents of every item tag. A change there means a full rebuild.
+ *
+ * <p>Per category the file stores the hash of {@link RecipeSnapshot#hashCategories} (recipe
+ * names and, for recipe-manager recipes, ingredients and result, since KubeJS replaceInput or a
+ * datapack keeps the id but changes the content; order-independent). On load, categories whose
+ * hash still matches are taken from the file ({@link CachedRecipes}), changed and new ones are
+ * read from the viewer, removed ones are dropped. Items are stored by registry name and mapped to
+ * the current numeric ids on load (numeric ids change between starts in some packs); a category
+ * that refers to an item that no longer exists is read again.
  */
 public final class IndexCacheStore {
     private static final int KEEP_FILES = 4;
     /** Marks a variant that could not be serialized. */
     private static final String UNSAVED = "fcb:unsaved";
+    private static final int EXTRA_FORMAT = 1;
+    /** In-game test: a category uid that looks changed to the next builds. */
+    public static volatile @Nullable String debugStaleCategory;
 
     private IndexCacheStore() {
     }
@@ -57,84 +71,61 @@ public final class IndexCacheStore {
         return Platform.get().gameDir().resolve("fastcraftbook").resolve("cache");
     }
 
-    /** Background thread. */
-    public static String key(String viewer, RecipeSnapshot snapshot, String language, boolean includeHidden) {
+    /** Background thread: the global part of the key (everything not covered per category). */
+    public static String key(String viewer, String language, boolean includeHidden, ItemNameHashes items) {
         Hasher md = new Hasher();
-        update(md, "fcb-cache-6|" + Platform.get().loader() + "|" + SharedConstants.getCurrentVersion().name() + "|" + language + "|" + includeHidden
-                + "|" + viewer);
-        // numeric item ids are part of the cached data: hash the registry in id order
-        int items = BuiltInRegistries.ITEM.size();
-        update(md, "items:" + items);
-        for (int i = 0; i < items; i++) {
-            update(md, BuiltInRegistries.ITEM.getKey(BuiltInRegistries.ITEM.byId(i)));
-        }
+        md.add("fcb-cache-7|" + Platform.get().loader() + "|" + SharedConstants.getCurrentVersion().name() + "|" + language
+                + "|" + includeHidden + "|" + viewer);
+        // items by name, order-independent: numeric ids may change between starts
+        md.addLong(items.setHash());
+        md.addLong(items.size());
         Platform.get().modVersions().stream()
                 .sorted()
-                .forEach(s -> update(md, s));
-        // tag contents, combined order-independently (the registry's tag map has no fixed order)
+                .forEach(md::add);
+        // tag contents by item name, order-independent (the registry's tag map has no fixed order)
         long[] tags = new long[2];
         BuiltInRegistries.ITEM.getTags().forEach(named -> {
-            long h = named.key().location().toString().hashCode();
+            long members = 0;
             for (var holder : named) {
-                h = h * 0x100000001B3L + BuiltInRegistries.ITEM.getId(holder.value());
+                members += CategoryHashes.mix(items.of(holder.value()));
             }
-            tags[0] += Hasher.finish(h);
+            tags[0] += CategoryHashes.mix(CategoryHashes.hash(named.key().location().toString()) * 31 + members);
             tags[1]++;
         });
         md.addLong(tags[0]);
         md.addLong(tags[1]);
-        snapshot.hashRecipes(md);
         return md.hex();
     }
 
-    /** Ingredients (item ids and counts, tags already resolved) and result of a recipe. */
-    public static long contentHash(Recipe<?> recipe, HolderLookup.Provider registries) {
+    /** Ingredients (items by name and counts, tags already resolved) and result of a recipe. Never throws. */
+    public static long contentHash(Recipe<?> recipe, HolderLookup.Provider registries, ItemNameHashes items) {
         long h = 0;
         try {
             for (Ingredient ing : RecipeInputs.ingredients(recipe)) {
-                h = h * 31 + 7;
+                long slot = 7;
                 for (int id : RecipeInputs.itemIds(ing)) {
-                    h = h * 0x100000001B3L + id * 64L + 1;
+                    slot += CategoryHashes.mix(items.of(id) * 64 + 1);
                 }
+                h = h * 31 + slot;
             }
             ItemStack result = RecipeInputs.result(recipe, RecipeInputs.displayContext(registries));
-            h = h * 31 + BuiltInRegistries.ITEM.getId(result.getItem()) * 128L + result.getCount();
-        } catch (RuntimeException e) {
-            h = h * 31 + 1; // a recipe that throws here is extracted another way; its name still counts
+            h = h * 31 + items.of(result.getItem()) * 128 + result.getCount();
+        } catch (RuntimeException | LinkageError e) {
+            h = h * 31 + 1; // a recipe that throws here is skipped or read another way; its name still counts
         }
         return h;
     }
 
-    private static void update(Hasher md, String s) {
-        md.add(s);
-    }
-
-    private static void update(Hasher md, Identifier id) {
-        md.add(id);
-    }
-
     /**
      * Order-dependent 128-bit hash over a sequence of strings. Each string contributes its
-     * {@link String#hashCode()} (cached by the JVM, recipe ids are hashed anyway by JEI and the
-     * registries) and its length, so a key costs a few nanoseconds per recipe instead of a pass
-     * over every character. A stale key needs a rename to an equally long id with the same 32-bit
-     * hash at the same position; even then the result is one wrong cache load until the next
-     * change, and recipes are still mapped by category and position.
+     * {@link String#hashCode()} and its length.
      */
     public static final class Hasher {
         private long a = 0xcbf29ce484222325L;
         private long b = 0x84222325cbf29ce4L;
 
         public void add(String s) {
-            long v = (s.hashCode() & 0xFFFFFFFFL) | ((long) s.length() << 32);
-            a = (a ^ v) * 0x9E3779B97F4A7C15L;
-            a ^= a >>> 29;
-            b = Long.rotateLeft(b ^ (v * 0xC2B2AE3D27D4EB4FL), 23) * 0x165667B19E3779F9L + 0x632BE59BD9B4E019L;
-        }
-
-        public void add(Identifier id) {
-            add(id.getNamespace());
-            add(id.getPath());
+            addLong((s.hashCode() & 0xFFFFFFFFL) | ((long) s.length() << 32));
         }
 
         public void addLong(long v) {
@@ -143,84 +134,141 @@ public final class IndexCacheStore {
             b = Long.rotateLeft(b ^ (v * 0xC2B2AE3D27D4EB4FL), 23) * 0x165667B19E3779F9L + 0x632BE59BD9B4E019L;
         }
 
-        /** Spreads a value's bits so that sums of many values stay well distributed. */
-        static long finish(long h) {
-            h ^= h >>> 33;
-            h *= 0xFF51AFD7ED558CCDL;
-            h ^= h >>> 33;
-            h *= 0xC4CEB9FE1A85EC53L;
-            return h ^ (h >>> 33);
-        }
-
         String hex() {
             return String.format("%016x%016x", a, b);
         }
     }
 
-    public record Cached(RecipeIndex index, ItemVariants variants) {
+    /**
+     * A cache file that matched the global key: the recipes of its categories, ready to be taken
+     * into a build ({@link #reuse}).
+     */
+    public static final class Loaded {
+        private final CachedRecipes recipes;
+        private final Map<String, Integer> categoryByUid = new HashMap<>();
+        private final long[] hashA;
+        private final long[] hashB;
+        private final int[] counts;
+        /** Time split of the load for the log line. */
+        public final long readNanos, parseNanos, remapNanos;
+
+        private Loaded(CachedRecipes recipes, String[] uids, long[] hashA, long[] hashB, int[] counts, long readNanos,
+                       long parseNanos, long remapNanos) {
+            this.recipes = recipes;
+            for (int c = 0; c < uids.length; c++) {
+                categoryByUid.put(uids[c], c);
+            }
+            this.hashA = hashA;
+            this.hashB = hashB;
+            this.counts = counts;
+            this.readNanos = readNanos;
+            this.parseNanos = parseNanos;
+            this.remapNanos = remapNanos;
+        }
+
+        /** Takes every category of {@code snapshot} whose hash in {@code current} matches the file. */
+        public ExtractionLoop.Reuse reuse(RecipeSnapshot snapshot, CategoryHashes current) {
+            return (ci, catId, builder, positions) -> {
+                Integer cc = categoryByUid.get(current.uid(ci));
+                if (cc == null || !current.matches(ci, hashA[cc], hashB[cc], counts[cc])) {
+                    return false;
+                }
+                return recipes.addCategory(cc, current.keys(ci), catId, builder, pos -> snapshot.recipeHandle(ci, pos),
+                        positions) >= 0;
+            };
+        }
+
+        /** True if the file holds exactly what the build took from it (nothing read, nothing removed). */
+        public boolean coversExactly(ExtractionStats stats) {
+            return stats.readCategories.isEmpty() && stats.reusedCategories == categoryByUid.size();
+        }
     }
 
     /** Background thread. Returns null on a miss or any problem. */
-    public static @Nullable Cached load(String key, RecipeSnapshot snapshot, HolderLookup.Provider registries) {
+    public static @Nullable Loaded load(String key, ItemVariants variants, HolderLookup.Provider registries) {
         Path file = dir().resolve(key + ".bin");
         if (!Files.isRegularFile(file)) {
             return null;
         }
-        List<ItemStack> variantStacks = new ArrayList<>();
-        int[][] positions = new int[1][];
-        try (InputStream in = Files.newInputStream(file)) {
-            IndexDiskCache.Loaded loaded = IndexDiskCache.read(in, key, (recipes, categories, extra) -> {
-                try {
-                    DataInputStream data = new DataInputStream(new ByteArrayInputStream(extra));
-                    int n = data.readInt();
-                    if (n != recipes.length || categories.length != snapshot.categoryCount()) {
-                        return false;
-                    }
-                    positions[0] = new int[n];
-                    for (int i = 0; i < n; i++) {
-                        positions[0][i] = data.readInt();
-                    }
-                    CompoundTag tag = NbtIo.read(data, NbtAccounter.unlimitedHeap());
-                    ListTag list = tag.getListOrEmpty("variants");
-                    var ops = registries.createSerializationContext(NbtOps.INSTANCE);
-                    for (int i = 0; i < list.size(); i++) {
-                        CompoundTag entry = list.getCompoundOrEmpty(i);
-                        if (entry.contains(UNSAVED)) {
-                            variantStacks.add(ItemStack.EMPTY);
-                            continue;
-                        }
-                        ItemStack stack = ItemStack.CODEC.parse(ops, entry).result().orElse(ItemStack.EMPTY);
-                        if (stack.isEmpty()) {
-                            return false; // an item vanished
-                        }
-                        variantStacks.add(stack);
-                    }
-                    for (int c = 0; c < categories.length; c++) {
-                        categories[c] = snapshot.categoryHandle(c);
-                    }
-                    return true;
-                } catch (IOException | RuntimeException e) {
-                    return false;
-                }
-            });
+        try {
+            long t0 = System.nanoTime();
+            byte[] bytes = Files.readAllBytes(file);
+            long t1 = System.nanoTime();
+            IndexDiskCache.Loaded loaded = IndexDiskCache.read(ByteBuffer.wrap(bytes), key, (r, c, e) -> true);
             if (loaded == null) {
                 return null;
             }
             RecipeIndex idx = loaded.index();
-            for (int c = 0; c < idx.categoryCount(); c++) {
-                if (!snapshot.categoryUid(c).equals(idx.categoryUid[c])) {
+            DataInputStream data = new DataInputStream(new ByteArrayInputStream(loaded.extra()));
+            if (data.readInt() != EXTRA_FORMAT) {
+                return null;
+            }
+            int oldBase = data.readInt();
+            int[] plain = new int[Math.max(0, oldBase)];
+            Arrays.fill(plain, -1);
+            int names = data.readInt();
+            int[] nameIds = new int[names];
+            String[] nameValues = new String[names];
+            for (int i = 0; i < names; i++) {
+                nameIds[i] = data.readInt();
+                nameValues[i] = data.readUTF();
+            }
+            int cats = data.readInt();
+            if (cats != idx.categoryCount()) {
+                return null;
+            }
+            String[] uids = new String[cats];
+            long[] hashA = new long[cats];
+            long[] hashB = new long[cats];
+            int[] counts = new int[cats];
+            for (int c = 0; c < cats; c++) {
+                uids[c] = data.readUTF();
+                hashA[c] = data.readLong();
+                hashB[c] = data.readLong();
+                counts[c] = data.readInt();
+                if (!uids[c].equals(idx.categoryUid[c])) {
                     return null;
                 }
             }
-            for (int r = 0; r < idx.recipeCount; r++) {
-                int c = idx.recipeCategoryId[r];
-                int pos = positions[0][r];
-                if (pos < 0 || pos >= snapshot.recipeCount(c)) {
-                    return null;
-                }
-                idx.recipeHandle[r] = snapshot.recipeHandle(c, pos);
+            int n = data.readInt();
+            if (n != idx.recipeCount) {
+                return null;
             }
-            return new Cached(idx, ItemVariants.restore(variantStacks));
+            int[] positions = new int[n];
+            for (int i = 0; i < n; i++) {
+                positions[i] = data.readInt();
+            }
+            CompoundTag tag = NbtIo.read(data, NbtAccounter.unlimitedHeap());
+            ListTag variantTags = tag.getListOrEmpty("variants");
+            long t2 = System.nanoTime();
+            // item names -> current ids
+            for (int i = 0; i < names; i++) {
+                Identifier rl = Identifier.tryParse(nameValues[i]);
+                if (nameIds[i] >= 0 && nameIds[i] < plain.length && rl != null && BuiltInRegistries.ITEM.containsKey(rl)) {
+                    plain[nameIds[i]] = BuiltInRegistries.ITEM.getId(BuiltInRegistries.ITEM.getValue(rl));
+                }
+            }
+            long t3 = System.nanoTime();
+            // variants are looked up when a category that uses them is taken (CachedRecipes caches
+            // the result); they stay in their saved form (ItemVariants)
+            variants.useSavedForms(registries.createSerializationContext(NbtOps.INSTANCE));
+            IntUnaryOperator remap = old -> {
+                if (old < plain.length) {
+                    return plain[old];
+                }
+                int v = old - plain.length;
+                if (v >= variantTags.size()) {
+                    return -1;
+                }
+                CompoundTag entry = variantTags.getCompoundOrEmpty(v);
+                return entry.contains(UNSAVED) ? variants.reserve() : variants.fromCache(entry); // -1: the item is gone
+            };
+            try {
+                Files.setLastModifiedTime(file, FileTime.fromMillis(System.currentTimeMillis())); // kept by prune
+            } catch (IOException ignored) {
+                // only affects which files prune keeps
+            }
+            return new Loaded(new CachedRecipes(idx, positions, remap), uids, hashA, hashB, counts, t1 - t0, t2 - t1, t3 - t2);
         } catch (IOException | RuntimeException e) {
             if (Diagnostics.ENABLED) {
                 Diagnostics.LOG.warn("[diag] index cache unreadable, rebuilding", e);
@@ -230,13 +278,53 @@ public final class IndexCacheStore {
     }
 
     /** Background thread. Failures are ignored (the cache is an optimization). */
-    public static void save(String key, RecipeIndex index, int[] sourcePositions, ItemVariants variants,
+    public static void save(String key, RecipeIndex index, int[] sourcePositions, ItemVariants variants, CategoryHashes hashes,
                             HolderLookup.Provider registries) {
         try {
             Path dir = dir();
             Files.createDirectories(dir);
             ByteArrayOutputStream extraBytes = new ByteArrayOutputStream();
             DataOutputStream extra = new DataOutputStream(extraBytes);
+            extra.writeInt(EXTRA_FORMAT);
+            // names of the plain item ids the index refers to (variants are written as stacks below)
+            int base = variants.firstId();
+            extra.writeInt(base);
+            boolean[] used = new boolean[base];
+            for (int id : index.ingItemValues) {
+                if (id >= 0 && id < base) {
+                    used[id] = true;
+                }
+            }
+            for (int id : index.recipeResultItem) {
+                if (id >= 0 && id < base) {
+                    used[id] = true;
+                }
+            }
+            int names = 0;
+            for (boolean u : used) {
+                names += u ? 1 : 0;
+            }
+            extra.writeInt(names);
+            for (int id = 0; id < base; id++) {
+                if (used[id]) {
+                    extra.writeInt(id);
+                    extra.writeUTF(BuiltInRegistries.ITEM.getKey(BuiltInRegistries.ITEM.byId(id)).toString());
+                }
+            }
+            // per category of the index its hash (a category whose uid the snapshot has twice never matches)
+            Map<String, Integer> snapshotCategory = new HashMap<>();
+            for (int c = 0; c < hashes.size(); c++) {
+                snapshotCategory.put(hashes.uid(c), c);
+            }
+            extra.writeInt(index.categoryCount());
+            for (int c = 0; c < index.categoryCount(); c++) {
+                Integer sc = snapshotCategory.get(index.categoryUid[c]);
+                boolean usable = sc != null && !hashes.duplicate(sc);
+                extra.writeUTF(index.categoryUid[c]);
+                extra.writeLong(usable ? hashes.hashA(sc) : 0);
+                extra.writeLong(usable ? hashes.hashB(sc) : 0);
+                extra.writeInt(usable ? hashes.count(sc) : -1);
+            }
             extra.writeInt(sourcePositions.length);
             for (int p : sourcePositions) {
                 extra.writeInt(p);
@@ -245,13 +333,16 @@ public final class IndexCacheStore {
             var ops = registries.createSerializationContext(NbtOps.INSTANCE);
             int unsaved = 0;
             String firstUnsaved = null;
-            for (ItemStack s : variants.stacksInOrder()) {
-                Tag encoded;
-                try {
-                    // encodeStart instead of ItemStack.save: no error log, no exception
-                    encoded = ItemStack.CODEC.encodeStart(ops, s).result().orElse(null);
-                } catch (RuntimeException e) {
-                    encoded = null;
+            for (ItemVariants.Entry e : variants.entries()) {
+                Tag encoded = e.form();
+                ItemStack s = e.stack() == null ? ItemStack.EMPTY : e.stack();
+                if (encoded == null && !s.isEmpty()) {
+                    try {
+                        // encodeStart instead of ItemStack.save: no error log, no exception
+                        encoded = ItemStack.CODEC.encodeStart(ops, s).result().orElse(null);
+                    } catch (RuntimeException ex) {
+                        encoded = null;
+                    }
                 }
                 if (encoded == null) {
                     // e.g. an enchanted book built by a mod with a direct (unregistered) enchantment
@@ -260,7 +351,7 @@ public final class IndexCacheStore {
                     CompoundTag placeholder = new CompoundTag();
                     placeholder.putString(UNSAVED, BuiltInRegistries.ITEM.getKey(s.getItem()).toString());
                     encoded = placeholder;
-                    if (unsaved++ == 0) {
+                    if (unsaved++ == 0 && !s.isEmpty()) {
                         firstUnsaved = s.toString() + " " + s.getComponentsPatch();
                     }
                 }
