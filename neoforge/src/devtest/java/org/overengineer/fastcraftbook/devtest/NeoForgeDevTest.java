@@ -61,6 +61,19 @@ final class NeoForgeDevTest implements DevHooks {
         return true;
     }
 
+    /** The test recipe type whose result depends on its ingredients (dev runtime only). */
+    @EventBusSubscriber(modid = "fastcraftbook_devtest", value = Dist.CLIENT) // a mod bus event: NeoForge picks the bus
+    static final class Registration {
+        private Registration() {
+        }
+
+        @SubscribeEvent
+        static void register(net.neoforged.neoforge.registries.RegisterEvent e) {
+            e.register(net.minecraft.core.registries.Registries.RECIPE_SERIALIZER, MaterialVariantRecipe.SERIALIZER_ID,
+                    () -> MaterialVariantRecipe.SERIALIZER);
+        }
+    }
+
     @SubscribeEvent
     static void onScreenInit(ScreenEvent.Init.Post e) {
         DevTest.onScreenInit(e.getScreen());
