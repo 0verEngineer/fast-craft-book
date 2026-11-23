@@ -113,10 +113,11 @@ class DevModsManifestTest {
     void everyEntryHasAnOfficialCoordinateAndItsHashes() throws IOException {
         JsonObject manifest = manifest();
         Properties props = gradleProperties();
-        Map<String, String> byFile = new HashMap<>();
         Map<String, String> byCoordinate = new HashMap<>();
         int entries = 0;
         for (String loader : loaders()) {
+            // per loader (one runtime): the NeoForge and Fabric files of a mod can share a name (REI, Cloth Config on 26.x)
+            Map<String, String> byFile = new HashMap<>();
             JsonObject listed = manifest.getAsJsonObject(loader).getAsJsonObject("groups");
             for (Map.Entry<String, JsonElement> group : listed.entrySet()) {
                 JsonArray list = group.getValue().getAsJsonArray();
@@ -136,7 +137,7 @@ class DevModsManifestTest {
                     String sha256 = e.has("sha256") ? e.get("sha256").getAsString() : "";
                     assertTrue(sha1.matches("[0-9a-f]{40}"), where + ": sha1");
                     assertTrue(sha256.matches("[0-9a-f]{64}"), where + ": sha256");
-                    // one file name, one content; one coordinate, one content
+                    // in one runtime one file name, one content; everywhere one coordinate, one content
                     String before = byFile.putIfAbsent(file, sha256);
                     assertTrue(before == null || before.equals(sha256), where + ": another entry has the file name " + file + " with other content");
                     before = byCoordinate.putIfAbsent(coordinate, sha256);
