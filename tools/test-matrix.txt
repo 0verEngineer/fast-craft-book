@@ -1,0 +1,9 @@
+# The in-game test matrix of this branch (Minecraft 1.21.1), run by tools/test-matrix.sh.
+# <loader> <viewer> [more Gradle arguments]; viewer as for -Pviewer (jei, emi, rei, jei+rei, none, ...)
+neoforge jei
+neoforge rei
+fabric jei
+fabric emi
+fabric rei
+neoforge jei -Pstorage
+fabric jei -Pstorage
