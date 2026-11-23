@@ -38,15 +38,12 @@ upload is skipped.
    use `-alpha.n`, `-beta.n` or `-rc.n` (they become GitHub pre-releases and CurseForge alpha/beta files).
 2. Put the changes into a section `## [<mod_version>] - <yyyy-mm-dd>` at the top of `CHANGELOG.md`
    on every branch; it becomes the release notes.
-3. Run the checks locally on every branch, including what CI cannot run (the commands below are
-   `master`'s; `1.20.1` has `forge` instead of `neoforge`, the other branches have their own viewer list):
+3. Run the checks locally on every branch, including what CI cannot run (the same commands on every
+   branch; each branch lists its loaders, viewers and `-Pstorage` runs in `tools/test-matrix.txt`):
    ```
    ./gradlew build releaseNotes            # unit tests, jar check, release notes
-   ./gradlew :neoforge:runTestClient       # in-game scenario on NeoForge, must end with RESULT OK
-   ./gradlew :fabric:runTestClient         # the same on Fabric (run-test-fabric/fcb-devtest.log)
-   ./gradlew :neoforge:runTestClient -Pstorage   # with AE2, Refined Storage, QIO, Sophisticated (needs devmods/storage)
-   ./gradlew :fabric:runTestClient -Pstorage     # with Refined Storage (the only one with a Fabric build)
-   # and with the other viewers: -Pviewer=emi, rei, jei+emi, jei+rei, none
+   tools/test-matrix.sh --no-build         # every in-game combination of tools/test-matrix.txt, one after the other;
+                                           # build/test-matrix/summary.txt, every run must end with RESULT OK
    ```
 4. Commit and push all branches, then tag each branch with its Minecraft version and push the tags:
    ```
