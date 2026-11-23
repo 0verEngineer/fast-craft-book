@@ -1,0 +1,10 @@
+# The in-game test matrix of this branch (Minecraft 1.20.1), run by tools/test-matrix.sh.
+# <loader> <viewer> [more Gradle arguments]; viewer as for -Pviewer (jei, emi, rei, jei+rei, none, ...)
+# EMI is tested on Fabric only (its mixins do not apply in the Forge dev runtime).
+forge jei
+forge rei
+fabric jei
+fabric emi
+fabric rei
+forge jei -Pstorage
+fabric jei -Pstorage
