@@ -163,6 +163,11 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
   ideally show that the check fails without it.
 - The test inventory has only ~2 free slots; `give` more item types and later steps (instant
   craft) fail because results cannot be moved. Clear what you give.
+- Server-side steps (`cmd`, `openBlock`, the storage and machine slot tests' server calls) go
+  through `DevTest.onServer`, which runs them once the server has handled every packet the client
+  sent before (a tag command is the barrier). A plain `server.execute` can overtake a close the
+  client just sent: the close then closes the menu the step opened, or the step's inventory changes
+  go out for the closed menu and the client never gets them.
 - Config changes inside the scenario: set them after the checks that depend on the old value
   (`FastCraftBookConfig.set` saves and triggers an invalidate). Do not click in the same step as a
   config change: the list is gone until the next frame.

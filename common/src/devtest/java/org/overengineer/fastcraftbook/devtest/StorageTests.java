@@ -2,7 +2,6 @@ package org.overengineer.fastcraftbook.devtest;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -39,14 +38,7 @@ final class StorageTests {
     }
 
     private static void server(Minecraft mc, BiConsumer<ServerPlayer, ServerLevel> action) {
-        MinecraftServer server = mc.getSingleplayerServer();
-        if (server == null) {
-            throw new IllegalStateException("no integrated server");
-        }
-        server.execute(() -> {
-            ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-            action.accept(p, p.serverLevel());
-        });
+        DevTest.onServer(mc, p -> action.accept(p, p.serverLevel()));
     }
 
     private static void network(Scenario s, Supplier<TestNetwork> factory) {

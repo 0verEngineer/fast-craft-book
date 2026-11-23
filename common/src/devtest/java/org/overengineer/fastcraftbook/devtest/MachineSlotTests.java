@@ -3,7 +3,6 @@ package org.overengineer.fastcraftbook.devtest;
 import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -111,10 +110,6 @@ final class MachineSlotTests {
 
     private static void server(net.minecraft.client.Minecraft mc,
                                java.util.function.BiConsumer<net.minecraft.server.level.ServerLevel, BlockPos> action) {
-        MinecraftServer server = mc.getSingleplayerServer();
-        server.execute(() -> {
-            var p = server.getPlayerList().getPlayers().getFirst();
-            action.accept(p.serverLevel(), p.blockPosition().offset(DX, 0, 2));
-        });
+        DevTest.onServer(mc, p -> action.accept(p.serverLevel(), p.blockPosition().offset(DX, 0, 2)));
     }
 }
