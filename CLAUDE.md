@@ -79,7 +79,23 @@ polishing.** `open.wall` includes JEI and other mods and is not our target; `ope
 ./gradlew runTestClient              # automated in-game scenario (see below)
 ./gradlew runTestClient -Psynthetic=280000   # same with synthetic JEI recipes (pack-sized load)
 ./gradlew releaseNotes               # top CHANGELOG section -> build/release-notes.md
+tools/test-matrix.sh [--no-build] [filter]   # build + the branch's in-game matrix (tools/test-matrix.txt)
 ```
+
+Everything the tests need comes from the repository and official sources (README, "Running the
+tests"): a fresh clone runs the whole matrix without anything copied by hand. Keep it that way.
+
+- **Every mod of the dev runtime goes into `gradle/dev-mods.json`** (per loader and group: `base`,
+  each viewer, `storage`, `storage-<viewer>`), with its coordinate on Modrinth Maven, CurseMaven or
+  the author's maven and its hashes (`python -I tools/devmods/update_manifest.py` fills them in after
+  a version change). The loader builds add runtime mods only through `rootProject.ext.devMods`
+  (`gradle/dev-mods.gradle`, the same file on every branch); `verifyDevMods` checks the hashes before
+  every run. No local jar folders, no jars in the repository, no mirrors. A group that cannot be
+  tested on a branch (no build of the mod for that version) is a `gaps` entry with the reason.
+  `DevModsManifestTest` checks all of this headless.
+- New flags that switch on mods get a group in `devModsGroups` (dev-mods.gradle) and the test.
+- The matrix of a branch is `tools/test-matrix.txt`; add a combination there when a new runtime
+  setup (viewer, storage, flag) is supported.
 
 Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
 
@@ -101,9 +117,10 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
   `emi-xplat`, REI api); only REI's `@REIPluginClient` class is NeoForge-specific
   (`neoforge/ReiIntegration`). The storage adapters import NeoForge-only mods and live in
   `neoforge/compat`.
-- Dev runtime mods are added with `localRuntime`, not `modLocalRuntime`: NeoForge 1.21 mods are in
-  Mojang names already, Loom's mod remapping undid JEI's relocated packages, and FML unpacks
-  nested jars (jar-in-jar) itself only for unremapped mods.
+- Dev runtime mods (from `gradle/dev-mods.json`) go into `localRuntime` on NeoForge, not
+  `modLocalRuntime`: NeoForge 1.21 mods are in Mojang names already, Loom's mod remapping undid
+  JEI's relocated packages, and FML unpacks nested jars (jar-in-jar) itself only for unremapped mods.
+  Fabric remaps them (`modLocalRuntime`) and needs the nested libraries listed too.
 - The release jars are each loader's `remapJar` (shadow of common + the loader module), named
   `fast-craft-book-<loader>-<mc>-<version>.jar` and written to the root `build/libs`. The shared
   `verifyReleaseJar` and the `runTestClient` watchdog are functions in the root `build.gradle`.
@@ -154,11 +171,13 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
   with server-side calls, fills it with one stack of every item (the barrel: until full), opens
   the terminal by a server-side right click, checks counting, transfer, instant craft and that
   the book follows a change in the network, and logs the performance with ~2,600 network item
-  types. `-PstorageOnly=<name>` runs one of them. It needs
-  `devmods/storage/ae2jeiintegration-*.jar` (no public maven; copy it from a pack instance).
+  types. `-PstorageOnly=<name>` runs one of them. AE2's JEI transfer handlers come from AE2 JEI
+  Integration (CurseMaven, group `storage-jei` of `gradle/dev-mods.json`).
   Classes that import a storage mod must only be loaded when the mod is present.
-- The test world is kept between runs; `TestNetwork.clear` removes what the previous run's
-  blocks drop, otherwise the player picks it up and later steps fail on a full inventory.
+- Every run starts with a new test world: `runTestClient` deletes `saves/fcb-test` first (root
+  `build.gradle`, next to the watchdog); `-PkeepWorld` keeps the previous one. `TestNetwork.clear`
+  still removes what earlier steps' blocks drop (and leftovers with `-PkeepWorld`), otherwise the
+  player picks it up and later steps fail on a full inventory.
 - `-Pviewer=jei|emi|rei|jei+emi|jei+rei|none` picks the recipe viewers in the dev runtime (default
   jei; with -Pstorage the storage mods' matching integrations come along). The scenario adapts:
   JEI-only checks are skipped without a JEI index, `ViewerTests` checks AUTO's choice and, with
@@ -176,7 +195,10 @@ The real numbers only come from the real pack: the jar is copied into the pack i
 game started with `-Dfastcraftbook.diag=true`, ideally logging in twice (build, then cache
 load). The log lines to look for are listed in the README: the index line in `latest.log`, the
 timings and other debug lines in `logs/fastcraftbook-debug.log`. If you cannot run the pack, ask for
-the log lines instead of guessing.
+the log lines instead of guessing. `tools/packtest/` (README there) has the driver mod and the
+scripts for an unattended login in a copy of a PolyMC instance, window kept off the primary monitor;
+the copies, jars and results live in the git-ignored `packtest/`. Never run it on the original
+instance.
 
 ## Storage networks (`compat/`)
 

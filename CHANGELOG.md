@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+
+### Development: the tests run from a fresh clone
+
+Nothing changes in the game. For people building the mod: the in-game tests needed one jar that had
+to be copied by hand from a modpack (AE2 JEI Integration for the storage test), and the test world was
+kept between runs, so a result could depend on what earlier runs left in it. Now everything the tests
+need comes from the repository and official sources:
+
+- The mods of the in-game test runtime are listed in `gradle/dev-mods.json` with their coordinate on
+  Modrinth Maven, CurseMaven or the author's maven and their SHA-1 and SHA-256; Gradle downloads them
+  on the first run, a file that does not match its hash stops the run. AE2 JEI Integration comes from
+  CurseMaven. A headless test checks that every test flag's mods are in the list.
+- Every in-game run starts with a new test world (`-PkeepWorld` keeps the previous one).
+- `tools/test-matrix.sh` runs the branch's whole in-game matrix one run after the other and writes a
+  summary; the tooling for tests in a real modpack is in `tools/packtest/`.
+
 ## [0.2.3-beta.1] - 2026-11-23
 
 ### Sort button
