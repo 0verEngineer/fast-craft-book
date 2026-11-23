@@ -22,3 +22,6 @@ build/
 Thumbs.db
 /run-test/
 /run-test-fabric/
+
+# real-pack tests: instance copies, jars and results (tools/packtest/README.md)
+/packtest/
