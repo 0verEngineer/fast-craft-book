@@ -22,6 +22,3 @@ build/
 Thumbs.db
 /run-test/
 /run-test-fabric/
-
-# local mod jars for the in-game test (see CLAUDE.md)
-/devmods/
