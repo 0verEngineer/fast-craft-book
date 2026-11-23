@@ -28,12 +28,22 @@ final class AssembleTests {
             cmd(mc, "clear @p");
             cmd(mc, "give @p minecraft:cobblestone 2");
         });
-        // only what the test needs: cobblestone, and no other stone the recipe takes and no shard yet (the client's
-        // view of the inventory can lag after the order test's screen was closed: seen with 18 cobblestone on 26.x)
+        // exactly the given cobblestone and nothing else: 18 cobblestone here (16 left over from the order test) was
+        // a server task that ran before the order test's close had reached the server (see DevTest.onServer)
+        int[] waited = {0};
         s.step("assemble: inventory arrived", 200, mc -> {
             var inv = mc.player.getInventory();
-            return inv.countItem(Items.COBBLESTONE) >= 2 && inv.countItem(Items.AMETHYST_SHARD) == 0
-                    && inv.countItem(Items.STONE_BRICKS) == 0 && inv.countItem(Items.GRANITE) == 0;
+            int stacks = 0;
+            for (int i = 0; i < inv.getContainerSize(); i++) {
+                stacks += inv.getItem(i).isEmpty() ? 0 : 1;
+            }
+            boolean ok = stacks == 1 && inv.countItem(Items.COBBLESTONE) == 2;
+            if (!ok && ++waited[0] == 150) {
+                var server = mc.getSingleplayerServer();
+                s.log("  assemble: still waiting, client:" + contents(inv) + " server:"
+                        + contents(server.getPlayerList().getPlayers().get(0).getInventory()));
+            }
+            return ok;
         });
         s.sleep(5);
         s.run("assemble: open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
@@ -55,7 +65,7 @@ final class AssembleTests {
             s.check(shown.is(Items.STONE_BRICK_WALL), "not craftable: the book shows the example result (" + shown + ")");
             cmd(mc, "give @p minecraft:amethyst_shard 2");
         });
-        s.step("assemble: shard arrived", 100, mc -> mc.player.getInventory().countItem(Items.AMETHYST_SHARD) >= 1);
+        s.step("assemble: shard arrived", 100, mc -> mc.player.getInventory().countItem(Items.AMETHYST_SHARD) == 2);
         s.sleep(5);
         int[] position = {-1};
         s.run("assemble: craftable shows the real result", mc -> {
@@ -89,6 +99,17 @@ final class AssembleTests {
             cmd(mc, "clear @p");
         });
         s.sleep(5);
+    }
+
+    private static String contents(net.minecraft.world.Container inv) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack st = inv.getItem(i);
+            if (!st.isEmpty()) {
+                sb.append(' ').append(i).append('=').append(st.getCount()).append(BuiltInRegistries.ITEM.getKey(st.getItem()).getPath());
+            }
+        }
+        return sb.toString();
     }
 
     private static int find(RecipeIndex idx) {
