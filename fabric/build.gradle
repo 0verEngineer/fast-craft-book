@@ -27,9 +27,6 @@ sourceSets {
     }
 }
 
-// -Pviewer: recipe viewers in the dev runtime, '+'-separated (jei, emi, rei; none = without any)
-def viewers = providers.gradleProperty('viewer').getOrElse('jei').split('\\+') as List
-
 configurations {
     common {
         canBeResolved = true
@@ -45,7 +42,6 @@ configurations {
     devtestCompileClasspath.extendsFrom compileClasspath
     devtestRuntimeClasspath.extendsFrom runtimeClasspath
 }
-
 
 loom {
     runs {
@@ -91,31 +87,17 @@ dependencies {
     compileOnly "maven.modrinth:cloth-config:${clothconfig_fabric_modrinth_version}"
     devtestCompileOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
     devtestCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
-    if (viewers.contains('jei')) {
-        localRuntime "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
-        // JEI's nested config library (Loom's dev runtime does not load jar-in-jar of dependencies)
-        localRuntime "net.mezzdev.config:mezz_config-${minecraft_version}-fabric:${mezzconfig_version}"
-    }
-    if (viewers.contains('rei')) {
-        localRuntime "maven.modrinth:rei:${rei_fabric_modrinth_version}"
-        localRuntime "maven.modrinth:architectury-api:${architectury_fabric_modrinth_version}"
-        localRuntime "maven.modrinth:cloth-config:${clothconfig_fabric_modrinth_version}"
-        // Cloth Config's nested math library (Loom's dev runtime does not load jar-in-jar of dependencies)
-        localRuntime "me.shedaniel.cloth:basic-math:${clothmath_version}"
-    }
-    localRuntime "maven.modrinth:modmenu:${modmenu_modrinth_version}"
     // Storage: of AE2, Refined Storage, Mekanism and Sophisticated only Refined Storage has a Fabric build
     compileOnly "maven.modrinth:refined-storage:${refinedstorage_fabric_modrinth_version}"
     compileOnly 'org.apiguardian:apiguardian-api:1.1.2'
     devtestCompileOnly "maven.modrinth:refined-storage:${refinedstorage_fabric_modrinth_version}"
     devtestCompileOnly 'org.apiguardian:apiguardian-api:1.1.2'
-    if (providers.gradleProperty('storage').isPresent()) {
-        localRuntime "maven.modrinth:refined-storage:${refinedstorage_fabric_modrinth_version}"
-        if (viewers.contains('jei')) {
-            localRuntime "maven.modrinth:refined-storage-jei-integration:${refinedstorage_jei_fabric_modrinth_version}"
-        }
-    }
+    // -Pstorage: the storage mods and their viewer integrations are the groups storage* of gradle/dev-mods.json
 }
+
+// Mods in the dev runtime (-Pviewer, -Pstorage): gradle/dev-mods.json, pinned by hash (gradle/dev-mods.gradle).
+// 26.x needs no remapping (localRuntime). Not transitive, and the dev runtime does not load jar-in-jar of dependencies: every jar, nested libraries included, is listed.
+rootProject.ext.devMods(project, 'localRuntime')
 
 def replaceProperties = [
         mod_id     : mod_id,
@@ -145,7 +127,6 @@ tasks.named('shadowJar').configure {
     }
     from(rootProject.file('LICENSE')) { rename { "LICENSE_${mod_id}" } }
 }
-
 
 tasks.named('jar', Jar).configure {
     archiveClassifier = 'dev'

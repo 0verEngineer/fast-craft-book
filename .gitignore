@@ -23,5 +23,5 @@ Thumbs.db
 /run-test/
 /run-test-fabric/
 
-# local mod jars for the in-game test (see CLAUDE.md)
-/devmods/
+# real-pack tests: instance copies, jars and results (tools/packtest/README.md)
+/packtest/

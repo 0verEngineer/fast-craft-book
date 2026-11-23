@@ -234,14 +234,43 @@ This is the `26.1.2` branch: Minecraft 26.1.2, NeoForge and Fabric (Java 25). Th
 ```
 
 `-Pstorage` loads AE2, GuideME, Refined Storage and its JEI integration, Sophisticated Core and
-Sophisticated Storage from the Modrinth maven (Mekanism has no 26.1.2 build). AE2's JEI transfer
-works on 26.1.2 without the separate `ae2jeiintegration` jar that 1.21.1 needs.
+Sophisticated Storage from Modrinth Maven (Mekanism has no 26.1.2 build), on Fabric Refined Storage
+and its JEI integration. AE2 brings its JEI transfer itself on 26.1.2.
 
 `runTestClient` creates a flat test world, opens a crafting table, the inventory, a furnace,
 a brewing stand and a smithing table, clicks recipes through the loader's event path, checks
 the results, takes screenshots (`run-test/screenshots/`) and quits. The test harness is a dev-only
 mod: the loader-neutral part in `common/src/devtest`, the loader glue in `neoforge/src/devtest` and
 `fabric/src/devtest`. It is never part of the release jars.
+
+### Running the tests
+
+Everything the tests need comes from the repository and official sources; after a `git clone`
+nothing has to be copied by hand. You need a JDK (17 or newer) to start Gradle (the build fetches the
+Java toolchain it compiles with) and, for the in-game test, a desktop with a GPU (it does not run in CI).
+
+```
+git clone https://github.com/0verEngineer/fast-craft-book.git && cd fast-craft-book
+./gradlew build                              # jars, headless tests, release jar check
+./gradlew :neoforge:runTestClient            # one in-game run (see the flags above)
+tools/test-matrix.sh                         # build + every combination of tools/test-matrix.txt (Git Bash on Windows)
+tools/test-matrix.sh --no-build fabric       # only the Fabric combinations
+```
+
+- The mods of the in-game runtime (recipe viewers, storage mods, their libraries) are listed in
+  `gradle/dev-mods.json` with their Maven coordinate on Modrinth Maven, CurseMaven or the author's
+  maven, and their size, SHA-1 and SHA-256. They are downloaded by Gradle on the first run that
+  needs them (`verifyDevMods`, before `runClient` and `runTestClient`) and are never part of this
+  repository, of CI artifacts or of the release. A file that does not match its hash stops the run.
+  After that first run `--offline` works. A plain `./gradlew build` downloads none of the storage
+  mods.
+- Every run starts with a new test world (`run-test/saves/fcb-test`); `-PkeepWorld` keeps the one of
+  the previous run, e.g. to look into a failure.
+- `tools/test-matrix.sh` writes `build/test-matrix/summary.txt` (PASS count and `RESULT` per
+  combination) and the logs of every run; exit code 0 only when every run ended with `RESULT OK`.
+- Changing a version in `gradle.properties` of a mod in the dev runtime: run
+  `python -I tools/devmods/update_manifest.py` to update the hashes (`--check` compares only).
+- Tests in a real modpack are not part of the suite; the tooling for them is in `tools/packtest/`.
 
 ## Layout
 
