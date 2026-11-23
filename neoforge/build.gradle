@@ -20,10 +20,6 @@ sourceSets {
     }
 }
 
-// -Pviewer: recipe viewers in the dev runtime, '+'-separated (jei, emi, rei; none = without any).
-// Default jei. The in-game test adapts to what is loaded.
-def viewers = providers.gradleProperty('viewer').getOrElse('jei').split('\\+') as List
-
 configurations {
     common {
         canBeResolved = true
@@ -41,7 +37,6 @@ configurations {
     devtestCompileClasspath.extendsFrom compileClasspath
     devtestRuntimeClasspath.extendsFrom runtimeClasspath
 }
-
 
 loom {
     runs {
@@ -86,14 +81,6 @@ loom {
 // of "fastcraftbook", which already has every folder it needs.
 loom.mods.removeIf { it.name == 'main' }
 
-// Mods in the dev runtime. NeoForge 1.21 mods are in Mojang names already, like the dev runtime, so
-// they go in as they are (localRuntime): Loom's mod remapping would undo JEI's relocated packages, and
-// FML unpacks their nested jars (META-INF/jarjar) itself. Not transitive: the nested jars are the
-// libraries a mod was built with (JEI's Maven POM would add an unrelocated mezz_config).
-def devMod = { String notation ->
-    dependencies.add('localRuntime', notation) { transitive = false }
-}
-
 dependencies {
     neoForge "net.neoforged:neoforge:${neoforge_version}"
 
@@ -106,14 +93,6 @@ dependencies {
     compileOnly "maven.modrinth:rei:${rei_modrinth_version}"
     compileOnly "maven.modrinth:architectury-api:${architectury_modrinth_version}"
     compileOnly "maven.modrinth:cloth-config:${clothconfig_modrinth_version}"
-    if (viewers.contains('jei')) {
-        devMod("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}")
-    }
-    if (viewers.contains('rei')) {
-        devMod("maven.modrinth:rei:${rei_modrinth_version}")
-        devMod("maven.modrinth:architectury-api:${architectury_modrinth_version}")
-        devMod("maven.modrinth:cloth-config:${clothconfig_modrinth_version}")
-    }
 
     // Storage (neoforge/compat): AE2 and Sophisticated have 26.2 builds; Refined Storage only 26.1.2, Mekanism none
     compileOnly "maven.modrinth:ae2:${ae2_modrinth_version}"
@@ -127,15 +106,12 @@ dependencies {
     devtestCompileOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
     devtestCompileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     devtestCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
-    if (providers.gradleProperty('storage').isPresent()) {
-        devMod("maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}")
-        devMod("maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}")
-        devMod("maven.modrinth:ae2:${ae2_modrinth_version}")
-        devMod("maven.modrinth:guideme:${guideme_modrinth_version}")
-        // Refined Storage: no 26.2 build (the adapter is compiled against 26.1.2's)
-    }
+    // -Pstorage: the storage mods and their viewer integrations are the groups storage* of gradle/dev-mods.json
 }
 
+// Mods in the dev runtime (-Pviewer, -Pstorage): gradle/dev-mods.json, pinned by hash (gradle/dev-mods.gradle).
+// NeoForge mods are in Mojang names like the dev runtime, so they go in unremapped (localRuntime); FML unpacks their nested jars. Not transitive: every jar is listed.
+rootProject.ext.devMods(project, 'localRuntime')
 
 def replaceProperties = [
         mod_id         : mod_id,
@@ -169,7 +145,6 @@ tasks.named('shadowJar').configure {
     // MIT: the licence text goes into the jar
     from(rootProject.file('LICENSE')) { rename { "LICENSE_${mod_id}" } }
 }
-
 
 tasks.named('jar', Jar).configure {
     archiveClassifier = 'dev'
