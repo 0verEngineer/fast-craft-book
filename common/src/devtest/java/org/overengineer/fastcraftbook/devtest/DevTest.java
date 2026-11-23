@@ -85,6 +85,7 @@ public final class DevTest {
             GameRules rules = new GameRules();
             rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
             rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+            rules.getRule(GameRules.RULE_SENDCOMMANDFEEDBACK).set(false, null); // barrier commands, see onServer
             LevelSettings settings = new LevelSettings(WORLD, GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, rules,
                     WorldDataConfiguration.DEFAULT);
             mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(1L, false, false),
@@ -138,6 +139,7 @@ public final class DevTest {
         if (scenario != null) {
             pinHover(mc);
             scenario.tick(mc);
+            flushServerTasks(mc);
         }
     }
 
@@ -150,31 +152,18 @@ public final class DevTest {
      */
     static void closeContainer(Minecraft mc) {
         mc.player.closeContainer();
-        MinecraftServer server = mc.getSingleplayerServer();
-        if (server != null) {
-            server.execute(() -> server.getPlayerList().getPlayers().forEach(p -> p.closeContainer()));
-        }
+        onServer(mc, p -> p.closeContainer());
     }
 
     static void cmd(Minecraft mc, String command) {
         MinecraftServer server = mc.getSingleplayerServer();
-        if (server == null) {
-            throw new IllegalStateException("no integrated server");
-        }
-        server.execute(() -> server.getCommands().performPrefixedCommand(
+        onServer(mc, p -> server.getCommands().performPrefixedCommand(
                 server.createCommandSourceStack().withSuppressedOutput(), command));
     }
 
     /** Places a block next to the player on the server and opens its menu. */
     static void openBlock(Minecraft mc, net.minecraft.world.level.block.Block block, int dx) {
-        MinecraftServer server = mc.getSingleplayerServer();
-        if (server == null) {
-            throw new IllegalStateException("no integrated server");
-        }
-        // A close the client sent just before may not have reached the server yet; it would close the new
-        // menu there, and transfers would then go to the inventory menu. Wait for it first.
-        whenServerClosed(server, mc.player.containerMenu == mc.player.inventoryMenu, 40, () -> {
-            net.minecraft.server.level.ServerPlayer p = server.getPlayerList().getPlayers().get(0);
+        onServer(mc, p -> {
             net.minecraft.server.level.ServerLevel level = p.serverLevel();
             net.minecraft.core.BlockPos pos = p.blockPosition().offset(dx, 0, 2);
             level.setBlockAndUpdate(pos, block.defaultBlockState());
@@ -188,18 +177,81 @@ public final class DevTest {
         });
     }
 
-    private static void whenServerClosed(MinecraftServer server, boolean clientClosed, int tries, Runnable task) {
-        server.execute(() -> {
-            net.minecraft.server.level.ServerPlayer p = server.getPlayerList().getPlayers().get(0);
-            if (clientClosed && p.containerMenu != p.inventoryMenu && tries > 0) {
-                java.util.concurrent.CompletableFuture.delayedExecutor(50, java.util.concurrent.TimeUnit.MILLISECONDS)
-                        .execute(() -> whenServerClosed(server, true, tries - 1, task));
-                return;
-            }
-            task.run();
+    private static int syncCount;
+    private static final java.util.List<java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>> serverTasks =
+            new java.util.ArrayList<>();
+    private static java.util.concurrent.CompletableFuture<Void> serverChain =
+            java.util.concurrent.CompletableFuture.completedFuture(null);
+
+    /**
+     * Runs a task on the integrated server after the server has handled every packet the client sent
+     * before, in call order. A plain {@code server.execute} can overtake a packet still on its way:
+     * a close sent just before then closed the menu the task had opened (the furnace transfer went
+     * nowhere, seen with REI, whose transfer runs on the server), or the task changed the inventory
+     * while the server still had the closed menu open, and the updates went out for that menu, which
+     * the client drops; the server then took them as known and never sent them again (the inventory
+     * stayed stale until the next menu opened, seen on 1.21.11 and 26.x). The barrier is a command
+     * packet that tags the player: the server handles packets in order, so once the tag is there,
+     * everything sent before it is handled. The tasks of one
+     * client tick share one barrier, sent at the end of the tick ({@link #flushServerTasks}). Command
+     * feedback is off in the test world.
+     */
+    static void onServer(Minecraft mc, java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> task) {
+        if (mc.getSingleplayerServer() == null) {
+            throw new IllegalStateException("no integrated server");
+        }
+        serverTasks.add(task);
+    }
+
+    /** End of the client tick: the server tasks of this tick go out behind one barrier. */
+    private static void flushServerTasks(Minecraft mc) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (serverTasks.isEmpty() || server == null || mc.player == null) {
+            return;
+        }
+        java.util.List<java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>> tasks = java.util.List.copyOf(serverTasks);
+        serverTasks.clear();
+        String tag = "fcb_sync_" + ++syncCount;
+        mc.player.connection.sendCommand("tag @s add " + tag);
+        serverChain = serverChain.thenCompose(v -> {
+            java.util.concurrent.CompletableFuture<Void> done = new java.util.concurrent.CompletableFuture<>();
+            whenTagged(server, tag, 100, tasks, done);
+            return done;
         });
     }
 
+    private static void whenTagged(MinecraftServer server, String tag, int tries,
+                                   java.util.List<java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>> tasks,
+                                   java.util.concurrent.CompletableFuture<Void> done) {
+        server.execute(() -> {
+            net.minecraft.server.level.ServerPlayer p = server.getPlayerList().getPlayers().get(0);
+            if (!p.getTags().contains(tag) && tries > 0) {
+                java.util.concurrent.CompletableFuture.delayedExecutor(20, java.util.concurrent.TimeUnit.MILLISECONDS)
+                        .execute(() -> whenTagged(server, tag, tries - 1, tasks, done));
+                return;
+            }
+            if (!p.removeTag(tag)) {
+                Diagnostics.LOG.warn("[devtest] server barrier {} did not arrive, running the tasks anyway", tag);
+            }
+            runAll(p, tasks, done);
+        });
+    }
+
+    private static void runAll(net.minecraft.server.level.ServerPlayer p,
+                               java.util.List<java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>> tasks,
+                               java.util.concurrent.CompletableFuture<Void> done) {
+        try {
+            for (var task : tasks) {
+                try {
+                    task.accept(p);
+                } catch (RuntimeException e) {
+                    Diagnostics.LOG.error("[devtest] server task failed", e);
+                }
+            }
+        } finally {
+            done.complete(null);
+        }
+    }
     // the GUI position the scenario hovers; kept until the next hover, see pinHover
     private static double[] hoverPos;
     static int hoverRestored;
