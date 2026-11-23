@@ -269,6 +269,9 @@ shows a hint and the log one warning line.
   `EmiRecipeFiller` / `EmiReloadManager` (no public API for them).
 - With EMI installed, JEI's runtime never reaches JEI plugins (EMI loads them itself, "JEMI"),
   so EMI is the source then even under AUTO.
+- 1.21.11 and the 26.x branches have no EMI backend (no EMI build for them yet). Bringing EMI to a
+  port branch must start from `master`'s `viewer/emi/` code, not from an older copy: it contains
+  fixes made since, such as the brewing amounts (each brewing input counts once).
 - Stations: a category belongs to a station if the viewer has a handler for (screen, category);
   EMI and REI decide per recipe, so a spread sample of each category is asked
   (`RecipeViewer.samplePositions`). Brewing stand and smithing table also work without a handler
