@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+### Development: in-game test races
+
+Nothing changes in the game. Two intermittent failures of the in-game test were races in the test
+itself, not in the mod: the test ran its server-side steps (commands, opening a block) directly on
+the integrated server, so they could overtake a close the client had just sent. The close then
+closed the furnace the test had opened on the server ("furnace input slot filled by transfer" failed
+with REI, whose transfer runs on the server), or a command changed the inventory while the server
+still had the closed crafting table open; those updates went out for the closed menu, the client
+dropped them and the server never sent them again (the client kept 16 cobblestone that were gone).
+Server-side steps now wait until the server has handled everything the client sent before them, and
+the test logs when the client and the server have different menus open.
+
 ## [0.2.4-beta.1] - 2026-11-23
 
 ### Development: the tests run from a fresh clone

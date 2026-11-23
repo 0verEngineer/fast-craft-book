@@ -39,6 +39,7 @@ final class Scenarios {
         s.run("reset", mc -> {
             cmd(mc, "gamerule advance_time false");
             cmd(mc, "gamerule spawn_mobs false");
+            cmd(mc, "gamerule send_command_feedback false"); // barrier commands, see DevTest.onServer
             cmd(mc, "clear @p");
             FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
             FastCraftBookConfig.set(FastCraftBookConfig.CRAFTABLE_ONLY_ENABLED, false);
