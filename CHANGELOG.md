@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.4-beta.1] - 2026-11-23
 
 ### Brewing with EMI
 
