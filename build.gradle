@@ -203,12 +203,22 @@ ext.verifyReleaseJar = { Project p, String descriptor ->
 // loading), the loader shows an error screen and never reaches the test, so the run would hang
 // until killed by hand. While the game starts, watch its log; on a loading error (or no test
 // start within 5 minutes) write RESULT STARTUP FAILURE into fcb-devtest.log and stop the game.
-
+//
+// Fresh test world: every run starts with a new world (DevTest.WORLD, saves/fcb-test), so a run does not depend on
+// what earlier runs left in it (blocks, dropped items, a full inventory). -PkeepWorld keeps the previous one (to look
+// into a failure); the world of the last run stays until the next run starts.
 ext.devtestWatchdog = { Project p, String runDir ->
     def log = rootProject.file("${runDir}/logs/latest.log")
     def result = rootProject.file("${runDir}/fcb-devtest.log")
-
+    def world = rootProject.file("${runDir}/saves/fcb-test")
+    def keepWorld = providers.gradleProperty('keepWorld').isPresent()
     p.tasks.matching { it.name == 'runTestClient' }.configureEach { task ->
+        task.doFirst {
+            if (!keepWorld && world.exists()) {
+                if (!world.deleteDir()) throw new GradleException("runTestClient: could not delete the old test world ${world}")
+                logger.lifecycle("runTestClient: deleted the old test world ${world} (-PkeepWorld keeps it)")
+            }
+        }
         task.doFirst {
             long started = System.currentTimeMillis()
             def markers = ['Error during pre-loading phase', 'Missing or unsupported mandatory dependencies',
