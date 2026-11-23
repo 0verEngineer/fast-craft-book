@@ -144,7 +144,7 @@ final class EmiRecipeExtractor {
 
         // Path 3
         try {
-            RecipeInput in = fromEmi(recipe, catId, key, fits2, fits3);
+            RecipeInput in = fromEmi(recipe, catId, key, fits2, fits3, BREWING.equals(category.getId()));
             if (in != null) {
                 stats.path3++;
             }
@@ -161,7 +161,14 @@ final class EmiRecipeExtractor {
         return inputs.input(catId, new int[][]{null}, new boolean[]{true}, null, result, key, recipe, fits2, fits3, true);
     }
 
-    private @Nullable RecipeInput fromEmi(EmiRecipe recipe, int catId, String key, boolean fits2, boolean fits3) {
+    private static final ResourceLocation BREWING = new ResourceLocation("brewing");
+
+    /**
+     * @param brewing EMI's brewing recipes ask for three bottles (the stand shows three), but the
+     *                stand brews with one: every input counts once, like JEI's brewing slots
+     */
+    private @Nullable RecipeInput fromEmi(EmiRecipe recipe, int catId, String key, boolean fits2, boolean fits3,
+                                          boolean brewing) {
         List<int[]> slots = new ArrayList<>();
         List<Boolean> always = new ArrayList<>();
         List<Integer> amounts = new ArrayList<>();
@@ -185,7 +192,7 @@ final class EmiRecipeExtractor {
             ids = java.util.Arrays.copyOf(ids, n);
             slots.add(ids);
             always.add(nonItem || n == 0);
-            amounts.add((int) Math.max(1, Math.min(Integer.MAX_VALUE, ing.getAmount())));
+            amounts.add(brewing ? 1 : (int) Math.max(1, Math.min(Integer.MAX_VALUE, ing.getAmount())));
         }
         ItemStack result = ItemStack.EMPTY;
         for (EmiStack out : recipe.getOutputs()) {

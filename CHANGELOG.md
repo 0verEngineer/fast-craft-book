@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Brewing with EMI
+
+- With EMI as the recipe source, a brewing recipe counted as craftable only with three bottles in
+  the inventory (EMI's brewing recipes show three), so with one water bottle and a nether wart the
+  awkward potion was not marked craftable at the brewing stand. The stand brews with one bottle;
+  every input of a brewing recipe now counts once, as with JEI. The index cache is built once anew.
+  (Found by the in-game test once it started from a new world: the old test world had bottles left
+  in its brewing stand.)
+
 ### Development: the tests run from a fresh clone
 
 Nothing changes in the game. For people building the mod: the test world was kept between runs, so
