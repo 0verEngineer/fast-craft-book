@@ -1,0 +1,133 @@
+// The mods of the in-game test's dev runtime, from their official sources and pinned by hash. The same file on every
+// branch, applied by the root build.gradle; gradle/dev-mods.json (one per branch) lists them per loader and group:
+//
+//   "<loader>": { "groups": { "<group>": [ { "file", "maven", "size", "sha1", "sha256" }, ... ], ... },
+//                 "gaps":   { "<group>": "why this branch has nothing to load for it" } }
+//
+// "maven" is the coordinate on Modrinth Maven, CurseMaven or the author's maven; ${name} is a property of
+// gradle.properties (the versions stay there). "file" is the name the file has at its source. A group with an empty list
+// needs nothing on this branch; a gap is a group that cannot be tested here (no build of the mod for this version), a
+// run with it logs one line and goes on without it.
+//
+// Groups, and the flags that switch them on (every one must be in "groups" or "gaps" of every loader, DevModsManifestTest
+// checks it):
+//   base            always (e.g. Mod Menu on Fabric)
+//   jei, emi, rei   -Pviewer=<viewer>[+<viewer>], default jei; none = without any
+//   storage         -Pstorage: the storage mods
+//   storage-<v>     -Pstorage with viewer <v>: the storage mods' integrations for that viewer
+//
+// A loader build.gradle calls rootProject.ext.devMods(project, '<configuration>'): the selected entries go into that
+// configuration (localRuntime, or modLocalRuntime where Loom remaps them), not transitive, so every jar of the runtime
+// is listed here. Nothing is downloaded at configuration time by this script; the task verifyDevMods (run before runClient
+// and runTestClient) resolves the entries through Gradle (into its cache, so --offline works afterwards) and checks size,
+// SHA-1 and SHA-256: a mismatch stops the run. tools/devmods/update_manifest.py fills in the hashes after a version change.
+import groovy.json.JsonSlurper
+
+import java.security.MessageDigest
+
+def devModsManifest = file('gradle/dev-mods.json')
+// keep in step with the header above and DevModsManifestTest
+def devModsGroups = ['base', 'jei', 'emi', 'rei', 'storage', 'storage-jei', 'storage-emi', 'storage-rei']
+def devModsViewers = ['jei', 'emi', 'rei']
+
+ext.devMods = { Project p, String configuration ->
+    if (!devModsManifest.isFile()) throw new GradleException("dev mods: ${devModsManifest} is missing (the manifest of the dev runtime mods)")
+    def manifest = new JsonSlurper().parse(devModsManifest)
+    def loader = p.name
+    def spec = manifest[loader]
+    if (spec == null) throw new GradleException("dev mods: gradle/dev-mods.json has no section \"${loader}\"")
+    def mc = p.property('minecraft_version').toString()
+
+    def viewers = p.providers.gradleProperty('viewer').getOrElse('jei').split('\\+').collect { it.trim() }.findAll { it && it != 'none' }
+    def unknown = viewers.findAll { !(it in devModsViewers) }
+    if (!unknown.isEmpty()) throw new GradleException("dev mods: unknown viewer ${unknown} in -Pviewer (jei, emi, rei, '+'-separated, or none)")
+    def storage = p.providers.gradleProperty('storage').isPresent()
+    def wanted = ['base'] + viewers
+    if (storage) wanted += ['storage'] + viewers.collect { "storage-${it}".toString() }
+
+    def expand = { String s ->
+        s.replaceAll(/\$\{(\w+)\}/) { all, String key ->
+            def v = p.findProperty(key)
+            if (v == null) throw new GradleException("dev mods: ${s} in gradle/dev-mods.json names the property ${key}, which gradle.properties does not have")
+            v.toString()
+        }
+    }
+    def sourceOf = { String maven ->
+        maven.startsWith('maven.modrinth:') ? 'Modrinth Maven (https://api.modrinth.com/maven)' :
+                maven.startsWith('curse.maven:') ? 'CurseMaven (https://cursemaven.com)' : 'the maven repositories of build.gradle'
+    }
+
+    def entries = [] // [group, file, maven, size, sha1, sha256], deduplicated by coordinate
+    wanted.each { String g ->
+        if (!(g in devModsGroups)) throw new GradleException("dev mods: unknown group ${g}")
+        def list = spec.groups?.get(g)
+        if (list == null) {
+            def gap = spec.gaps?.get(g)
+            if (gap == null) throw new GradleException("dev mods: group ${g} of ${loader} is neither in gradle/dev-mods.json nor listed there as a gap")
+            p.logger.lifecycle("dev mods ${loader}/${g}: nothing to load on Minecraft ${mc} (${gap})")
+            return
+        }
+        list.each { e ->
+            def maven = expand(e.maven.toString())
+            if (!entries.any { it.maven == maven }) {
+                entries << [group: g, file: e.file, maven: maven, size: e.size as long, sha1: e.sha1, sha256: e.sha256]
+            }
+        }
+    }
+
+    p.repositories {
+        exclusiveContent {
+            forRepository { maven { name = 'CurseMaven'; url = 'https://cursemaven.com' } }
+            filter { includeGroup 'curse.maven' }
+        }
+    }
+    entries.each { e -> p.dependencies.add(configuration, e.maven) { transitive = false } }
+
+    def verify = p.tasks.register('verifyDevMods') {
+        group = 'verification'
+        description = 'Checks the dev runtime mods of this run (-Pviewer, -Pstorage) against the hashes in gradle/dev-mods.json'
+        doLast {
+            if (entries.isEmpty()) return
+            def deps = entries.collect { e -> p.dependencies.create(e.maven) { transitive = false } }
+            def files = [:]
+            try {
+                def conf = p.configurations.detachedConfiguration(deps as Dependency[])
+                conf.resolvedConfiguration.rethrowFailure()
+                conf.resolvedConfiguration.resolvedArtifacts.each { a ->
+                    def id = a.moduleVersion.id
+                    files["${id.group}:${id.name}:${id.version}".toString()] = a.file
+                }
+            } catch (Exception ex) {
+                throw new GradleException("dev mods: the files of ${loader} ${wanted} could not be downloaded (offline, or a source is down?). " +
+                        'With a filled Gradle cache --offline works; otherwise run once online.\n  ' +
+                        entries.collect { e -> "${e.group}: ${e.file} = ${e.maven} from ${sourceOf(e.maven)}" }.join('\n  ') +
+                        "\n  cause: ${ex.message}" + (ex.cause ? "\n  ${ex.cause.message}" : ''))
+            }
+            def problems = []
+            entries.each { e ->
+                def f = files[e.maven]
+                if (f == null) {
+                    problems << "${e.group}: ${e.file} = ${e.maven} did not resolve from ${sourceOf(e.maven)}".toString()
+                    return
+                }
+                def sha1 = MessageDigest.getInstance('SHA-1'), sha256 = MessageDigest.getInstance('SHA-256')
+                f.withInputStream { ins ->
+                    byte[] buf = new byte[1 << 16]
+                    int n
+                    while ((n = ins.read(buf)) > 0) { sha1.update(buf, 0, n); sha256.update(buf, 0, n) }
+                }
+                def s1 = sha1.digest().encodeHex().toString(), s256 = sha256.digest().encodeHex().toString()
+                if (f.length() != e.size || s1 != e.sha1 || s256 != e.sha256) {
+                    problems << ("${e.group}: ${e.file} = ${e.maven} from ${sourceOf(e.maven)} has size ${f.length()}, SHA-1 ${s1}, " +
+                            "SHA-256 ${s256}; gradle/dev-mods.json expects ${e.size}, ${e.sha1}, ${e.sha256}").toString()
+                }
+            }
+            if (!problems.isEmpty()) {
+                throw new GradleException("dev mods: ${problems.size()} file(s) are not the pinned ones, stopped " +
+                        '(after a version change in gradle.properties: python tools/devmods/update_manifest.py):\n  ' + problems.join('\n  '))
+            }
+            p.logger.lifecycle("verifyDevMods: ${entries.size()} file(s) of ${loader} ${wanted} match gradle/dev-mods.json")
+        }
+    }
+    p.tasks.matching { it.name in ['runClient', 'runTestClient'] }.configureEach { dependsOn verify }
+}

@@ -1,0 +1,261 @@
+{
+  "comment": "Dev runtime mods of the in-game test on this branch (Minecraft 1.21.1), see gradle/dev-mods.gradle. Hashes: python -I tools/devmods/update_manifest.py",
+  "neoforge": {
+    "groups": {
+      "base": [],
+      "jei": [
+        {
+          "maven": "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}",
+          "file": "jei-1.21.1-neoforge-19.64.0.455.jar",
+          "size": 2375741,
+          "sha1": "f6d6fc08d54c40752926b570a2220471e8c45c1a",
+          "sha256": "f7a9de3d7ee07eed8d293a1a1a0f6afaac556eb43c103523457bd07ebb551e7b"
+        }
+      ],
+      "emi": [
+        {
+          "maven": "maven.modrinth:emi:${emi_modrinth_version}",
+          "file": "emi-1.1.24+1.21.1+neoforge.jar",
+          "size": 1111538,
+          "sha1": "3fd494b37027dfbc7f78414d7cbf251c9eb6738a",
+          "sha256": "b68691f94f0727fc517cac2ab55bd6658d1179cc8cc715fe610b60c37469bc4c"
+        }
+      ],
+      "rei": [
+        {
+          "maven": "maven.modrinth:rei:${rei_modrinth_version}",
+          "file": "RoughlyEnoughItems-16.0.799-neoforge.jar",
+          "size": 2384445,
+          "sha1": "58e3de0cd7d559a6caf924c25992382677bc03f9",
+          "sha256": "dae9610fd6da7bbd55c7836fcce4bb25e86e7bd000d383c9caa54b506141e2ee"
+        },
+        {
+          "maven": "maven.modrinth:architectury-api:${architectury_modrinth_version}",
+          "file": "architectury-13.0.12-neoforge.jar",
+          "size": 584731,
+          "sha1": "646dace27624ac08ad8d229fe15f6601a8b7fbb2",
+          "sha256": "aa558d884c9d35399bf5471e042d6be30c32e4a1cf0a5d06a4480ad49dba3ac0"
+        },
+        {
+          "maven": "maven.modrinth:cloth-config:${clothconfig_modrinth_version}",
+          "file": "cloth-config-15.0.140-neoforge.jar",
+          "size": 1163890,
+          "sha1": "c3e5733ba4503b102589a026000fd5ce0212f6f2",
+          "sha256": "65e722e0d98431a07c45f8bdd8d529a217cc8c175fde1740248bd5c1b4f3c0d4"
+        }
+      ],
+      "storage": [
+        {
+          "maven": "maven.modrinth:ae2:${ae2_modrinth_version}",
+          "file": "appliedenergistics2-19.2.17.jar",
+          "size": 8230896,
+          "sha1": "49c18d6a4af487957d7e5a6ad5dcbf71090b8e14",
+          "sha256": "460d779a0609b81409907d9956de8f6f70a1b0912257e3e5c3c7e75ac9630e95"
+        },
+        {
+          "maven": "maven.modrinth:guideme:${guideme_modrinth_version}",
+          "file": "guideme-21.1.19.jar",
+          "size": 9311992,
+          "sha1": "e85cd4c266f974dd360c46e8dad7ecf4c7ee96c6",
+          "sha256": "2ce254edb931c3c3cf81d69abaf8f4ce5b871bf85e64984f366bf044173bd66a"
+        },
+        {
+          "maven": "maven.modrinth:refined-storage:${refinedstorage_modrinth_version}",
+          "file": "refinedstorage-neoforge-2.0.9.jar",
+          "size": 4360871,
+          "sha1": "59d8e734ccb6eaab4cdf04093c55872af7a3e23a",
+          "sha256": "e9c758dddcdfa9c02a7370ca3f4f972a285a1e38ca434bd1fc15cb223ffa06ab"
+        },
+        {
+          "maven": "maven.modrinth:mekanism:${mekanism_modrinth_version}",
+          "file": "Mekanism-1.21.1-10.7.19.85.jar",
+          "size": 11976009,
+          "sha1": "b78945c40cfe7640408f3fd1e44da385a8c8b805",
+          "sha256": "004dbc9f3106f4d192aeaa1ee1190dd16ec9ca8059ed3d093b80034f4c574f43"
+        },
+        {
+          "maven": "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}",
+          "file": "sophisticatedcore-1.21.1-1.5.19.2434.jar",
+          "size": 1820184,
+          "sha1": "f0d0fc6d3d8738a4c7a2ff79eaf59bac894d3fd1",
+          "sha256": "fe544662d105d9791c8a1db75f297351957d3e702546154f1493cc9869d4f2af"
+        },
+        {
+          "maven": "maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}",
+          "file": "sophisticatedstorage-1.21.1-1.6.10.2206.jar",
+          "size": 1933124,
+          "sha1": "005b5aea37178fe5f2ba1028cdbf55976b9b5baf",
+          "sha256": "8277443959fbd9f2d0101bb13b75b4f35e9c3bc123854e4ece8ee7f287a5ad8d"
+        },
+        {
+          "maven": "maven.modrinth:sophisticated-backpacks:${sophisticatedbackpacks_modrinth_version}",
+          "file": "sophisticatedbackpacks-1.21.1-3.26.17.2232.jar",
+          "size": 1256228,
+          "sha1": "8e7edebc4182974d4371499953a6f41f6b45a7b1",
+          "sha256": "0adf5d847a8956142f10608dc724939482dad3bde62d078ba51a1af73819ae2d"
+        }
+      ],
+      "storage-jei": [
+        {
+          "maven": "maven.modrinth:refined-storage-jei-integration:${refinedstorage_jei_modrinth_version}",
+          "file": "refinedstorage-jei-integration-neoforge-1.0.0.jar",
+          "size": 58343,
+          "sha1": "40dd3e88285159c99d32f6b677af4d214f58b906",
+          "sha256": "18d858a9309f2cacfa1b32c43142d543b5cfc4e2cb542b66203dd5c81f974c27"
+        },
+        {
+          "file": "ae2jeiintegration-1.2.1.jar",
+          "maven": "curse.maven:ae2jeiintegration-1074338:7727898",
+          "size": 91710,
+          "sha1": "e99898b3e9c32bf6ac757e7ad50247746622cdfc",
+          "sha256": "2989c5d762d3f14a58b4db6519daaff81e719dff3445a2b39328948ac23e548b"
+        }
+      ],
+      "storage-emi": [
+        {
+          "maven": "maven.modrinth:refined-storage-emi-integration:${refinedstorage_emi_modrinth_version}",
+          "file": "refinedstorage-emi-integration-neoforge-1.0.0.jar",
+          "size": 43370,
+          "sha1": "2d8ba2d110687b1f3bd7ea9498c5105f3858e7a4",
+          "sha256": "703f3814f93e63a19e4a0437e2c831a867c62666a45e090d2ec0237b6a57b44e"
+        }
+      ],
+      "storage-rei": [
+        {
+          "maven": "maven.modrinth:refined-storage-rei-integration:${refinedstorage_rei_modrinth_version}",
+          "file": "refinedstorage-rei-integration-neoforge-1.0.0.jar",
+          "size": 48051,
+          "sha1": "09bb78b082036cd25c06087c2f195cabab247233",
+          "sha256": "374deae022910dfe0d62bc3f4c67daa160305aa45a8e9debcac61608a3293b62"
+        }
+      ]
+    },
+    "gaps": {}
+  },
+  "fabric": {
+    "groups": {
+      "base": [
+        {
+          "maven": "maven.modrinth:modmenu:${modmenu_modrinth_version}",
+          "file": "modmenu-11.0.5.jar",
+          "size": 975846,
+          "sha1": "2321d890a25b5985eba576d7cd8fe9a9c136e33d",
+          "sha256": "afa55fe4e7c48560126dbe654fa9647f141bc6ffd3ce35525b65dd65d88251b5"
+        }
+      ],
+      "jei": [
+        {
+          "maven": "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}",
+          "file": "jei-1.21.1-fabric-19.64.0.455.jar",
+          "size": 2416860,
+          "sha1": "f5e0c96e4adb473ae3e401ff5dfefe7ad609cad6",
+          "sha256": "1bc14659d8cf0cd9de801f56947950521134b25eb37725ce3ea94797b9165745"
+        },
+        {
+          "maven": "net.mezzdev.config:mezz_config-${minecraft_version}-fabric:${mezzconfig_version}",
+          "file": "mezz_config-1.21.1-fabric-0.6.6.jar",
+          "size": 355974,
+          "sha1": "262e3ff07f947e0c1eaf1cf4769eb70cb1fef0aa",
+          "sha256": "e1280a5976bf3d8951aea0957ad6b117a76d78da5cc7147547577580ff30f741"
+        }
+      ],
+      "emi": [
+        {
+          "maven": "maven.modrinth:emi:${emi_fabric_modrinth_version}",
+          "file": "emi-1.1.24+1.21.1+fabric.jar",
+          "size": 1098223,
+          "sha1": "6abcf2a10a629e401bff73a8fd1ad328a72b1482",
+          "sha256": "56ecd418e988cba23dd653d498309fd7b886265708253d5ca7a8fb621dcc5db4"
+        }
+      ],
+      "rei": [
+        {
+          "maven": "maven.modrinth:rei:${rei_fabric_modrinth_version}",
+          "file": "RoughlyEnoughItems-16.0.799-fabric.jar",
+          "size": 2451799,
+          "sha1": "ea0efe8b13a52e9d8d5a18d062810117a7efec0f",
+          "sha256": "098c840780940010f2ba48cb758b77c1b991e69ab3fbec8725af099351653c9d"
+        },
+        {
+          "maven": "maven.modrinth:architectury-api:${architectury_fabric_modrinth_version}",
+          "file": "architectury-13.0.12-fabric.jar",
+          "size": 600949,
+          "sha1": "40207f77dcce4b19e64d2ad8ec53ecdf53147278",
+          "sha256": "6caac47b3cdae0bcc6ccfbe31dbecc87dab5f43ac461a87f21c63498e8e90ca5"
+        },
+        {
+          "maven": "maven.modrinth:cloth-config:${clothconfig_fabric_modrinth_version}",
+          "file": "cloth-config-15.0.140-fabric.jar",
+          "size": 1157166,
+          "sha1": "5d82342a2df53fd6df712bfdd583a811572918a4",
+          "sha256": "33894e95da3af59014b39d126586d5241e07ea39f8618763e30dab637405f95f"
+        },
+        {
+          "maven": "me.shedaniel.cloth:basic-math:${clothmath_version}",
+          "file": "basic-math-0.6.1.jar",
+          "size": 10678,
+          "sha1": "2ddd64b22126332794a5754ff9b942e17fb44c39",
+          "sha256": "2527eb04394e7a13fa5b8884baa9319f60b07ad6229d759f9451563cd113c059"
+        }
+      ],
+      "storage": [
+        {
+          "maven": "maven.modrinth:refined-storage:${refinedstorage_fabric_modrinth_version}",
+          "file": "refinedstorage-fabric-2.0.9.jar",
+          "size": 5354096,
+          "sha1": "0be595b8c0d96010172df81a91fbb46e4f1a71db",
+          "sha256": "3165b017b2349a2f6f5e83e144d7c8e686e0e6ffa2ea75f609ba18e0dd310e36"
+        },
+        {
+          "maven": "maven.modrinth:cloth-config:${clothconfig_fabric_modrinth_version}",
+          "file": "cloth-config-15.0.140-fabric.jar",
+          "size": 1157166,
+          "sha1": "5d82342a2df53fd6df712bfdd583a811572918a4",
+          "sha256": "33894e95da3af59014b39d126586d5241e07ea39f8618763e30dab637405f95f"
+        },
+        {
+          "maven": "me.shedaniel.cloth:basic-math:${clothmath_version}",
+          "file": "basic-math-0.6.1.jar",
+          "size": 10678,
+          "sha1": "2ddd64b22126332794a5754ff9b942e17fb44c39",
+          "sha256": "2527eb04394e7a13fa5b8884baa9319f60b07ad6229d759f9451563cd113c059"
+        },
+        {
+          "maven": "teamreborn:energy:${teamreborn_energy_version}",
+          "file": "energy-4.1.0.jar",
+          "size": 24945,
+          "sha1": "896812ba2c094aaeda6cab67fb203fba6a0686ab",
+          "sha256": "47a3b8436ae4e0a4488c4a8b5bf3627d7924db06b8ca4e2f36a829bc4e2d9226"
+        }
+      ],
+      "storage-jei": [
+        {
+          "maven": "maven.modrinth:refined-storage-jei-integration:${refinedstorage_jei_fabric_modrinth_version}",
+          "file": "refinedstorage-jei-integration-fabric-1.0.0.jar",
+          "size": 59464,
+          "sha1": "7fc84711ea6a2c4c3de8517176297f71b6515bf5",
+          "sha256": "1b046012dc0bc9b0a5f07e60092e7f0e5281e41eb61d8740ad560513b182b062"
+        }
+      ],
+      "storage-emi": [
+        {
+          "maven": "maven.modrinth:refined-storage-emi-integration:${refinedstorage_emi_fabric_modrinth_version}",
+          "file": "refinedstorage-emi-integration-fabric-1.0.0.jar",
+          "size": 43976,
+          "sha1": "df01f05dea7e679fe4528f434dc31a91c9bf3a72",
+          "sha256": "ef4faf8fa159c05153e4cac29b56d8531ec8ff73317384418bf293af24bb7f2d"
+        }
+      ],
+      "storage-rei": [
+        {
+          "maven": "maven.modrinth:refined-storage-rei-integration:${refinedstorage_rei_fabric_modrinth_version}",
+          "file": "refinedstorage-rei-integration-fabric-1.0.0.jar",
+          "size": 51597,
+          "sha1": "00c61ce6b8e6eb40507192705daea2aabe892e2c",
+          "sha256": "e7ae40f45fc20b281448fa1466532b176854a361478ad705ba2917b927500126"
+        }
+      ]
+    },
+    "gaps": {}
+  }
+}

@@ -120,6 +120,9 @@ tasks.register('curseforgeDescription') {
 
 // ---- shared by the loader modules (neoforge, fabric)
 
+// devMods(project, configuration): the dev runtime mods of the in-game test from gradle/dev-mods.json, pinned by hash
+apply from: 'gradle/dev-mods.gradle'
+
 // gradlew verifyReleaseJar [-PexpectedVersion=0.1.0] : checks each loader's release jar before it is published:
 //  - only our classes, assets/fastcraftbook, the mod descriptor, pack.mcmeta, the logo and the licence
 //  - nothing of the devtest source sets (test harness, synthetic recipes, test data), no file over 2 MB
@@ -199,9 +202,11 @@ ext.verifyReleaseJar = { Project p, String descriptor ->
 // loading), the loader shows an error screen and never reaches the test, so the run would hang
 // until killed by hand. While the game starts, watch its log; on a loading error (or no test
 // start within 5 minutes) write RESULT STARTUP FAILURE into fcb-devtest.log and stop the game.
+
 ext.devtestWatchdog = { Project p, String runDir ->
     def log = rootProject.file("${runDir}/logs/latest.log")
     def result = rootProject.file("${runDir}/fcb-devtest.log")
+
     p.tasks.matching { it.name == 'runTestClient' }.configureEach { task ->
         task.doFirst {
             long started = System.currentTimeMillis()
