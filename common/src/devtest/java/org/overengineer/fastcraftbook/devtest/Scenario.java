@@ -105,6 +105,7 @@ final class Scenario {
             log("  [cfg] showAll=" + showAll + " at step '" + current.name() + "'");
             lastShowAll = showAll;
         }
+        watchMenus(mc);
         boolean done;
         try {
             done = current.action().test(mc);
@@ -118,6 +119,28 @@ final class Scenario {
         } else if (ticks >= current.timeoutTicks()) {
             check(false, current.name() + " timed out after " + ticks + " ticks");
             current = null;
+        }
+    }
+
+    private int menusApart;
+
+    /**
+     * Logs once when the client and the server have had different menus open for two seconds (a close
+     * or open that overtook another one; transfers and inventory updates then go nowhere).
+     */
+    private void watchMenus(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (mc.player == null || server == null || server.getPlayerList().getPlayers().isEmpty()) {
+            return;
+        }
+        var client = mc.player.containerMenu;
+        var other = server.getPlayerList().getPlayers().get(0).containerMenu; // read across threads: diagnostics only
+        if (client.containerId == other.containerId) {
+            menusApart = 0;
+        } else if (++menusApart == 40) {
+            log("  [menu] client and server apart for 40 ticks: client " + client.getClass().getSimpleName() + "#"
+                    + client.containerId + ", server " + other.getClass().getSimpleName() + "#" + other.containerId
+                    + " at step '" + current.name() + "'");
         }
     }
 

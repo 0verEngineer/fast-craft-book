@@ -177,6 +177,11 @@ Release jars: `build/libs/fast-craft-book-<loader>-26.3-<mod_version>.jar`.
   ideally show that the check fails without it.
 - The test inventory has only ~2 free slots; `give` more item types and later steps (instant
   craft) fail because results cannot be moved. Clear what you give.
+- Server-side steps (`cmd`, `openBlock`, the storage and machine slot tests' server calls) go
+  through `DevTest.onServer`, which runs them once the server has handled every packet the client
+  sent before (a tag command is the barrier). A plain `server.execute` can overtake a close the
+  client just sent: the close then closes the menu the step opened, or the step's inventory changes
+  go out for the closed menu and the client never gets them.
 - Config changes inside the scenario: set them after the checks that depend on the old value
   (`FastCraftBookConfig.set` saves and triggers an invalidate). Do not click in the same step as a
   config change: the list is gone until the next frame.
@@ -266,6 +271,9 @@ shows a hint and the log one warning line.
   `EmiRecipeFiller` / `EmiReloadManager` (no public API for them).
 - With EMI installed, JEI's runtime never reaches JEI plugins (EMI loads them itself, "JEMI"),
   so EMI is the source then even under AUTO.
+- 1.21.11 and the 26.x branches have no EMI backend (no EMI build for them yet). Bringing EMI to a
+  port branch must start from `master`'s `viewer/emi/` code, not from an older copy: it contains
+  fixes made since, such as the brewing amounts (each brewing input counts once).
 - Stations: a category belongs to a station if the viewer has a handler for (screen, category);
   EMI and REI decide per recipe, so a spread sample of each category is asked
   (`RecipeViewer.samplePositions`). Brewing stand and smithing table also work without a handler
