@@ -20,10 +20,6 @@ sourceSets {
     }
 }
 
-// -Pviewer: recipe viewers in the dev runtime, '+'-separated (jei, emi, rei; none = without any).
-// Default jei. The in-game test adapts to what is loaded.
-def viewers = providers.gradleProperty('viewer').getOrElse('jei').split('\\+') as List
-
 configurations {
     common {
         canBeResolved = true
@@ -82,11 +78,6 @@ loom {
     }
 }
 
-// Mods in the dev runtime. Forge 1.20.1 mods are in SRG names: Loom remaps them (modLocalRuntime).
-def devMod = { String notation ->
-    dependencies.add('modLocalRuntime', notation) { transitive = false }
-}
-
 dependencies {
     // -Pneoforge4710: NeoForge 1.20.1 (47.1, a fork of Forge 47 that loads Forge mods) instead of Forge
     if (providers.gradleProperty('neoforge4710').isPresent()) {
@@ -104,20 +95,6 @@ dependencies {
     modCompileOnly "maven.modrinth:rei:${rei_modrinth_version}"
     modCompileOnly "maven.modrinth:architectury-api:${architectury_modrinth_version}"
     modCompileOnly "maven.modrinth:cloth-config:${clothconfig_modrinth_version}"
-    if (viewers.contains('jei')) {
-        devMod("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
-        devMod("net.mezzdev.config:mezz_config-${minecraft_version}-forge:${mezzconfig_version}")
-    }
-    if (viewers.contains('emi')) {
-        // EMI's mixins do not apply in this dev runtime (refmap: "critical injection failure" in its
-        // AbstractInventoryScreenMixin, the game stops at start); EMI is tested on Fabric 1.20.1
-        devMod("maven.modrinth:emi:${emi_modrinth_version}")
-    }
-    if (viewers.contains('rei')) {
-        devMod("maven.modrinth:rei:${rei_modrinth_version}")
-        devMod("maven.modrinth:architectury-api:${architectury_modrinth_version}")
-        devMod("maven.modrinth:cloth-config:${clothconfig_modrinth_version}")
-    }
 
     // Storage network integrations (forge/compat): compiled against, never required at runtime
     modCompileOnly "maven.modrinth:ae2:${ae2_modrinth_version}"
@@ -131,18 +108,12 @@ dependencies {
     modDevtestCompileOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
     modDevtestCompileOnly "mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}"
     devtestCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
-    // -Pstorage: the in-game test runs with AE2, Refined Storage 1.12, Mekanism and Sophisticated Storage
-    if (providers.gradleProperty('storage').isPresent()) {
-        devMod("maven.modrinth:ae2:${ae2_modrinth_version}")
-        devMod("maven.modrinth:guideme:${guideme_modrinth_version}")
-        devMod("maven.modrinth:refined-storage:${refinedstorage_modrinth_version}")
-        devMod("maven.modrinth:mekanism:${mekanism_modrinth_version}")
-        devMod("maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}")
-        devMod("maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}")
-        devMod("maven.modrinth:sophisticated-backpacks:${sophisticatedbackpacks_modrinth_version}")
-    }
+    // -Pstorage: the storage mods and their viewer integrations are the groups storage* of gradle/dev-mods.json
 }
 
+// Mods in the dev runtime (-Pviewer, -Pstorage): gradle/dev-mods.json, pinned by hash (gradle/dev-mods.gradle).
+// Forge 1.20.1 mods are in SRG names: Loom remaps them (modLocalRuntime). Not transitive: every jar is listed.
+rootProject.ext.devMods(project, 'modLocalRuntime')
 
 def replaceProperties = [
         mod_id         : mod_id,

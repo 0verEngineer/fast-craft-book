@@ -1,0 +1,199 @@
+{
+  "comment": "Dev runtime mods of the in-game test on this branch (Minecraft 1.20.1), see gradle/dev-mods.gradle. Hashes: python -I tools/devmods/update_manifest.py. EMI on Forge: its mixins do not apply in this dev runtime (the game stops at start), EMI is tested on Fabric 1.20.1.",
+  "forge": {
+    "groups": {
+      "base": [],
+      "jei": [
+        {
+          "maven": "mezz.jei:jei-${minecraft_version}-forge:${jei_version}",
+          "file": "jei-1.20.1-forge-15.74.0.234.jar",
+          "size": 4805946,
+          "sha1": "1ae408badfe8b57417f465a06fc4d03215dba993",
+          "sha256": "0bbd27c886b974be6906fe16f5e5e3ace8a87350b32e4361cca0213df1e7e86e"
+        },
+        {
+          "maven": "net.mezzdev.config:mezz_config-${minecraft_version}-forge:${mezzconfig_version}",
+          "file": "mezz_config-1.20.1-forge-0.6.11.jar",
+          "size": 386655,
+          "sha1": "99e3935bfe504f76fd6f70d6ad565504e1be1cb9",
+          "sha256": "4f0322ba8de6e313e85a6706b1a19953c332a69979166c101e5bf3ae8f7198c7"
+        }
+      ],
+      "emi": [
+        {
+          "maven": "maven.modrinth:emi:${emi_modrinth_version}",
+          "file": "emi-1.1.24+1.20.1+forge.jar",
+          "size": 1121750,
+          "sha1": "ea320200878e4a49196760234a22da763671520a",
+          "sha256": "92784dcf5222d72983a420c90f2e9240468ee0fece96f757c82d7884b6cbdb72"
+        }
+      ],
+      "rei": [
+        {
+          "maven": "maven.modrinth:rei:${rei_modrinth_version}",
+          "file": "RoughlyEnoughItems-12.1.785-forge.jar",
+          "size": 2384003,
+          "sha1": "9289cb01c920c1e539034f53ba3736095a2d4410",
+          "sha256": "95d2b55868301c9d97dd020ce8049e59dc15cc8d9c88aa648f0bef1f30a728e3"
+        },
+        {
+          "maven": "maven.modrinth:architectury-api:${architectury_modrinth_version}",
+          "file": "architectury-9.2.14-forge.jar",
+          "size": 580602,
+          "sha1": "a52918a500ff421180a1cbd1a0cabee712134ec4",
+          "sha256": "218b471d0b8a1f6cda14cfc1beb9eeb0df54304500acc6c5613d9b88ec65d9af"
+        },
+        {
+          "maven": "maven.modrinth:cloth-config:${clothconfig_modrinth_version}",
+          "file": "cloth-config-11.1.136-forge.jar",
+          "size": 1181413,
+          "sha1": "c65d07748acc57ceb45d53b3964368b84f34d54f",
+          "sha256": "1e895e85cf5b1e1905ef3178ec155c8badfe22a1577b92c09143a5aa1f4ce0f2"
+        }
+      ],
+      "storage": [
+        {
+          "maven": "maven.modrinth:ae2:${ae2_modrinth_version}",
+          "file": "appliedenergistics2-forge-15.4.12.jar",
+          "size": 8501298,
+          "sha1": "4e81984691e35c729880a11f72deb52dcc74d41f",
+          "sha256": "b9c5928893a20d3feb0b4393e2c23d756a16d9abee24d9c14c98e6096d53844d"
+        },
+        {
+          "maven": "maven.modrinth:guideme:${guideme_modrinth_version}",
+          "file": "guideme-20.1.15.jar",
+          "size": 9414827,
+          "sha1": "3d432fc99cefcfd17a12635d2d220f09a069f1c7",
+          "sha256": "cf8052ab3da121012efc59a20e731c24bfe7488dfa556c9b88809f42dea3b24a"
+        },
+        {
+          "maven": "maven.modrinth:refined-storage:${refinedstorage_modrinth_version}",
+          "file": "refinedstorage-1.12.4.jar",
+          "size": 3300191,
+          "sha1": "014bf4de4975f6310d22a6ed06c6a7e1e0805641",
+          "sha256": "afda49a01e5ac8e20706032eb80699cc3b50d3b346478324ead62503cb774acd"
+        },
+        {
+          "maven": "maven.modrinth:mekanism:${mekanism_modrinth_version}",
+          "file": "Mekanism-1.20.1-10.4.16.80.jar",
+          "size": 12558456,
+          "sha1": "b7f12ae710888b01746507a0aa8cb375f5897158",
+          "sha256": "3b0d191fa4a45e662f9725991d76a30192f30186abb2ba694b873b5f7b9358d2"
+        },
+        {
+          "maven": "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}",
+          "file": "sophisticatedcore-1.20.1-1.5.36.2483.jar",
+          "size": 1784324,
+          "sha1": "9bb78131d94cc9e1d1a65d9c277a10084572485b",
+          "sha256": "30f94130b63ac512458f286f7b29ea222d8b7adf2cc7c24ac7f2ee5eb20f5326"
+        },
+        {
+          "maven": "maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}",
+          "file": "sophisticatedstorage-1.20.1-1.5.18.2233.jar",
+          "size": 2101068,
+          "sha1": "3e60e6ff1169a72900af81ed6e07064298e3c8ae",
+          "sha256": "ce1a91f4e242b763581457342e85c41d8294e493dcac3dad645a6e449da0347c"
+        },
+        {
+          "maven": "maven.modrinth:sophisticated-backpacks:${sophisticatedbackpacks_modrinth_version}",
+          "file": "sophisticatedbackpacks-1.20.1-3.26.20.2248.jar",
+          "size": 1233477,
+          "sha1": "92c2b47caf4dd14c6cf971b0463b10c236be7934",
+          "sha256": "2fff04563a213f49fcb8affb5e39f609d0a3a51ef18221b162c6de1ec4ff34c4"
+        }
+      ],
+      "storage-jei": [],
+      "storage-emi": [],
+      "storage-rei": []
+    },
+    "gaps": {}
+  },
+  "fabric": {
+    "groups": {
+      "base": [
+        {
+          "maven": "maven.modrinth:modmenu:${modmenu_modrinth_version}",
+          "file": "modmenu-7.2.2.jar",
+          "size": 721366,
+          "sha1": "099c68feeb74887cbbbd8ce9a27c6123804a2c5a",
+          "sha256": "a041b0f0305ffa5eb90120aa23768e1cfbb27583904b1751e3783c0f69382f1a"
+        }
+      ],
+      "jei": [
+        {
+          "maven": "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}",
+          "file": "jei-1.20.1-fabric-15.74.0.234.jar",
+          "size": 4865333,
+          "sha1": "7b971a4a1b529d5d2390ceb6eaa3255cd63cd62c",
+          "sha256": "f4d7ff99733b191a4d83babd71432ee04c037d469a176b2412bebee55f3a9212"
+        },
+        {
+          "maven": "net.mezzdev.config:mezz_config-${minecraft_version}-fabric:${mezzconfig_version}",
+          "file": "mezz_config-1.20.1-fabric-0.6.11.jar",
+          "size": 388759,
+          "sha1": "11008d72e652faa4fc1c0740ada7f385ffe3f26d",
+          "sha256": "c5b0e02ec9a484cbc3dceca72788ccf4628a72bbc1fc7ea639a7e0b89d22ed3f"
+        }
+      ],
+      "emi": [
+        {
+          "maven": "maven.modrinth:emi:${emi_fabric_modrinth_version}",
+          "file": "emi-1.1.24+1.20.1+fabric.jar",
+          "size": 1124008,
+          "sha1": "fe02a2fa876cf7a651db39af12d3d2c02d0ae397",
+          "sha256": "537b062e0dc6f028cf84cf66a473ed1b8842219a708d17cdb292401441b0f367"
+        }
+      ],
+      "rei": [
+        {
+          "maven": "maven.modrinth:rei:${rei_fabric_modrinth_version}",
+          "file": "RoughlyEnoughItems-12.1.785-fabric.jar",
+          "size": 2443883,
+          "sha1": "2423e7bbc26384e0f927ab81b513787b2d06b52e",
+          "sha256": "15c266941018afbb84c0a213b8c5d22f85c47ba07904adcfa1500c6c7311ac00"
+        },
+        {
+          "maven": "maven.modrinth:architectury-api:${architectury_fabric_modrinth_version}",
+          "file": "architectury-9.2.14-fabric.jar",
+          "size": 585207,
+          "sha1": "4fa65e32dbf63a871a30fe8ec6fbff9a4b8d007d",
+          "sha256": "bd7a7032bedb2ff96c6991a846a44c857336a51442a105f5859017e8ba9d1321"
+        },
+        {
+          "maven": "maven.modrinth:cloth-config:${clothconfig_fabric_modrinth_version}",
+          "file": "cloth-config-11.1.136-fabric.jar",
+          "size": 1172214,
+          "sha1": "d5fe84a0cc9ed5c7290a76ba570e1f8716afecab",
+          "sha256": "844f49c339c8f3144e167ab21b7d0059f0d571054e26285a0749348da25c49fa"
+        },
+        {
+          "maven": "me.shedaniel.cloth:basic-math:${clothmath_version}",
+          "file": "basic-math-0.6.1.jar",
+          "size": 10678,
+          "sha1": "2ddd64b22126332794a5754ff9b942e17fb44c39",
+          "sha256": "2527eb04394e7a13fa5b8884baa9319f60b07ad6229d759f9451563cd113c059"
+        }
+      ],
+      "storage": [
+        {
+          "maven": "maven.modrinth:ae2:${ae2_fabric_modrinth_version}",
+          "file": "appliedenergistics2-fabric-15.4.12.jar",
+          "size": 9828296,
+          "sha1": "fd62f9ed1177bc3c9a48f114e73d600ea399c854",
+          "sha256": "52e80515c615a604f18f60e4459c30963eef4f28641440351ffb662f6ace016e"
+        },
+        {
+          "maven": "teamreborn:energy:${teamreborn_energy_version}",
+          "file": "energy-3.0.0.jar",
+          "size": 25674,
+          "sha1": "fb9e15b3295744548f51e572a768692eac421785",
+          "sha256": "fa90c3e7bfd5f17ba60981e57c5b965d3618ebc6c512fd3b5947920e9cb81aef"
+        }
+      ],
+      "storage-jei": [],
+      "storage-emi": [],
+      "storage-rei": []
+    },
+    "gaps": {}
+  }
+}
