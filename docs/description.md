@@ -47,6 +47,8 @@ which recipes are touched by the few dozen item types you carry?
 - **Favorites** (own tab, on top of every tab), **fullscreen mode, creative tab filters, ghost recipes, recipe and usage lookup in your viewer.**
 - English and German, every option explained in the settings screen.
 
+![The book next to the player inventory in a modpack: craftable recipes first, entries craftable via intermediates with a violet frame, the Sort button and both switches](images/gallery/modpack-inventory.png)
+
 ![Fullscreen mode with the craftable recipes of a crafting table](images/gallery/fullscreen.png)
 
 ![A torch craftable via intermediates, marked with a violet frame](images/gallery/intermediates.png)
