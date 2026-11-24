@@ -16,6 +16,8 @@ not O(recipes).
 
 ![The book next to the player inventory](docs/images/book-inventory.png)
 
+![The book next to the player inventory in a modpack: craftable recipes first, entries craftable via intermediates with a violet frame, the Sort button and both switches](docs/images/gallery/modpack-inventory.png)
+
 ## Fast in big modpacks
 
 The book stays fast no matter how many recipes a pack has. After the one-time index build it
@@ -312,5 +314,5 @@ MIT
 
 Fast Craft Book is developed with the help of AI coding tools. No image comes from an AI generator: the icon and
 the GUI sprites are pixel art drawn by the mod's own scripts (`tools/icon.py`, `tools/sprites.py`), and the
-screenshots in this README and on the mod page are real in-game captures, taken automatically by the test
-client.
+screenshots in this README and on the mod page are real in-game captures, most of them taken automatically by
+the test client.
