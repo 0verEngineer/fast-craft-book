@@ -225,10 +225,11 @@ This is the `1.21.11` branch: Minecraft 1.21.11, NeoForge and Fabric (Java 21). 
 
 ```
 ./gradlew build            # both jars in build/libs: fast-craft-book-neoforge-... and fast-craft-book-fabric-...
-./gradlew test             # headless engine tests incl. 100k-recipe benchmarks
+./gradlew test             # headless engine tests incl. benchmarks: open, search, cache reuse at 283k recipes,
+                           # cascade and disk cache load at 100k
 ./gradlew :neoforge:runTestClient   # automated in-game scenario on NeoForge, writes run-test/fcb-devtest.log
 ./gradlew :fabric:runTestClient     # the same on Fabric, writes run-test-fabric/fcb-devtest.log
-./gradlew :neoforge:runTestClient -Psynthetic=100000   # same with 100k extra JEI recipes
+./gradlew :neoforge:runTestClient -Psynthetic=280000   # same with 280k extra JEI recipes (pack-sized load)
 ./gradlew :neoforge:runTestClient -Pstorage            # adds AE2, Refined Storage, Mekanism QIO and Sophisticated Storage
 ./gradlew :neoforge:runTestClient -Pstorage -PstorageOnly=qio   # only one of them (ae2, refinedstorage, qio, sophisticated)
 ./gradlew :fabric:runTestClient -Pstorage              # adds Refined Storage (the only one with a Fabric build)
