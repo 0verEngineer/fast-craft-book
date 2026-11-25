@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.6-beta.1] - 2026-11-25
 
 ### No flicker at screens without recipes
 
