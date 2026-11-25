@@ -25,3 +25,10 @@ Thumbs.db
 
 # real-pack tests: instance copies, jars and results (tools/packtest/README.md)
 /packtest/
+
+# Python caches of the tools/ scripts
+__pycache__/
+*.pyc
+
+# Architectury Loom's transformer output
+.architectury-transformer/
