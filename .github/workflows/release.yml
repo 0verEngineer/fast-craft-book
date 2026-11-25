@@ -14,7 +14,7 @@
 #
 # Repository settings (Settings > Secrets and variables > Actions):
 #   Secret:    CURSEFORGE_TOKEN        CurseForge API token (https://legacy.curseforge.com/account/api-tokens)
-#   Variable:  CURSEFORGE_PROJECT_ID   numeric id of the CurseForge project (see RELEASING.md)
+#   Variable:  CURSEFORGE_PROJECT_ID   numeric id of the CurseForge project (project page, "About Project")
 name: Release
 
 on:
