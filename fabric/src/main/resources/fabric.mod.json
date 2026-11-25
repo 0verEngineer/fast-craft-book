@@ -3,11 +3,12 @@
   "id": "fastcraftbook",
   "version": "${mod_version}",
   "name": "${mod_name}",
-  "description": "A fast, client-only recipe book for big modpacks: see what you can craft right now, at any station. For JEI, EMI and REI.",
+  "description": "${mod_description}",
   "authors": [
-    "0verEngineer"
+    "${mod_authors}"
   ],
   "contact": {
+    "homepage": "https://github.com/0verEngineer/fast-craft-book",
     "sources": "https://github.com/0verEngineer/fast-craft-book",
     "issues": "https://github.com/0verEngineer/fast-craft-book/issues"
   },
