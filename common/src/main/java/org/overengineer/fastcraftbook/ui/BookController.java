@@ -24,6 +24,8 @@ public final class BookController {
     private static @Nullable BookPanel panel;
     // the last mouse press went to the panel: its release and drags belong to the panel too
     private static boolean pressConsumed;
+    // frames the current panel's screen rendered (devtest: frames in which the book could have drawn)
+    private static int hostFrames;
 
     private BookController() {
     }
@@ -70,19 +72,30 @@ public final class BookController {
                     "screen {} opened (menu {}): book attached", screen.getClass().getName(), acs.getMenu().getClass().getName());
         }
         panel = new BookPanel(acs);
+        hostFrames = 0;
     }
 
+    /** The panel of this screen, or null; also null where the book has nothing (no station): no drawing, no input. */
     private static @Nullable BookPanel current(Screen screen) {
         BookPanel p = panel;
-        return p != null && p.screen() == screen ? p : null;
+        return p != null && p.screen() == screen && p.hasStation() ? p : null;
     }
 
     /** After the screen rendered. */
     public static void onRender(Screen screen, GuiGraphics g, int mouseX, int mouseY) {
-        BookPanel p = current(screen);
+        BookPanel p = panel;
+        if (p != null && p.screen() == screen) {
+            hostFrames++;
+        }
+        p = current(screen);
         if (p != null) {
             p.render(g, mouseX, mouseY);
         }
+    }
+
+    /** Frames the current panel's screen rendered since it opened, book or not (devtest). */
+    public static int debugHostFrames() {
+        return hostFrames;
     }
 
     /** Before the screen handles a mouse press; true = consumed. */

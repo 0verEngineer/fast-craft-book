@@ -200,6 +200,7 @@ public final class BookPanel {
     private BookList.Request tabRequest;
     private final java.util.Map<CreativeModeTab, Boolean> tabEmpty = new java.util.IdentityHashMap<>();
     private int renderedFrames;
+    private int drawnFrames; // frames in which the panel drew anything (devtest)
     private long readyNanos;
     private long openWork;
     private long openList;
@@ -257,6 +258,9 @@ public final class BookPanel {
             }
         }
         layout();
+        // resolve the station now (cached per menu class): whether the book shows at all is known
+        // before the first frame, it must not draw once and vanish (a flicker at screens without one)
+        syncIndex();
         openWork = System.nanoTime() - createdNanos;
     }
 
@@ -292,7 +296,13 @@ public final class BookPanel {
         return fullscreen || (isOpen() && sideAvailable);
     }
 
+    /**
+     * Whether the book belongs to this screen. Without an index yet the answer is unknown and the
+     * book shows (its "indexing" state); with one, a screen without a station gets nothing: no
+     * drawing, no input, no exclusion area.
+     */
     boolean hasStation() {
+        syncIndex();
         return !station.isEmpty() || index == null;
     }
 
@@ -319,8 +329,8 @@ public final class BookPanel {
         return key == null ? "" : key.toString();
     }
 
-    /** Makes sure the list matches the current index, inventory types, pins and filters. */
-    private void ensureList() {
+    /** Adopts a new index: resolves the station (cached per menu class), drops the list. Cheap when unchanged. */
+    private void syncIndex() {
         RecipeIndex idx = BookRuntime.index();
         if (idx != index) {
             index = idx;
@@ -343,6 +353,11 @@ public final class BookPanel {
                 }
             }
         }
+    }
+
+    /** Makes sure the list matches the current index, inventory types, pins and filters. */
+    private void ensureList() {
+        syncIndex();
         if (index == null || !isActive()) {
             return; // a closed book costs nothing beyond the station lookup
         }
@@ -524,11 +539,14 @@ public final class BookPanel {
 
     List<Rect2i> exclusionAreas() {
         List<Rect2i> out = new ArrayList<>();
+        if (!hasStation()) {
+            return out;
+        }
         if (fullscreen) {
             out.add(new Rect2i(0, 0, screen.width, screen.height));
         } else if (isActive()) {
             out.add(new Rect2i(x, y, w, h));
-        } else if (hasStation()) {
+        } else {
             out.add(new Rect2i(toggleX(), toggleY(), TOGGLE_W, 18));
         }
         return out;
@@ -549,7 +567,7 @@ public final class BookPanel {
     // ------------------------------------------------------------------ rendering
 
     void render(GuiGraphics g, int mx, int my) {
-        if (!hasStation() && index != null) {
+        if (!hasStation()) {
             return;
         }
         frameStart = System.nanoTime();
@@ -563,6 +581,7 @@ public final class BookPanel {
         }
         wasActive = active;
         renderedFrames++;
+        drawnFrames++;
         ensureList();
         if (firstFrame) {
             openList += System.nanoTime() - frameStart;
@@ -1605,7 +1624,7 @@ public final class BookPanel {
             }
             return in(mx, my, x, y, w, h);
         }
-        return hasStation() && index != null && !station.isEmpty() && in(mx, my, toggleX(), toggleY(), TOGGLE_W, 18);
+        return index != null && !station.isEmpty() && in(mx, my, toggleX(), toggleY(), TOGGLE_W, 18);
     }
 
     boolean mouseClicked(double mx, double my, int button) {
@@ -2279,6 +2298,16 @@ public final class BookPanel {
 
     public boolean debugIsActive() {
         return isActive();
+    }
+
+    /** Frames in which this panel drew anything (toggle or panel). */
+    public int debugDrawnFrames() {
+        return drawnFrames;
+    }
+
+    /** Whether the book belongs to this screen; false once the index says the screen has no station. */
+    public boolean debugHasStation() {
+        return hasStation();
     }
 
     public int[] debugStationCategories() {
