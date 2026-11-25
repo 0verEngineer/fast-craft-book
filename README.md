@@ -2,6 +2,8 @@
 
 # Fast Craft Book
 
+[![Build](https://github.com/0verEngineer/fast-craft-book/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/0verEngineer/fast-craft-book/actions/workflows/build.yml)
+
 A fast, client-only recipe book for Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3, on NeoForge (Forge on
 1.20.1) and Fabric, built on top of a recipe viewer (JEI, EMI or REI). It answers one question: **what can I craft
 right now, at this station?**
@@ -315,7 +317,8 @@ Port's NeoForge API at compile time (NeoForge provides it at runtime).
 
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE). This covers the code, the icon and the GUI sprites, so modpacks may include the mod
+freely.
 
 ### AI disclosure
 
