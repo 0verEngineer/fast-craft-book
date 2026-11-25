@@ -320,7 +320,8 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
   and the release workflow use it.
 - CI (`.github/workflows/build.yml`): build, unit tests, jar check on every push to a release branch
   and on pull requests. The in-game test is not in CI (needs a GPU): run it locally.
-- Release: see `RELEASING.md`. Published on GitHub and CurseForge only (no Modrinth). Each branch is
+- Release: the step-by-step notes are in a local `RELEASING.md` (not committed, listed in
+  `.git/info/exclude`; the public facts are here and in the header of `release.yml`). Published on GitHub and CurseForge only (no Modrinth). Each branch is
   released with its own tag `v<mod_version>+<minecraft_version>` (e.g. `v0.2.1-beta.1+26.1.2`), which runs
   that branch's `release.yml`: GitHub release plus CurseForge upload once
   `CURSEFORGE_TOKEN` / `CURSEFORGE_PROJECT_ID` are set. The project description is
