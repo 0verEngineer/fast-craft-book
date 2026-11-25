@@ -84,10 +84,12 @@ class path nor in the dev mod a second time (see `neoforge/build.gradle`).
 
 ```
 ./gradlew build                      # jar + unit tests + verifyReleaseJar
-./gradlew test                       # headless tests, incl. a 283k-recipe open benchmark
+./gradlew test                       # headless tests, incl. benchmarks (open, search, cache reuse at 283k
+                                     # recipes; cascade, disk cache load at 100k)
 ./gradlew runTestClient              # automated in-game scenario (see below)
 ./gradlew runTestClient -Psynthetic=280000   # same with synthetic JEI recipes (pack-sized load)
 ./gradlew releaseNotes               # top CHANGELOG section -> build/release-notes.md
+./gradlew curseforgeDescription      # docs/description.md -> build/curseforge/ (links pinned to a commit)
 tools/test-matrix.sh [--no-build] [filter]   # build + the branch's in-game matrix (tools/test-matrix.txt)
 ```
 
@@ -353,14 +355,30 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
 - Every user-visible change gets a CHANGELOG entry in the top version section, describing the
   problem and the fix. The top section must be `## [<mod_version>] - <date>`: `releaseNotes`
   and the release workflow use it.
-- CI (`.github/workflows/build.yml`): build, unit tests, jar check on every push to a release branch
-  and on pull requests. The in-game test is not in CI (needs a GPU): run it locally.
-- Release: see `RELEASING.md`. Published on GitHub and CurseForge only (no Modrinth). Each branch is
-  released with its own tag `v<mod_version>+<minecraft_version>` (e.g. `v0.2.1-beta.1+26.1.2`), which runs
-  that branch's `release.yml`: GitHub release plus CurseForge upload once
-  `CURSEFORGE_TOKEN` / `CURSEFORGE_PROJECT_ID` are set. The project description is
-  `docs/description.md`; `gradlew curseforgeDescription` makes the copy for CurseForge's editor
-  (no API for descriptions).
+- CI (`.github/workflows/build.yml`): build, unit tests, jar check, CurseForge description test on
+  every push to a release branch and on pull requests (by hand: optionally one loader). The in-game test is not in CI (needs a GPU): run it locally.
+- Release: the step-by-step notes are in a local `RELEASING.md` (not committed, listed in
+  `.git/info/exclude`; the public facts are here and in the header of `release.yml`). Published on
+  GitHub and CurseForge only (no Modrinth). One tag per loader and Minecraft version,
+  `v<mod_version>+<loader>-<minecraft_version>`, set on that version's branch: e.g.
+  `v0.2.7-beta.1+neoforge-1.21.1` and `v0.2.7-beta.1+fabric-1.21.1` on `master`,
+  `v0.2.7-beta.1+forge-1.20.1` and `v0.2.7-beta.1+fabric-1.20.1` on `1.20.1`, 12 tags per release.
+  A tag runs `release.yml` (the same file on every branch): its first job, `tools/ci/release_tag.sh`
+  (runnable locally: `IS_TAG=true GITHUB_REF_NAME=<tag> tools/ci/release_tag.sh`), fails before the
+  tests when the version, the Minecraft version or the loader (`enabled_platforms`) does not match
+  the tagged commit; then build and tests of that loader, its jar built again and checked, a GitHub
+  release "Fast Craft Book <version> for <loader> <mc>" with that jar, and the CurseForge upload of
+  that one file once `CURSEFORGE_TOKEN` / `CURSEFORGE_PROJECT_ID` are set. Only a full release (no
+  pre-release suffix) of NeoForge 1.21.1, the main target, becomes GitHub's "latest release"
+  (`LATEST_TARGET` in `release_tag.sh`); pre-releases never do. A re-run updates the existing GitHub
+  release (`overwrite_files`). Started by hand (Actions > Release > Run workflow, branch and loader)
+  it is a dry run: same checks, artifacts only, nothing published. The project description is
+  `docs/description.md` (relative links); `gradlew curseforgeDescription [-PdescriptionRef=<tag>]` makes
+  `build/curseforge/description.md` and `description.html` for CurseForge's editor (no API for
+  descriptions): image links point to raw.githubusercontent.com, other relative links to blob/, both
+  pinned to the commit SHA of the ref (default HEAD; a tag's `+` breaks links on CurseForge). It fails
+  on a missing file or a WebP image. `release.yml` builds it for the tag and uploads it as an artifact;
+  `tools/ci/test_curseforge_description.sh` (in CI) checks it follows a tag moved to another commit.
 
 ## Images
 

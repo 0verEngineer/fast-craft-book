@@ -2,6 +2,8 @@
 
 # Fast Craft Book
 
+[![Build](https://github.com/0verEngineer/fast-craft-book/actions/workflows/build.yml/badge.svg?branch=26.1.2)](https://github.com/0verEngineer/fast-craft-book/actions/workflows/build.yml)
+
 A fast, client-only recipe book for Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3, on NeoForge (Forge on
 1.20.1) and Fabric, built on top of a recipe viewer (JEI, EMI or REI). It answers one question: **what can I craft
 right now, at this station?**
@@ -225,15 +227,22 @@ This is the `26.1.2` branch: Minecraft 26.1.2, NeoForge and Fabric (Java 25). Th
 
 ```
 ./gradlew build            # both jars in build/libs: fast-craft-book-neoforge-... and fast-craft-book-fabric-...
-./gradlew test             # headless engine tests incl. 100k-recipe benchmarks
+./gradlew test             # headless engine tests incl. benchmarks: open, search, cache reuse at 283k recipes,
+                           # cascade and disk cache load at 100k
 ./gradlew :neoforge:runTestClient   # automated in-game scenario on NeoForge, writes run-test/fcb-devtest.log
 ./gradlew :fabric:runTestClient     # the same on Fabric, writes run-test-fabric/fcb-devtest.log
-./gradlew :neoforge:runTestClient -Psynthetic=100000   # same with 100k extra JEI recipes
+./gradlew :neoforge:runTestClient -Psynthetic=280000   # same with 280k extra JEI recipes (pack-sized load)
 ./gradlew :neoforge:runTestClient -Pstorage            # adds AE2, Refined Storage and Sophisticated Storage
 ./gradlew :neoforge:runTestClient -Pstorage -PstorageOnly=qio   # only one of them (ae2, refinedstorage, sophisticated)
 ./gradlew :fabric:runTestClient -Pstorage              # adds Refined Storage (the only one with a Fabric build)
 ./gradlew :neoforge:runTestClient -Pviewer=rei         # with REI instead of JEI (also jei+rei, none)
+./gradlew curseforgeDescription  # build/curseforge/description.md + .html from docs/description.md, links pinned to
+                                 # the commit of -PdescriptionRef=<tag> (default: the current commit)
 ```
+
+The mod page text lives in [docs/description.md](docs/description.md) (relative image links, so it reads on GitHub too).
+CurseForge has no API for the project description, so it is pasted by hand after a release; its images come from
+`raw.githubusercontent.com` and load only while the repository is public.
 
 `-Pstorage` loads AE2, GuideME, Refined Storage and its JEI integration, Sophisticated Core and
 Sophisticated Storage from Modrinth Maven (Mekanism has no 26.1.2 build), on Fabric Refined Storage
@@ -308,7 +317,8 @@ Port's NeoForge API at compile time (NeoForge provides it at runtime).
 
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE). This covers the code, the icon and the GUI sprites, so modpacks may include the mod
+freely.
 
 ### AI disclosure
 
@@ -316,3 +326,8 @@ Fast Craft Book is developed with the help of AI coding tools. No image comes fr
 the GUI sprites are pixel art drawn by the mod's own scripts (`tools/icon.py`, `tools/sprites.py`), and the
 screenshots in this README and on the mod page are real in-game captures, most of them taken automatically by
 the test client.
+
+Bug reports and ideas: [GitHub issues](https://github.com/0verEngineer/fast-craft-book/issues) (forms for
+[bugs](https://github.com/0verEngineer/fast-craft-book/issues/new?template=bug_report.yml) and
+[ideas](https://github.com/0verEngineer/fast-craft-book/issues/new?template=feature_request.yml), see
+[Diagnostics and bug reports](#diagnostics-and-bug-reports)).
