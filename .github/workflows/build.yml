@@ -1,9 +1,13 @@
 # Build and tests on every push to a release branch (master = 1.21.1, one branch per other Minecraft version) and on
 # pull requests:
-#   compile, unit tests (index, craftability, list, search, disk cache, 283k-recipe open benchmark),
-#   verifyReleaseJar (no devtest classes or data in the jar, version matches) and the CHANGELOG top section.
+#   compile, unit tests (index, craftability, list, search, disk cache, benchmarks at pack size),
+#   verifyReleaseJar (no devtest classes or data in the jar, version matches), the CHANGELOG top section and the
+#   CurseForge description test. Both loaders of the branch; release.yml calls it with the one loader of its tag.
 # Not in CI: the in-game scenario (gradlew runTestClient) needs a window / GPU. Run it locally before a release.
 name: Build
+# the run says what it builds (the commit message otherwise), e.g. "Build master", "Build 1.20.1 (fabric)", "Build PR #12
+# (fix-search)"; a call from release.yml runs under the release's name
+run-name: "Build ${{ github.event_name == 'pull_request' && format('PR #{0} ({1})', github.event.number, github.head_ref) || github.ref_name }}${{ (inputs.loader != '' && inputs.loader != 'all') && format(' ({0})', inputs.loader) || '' }}"
 
 on:
   push:
@@ -13,14 +17,26 @@ on:
     branches: [master, "1.20.1", "1.21.11", "26.1.2", "26.2", "26.3"]
     paths-ignore: ["README.md", "CLAUDE.md", "docs/**", "LICENSE", ".gitignore", ".gitattributes"]
   workflow_dispatch:
+    inputs:
+      loader:
+        description: "Loader to build and test (all: every loader of the branch)"
+        type: choice
+        options: [all, neoforge, forge, fabric]
+        default: all
   workflow_call:
+    inputs:
+      # release.yml releases one loader per tag and builds only that loader
+      loader:
+        type: string
+        default: all
 
 permissions:
   contents: read
 
 concurrency:
   # github.workflow is the caller's name when release.yml calls this workflow, so the release never cancels a build
-  group: build-${{ github.workflow }}-${{ github.ref }}
+  # (and the loader: two dry runs of one branch, one per loader, must not cancel each other)
+  group: build-${{ github.workflow }}-${{ github.ref }}-${{ inputs.loader }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 defaults:
@@ -62,10 +78,23 @@ jobs:
           cache-read-only: ${{ github.event_name != 'push' || !startsWith(github.ref, 'refs/heads/') }}
 
       - name: Build, unit tests, release jar check, release notes
+        env:
+          LOADER: ${{ inputs.loader }}
         run: |
           chmod +x gradlew
-          ./gradlew build releaseNotes $GRADLE_ARGS
+          if [ -z "$LOADER" ] || [ "$LOADER" = all ]; then
+            tasks="build"
+          else
+            test -d "$LOADER" || { echo "::error::this branch has no $LOADER module"; exit 1; }
+            tasks=":common:build :$LOADER:build"
+          fi
+          # shellcheck disable=SC2086 # GRADLE_ARGS (and the task list) are split into words on purpose
+          ./gradlew $tasks releaseNotes $GRADLE_ARGS
           cat */build/verifyReleaseJar.txt
+
+      # the CurseForge description follows the commit behind its ref (a tag set again must not stay UP-TO-DATE)
+      - name: CurseForge description test
+        run: bash tools/ci/test_curseforge_description.sh
 
       - name: Upload jar
         uses: actions/upload-artifact@v7
@@ -82,9 +111,12 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: reports
+          # the unit tests live in common/, every loader module (neoforge or forge, fabric) writes its jar check;
+          # build/reports/ of the root project holds Gradle's problems report
           path: |
+            common/build/reports/
+            common/build/test-results/
+            */build/verifyReleaseJar.txt
             build/reports/
-            build/test-results/
-            build/verifyReleaseJar.txt
           retention-days: 7
           if-no-files-found: ignore
