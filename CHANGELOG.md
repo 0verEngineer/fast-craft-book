@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### No flicker at screens without recipes
+
+- At screens the book has nothing for (Mekanism machines, the grindstone, the loom, the cartography
+  table, and the stonecutter with JEI, which has no recipe transfer for it), the book appeared for
+  one frame and vanished again: it drew its first frame before it had looked up which recipes belong
+  to the screen. It now looks that up when the screen opens (cached per screen type, as before) and
+  does not show at all at such screens. While the book was invisible there, it still reserved its
+  area: JEI kept its overlay out of an empty spot and clicks into that spot were swallowed; that is
+  gone too. Screens with recipes show the book from the first frame as before.
+
 ## [0.2.5-beta.1] - 2026-11-23
 
 ### Development: in-game test races
