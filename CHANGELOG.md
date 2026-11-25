@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### One release per loader
+
+- Every loader now has its own GitHub release and tag per Minecraft version, e.g.
+  `v0.2.7-beta.1+neoforge-1.21.1`, `v0.2.7-beta.1+fabric-1.21.1` or `v0.2.7-beta.1+forge-1.20.1`, with just
+  that loader's jar, instead of one release with both jars. A release can no longer be published with a
+  tag that does not match its version, Minecraft version or loader: that is checked before anything is
+  built.
+- The images of the CurseForge description are pinned to the released commit, so the description of an
+  older release keeps its pictures.
+
 ## [0.2.6-beta.1] - 2026-11-25
 
 ### No flicker at screens without recipes
