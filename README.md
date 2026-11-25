@@ -233,7 +233,13 @@ This is the `1.21.11` branch: Minecraft 1.21.11, NeoForge and Fabric (Java 21). 
 ./gradlew :neoforge:runTestClient -Pstorage -PstorageOnly=qio   # only one of them (ae2, refinedstorage, qio, sophisticated)
 ./gradlew :fabric:runTestClient -Pstorage              # adds Refined Storage (the only one with a Fabric build)
 ./gradlew :neoforge:runTestClient -Pviewer=rei         # with REI instead of JEI (also jei+rei, none)
+./gradlew curseforgeDescription  # build/curseforge/description.md + .html from docs/description.md, links pinned to
+                                 # the commit of -PdescriptionRef=<tag> (default: the current commit)
 ```
+
+The mod page text lives in [docs/description.md](docs/description.md) (relative image links, so it reads on GitHub too).
+CurseForge has no API for the project description, so it is pasted by hand after a release; its images come from
+`raw.githubusercontent.com` and load only while the repository is public.
 
 `-Pstorage` loads Sophisticated Core and Sophisticated Storage from Modrinth Maven, the only storage
 mods of the set with a 1.21.11 build (NeoForge only; on Fabric `-Pstorage` adds nothing).

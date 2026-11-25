@@ -67,6 +67,10 @@ jobs:
           ./gradlew build releaseNotes $GRADLE_ARGS
           cat */build/verifyReleaseJar.txt
 
+      # the CurseForge description follows the commit behind its ref (a tag set again must not stay UP-TO-DATE)
+      - name: CurseForge description test
+        run: bash tools/ci/test_curseforge_description.sh
+
       - name: Upload jar
         uses: actions/upload-artifact@v7
         with:
