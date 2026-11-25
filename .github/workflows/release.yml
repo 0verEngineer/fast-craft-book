@@ -7,7 +7,7 @@
 #   3. GitHub release with both jars and their SHA-256 (prerelease for -alpha / -beta / -rc versions)
 #   4. CurseForge with mc-publish, only if its token secret AND its project id variable are set (channel alpha /
 #      beta / release from the version). Without them the step is skipped, nothing fails. CurseForge has no API for
-#      the project description: build/description-curseforge.md (workflow artifact) is pasted by hand.
+#      the project description: build/curseforge/ (workflow artifact, links pinned to the tagged commit) is pasted by hand.
 #      The mod is published on CurseForge only (project decision).
 # Started by hand (Actions > Release > Run workflow, pick the branch) it is a dry run: tests, jar check, release notes
 # and the jars as a workflow artifact, no GitHub release and no upload.
@@ -104,10 +104,13 @@ jobs:
         with:
           cache-read-only: true
 
-      - name: Build, check the jars, release notes
+      - name: Build, check the jars, release notes, CurseForge description
+        env:
+          # links of the description: pinned to the commit of the tag, in a dry run to the commit of the branch
+          DESCRIPTION_REF: ${{ env.IS_TAG == 'true' && github.ref_name || github.sha }}
         run: |
           chmod +x gradlew
-          ./gradlew assemble verifyReleaseJar releaseNotes curseforgeDescription ${{ steps.version.outputs.expected }} $GRADLE_ARGS
+          ./gradlew assemble verifyReleaseJar releaseNotes curseforgeDescription ${{ steps.version.outputs.expected }} -PdescriptionRef="$DESCRIPTION_REF" $GRADLE_ARGS
           cat ${{ steps.version.outputs.loader }}/build/verifyReleaseJar.txt fabric/build/verifyReleaseJar.txt
           for jar in "${{ steps.version.outputs.loader_jar }}" "${{ steps.version.outputs.fabric_jar }}"; do
             test -f "build/libs/$jar"
@@ -127,7 +130,13 @@ jobs:
             build/libs/${{ steps.version.outputs.fabric_jar }}
             build/libs/${{ steps.version.outputs.fabric_jar }}.sha256
             build/release-notes.md
-            build/description-curseforge.md
+          if-no-files-found: error
+
+      - name: Upload the CurseForge description
+        uses: actions/upload-artifact@v7
+        with:
+          name: curseforge-description-${{ steps.version.outputs.version }}+${{ steps.version.outputs.mc }}
+          path: build/curseforge/
           if-no-files-found: error
 
       - name: GitHub release

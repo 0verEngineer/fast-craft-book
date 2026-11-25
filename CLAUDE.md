@@ -103,6 +103,7 @@ polishing.** `open.wall` includes JEI and other mods and is not our target; `ope
 ./gradlew runTestClient              # automated in-game scenario (see below)
 ./gradlew runTestClient -Psynthetic=280000   # same with synthetic JEI recipes (pack-sized load)
 ./gradlew releaseNotes               # top CHANGELOG section -> build/release-notes.md
+./gradlew curseforgeDescription      # docs/description.md -> build/curseforge/ (links pinned to a commit)
 tools/test-matrix.sh [--no-build] [filter]   # build + the branch's in-game matrix (tools/test-matrix.txt)
 ```
 
@@ -347,8 +348,12 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
   released with its own tag `v<mod_version>+<minecraft_version>` (e.g. `v0.2.1-beta.1+26.1.2`), which runs
   that branch's `release.yml`: GitHub release plus CurseForge upload once
   `CURSEFORGE_TOKEN` / `CURSEFORGE_PROJECT_ID` are set. The project description is
-  `docs/description.md`; `gradlew curseforgeDescription` makes the copy for CurseForge's editor
-  (no API for descriptions).
+  `docs/description.md` (relative links); `gradlew curseforgeDescription [-PdescriptionRef=<tag>]` makes
+  `build/curseforge/description.md` and `description.html` for CurseForge's editor (no API for
+  descriptions): image links point to raw.githubusercontent.com, other relative links to blob/, both
+  pinned to the commit SHA of the ref (default HEAD; a tag's `+` breaks links on CurseForge). It fails
+  on a missing file or a WebP image. `release.yml` builds it for the tag and uploads it as an artifact;
+  `tools/ci/test_curseforge_description.sh` (in CI) checks it follows a tag moved to another commit.
 
 ## Images
 
