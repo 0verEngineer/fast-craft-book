@@ -9,6 +9,11 @@ architectury {
     minecraft = minecraft_version
 }
 
+// gradlew wrapper keeps the bin distribution (no sources or docs to download on every machine and CI runner)
+tasks.named('wrapper', Wrapper).configure {
+    distributionType = Wrapper.DistributionType.BIN
+}
+
 allprojects {
     group = mod_group_id
     version = "${minecraft_version}-${mod_version}"
