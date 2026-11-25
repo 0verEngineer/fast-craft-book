@@ -99,7 +99,8 @@ polishing.** `open.wall` includes JEI and other mods and is not our target; `ope
 
 ```
 ./gradlew build                      # jar + unit tests + verifyReleaseJar
-./gradlew test                       # headless tests, incl. a 283k-recipe open benchmark
+./gradlew test                       # headless tests, incl. benchmarks (open, search, cache reuse at 283k
+                                     # recipes; cascade, disk cache load at 100k)
 ./gradlew runTestClient              # automated in-game scenario (see below)
 ./gradlew runTestClient -Psynthetic=280000   # same with synthetic JEI recipes (pack-sized load)
 ./gradlew releaseNotes               # top CHANGELOG section -> build/release-notes.md
