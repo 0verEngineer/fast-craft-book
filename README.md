@@ -323,3 +323,8 @@ Fast Craft Book is developed with the help of AI coding tools. No image comes fr
 the GUI sprites are pixel art drawn by the mod's own scripts (`tools/icon.py`, `tools/sprites.py`), and the
 screenshots in this README and on the mod page are real in-game captures, most of them taken automatically by
 the test client.
+
+Bug reports and ideas: [GitHub issues](https://github.com/0verEngineer/fast-craft-book/issues) (forms for
+[bugs](https://github.com/0verEngineer/fast-craft-book/issues/new?template=bug_report.yml) and
+[ideas](https://github.com/0verEngineer/fast-craft-book/issues/new?template=feature_request.yml), see
+[Diagnostics and bug reports](#diagnostics-and-bug-reports)).
