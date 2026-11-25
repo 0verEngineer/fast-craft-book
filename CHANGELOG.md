@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Mod list entry
+
+- The description in the mod list still called Fast Craft Book a JEI addon and differed between the
+  loaders. It now says the same on every loader: a recipe book on top of JEI, EMI or REI. The mod's
+  homepage link (NeoForge / Forge mod list, Mod Menu on Fabric) points to the GitHub repository.
+
 ### One release per loader
 
 - Every loader now has its own GitHub release and tag per Minecraft version, e.g.
