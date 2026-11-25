@@ -82,9 +82,12 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: reports
+          # the unit tests live in common/, every loader module (neoforge or forge, fabric) writes its jar check;
+          # build/reports/ of the root project holds Gradle's problems report
           path: |
+            common/build/reports/
+            common/build/test-results/
+            */build/verifyReleaseJar.txt
             build/reports/
-            build/test-results/
-            build/verifyReleaseJar.txt
           retention-days: 7
           if-no-files-found: ignore
