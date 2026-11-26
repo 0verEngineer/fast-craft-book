@@ -32,7 +32,8 @@ branch (no merge into master). The rest of this file describes master; on this b
 
 ## What it is, in one paragraph
 
-Client-only NeoForge 1.21.1 mod, a JEI 19 addon. A recipe book side panel next to every
+Client-only mod for NeoForge and Fabric (Minecraft 1.21.1, JEI 19 / EMI 1.1 / REI 16), a recipe
+viewer addon. A recipe book side panel next to every
 container screen that answers "what can I craft right now at this station". It replaces Better
 Recipe Book (Extended), which blocked the render thread for ~8 s per open in a 280k-recipe pack.
 The core idea is to invert the query: an inverted index (item -> ingredients -> recipes) plus a
