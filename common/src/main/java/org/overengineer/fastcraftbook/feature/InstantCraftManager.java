@@ -108,7 +108,8 @@ public final class InstantCraftManager {
     /**
      * Storage terminals refill their crafting grid from the network, so a shift click keeps
      * crafting (Refined Storage crafts until the network runs out). Without shift the result is
-     * taken once onto the cursor and put into the first free inventory slot instead.
+     * taken once onto the cursor and put into the inventory instead, like a shift click would:
+     * onto a stack of the same item that has room for all of it, else into the first free slot.
      */
     private static void craftOnce(Minecraft mc, AbstractContainerMenu menu, int resultSlot) {
         if (!menu.getCarried().isEmpty()) {
@@ -117,14 +118,7 @@ public final class InstantCraftManager {
             }
             return; // the cursor is busy: do nothing rather than mix stacks
         }
-        int target = -1;
-        for (int i = 0; i < menu.slots.size(); i++) {
-            Slot s = menu.slots.get(i);
-            if (s.container instanceof net.minecraft.world.entity.player.Inventory && !s.hasItem() && s.getContainerSlot() < 36) {
-                target = i;
-                break;
-            }
-        }
+        int target = targetSlot(menu, menu.getSlot(resultSlot).getItem());
         if (target < 0) {
             if (org.overengineer.fastcraftbook.Diagnostics.debug()) {
                 org.overengineer.fastcraftbook.Diagnostics.debug("instant craft: result left in the grid, no free inventory slot");
@@ -133,6 +127,30 @@ public final class InstantCraftManager {
         }
         click(mc, menu, resultSlot, ContainerInput.PICKUP);
         click(mc, menu, target, ContainerInput.PICKUP);
+    }
+
+    /**
+     * The main inventory or hotbar slot the result goes to: a stack of the same item with room for
+     * all of it (a partial fit would leave the rest on the cursor), else the first empty slot, else -1.
+     */
+    static int targetSlot(AbstractContainerMenu menu, ItemStack result) {
+        int empty = -1;
+        for (int i = 0; i < menu.slots.size(); i++) {
+            Slot s = menu.slots.get(i);
+            if (!(s.container instanceof net.minecraft.world.entity.player.Inventory) || s.getContainerSlot() >= 36) {
+                continue;
+            }
+            ItemStack in = s.getItem();
+            if (in.isEmpty()) {
+                if (empty < 0) {
+                    empty = i;
+                }
+            } else if (!result.isEmpty() && ItemStack.isSameItemSameComponents(in, result) && s.mayPlace(result)
+                    && in.getCount() + result.getCount() <= s.getMaxStackSize(in)) {
+                return i;
+            }
+        }
+        return empty;
     }
 
     private static java.lang.reflect.Method slotClicked;
