@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.8-beta.1] - 2026-11-29
 
 ### Instant craft in storages stacks its results
 
