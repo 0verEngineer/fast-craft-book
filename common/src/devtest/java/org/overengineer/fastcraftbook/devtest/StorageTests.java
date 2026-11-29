@@ -50,7 +50,11 @@ final class StorageTests {
         }
         int[] types = {0};
         int[] pos = {-1};
-        s.run(n + ": close screen", mc -> mc.player.closeContainer());
+        s.run(n + ": close screen", mc -> {
+            mc.player.closeContainer();
+            // a partial stack of the result: instant craft must merge onto it, not take a free slot
+            DevTest.cmd(mc, "give @p minecraft:beacon 1");
+        });
         s.sleep(5);
         s.run(n + ": build network", mc -> server(mc, (p, level) -> net.build(p, level, net.base(p))));
         s.sleep(40); // the grid boots
@@ -159,6 +163,18 @@ final class StorageTests {
             s.checkReal(now == beacons[0] + 1, n + ": instant craft without shift crafts once in the terminal (beacons "
                     + beacons[0] + " -> " + now + ")");
             s.checkReal(menu.getCarried().isEmpty(), n + ": nothing left on the cursor");
+            int stacks = 0;
+            int largest = 0;
+            for (int i = 0; i < 36; i++) {
+                ItemStack in = mc.player.getInventory().getItem(i);
+                if (in.is(Items.BEACON)) {
+                    stacks++;
+                    largest = Math.max(largest, in.getCount());
+                }
+            }
+            // one given before the terminal opened, one crafted
+            s.checkReal(stacks == 1 && largest == 2, n + ": the result merges onto the beacon stack in the inventory ("
+                    + stacks + " stack(s), largest " + largest + ")");
             if (now != beacons[0] + 1) {
                 int slot = InstantCraftManager.findResultSlot(menu);
                 s.log("  result slot " + slot + " " + (slot < 0 ? "-" : menu.getSlot(slot).getItem())
