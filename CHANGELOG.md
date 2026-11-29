@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.8-beta.1] - 2026-11-29
+
+### Instant craft in storages stacks its results
+
+- Instant craft in a storage with a crafting grid (the crafting upgrade of Sophisticated Backpacks and
+  Sophisticated Storage, and the crafting terminals of AE2, Refined Storage and Mekanism's QIO) put
+  every crafted result into its own free inventory slot, even when the inventory already held a stack
+  of that item. Without Shift these screens craft once, so the result is taken onto the cursor and put
+  down in the inventory, and that always went to the first empty slot. It now goes onto a stack of the
+  same item that has room for it first, like a shift click, and only otherwise into an empty slot. The
+  same applies to the steps of crafting through intermediates there. Crafting tables and other stations
+  were not affected (they always used a shift click).
+
 ## [0.2.7-beta.1] - 2026-11-25
 
 ### Mod list entry
