@@ -34,6 +34,7 @@ final class NoViewerTests {
         });
         s.sleep(5);
         LoggingTests.command(s);
+        UpdateCheckTests.add(s);
         return s;
     }
 }

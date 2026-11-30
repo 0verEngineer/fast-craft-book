@@ -36,6 +36,7 @@ final class Scenarios {
         s.log("scenario=" + name);
         s.step("wait for index", 20 * 180, mc -> BookRuntime.state() != null);
         s.sleep(40);
+        UpdateCheckTests.add(s);
         s.run("reset", mc -> {
             cmd(mc, "clear @p");
             FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);

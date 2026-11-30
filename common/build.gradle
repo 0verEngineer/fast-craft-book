@@ -27,6 +27,21 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// Build constants for the update check (update/BuildInfo): the mod version, the Minecraft version of the
+// release tags and the CurseForge project page (curseforge_url; empty: the message has no CurseForge link)
+def buildInfo = [
+        mod_version      : mod_version,
+        minecraft_version: minecraft_version,
+        curseforge_url   : project.findProperty('curseforge_url') ?: '',
+]
+
+tasks.named('processResources', ProcessResources).configure {
+    inputs.properties buildInfo
+    filesMatching('assets/fastcraftbook/build.json') {
+        expand buildInfo
+    }
+}
+
 tasks.named('test', Test).configure {
     useJUnitPlatform()
     maxHeapSize = '2G'
