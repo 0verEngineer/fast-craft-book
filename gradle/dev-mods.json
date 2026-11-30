@@ -156,9 +156,9 @@
     },
     "gaps": {
       "emi": "no EMI build for Minecraft 26.2",
-      "storage-jei": "no storage mods on Fabric 26.2",
-      "storage-emi": "no storage mods on Fabric 26.2",
-      "storage-rei": "no storage mods on Fabric 26.2"
+      "storage-jei": "Traveler's Backpack, the only storage mod of the set with a Fabric build for 26.2, brings its recipe viewer support itself",
+      "storage-emi": "no EMI build for Minecraft 26.2",
+      "storage-rei": "Traveler's Backpack, the only storage mod of the set with a Fabric build for 26.2, brings its recipe viewer support itself"
     }
   }
 }
