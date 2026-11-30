@@ -40,6 +40,24 @@ public interface NetworkStock {
         return java.util.List.of();
     }
 
+    /**
+     * Menu indexes of the storage's own slots, for a storage that is not a network (a backpack, a
+     * barrel): a crafted result goes into them, onto stacks of the same item first, then into empty
+     * slots, and only what does not fit into the player inventory. Empty for networks: their
+     * results only ever go to the player inventory.
+     */
+    default int[] resultStorageSlots(AbstractContainerMenu menu) {
+        return new int[0];
+    }
+
+    /**
+     * False if the storage's own setting sends crafted results to the player inventory first (its
+     * storage slots are then used only when the inventory is full), like its own shift click does.
+     */
+    default boolean resultsToStorageFirst(AbstractContainerMenu menu) {
+        return true;
+    }
+
     /** False for a slot of the menu whose item the mod's transfer does not use (it then does not count). */
     default boolean countsSlot(AbstractContainerMenu menu, net.minecraft.world.inventory.Slot slot) {
         return true;

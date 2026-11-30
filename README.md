@@ -63,6 +63,12 @@ the recipe, so one has to be open.
 Sophisticated Storage chests, barrels and backpacks with a crafting upgrade work like a station:
 the storage's slots and the upgrade's grid count, a click fills the upgrade's grid.
 
+Instant craft without Shift crafts once there and puts the result down: in a backpack, chest or
+barrel into the storage itself first (onto stacks of the same item, then into empty slots, as the
+upgrade's own shift click does; its "shift click into storage" setting is respected) and only what
+does not fit into your inventory; in a network terminal always into your inventory, never into the
+network.
+
 Which of these mods exist depends on the Minecraft version and the loader, see the table under
 [Requirements](#requirements).
 
@@ -232,9 +238,9 @@ This is the `26.2` branch: Minecraft 26.2, NeoForge and Fabric (Java 25). The ot
 ./gradlew :neoforge:runTestClient   # automated in-game scenario on NeoForge, writes run-test/fcb-devtest.log
 ./gradlew :fabric:runTestClient     # the same on Fabric, writes run-test-fabric/fcb-devtest.log
 ./gradlew :neoforge:runTestClient -Psynthetic=280000   # same with 280k extra JEI recipes (pack-sized load)
-./gradlew :neoforge:runTestClient -Pstorage            # adds AE2, Refined Storage and Sophisticated Storage
-./gradlew :neoforge:runTestClient -Pstorage -PstorageOnly=qio   # only one of them (ae2, refinedstorage, sophisticated)
-./gradlew :fabric:runTestClient -Pstorage              # adds Refined Storage (the only one with a Fabric build)
+./gradlew :neoforge:runTestClient -Pstorage            # adds AE2, Sophisticated Storage and Sophisticated Backpacks
+./gradlew :neoforge:runTestClient -Pstorage -PstorageOnly=backpack   # only one of them (ae2, sophisticated, backpack)
+./gradlew :fabric:runTestClient -Pstorage              # adds nothing (none of them has a Fabric build)
 ./gradlew :neoforge:runTestClient -Pviewer=rei         # with REI instead of JEI (also jei+rei, none)
 ./gradlew curseforgeDescription  # build/curseforge/description.md + .html from docs/description.md, links pinned to
                                  # the commit of -PdescriptionRef=<tag> (default: the current commit)
@@ -244,7 +250,7 @@ The mod page text lives in [docs/description.md](docs/description.md) (relative 
 CurseForge has no API for the project description, so it is pasted by hand after a release; its images come from
 `raw.githubusercontent.com` and load only while the repository is public.
 
-`-Pstorage` loads AE2, GuideME, Sophisticated Core and Sophisticated Storage from Modrinth Maven
+`-Pstorage` loads AE2, GuideME, Sophisticated Core, Sophisticated Storage and Sophisticated Backpacks from Modrinth Maven
 (NeoForge; Refined Storage and Mekanism have no 26.2 build, on Fabric `-Pstorage` adds nothing). AE2
 brings its JEI transfer itself.
 
