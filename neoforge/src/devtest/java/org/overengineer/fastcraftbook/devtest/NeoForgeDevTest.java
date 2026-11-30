@@ -56,6 +56,9 @@ final class NeoForgeDevTest implements DevHooks {
         if (p.isModLoaded("sophisticatedbackpacks")) {
             out.add(() -> new SophisticatedBackpackTest());
         }
+        if (p.isModLoaded("travelersbackpack")) {
+            out.add(() -> new NeoForgeTravelersBackpackTest());
+        }
         return out;
     }
 

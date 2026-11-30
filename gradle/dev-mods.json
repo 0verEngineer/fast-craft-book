@@ -77,6 +77,13 @@
           "size": 1281276,
           "sha1": "a7e1ccd35f554c21a3c29bfae8586a0886f0f3a9",
           "sha256": "ba0d7294b96e319bcaf5c722e667c7fe28d8b290724cdf584c9c73837ce5d1eb"
+        },
+        {
+          "maven": "maven.modrinth:travelersbackpack:${travelersbackpack_modrinth_version}",
+          "file": "travelersbackpack-neoforge-26.1.2-11.2.11.jar",
+          "size": 1532164,
+          "sha1": "0624b35f5584e16a1a71543ba7bb5340506bef89",
+          "sha256": "52ba2c99ee089b3a6b45fcac8a1ed09c79dfdf5232b94fa386db0116670b3aa3"
         }
       ],
       "storage-jei": [
@@ -159,6 +166,13 @@
           "size": 5550663,
           "sha1": "5287c64976df17110d495d2f4d7d7b5014ccf2ae",
           "sha256": "b4cfc44ebb3253256901cea7e82b9f48d50c915009a7c166c458be727af9252e"
+        },
+        {
+          "maven": "maven.modrinth:travelersbackpack:${travelersbackpack_fabric_modrinth_version}",
+          "file": "travelersbackpack-fabric-26.1.2-11.2.13.jar",
+          "size": 1567737,
+          "sha1": "77f8c4756cf09311fa6f116dfac8a5412e94588f",
+          "sha256": "1b1ee1837153ad314cd7d09447e8b9320bdf0f3972fe18f879c4b9f481ea0091"
         }
       ],
       "storage-jei": [

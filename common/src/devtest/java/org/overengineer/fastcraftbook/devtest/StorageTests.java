@@ -72,7 +72,7 @@ final class StorageTests {
         s.run(n + ": checks and numbers", mc -> {
             BookPanel p = Scenarios.panel();
             CraftabilityState st = BookRuntime.state();
-            int minTypes = net.isNetwork() ? 1000 : 20;
+            int minTypes = net.minTypes();
             s.check(types[0] > minTypes, n + ": network filled (" + types[0] + " item types)");
             s.check(p.debugIsActive(), n + ": book active next to the crafting terminal");
             s.check(Scenarios.categories(p).contains("minecraft:crafting"), n + ": crafting terminal shows crafting");
@@ -240,6 +240,25 @@ final class StorageTests {
                         + " the inventory's stack stays (blaze powder stacks: storage " + sto + ", inventory " + inv
                         + ", cursor " + carried + ")");
             });
+            if (net.hasResultToggle()) {
+                // the storage's own switch off: the inventory comes first, the storage only after it
+                s.run(n + ": switch results to the inventory", mc -> server(mc, (p, level) -> {
+                    net.extractAll(level, net.base(p), Items.BLAZE_POWDER);
+                    net.insert(p, new ItemStack(Items.BLAZE_POWDER, 63));
+                    net.setResultsToStorage(p, false);
+                }));
+                s.sleep(5);
+                powderCase(s, n, "switch off", instant, mc -> DevTest.cmd(mc, "give @p minecraft:blaze_powder 63"), mc -> {
+                    java.util.List<Integer> sto = storageStacks(mc.player.containerMenu, Items.BLAZE_POWDER);
+                    java.util.List<Integer> inv = inventoryStacks(mc, Items.BLAZE_POWDER);
+                    ItemStack carried = mc.player.containerMenu.getCarried();
+                    s.checkReal(inv.equals(java.util.List.of(1, 64)) && sto.equals(java.util.List.of(63)) && carried.isEmpty(), n
+                            + ": with the storage's switch off the result goes to the inventory first, the storage's stack"
+                            + " stays (blaze powder stacks: inventory " + inv + ", storage " + sto + ", cursor " + carried + ")");
+                });
+                s.run(n + ": switch results to the storage again", mc -> server(mc, (p, level) -> net.setResultsToStorage(p, true)));
+                s.sleep(5);
+            }
             s.run(n + ": fill the storage up", mc -> server(mc, (p, level) -> {
                 net.extractAll(level, net.base(p), Items.BLAZE_POWDER);
                 net.fillUp(p, TestNetwork.allItems());

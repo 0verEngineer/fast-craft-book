@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.11-beta.1] - 2026-11-30
+
+### Traveler's Backpack
+
+- The book now works in Traveler's Backpack backpacks with a crafting upgrade, worn or placed, on NeoForge
+  and Fabric: it shows next to the backpack, counts the items in it, and a click fills the upgrade's
+  crafting grid. A click also opens the crafting tab: Traveler's only gives the result out while the tab
+  is open, and its own JEI support no longer opens it with current JEI versions.
+- Instant craft crafts once unless Shift is held, and puts the result where the upgrade's "shift click
+  into backpack" switch says: on, into the backpack (onto stacks of the same item, then into empty
+  slots) and only what does not fit into the inventory; off (Traveler's default), into the inventory
+  first and the backpack after it. A full backpack no longer keeps the result in the grid; it goes to
+  the inventory.
+- Instant craft no longer clicks on when a result slot refuses to give its result out (it would have
+  picked up the stacks it meant to fill); the result stays in the grid.
+
 ## [0.2.10-beta.1] - 2026-11-30
 
 ### Instant craft in a backpack puts the result into the backpack
