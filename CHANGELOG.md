@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.10-beta.1] - 2026-11-30
 
 ### Instant craft in a backpack puts the result into the backpack
 
