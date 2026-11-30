@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### Where instant craft results go
+
+- Nothing changes in the game on 1.20.1. The other versions now put an instant-crafted result in a
+  Sophisticated backpack, chest or barrel into the storage itself; on 1.20.1 instant craft does not
+  work in Sophisticated's crafting upgrade (its result slot does not take the clicks), so there is
+  nothing to change here. The code that decides where a result goes is the same as on the other
+  versions.
+- In AE2 terminals, Refined Storage grids and Mekanism QIO dashboards the result still goes only into
+  the player inventory, never into the network; the in-game test now checks that with the result's
+  item in the network.
+
 ## [0.2.9-beta.1] - 2026-11-30
 
 ### Instant craft in storages fills partial stacks

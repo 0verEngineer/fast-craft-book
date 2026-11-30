@@ -90,6 +90,37 @@ public final class StorageNetworks {
         return List.of();
     }
 
+    /**
+     * Storage slots a crafted result goes into ({@link NetworkStock#resultStorageSlots}); always empty
+     * for a network terminal, whose results go only to the player inventory (independent of the config).
+     */
+    public static int[] resultStorageSlots(AbstractContainerMenu menu) {
+        for (NetworkStock s : adapters()) {
+            try {
+                if (s.appliesTo(menu)) {
+                    return s.isNetwork() ? new int[0] : s.resultStorageSlots(menu);
+                }
+            } catch (LinkageError | RuntimeException e) {
+                // ignore an adapter that does not fit the installed version
+            }
+        }
+        return new int[0];
+    }
+
+    /** {@link NetworkStock#resultsToStorageFirst} of the adapter for the menu (true without one). */
+    public static boolean resultsToStorageFirst(AbstractContainerMenu menu) {
+        for (NetworkStock s : adapters()) {
+            try {
+                if (s.appliesTo(menu)) {
+                    return s.resultsToStorageFirst(menu);
+                }
+            } catch (LinkageError | RuntimeException e) {
+                // ignore an adapter that does not fit the installed version
+            }
+        }
+        return true;
+    }
+
     /** Simple class name of the adapter that applies to the menu, or null (debug log). */
     public static @Nullable String adapterName(AbstractContainerMenu menu) {
         for (NetworkStock s : adapters()) {

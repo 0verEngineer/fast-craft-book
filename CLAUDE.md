@@ -201,7 +201,8 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
 - `-Pstorage` adds the storage scenario (`StorageTests`; `Ae2TestNetwork`,
   `RefinedStorageTestNetwork`, `QioTestNetwork`, `SophisticatedTestStorage`): builds each network
   with server-side calls, fills it with one stack of every item (the barrel: until full), opens
-  the terminal by a server-side right click, checks counting, transfer, instant craft and that
+  the terminal by a server-side right click, checks counting, transfer, instant craft (results of
+  network terminals go only into the inventory) and that
   the book follows a change in the network, and logs the performance with ~2,600 network item
   types. `-PstorageOnly=<name>` runs one of them. AE2 and Refined Storage 1.12 bring their JEI
   support themselves (group `storage-jei` of `gradle/dev-mods.json` is empty here).
@@ -247,7 +248,12 @@ ids in `gradle.properties`). Their adapters (`Ae2Stock`, `RefinedStorageStock`,
   through `menu.getSlot(index)`), so it reports them (`extraSlots`, `resultSlot`). Use
   `menu.getSlot(i)`, not `menu.slots.get(i)`, for a result slot index.
 - Instant craft clicks through the screen's own `slotClicked` (AE2 handles output clicks itself)
-  and crafts once in terminals and storages unless Shift is held (their grids refill).
+  and crafts once in terminals and storages unless Shift is held (their grids refill). The result
+  is picked up and put down slot by slot (`InstantCraftManager.targetSlots`, nothing is picked up
+  unless all of it fits): in a storage that is not a network into its own slots first
+  (`resultStorageSlots`, Sophisticated: its "shift click into storage" setting decides the order,
+  `resultsToStorageFirst`), then the player inventory; a network terminal's result never goes into
+  the network.
 
 ## Recipe viewers (`viewer/`)
 

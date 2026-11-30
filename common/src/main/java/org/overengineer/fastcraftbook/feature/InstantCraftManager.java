@@ -115,8 +115,9 @@ public final class InstantCraftManager {
     /**
      * Storage terminals refill their crafting grid from the network, so a shift click keeps
      * crafting (Refined Storage crafts until the network runs out). Without shift the result is
-     * taken once onto the cursor and put into the inventory instead, the way a shift click would
-     * ({@link #targetSlots}). Nothing is picked up unless all of it fits, so nothing stays on the cursor.
+     * taken once onto the cursor and put down instead: into a backpack's or barrel's own slots
+     * first, else into the player inventory ({@link #targetSlots}). Nothing is picked up unless all of
+     * it fits, so nothing stays on the cursor.
      */
     private static void craftOnce(Minecraft mc, AbstractContainerMenu menu, int resultSlot) {
         if (!menu.getCarried().isEmpty()) {
@@ -139,50 +140,77 @@ public final class InstantCraftManager {
     }
 
     /**
-     * The main inventory and hotbar slots the result is put into, in click order, like vanilla's
-     * shift click out of a result slot: first every stack of the same item that is not full, as
-     * much as each takes (vanilla's order: the hotbar from the right, then the main inventory from
-     * the bottom right), then the first empty slot for the rest. Empty if the result does not fit.
+     * The slots the result is put into, in click order. In a storage that is not a network (a
+     * backpack, a barrel: {@link org.overengineer.fastcraftbook.compat.StorageNetworks#resultStorageSlots})
+     * its own slots come first, like its own shift click: every stack of the same item that is not
+     * full, as much as each takes, then empty slots. Then the player's
+     * main inventory and hotbar, like vanilla's shift click out of a result slot: stacks of the same
+     * item first (the hotbar from the right, then the main inventory from the bottom right), then the
+     * first empty slot. A storage whose own setting sends results to the player first gets its slots
+     * after the inventory. Empty if the result does not fit.
      */
     static int[] targetSlots(AbstractContainerMenu menu, ItemStack result) {
         if (result.isEmpty()) {
             return new int[0];
         }
-        java.util.List<Integer> stacks = new java.util.ArrayList<>();
-        int empty = -1;
+        java.util.List<Integer> inventory = new java.util.ArrayList<>();
         for (int i = 0; i < menu.slots.size(); i++) {
             Slot s = menu.slots.get(i);
-            if (!(s.container instanceof net.minecraft.world.entity.player.Inventory) || s.getContainerSlot() >= 36) {
-                continue;
-            }
-            ItemStack in = s.getItem();
-            if (in.isEmpty()) {
-                if (empty < 0) {
-                    empty = i;
-                }
-            } else if (org.overengineer.fastcraftbook.viewer.ItemStacks.sameItemSameTag(in, result) && s.mayPlace(result)
-                    && in.getCount() < s.getMaxStackSize(in)) {
-                stacks.add(i);
+            if (s.container instanceof net.minecraft.world.entity.player.Inventory && s.getContainerSlot() < 36) {
+                inventory.add(i);
             }
         }
-        stacks.sort(java.util.Comparator.comparingInt(i -> quickMoveRank(menu.slots.get(i).getContainerSlot())));
-        int left = result.getCount();
+        java.util.List<Integer> inventoryStacks = new java.util.ArrayList<>(inventory);
+        inventoryStacks.sort(java.util.Comparator.comparingInt(i -> quickMoveRank(menu.slots.get(i).getContainerSlot())));
+        java.util.List<Integer> storage = new java.util.ArrayList<>();
+        for (int i : org.overengineer.fastcraftbook.compat.StorageNetworks.resultStorageSlots(menu)) {
+            if (i >= 0 && i < menu.slots.size() && !inventory.contains(i)) {
+                storage.add(i);
+            }
+        }
+        int[] left = {result.getCount()};
         java.util.List<Integer> out = new java.util.ArrayList<>();
+        if (org.overengineer.fastcraftbook.compat.StorageNetworks.resultsToStorageFirst(menu)) {
+            place(menu, storage, storage, result, left, out);
+            place(menu, inventoryStacks, inventory, result, left, out);
+        } else {
+            place(menu, inventoryStacks, inventory, result, left, out);
+            place(menu, storage, storage, result, left, out);
+        }
+        return left[0] > 0 ? new int[0] : out.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /**
+     * Adds to {@code out} the slots among {@code stacks} that hold the same item and have room,
+     * then empty slots among {@code empties}, until {@code left[0]} items are placed.
+     */
+    private static void place(AbstractContainerMenu menu, java.util.List<Integer> stacks, java.util.List<Integer> empties,
+                              ItemStack result, int[] left, java.util.List<Integer> out) {
         for (int i : stacks) {
-            if (left <= 0) {
-                break;
+            if (left[0] <= 0) {
+                return;
             }
             Slot s = menu.slots.get(i);
-            out.add(i);
-            left -= s.getMaxStackSize(s.getItem()) - s.getItem().getCount();
-        }
-        if (left > 0) {
-            if (empty < 0) {
-                return new int[0];
+            ItemStack in = s.getItem();
+            if (!in.isEmpty() && sameItem(in, result) && s.mayPlace(result) && in.getCount() < s.getMaxStackSize(in)) {
+                out.add(i);
+                left[0] -= s.getMaxStackSize(in) - in.getCount();
             }
-            out.add(empty);
         }
-        return out.stream().mapToInt(Integer::intValue).toArray();
+        for (int i : empties) {
+            if (left[0] <= 0) {
+                return;
+            }
+            Slot s = menu.slots.get(i);
+            if (!s.hasItem() && s.mayPlace(result) && !out.contains(i)) {
+                out.add(i);
+                left[0] -= s.getMaxStackSize(result);
+            }
+        }
+    }
+
+    private static boolean sameItem(ItemStack a, ItemStack b) {
+        return org.overengineer.fastcraftbook.viewer.ItemStacks.sameItemSameTag(a, b);
     }
 
     /** Position of a player inventory slot in vanilla's shift click order out of a result slot (hotbar 8..0, then 35..9). */

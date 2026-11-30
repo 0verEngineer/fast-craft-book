@@ -64,6 +64,27 @@ public final class SophisticatedStock implements NetworkStock {
         return -1;
     }
 
+    /** The storage slots (menu indexes 0 to the storage size): results land in the backpack or barrel first. */
+    @Override
+    public int[] resultStorageSlots(AbstractContainerMenu menu) {
+        if (!(menu instanceof StorageContainerMenuBase<?> m)) {
+            return new int[0];
+        }
+        int n = Math.min(m.getNumberOfStorageInventorySlots(), menu.slots.size());
+        int[] out = new int[n];
+        for (int i = 0; i < n; i++) {
+            out[i] = i;
+        }
+        return out;
+    }
+
+    /** The crafting upgrade's "shift click into storage" setting (on by default), as its own shift click uses it. */
+    @Override
+    public boolean resultsToStorageFirst(AbstractContainerMenu menu) {
+        CraftingUpgradeContainer c = crafting(menu);
+        return c == null || c.shouldShiftClickIntoStorage();
+    }
+
     @Override
     public List<Slot> extraSlots(AbstractContainerMenu menu) {
         CraftingUpgradeContainer c = crafting(menu);

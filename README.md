@@ -63,6 +63,10 @@ the recipe, so one has to be open.
 Sophisticated Storage chests, barrels and backpacks with a crafting upgrade work like a station:
 the storage's slots and the upgrade's grid count, a click fills the upgrade's grid.
 
+Instant craft without Shift crafts once in a network terminal and puts the result into your
+inventory, never into the network. On 1.20.1 instant craft does not work in Sophisticated's crafting
+upgrade (its result slot does not take the clicks); the recipe stays in the grid.
+
 Which of these mods exist depends on the Minecraft version and the loader, see the table under
 [Requirements](#requirements).
 
