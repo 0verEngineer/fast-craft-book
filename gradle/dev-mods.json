@@ -142,9 +142,9 @@
     },
     "gaps": {
       "emi": "no EMI build for Minecraft 1.21.11",
-      "storage-jei": "no storage mods on Fabric 1.21.11",
-      "storage-emi": "no storage mods on Fabric 1.21.11",
-      "storage-rei": "no storage mods on Fabric 1.21.11"
+      "storage-jei": "Traveler's Backpack, the only storage mod of the set with a Fabric build for 1.21.11, brings its recipe viewer support itself",
+      "storage-emi": "no EMI build for Minecraft 1.21.11",
+      "storage-rei": "Traveler's Backpack, the only storage mod of the set with a Fabric build for 1.21.11, brings its recipe viewer support itself"
     }
   }
 }
