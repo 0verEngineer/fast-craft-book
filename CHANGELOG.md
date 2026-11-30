@@ -4,13 +4,12 @@
 
 ### Instant craft in storages fills partial stacks
 
-- 0.2.8 put an instant-crafted result in a storage (the crafting upgrade of Sophisticated Backpacks and
-  Sophisticated Storage, and the crafting terminals of AE2, Refined Storage and Mekanism's QIO) only onto
-  a stack that had room for all of it. A stack with less room was skipped, so, for example, 63 blaze
-  powder plus a craft of 2 gave stacks of 63 and 2 instead of 64 and 1. Now the result fills every
-  stack of the same item that is not full, in the order of a shift click, and only the rest goes into an
-  empty slot. If the result does not fit into the inventory, it stays in the grid as before. The same
-  applies to the steps of crafting through intermediates there.
+- 0.2.8 put an instant-crafted result in a storage (the crafting terminals of AE2, Refined Storage and
+  Mekanism's QIO) only onto a stack that had room for all of it. A stack with less room was skipped, so,
+  for example, 63 blaze powder plus a craft of 2 gave stacks of 63 and 2 instead of 64 and 1. Now the
+  result fills every stack of the same item that is not full, in the order of a shift click, and only
+  the rest goes into an empty slot. If the result does not fit into the inventory, it stays in the grid
+  as before. The same applies to the steps of crafting through intermediates there.
 
 ### Instant craft after another craft in a terminal
 
@@ -23,14 +22,13 @@
 
 ### Instant craft in storages stacks its results
 
-- Instant craft in a storage with a crafting grid (the crafting upgrade of Sophisticated Backpacks and
-  Sophisticated Storage, and the crafting terminals of AE2, Refined Storage and Mekanism's QIO) put
-  every crafted result into its own free inventory slot, even when the inventory already held a stack
-  of that item. Without Shift these screens craft once, so the result is taken onto the cursor and put
-  down in the inventory, and that always went to the first empty slot. It now goes onto a stack of the
-  same item that has room for it first, like a shift click, and only otherwise into an empty slot. The
-  same applies to the steps of crafting through intermediates there. Crafting tables and other stations
-  were not affected (they always used a shift click).
+- Instant craft in a storage with a crafting grid (the crafting terminals of AE2, Refined Storage and
+  Mekanism's QIO) put every crafted result into its own free inventory slot, even when the inventory
+  already held a stack of that item. Without Shift these screens craft once, so the result is taken onto
+  the cursor and put down in the inventory, and that always went to the first empty slot. It now goes
+  onto a stack of the same item that has room for it first, like a shift click, and only otherwise into
+  an empty slot. The same applies to the steps of crafting through intermediates there. Crafting tables
+  and other stations were not affected (they always used a shift click).
 
 ## [0.2.7-beta.1] - 2026-11-25
 
