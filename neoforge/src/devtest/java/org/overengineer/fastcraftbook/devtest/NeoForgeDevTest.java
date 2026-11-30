@@ -24,6 +24,7 @@ import java.util.function.Supplier;
 final class NeoForgeDevTest implements DevHooks {
     static {
         DevHooks.set(new NeoForgeDevTest());
+        UpdateCheckTests.early(); // before the first client tick: the start-up update check gets a canned answer
     }
 
     @Override

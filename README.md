@@ -177,6 +177,17 @@ All keys can be rebound in the controls menu. All options are in the mod's confi
 `/fastcraftbook set pagesound <sound id>` changes the page flip sound (`default` restores it).
 `/fastcraftbook diag` shows the diagnostics report (see below).
 
+## Update check
+
+Once per game start the mod asks GitHub's public release list (`api.github.com`, one request in the background, a
+few seconds timeout, no personal data: only a `FastCraftBook-UpdateCheck/<version>` User-Agent) whether there is a
+newer version **for the same Minecraft version and loader**. If there is, one chat message on entering a world
+names the new and the installed version, with links: **CurseForge** (once the project is there), **Direct** (the
+release's jar for your loader and Minecraft version) and **GitHub** (the release page). A beta is offered newer
+betas and full releases, a full release only newer full releases. Failures (no network, GitHub's rate limit, an
+unexpected answer) stay silent; with `logLevel = DEBUG` the debug log has one line about the check. Switch it off
+with `checkForUpdates = false` (settings, or `config/fastcraftbook-client.toml`): then no request is made at all.
+
 ## Diagnostics and bug reports
 
 Normal operation writes exactly one line into `latest.log` when the recipe index is built or loaded, plus warnings
@@ -316,11 +327,12 @@ viewer/jei/  JEI backend: recipe extraction, transfer handlers with our own cont
 viewer/rei/  REI backend (viewer/emi/ returns once EMI has a 26.3 build)
 transfer/  transfer through the viewer, click fallback (brewing stand, smithing table), vanilla
            place-recipe fallback
-feature/   instant craft, ghost recipe, favorites, rotation lock, mod names
+feature/   instant craft, ghost recipe, favorites, rotation lock, mod names, update message
+update/    update check: GitHub release list, tag filter, version order, beta rule      - headless
 ui/        overlay panel and the screen event glue
 ```
 
-`index/` and `state/` do not import Minecraft classes and are tested without a game.
+`index/`, `state/` and `update/` do not import Minecraft classes and are tested without a game.
 `common` imports no NeoForge classes except `ModConfigSpec`, which comes from Forge Config API
 Port's NeoForge API at compile time (NeoForge provides it at runtime).
 
