@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.9-beta.1] - 2026-11-30
 
 ### Instant craft in storages fills partial stacks
 
