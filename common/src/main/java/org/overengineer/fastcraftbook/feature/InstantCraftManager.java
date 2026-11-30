@@ -24,6 +24,8 @@ public final class InstantCraftManager {
 
     private static int containerId = -1;
     private static int expectedItem = -1;
+    /** What the result slot held when instant craft was armed: the grid before the transfer arrived. */
+    private static int staleItem = -1;
     private static int ticksLeft;
     private static boolean max;
 
@@ -41,6 +43,8 @@ public final class InstantCraftManager {
         }
         containerId = menu.containerId;
         expectedItem = resultItem;
+        ItemStack before = menu.getSlot(findResultSlot(menu)).getItem();
+        staleItem = before.isEmpty() ? -1 : BuiltInRegistries.ITEM.getId(before.getItem());
         ticksLeft = TIMEOUT_TICKS;
         max = craftMax;
     }
@@ -84,8 +88,11 @@ public final class InstantCraftManager {
         if (result.isEmpty()) {
             return; // server has not updated the result yet
         }
-        if (BuiltInRegistries.ITEM.getId(result.getItem()) == expectedItem) {
+        int item = BuiltInRegistries.ITEM.getId(result.getItem());
+        if (item == expectedItem) {
             takeResult(mc, menu, slot, max);
+        } else if (item == staleItem) {
+            return; // still the grid from before the transfer (a terminal that refilled it): wait for the server
         } else {
             stopped("the result slot holds " + BuiltInRegistries.ITEM.getKey(result.getItem()) + ", not the recipe's result");
             return;
