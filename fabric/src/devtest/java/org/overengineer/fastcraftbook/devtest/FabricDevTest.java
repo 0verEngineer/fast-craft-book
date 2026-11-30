@@ -74,7 +74,10 @@ public final class FabricDevTest implements ClientModInitializer, DevHooks {
     @Override
     public List<Supplier<TestNetwork>> storageNetworks() {
         List<Supplier<TestNetwork>> out = new ArrayList<>();
-        // no storage mod has a Fabric build for 1.21.11
+        // of the storage mods the test uses only Traveler's Backpack has a Fabric build for 1.21.11
+        if (Platform.get().isModLoaded("travelersbackpack")) {
+            out.add(() -> new FabricTravelersBackpackTest());
+        }
         return out;
     }
 

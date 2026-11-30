@@ -58,6 +58,14 @@ public interface NetworkStock {
         return true;
     }
 
+    /**
+     * Client thread, right before the book transfers a recipe into the menu: what the mod's own transfer
+     * handler would do first but the recipe viewer's current API skips (Traveler's Backpack: open the
+     * crafting upgrade's tab; its result can only be taken while the tab is open).
+     */
+    default void prepareTransfer(AbstractContainerMenu menu) {
+    }
+
     /** False for a slot of the menu whose item the mod's transfer does not use (it then does not count). */
     default boolean countsSlot(AbstractContainerMenu menu, net.minecraft.world.inventory.Slot slot) {
         return true;

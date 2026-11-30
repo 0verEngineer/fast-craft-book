@@ -87,6 +87,9 @@ dependencies {
     modCompileOnly "maven.modrinth:architectury-api:${architectury_fabric_modrinth_version}"
     modCompileOnly "maven.modrinth:cloth-config:${clothconfig_fabric_modrinth_version}"
     modDevtestCompileOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
+    // storage adapter (fabric/compat): optional at runtime
+    modCompileOnly "maven.modrinth:travelersbackpack:${travelersbackpack_fabric_modrinth_version}"
+    modDevtestCompileOnly "maven.modrinth:travelersbackpack:${travelersbackpack_fabric_modrinth_version}"
     devtestCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     // Storage: none of AE2, Refined Storage, Mekanism and Sophisticated has a Fabric build for 1.21.11
 }

@@ -111,6 +111,7 @@ final class NeoForgePlatform implements Platform {
         List<NetworkStock> list = new ArrayList<>();
         // AE2, Refined Storage and Mekanism have no 1.21.11 build
         add(list, "sophisticatedcore", () -> new SophisticatedStock());
+        add(list, "travelersbackpack", () -> new org.overengineer.fastcraftbook.neoforge.compat.TravelersBackpackStock());
         return list;
     }
 

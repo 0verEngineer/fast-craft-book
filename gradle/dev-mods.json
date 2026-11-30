@@ -56,6 +56,13 @@
           "size": 1260618,
           "sha1": "2bf9de81b0cba47a541e84c4cb930c89571c3ce3",
           "sha256": "5e0b6428031f127e3c5dc9d115b66d7a40b3dddfa0e0e3016bf61af5b2b01bde"
+        },
+        {
+          "maven": "maven.modrinth:travelersbackpack:${travelersbackpack_modrinth_version}",
+          "file": "travelersbackpack-neoforge-1.21.11-10.11.8.jar",
+          "size": 1491714,
+          "sha1": "d04c74bbe469f0b4f9d161c4d78e99fbaa5408de",
+          "sha256": "758c74ca9959dfc5272f560b4ce7bf5cbc1dbf0d6b9e7d4862e0db539f9a4df8"
         }
       ],
       "storage-jei": [],
@@ -122,11 +129,19 @@
           "sha1": "2ddd64b22126332794a5754ff9b942e17fb44c39",
           "sha256": "2527eb04394e7a13fa5b8884baa9319f60b07ad6229d759f9451563cd113c059"
         }
+      ],
+      "storage": [
+        {
+          "maven": "maven.modrinth:travelersbackpack:${travelersbackpack_fabric_modrinth_version}",
+          "file": "travelersbackpack-fabric-1.21.11-10.11.12.jar",
+          "size": 1620375,
+          "sha1": "637b437ef39801b6a9b82a7f70a0e7c0d89c38ba",
+          "sha256": "490e12fc9392c27d531fce475c7f81de88fbfec788ecc1751bb121081f02bba5"
+        }
       ]
     },
     "gaps": {
       "emi": "no EMI build for Minecraft 1.21.11",
-      "storage": "none of AE2, Refined Storage, Mekanism and Sophisticated has a Fabric build for 1.21.11",
       "storage-jei": "no storage mods on Fabric 1.21.11",
       "storage-emi": "no storage mods on Fabric 1.21.11",
       "storage-rei": "no storage mods on Fabric 1.21.11"

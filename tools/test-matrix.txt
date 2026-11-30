@@ -8,3 +8,4 @@ fabric rei
 fabric jei+rei
 fabric none
 neoforge jei -Pstorage
+fabric jei -Pstorage

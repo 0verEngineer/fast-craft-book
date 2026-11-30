@@ -121,6 +121,19 @@ final class FabricPlatform implements Platform {
 
     @Override
     public List<NetworkStock> storageAdapters() {
-        return new ArrayList<>(); // no storage mod has a Fabric build for 1.21.11
+        List<NetworkStock> list = new ArrayList<>();
+        add(list, "travelersbackpack", () -> new org.overengineer.fastcraftbook.fabric.compat.TravelersBackpackStock());
+        return list;
+    }
+
+    /** The adapter class is only loaded when its mod is there (the supplier is not called otherwise). */
+    private void add(List<NetworkStock> list, String modId, java.util.function.Supplier<NetworkStock> factory) {
+        if (isModLoaded(modId)) {
+            try {
+                list.add(factory.get());
+            } catch (LinkageError e) {
+                // a version with a different API: the integration is simply off
+            }
+        }
     }
 }

@@ -57,7 +57,7 @@ loom {
             property 'fastcraftbook.diag', 'true'
             property 'fastcraftbook.devtest', providers.gradleProperty('devtestScenario').getOrElse('default')
             property 'fastcraftbook.synthetic', providers.gradleProperty('synthetic').getOrElse('0')
-            // -PstorageOnly=qio: with -Pstorage, run only the storage test of that name (ae2, refinedstorage, qio, sophisticated, backpack)
+            // -PstorageOnly=qio: with -Pstorage, run only the storage test of that name (ae2, refinedstorage, qio, sophisticated, backpack, travelers)
             property 'fastcraftbook.devtest.storageOnly', providers.gradleProperty('storageOnly').getOrElse('')
             // auto = secondary monitor, else minimized; minimize; keep
             property 'fastcraftbook.devtest.window', providers.gradleProperty('devtestWindow').getOrElse('auto')
@@ -99,6 +99,8 @@ dependencies {
     modCompileOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
     modDevtestCompileOnly "maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}"
     modDevtestCompileOnly "maven.modrinth:sophisticated-backpacks:${sophisticatedbackpacks_modrinth_version}"
+    modCompileOnly "maven.modrinth:travelersbackpack:${travelersbackpack_modrinth_version}"
+    modDevtestCompileOnly "maven.modrinth:travelersbackpack:${travelersbackpack_modrinth_version}"
     modDevtestCompileOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
     modDevtestCompileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     devtestCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
