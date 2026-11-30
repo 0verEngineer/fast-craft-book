@@ -103,7 +103,9 @@ tests"): a fresh clone runs the whole matrix without anything copied by hand. Ke
   a version change). The loader builds add runtime mods only through `rootProject.ext.devMods`
   (`gradle/dev-mods.gradle`, the same file on every branch); `verifyDevMods` checks the hashes before
   every run. No local jar folders, no jars in the repository, no mirrors. A group that cannot be
-  tested on a branch (no build of the mod for that version) is a `gaps` entry with the reason.
+  tested on a branch (no build of the mod for that version) is a `gaps` entry with the reason; a
+  single mod the branch does not support while its group stays (Traveler's Backpack on 1.20.1) is a
+  `modGaps` entry of the loader with the reason.
   `DevModsManifestTest` checks all of this headless.
 - New flags that switch on mods get a group in `devModsGroups` (dev-mods.gradle) and the test.
 - The matrix of a branch is `tools/test-matrix.txt`; add a combination there when a new runtime
@@ -187,14 +189,17 @@ Release jars: `build/libs/fast-craft-book-<loader>-26.2-<mod_version>.jar`.
   config change: the list is gone until the next frame.
 - `-Pstorage` adds the storage scenario (`StorageTests`; `Ae2TestNetwork`,
   `RefinedStorageTestNetwork`, `QioTestNetwork`, `SophisticatedTestStorage`,
-  `SophisticatedBackpackTest`): builds each network with server-side calls, fills it with one stack
-  of every item (the barrel: until full; the backpack in the off hand: a few types, room left),
-  opens the terminal by a server-side right click (the backpack: use from the off hand), checks
-  counting, transfer, instant craft (where the result goes: networks and full storages into the
-  inventory, a backpack with room into itself) and that
+  `SophisticatedBackpackTest`, `TravelersBackpackTest` with a small subclass per loader): builds each
+  network with server-side calls, fills it with one stack of every item (the barrel: until full; the
+  Sophisticated backpack in the off hand and the worn Traveler's Backpack: a few types, room left),
+  opens the terminal by a server-side right click (the Sophisticated backpack: use from the off hand;
+  Traveler's: as its open key does), checks counting, transfer, instant craft (where the result goes:
+  networks and full storages into the inventory, a backpack with room into itself, Traveler's with its
+  switch off into the inventory first) and that
   the book follows a change in the network, and logs the performance with ~2,600 network item
-  types. `-PstorageOnly=<name>` runs one of them. On 26.2 Refined Storage and Mekanism have no
-  build (the RS adapter is compiled against 26.1.2's) and Fabric has no storage mod; AE2 brings its
+  types. `-PstorageOnly=<name>` runs one of them (`ae2`, `sophisticated`, `backpack`, `travelers`;
+  Fabric: `travelers`). On 26.2 Refined Storage and Mekanism have no build (the RS adapter is compiled
+  against 26.1.2's) and Fabric has only Traveler's Backpack of the storage mods; AE2 brings its
   JEI transfer itself.
   Classes that import a storage mod must only be loaded when the mod is present.
 - Every run starts with a new test world: `runTestClient` deletes `saves/fcb-test` first (root
@@ -225,10 +230,13 @@ instance.
 
 ## Storage networks (`compat/`)
 
-AE2, Refined Storage, Mekanism and Sophisticated Core are `compileOnly` (Modrinth maven, version
-ids in `gradle.properties`). Their adapters (`Ae2Stock`, `RefinedStorageStock`,
-`MekanismQioStock`, `SophisticatedStock`) are created only when the mod is loaded
-(`StorageNetworks`). Never reference their classes from code that runs without the mod.
+AE2, Refined Storage, Mekanism, Sophisticated Core and Traveler's Backpack are `compileOnly` (Modrinth
+maven, version ids in `gradle.properties`). Their adapters (`Ae2Stock`, `RefinedStorageStock`,
+`MekanismQioStock`, `SophisticatedStock`, `TravelersBackpackStock` in `neoforge/compat` and
+`fabric/compat`) are created only when the mod is loaded (`StorageNetworks`, through
+`Platform.storageAdapters`). Never reference their classes from code that runs without the mod. The
+adapters only give access (slots, result slot, the mod's switch); what the book does with it is common
+code.
 
 - Network adapters read the terminal's client-side item list. QIO's public list is filtered by
   the dashboard's search, so its unfiltered field is read by reflection (fallback: the filtered
@@ -242,8 +250,15 @@ ids in `gradle.properties`). Their adapters (`Ae2Stock`, `RefinedStorageStock`,
   is picked up and put down slot by slot (`InstantCraftManager.targetSlots`, nothing is picked up
   unless all of it fits): in a storage that is not a network into its own slots first
   (`resultStorageSlots`, Sophisticated: its "shift click into storage" setting decides the order,
-  `resultsToStorageFirst`), then the player inventory; a network terminal's result never goes into
-  the network.
+  `resultsToStorageFirst`; Traveler's: its "shift click into backpack" switch, off by default), then
+  the player inventory; a network terminal's result never goes into the network. It stops if the
+  result slot does not give the result out (`mayPickup`): the place clicks would pick up stacks.
+- `TravelersBackpackStock` (Traveler's Backpack 10.x and newer; 9.x on 1.20.1 is not supported): the
+  storage is the menu's `BACKPACK_INV_START..END`, the result its `CRAFTING_RESULT` (adapter first in
+  `findResultSlot`: the stonecutter upgrade has a result slot too). Its result can only be taken while
+  the crafting tab is open; Traveler's JEI handler opens it in the old six-argument `transferRecipe`,
+  which JEI 19's context method (used by JEI and the book) skips, so the adapter's `prepareTransfer`
+  sends Traveler's own "open tab" action before every transfer.
 
 ## Recipe viewers (`viewer/`)
 

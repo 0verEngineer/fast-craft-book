@@ -109,6 +109,24 @@ class DevModsManifestTest {
         }
     }
 
+    /**
+     * A mod the branch's code does not support on this Minecraft version although other branches do
+     * (its group is there for the other mods) is listed under {@code modGaps} with the reason.
+     */
+    @Test
+    void everyModGapHasAReason() throws IOException {
+        JsonObject manifest = manifest();
+        for (String loader : loaders()) {
+            JsonObject spec = manifest.getAsJsonObject(loader);
+            if (!spec.has("modGaps")) {
+                continue;
+            }
+            for (Map.Entry<String, JsonElement> gap : spec.getAsJsonObject("modGaps").entrySet()) {
+                assertFalse(gap.getValue().getAsString().isBlank(), loader + "/modGaps/" + gap.getKey() + ": a gap needs a reason");
+            }
+        }
+    }
+
     @Test
     void everyEntryHasAnOfficialCoordinateAndItsHashes() throws IOException {
         JsonObject manifest = manifest();

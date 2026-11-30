@@ -130,6 +130,13 @@ final class FabricPlatform implements Platform {
                 // a version with a different API: the integration is simply off
             }
         }
+        if (isModLoaded("travelersbackpack")) {
+            try {
+                list.add(new org.overengineer.fastcraftbook.fabric.compat.TravelersBackpackStock());
+            } catch (LinkageError e) {
+                // a version with a different API: the integration is simply off
+            }
+        }
         return list;
     }
 }
