@@ -131,6 +131,7 @@ final class StorageTests {
             s.screenshot(mc, n + "-transfer");
         });
         int[] beacons = {0};
+        boolean[] instant = {false};
         s.run(n + ": instant craft on", mc -> FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, true));
         s.sleep(5);
         s.run(n + ": instant craft click", mc -> {
@@ -159,6 +160,7 @@ final class StorageTests {
                 FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
                 return;
             }
+            instant[0] = true;
             // terminals refill the grid from the network, so the result slot is not empty again
             s.checkReal(now == beacons[0] + 1, n + ": instant craft without shift crafts once in the terminal (beacons "
                     + beacons[0] + " -> " + now + ")");
@@ -184,6 +186,7 @@ final class StorageTests {
             FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
         });
         s.sleep(3);
+        partialStack(s, n, instant);
         // the network changes: no more ghast tears -> the end crystal is no longer craftable (the
         // nether star would not do: the terminal refilled its grid with one, and the grid counts)
         boolean[] before = {false};
@@ -219,6 +222,73 @@ final class StorageTests {
         s.run(n + ": clear beacons", mc -> {
             mc.player.closeContainer();
             DevTest.cmd(mc, "clear @p minecraft:beacon");
+        });
+        s.sleep(3);
+    }
+
+    /**
+     * A nearly full stack of a result that comes two at a time (blaze rod -> 2 blaze powder, 63 in
+     * the inventory): instant craft fills the stack up to 64 and puts the rest into one other slot,
+     * like a shift click. Runs only where the beacon's instant craft ran.
+     */
+    private static void partialStack(Scenario s, String n, boolean[] instant) {
+        int[] pos = {-1};
+        s.run(n + ": partial stack prepare", mc -> {
+            if (!instant[0]) {
+                return;
+            }
+            DevTest.cmd(mc, "clear @p minecraft:beacon"); // free the slots the beacons took
+            DevTest.cmd(mc, "give @p minecraft:blaze_powder 63");
+            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, true);
+        });
+        s.sleep(5);
+        s.run(n + ": partial stack search", mc -> {
+            if (instant[0]) {
+                Scenarios.panel().debugSearch("blaze powder");
+            }
+        });
+        s.sleep(5);
+        s.run(n + ": partial stack click", mc -> {
+            if (!instant[0]) {
+                return;
+            }
+            BookPanel p = Scenarios.panel();
+            RecipeIndex idx = BookRuntime.index();
+            for (int i = 0; i < Math.min(p.debugListSize(), 10); i++) {
+                int r = p.debugDisplayedRecipe(i);
+                if (idx.recipeResultItem[r] == BuiltInRegistries.ITEM.getId(Items.BLAZE_POWDER)
+                        && idx.categoryUid[idx.recipeCategoryId[r]].equals("minecraft:crafting") && p.debugEntryCraftable(i)) {
+                    pos[0] = i;
+                    break;
+                }
+            }
+            s.check(pos[0] >= 0, n + ": blaze powder craftable");
+            if (pos[0] >= 0) {
+                int[] c = p.debugCellCenter(pos[0]);
+                DevTest.click(mc, c[0], c[1], DevTest.LEFT);
+            }
+        });
+        s.sleep(30);
+        s.run(n + ": partial stack result", mc -> {
+            if (!instant[0]) {
+                s.log("SKIP " + n + ": partial stack (no instant craft here)");
+                return;
+            }
+            java.util.List<Integer> counts = new java.util.ArrayList<>();
+            for (int i = 0; i < 36; i++) {
+                ItemStack in = mc.player.getInventory().getItem(i);
+                if (in.is(Items.BLAZE_POWDER)) {
+                    counts.add(in.getCount());
+                }
+            }
+            java.util.Collections.sort(counts);
+            ItemStack carried = mc.player.containerMenu.getCarried();
+            s.checkReal(counts.equals(java.util.List.of(1, 64)) && carried.isEmpty(), n
+                    + ": a result that does not fit whole fills the stack up to 64 and puts the rest into one other slot"
+                    + " (blaze powder stacks " + counts + ", cursor " + carried + ")");
+            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            DevTest.cmd(mc, "clear @p minecraft:blaze_powder");
+            Scenarios.panel().debugSearch("");
         });
         s.sleep(3);
     }
