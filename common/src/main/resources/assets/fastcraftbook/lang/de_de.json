@@ -89,6 +89,7 @@
   "fastcraftbook.configuration.includeHiddenRecipes": "In JEI versteckte Rezepte einbeziehen",
   "fastcraftbook.configuration.recipeViewer": "Rezept-Viewer",
   "fastcraftbook.configuration.logLevel": "Log-Stufe",
+  "fastcraftbook.configuration.checkForUpdates": "Nach Updates suchen",
   "fastcraftbook.configuration.mainThreadCategories": "JEI-Kategorien im Haupt-Thread",
   "fastcraftbook.configuration.countNetworkStorage": "Items im Speichernetzwerk mitzählen",
   "fastcraftbook.configuration.panel": "Seitenleiste",
@@ -136,6 +137,7 @@
   "fastcraftbook.configuration.includeHiddenRecipes.tooltip": "Auch Rezepte anzeigen, die in JEI ausgeblendet sind.",
   "fastcraftbook.configuration.recipeViewer.tooltip": "Aus welchem Rezept-Viewer das Buch seine Rezepte liest. AUTO: JEI, wenn es läuft (ist EMI installiert, ersetzt EMI JEI), sonst EMI, sonst REI; „Rezept anzeigen“ und „Verwendungen“ öffnen dann den sichtbaren Viewer (EMI, sonst REI, sonst JEI). Ein bestimmter Viewer wird für alles genutzt, sofern er installiert ist.",
   "fastcraftbook.configuration.logLevel.tooltip": "NORMAL: eine Zeile pro Index-Bau in latest.log, dazu Warnungen. DEBUG: zusätzlich Zeiten, die Wahl des Rezept-Viewers, die Stationszuordnung, Abbrüche bei Übertragen und Herstellen, Speicher-Adapter und Config-Änderungen. TRACE: zusätzlich Zeilen pro Kategorie, Screen und Übertragung. DEBUG- und TRACE-Zeilen gehen nur in logs/fastcraftbook-debug.log. Wirkt sofort.",
+  "fastcraftbook.configuration.checkForUpdates.tooltip": "Einmal pro Spielstart in der Release-Liste auf GitHub (api.github.com) nachsehen, ob es eine neuere Version für diese Minecraft-Version und diesen Loader gibt, und das im Chat melden. Eine Beta bekommt neuere Betas und Vollversionen gemeldet, eine Vollversion nur neuere Vollversionen. Aus: keine Abfrage, keine Meldung.",
   "fastcraftbook.configuration.mainThreadCategories.tooltip": "JEI-Rezeptkategorien (ID, z. B. somemod:some_category), deren Rezepte in kleinen Schritten im Haupt-Thread statt im Hintergrund gelesen werden. Kategorien, die im Hintergrund fehlschlagen, wandern automatisch dorthin; bekannte Problemfälle hier eintragen.",
   "fastcraftbook.configuration.countNetworkStorage.tooltip": "In AE2- und Refined-Storage-Terminals mit Herstellungsraster auch die Items im Netzwerk mitzählen. Ein Klick nimmt die Zutaten von dort.",
   "fastcraftbook.configuration.side.tooltip": "Bildschirmrand, an dem die Buchleiste sitzt (JEI ist meist rechts).",
@@ -179,5 +181,10 @@
   "fastcraftbook.configuration.syncViewerSearch": "Suche mit dem Viewer teilen",
   "fastcraftbook.configuration.syncViewerSearch.tooltip": "Was du ins Suchfeld des Buchs tippst, landet auch im Suchfeld von JEI, EMI oder REI, und umgekehrt.",
   "fastcraftbook.configuration.favoriteStar": "Anklickbarer Stern",
-  "fastcraftbook.configuration.favoriteStar.tooltip": "Zeigt in der Ecke des Eintrags unter der Maus einen Stern; ein Klick darauf fügt den Favoriten hinzu oder entfernt ihn. Taste und mittlere Maustaste gehen unabhängig davon."
+  "fastcraftbook.configuration.favoriteStar.tooltip": "Zeigt in der Ecke des Eintrags unter der Maus einen Stern; ein Klick darauf fügt den Favoriten hinzu oder entfernt ihn. Taste und mittlere Maustaste gehen unabhängig davon.",
+  "fastcraftbook.update.available": "Fast Craft Book %s ist verfügbar (installiert: %s):",
+  "fastcraftbook.update.curseforge": "CurseForge",
+  "fastcraftbook.update.direct": "Direkt",
+  "fastcraftbook.update.github": "GitHub",
+  "fastcraftbook.update.link.tooltip": "%s öffnen"
 }

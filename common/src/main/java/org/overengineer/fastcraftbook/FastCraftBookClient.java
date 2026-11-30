@@ -5,6 +5,7 @@ import org.overengineer.fastcraftbook.feature.ChainCrafter;
 import org.overengineer.fastcraftbook.feature.InstantCraftManager;
 import org.overengineer.fastcraftbook.feature.ModNameProvider;
 import org.overengineer.fastcraftbook.feature.FavoriteManager;
+import org.overengineer.fastcraftbook.feature.UpdateNotifier;
 import org.overengineer.fastcraftbook.platform.Platform;
 import org.overengineer.fastcraftbook.query.StationResolver;
 import org.overengineer.fastcraftbook.ui.BookController;
@@ -53,6 +54,9 @@ public final class FastCraftBookClient {
         CreativeTabFilter.tick(mc);
         BookPanel.tickSearch(mc);
         BookController.tick(mc);
+        if (configApplied) {
+            UpdateNotifier.tick(mc);
+        }
     }
 
     /** The player leaves the world or server. */
