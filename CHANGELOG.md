@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.12-beta.1] - 2026-11-30
+
+### Update check
+
+- There was no way to learn about a new version from inside the game, and with one jar per Minecraft version and
+  loader it is easy to grab the wrong one. Once per game start the mod now asks GitHub's release list (in the
+  background, short timeout, no personal data) for a newer release of exactly this loader and Minecraft version
+  (the release tag ends in `+<loader>-<mc>`) and, if there is one, says so once in the chat when you enter a world:
+  the new and the installed version, with links to CurseForge (once the project exists), the release's jar for
+  your loader and Minecraft version, and the GitHub release page. The highest version wins, whatever order GitHub
+  lists the releases in.
+- A beta install is offered newer betas and full releases, a full release install only newer full releases. Drafts
+  and other loaders' or Minecraft versions' releases are ignored; a release without the matching jar gets no direct
+  link.
+- No network, GitHub's rate limit or an unexpected answer: no message, one line in the debug log (`logLevel =
+  DEBUG`), nothing in `latest.log`.
+- New option `checkForUpdates` (default on); off, the mod makes no request at all.
+
 ## [0.2.11-beta.1] - 2026-11-30
 
 ### Traveler's Backpack

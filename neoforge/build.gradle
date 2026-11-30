@@ -61,6 +61,9 @@ loom {
             property 'fastcraftbook.devtest.storageOnly', providers.gradleProperty('storageOnly').getOrElse('')
             // auto = secondary monitor, else minimized; minimize; keep
             property 'fastcraftbook.devtest.window', providers.gradleProperty('devtestWindow').getOrElse('auto')
+            // -PrealUpdateCheck=<lower version>: the start-up update check asks the real GitHub API as if that version
+            // were installed (manual check); without it the test client only uses canned answers, no network
+            property 'fastcraftbook.devtest.realUpdateCheck', providers.gradleProperty('realUpdateCheck').getOrElse('')
             // -Pjfr=<file>: a Java Flight Recording of the whole run, for profiling (e.g. with -PdevtestScenario=fps)
             if (providers.gradleProperty('jfr').isPresent()) {
                 vmArg "-XX:StartFlightRecording=filename=${providers.gradleProperty('jfr').get()},settings=profile,dumponexit=true"
