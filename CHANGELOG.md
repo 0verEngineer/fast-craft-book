@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Instant craft after another craft in a terminal
+
+- Terminals that refill their grid after a craft (Refined Storage, for example) still showed the previous
+  recipe's result for a moment after a click on another recipe. Instant craft saw that old result,
+  took it for a wrong one and gave up, so the new recipe stayed in the grid. It now waits until the
+  grid shows the new result.
+
 ## [0.2.8-beta.1] - 2026-11-29
 
 ### Instant craft in storages stacks its results
