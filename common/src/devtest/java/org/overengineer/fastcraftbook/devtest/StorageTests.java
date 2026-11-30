@@ -157,18 +157,17 @@ final class StorageTests {
             s.checkReal(now == beacons[0] + 1, n + ": instant craft without shift crafts once in the terminal (beacons "
                     + beacons[0] + " -> " + now + ")");
             s.checkReal(menu.getCarried().isEmpty(), n + ": nothing left on the cursor");
-            int stacks = 0;
-            int largest = 0;
-            for (int i = 0; i < 36; i++) {
-                ItemStack in = mc.player.getInventory().getItem(i);
-                if (in.is(Items.BEACON)) {
-                    stacks++;
-                    largest = Math.max(largest, in.getCount());
-                }
+            // one beacon given before the terminal opened, one crafted
+            java.util.List<Integer> inv = inventoryStacks(mc, Items.BEACON);
+            java.util.List<Integer> sto = storageStacks(menu, Items.BEACON);
+            if (net.resultsIntoStorage()) {
+                s.checkReal(inv.equals(java.util.List.of(1)) && sto.equals(java.util.List.of(1)), n
+                        + ": the result goes into the storage's empty slot, not onto the inventory's stack (beacon stacks: inventory "
+                        + inv + ", storage " + sto + ")");
+            } else {
+                s.checkReal(inv.equals(java.util.List.of(2)), n + ": the result merges onto the beacon stack in the inventory"
+                        + " (stacks " + inv + ")");
             }
-            // one given before the terminal opened, one crafted
-            s.checkReal(stacks == 1 && largest == 2, n + ": the result merges onto the beacon stack in the inventory ("
-                    + stacks + " stack(s), largest " + largest + ")");
             if (now != beacons[0] + 1) {
                 int slot = InstantCraftManager.findResultSlot(menu);
                 s.log("  result slot " + slot + " " + (slot < 0 ? "-" : menu.getSlot(slot).getItem())
@@ -178,7 +177,7 @@ final class StorageTests {
             FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
         });
         s.sleep(3);
-        partialStack(s, n, instant);
+        partialStack(s, n, net, instant);
         // the network changes: no more ghast tears -> the end crystal is no longer craftable (the
         // nether star would not do: the terminal refilled its grid with one, and the grid counts)
         boolean[] before = {false};
@@ -214,33 +213,71 @@ final class StorageTests {
         s.run(n + ": clear beacons", mc -> {
             mc.player.closeContainer();
             DevTest.cmd(mc, "clear @p minecraft:beacon");
+            net.finish(mc);
         });
         s.sleep(3);
     }
 
     /**
-     * A nearly full stack of a result that comes two at a time (blaze rod -> 2 blaze powder, 63 in
-     * the inventory): instant craft fills the stack up to 64 and puts the rest into one other slot,
-     * like a shift click. Runs only where the beacon's instant craft ran.
+     * Where a result that comes two at a time goes (blaze rod -> 2 blaze powder). In a storage with
+     * room (a backpack): into the storage, onto its stack of 63 and the rest into an empty slot of
+     * it, while the inventory's own stack stays as it is; then the same with the storage filled up.
+     * A full storage (the barrel, the backpack filled up) and a network terminal: only into the
+     * inventory, onto its stack of 63 and the rest into one other slot (a network never takes a
+     * result, although it holds blaze powder too). Runs only where the beacon's instant craft ran.
      */
-    private static void partialStack(Scenario s, String n, boolean[] instant) {
+    private static void partialStack(Scenario s, String n, TestNetwork net, boolean[] instant) {
+        if (net.resultsIntoStorage()) {
+            powderCase(s, n, "storage with room", instant, mc -> {
+                server(mc, (p, level) -> net.insert(p, new ItemStack(Items.BLAZE_POWDER, 63)));
+                DevTest.cmd(mc, "give @p minecraft:blaze_powder 10");
+            }, mc -> {
+                java.util.List<Integer> sto = storageStacks(mc.player.containerMenu, Items.BLAZE_POWDER);
+                java.util.List<Integer> inv = inventoryStacks(mc, Items.BLAZE_POWDER);
+                ItemStack carried = mc.player.containerMenu.getCarried();
+                s.checkReal(sto.equals(java.util.List.of(1, 64)) && inv.equals(java.util.List.of(10)) && carried.isEmpty(), n
+                        + ": in a storage with room the result fills its stack up to 64 and puts the rest into its empty slot,"
+                        + " the inventory's stack stays (blaze powder stacks: storage " + sto + ", inventory " + inv
+                        + ", cursor " + carried + ")");
+            });
+            s.run(n + ": fill the storage up", mc -> server(mc, (p, level) -> {
+                net.extractAll(level, net.base(p), Items.BLAZE_POWDER);
+                net.fillUp(p, TestNetwork.allItems());
+            }));
+            s.sleep(10);
+        }
+        powderCase(s, n, net.isNetwork() ? "network" : "full storage", instant,
+                mc -> DevTest.cmd(mc, "give @p minecraft:blaze_powder 63"), mc -> {
+                    java.util.List<Integer> inv = inventoryStacks(mc, Items.BLAZE_POWDER);
+                    ItemStack carried = mc.player.containerMenu.getCarried();
+                    s.checkReal(inv.equals(java.util.List.of(1, 64)) && carried.isEmpty(), n
+                            + (net.isNetwork() ? ": a network terminal puts the result only into the inventory (the network holds blaze powder too):"
+                            : ": the storage is full: the result goes to the inventory:")
+                            + " it fills the stack up to 64 and puts the rest into one other slot (blaze powder stacks " + inv
+                            + ", cursor " + carried + ")");
+                });
+    }
+
+    /** One instant craft of blaze powder: {@code prepare} sets up the stacks, {@code expect} checks where the result went. */
+    private static void powderCase(Scenario s, String n, String label, boolean[] instant,
+                                   java.util.function.Consumer<Minecraft> prepare, java.util.function.Consumer<Minecraft> expect) {
         int[] pos = {-1};
-        s.run(n + ": partial stack prepare", mc -> {
+        s.run(n + ": " + label + ": prepare", mc -> {
             if (!instant[0]) {
                 return;
             }
             DevTest.cmd(mc, "clear @p minecraft:beacon"); // free the slots the beacons took
-            DevTest.cmd(mc, "give @p minecraft:blaze_powder 63");
+            prepare.accept(mc);
             FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, true);
         });
         s.sleep(5);
-        s.run(n + ": partial stack search", mc -> {
+        s.run(n + ": " + label + ": search", mc -> {
             if (instant[0]) {
                 Scenarios.panel().debugSearch("blaze powder");
             }
         });
         s.sleep(5);
-        s.run(n + ": partial stack click", mc -> {
+        s.run(n + ": " + label + ": click", mc -> {
             if (!instant[0]) {
                 return;
             }
@@ -254,35 +291,50 @@ final class StorageTests {
                     break;
                 }
             }
-            s.check(pos[0] >= 0, n + ": blaze powder craftable");
+            s.check(pos[0] >= 0, n + ": " + label + ": blaze powder craftable");
             if (pos[0] >= 0) {
                 int[] c = p.debugCellCenter(pos[0]);
                 DevTest.click(mc, c[0], c[1], DevTest.LEFT);
             }
         });
         s.sleep(30);
-        s.run(n + ": partial stack result", mc -> {
+        s.run(n + ": " + label + ": result", mc -> {
             if (!instant[0]) {
-                s.log("SKIP " + n + ": partial stack (no instant craft here)");
+                s.log("SKIP " + n + ": " + label + " (no instant craft here)");
                 return;
             }
-            java.util.List<Integer> counts = new java.util.ArrayList<>();
-            for (int i = 0; i < 36; i++) {
-                ItemStack in = mc.player.getInventory().getItem(i);
-                if (in.is(Items.BLAZE_POWDER)) {
-                    counts.add(in.getCount());
-                }
-            }
-            java.util.Collections.sort(counts);
-            ItemStack carried = mc.player.containerMenu.getCarried();
-            s.checkReal(counts.equals(java.util.List.of(1, 64)) && carried.isEmpty(), n
-                    + ": a result that does not fit whole fills the stack up to 64 and puts the rest into one other slot"
-                    + " (blaze powder stacks " + counts + ", cursor " + carried + ")");
+            expect.accept(mc);
             FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
             DevTest.cmd(mc, "clear @p minecraft:blaze_powder");
             Scenarios.panel().debugSearch("");
         });
         s.sleep(3);
+    }
+
+    /** Counts of the item's stacks in the player's main inventory and hotbar, sorted. */
+    private static java.util.List<Integer> inventoryStacks(Minecraft mc, net.minecraft.world.item.Item item) {
+        java.util.List<Integer> counts = new java.util.ArrayList<>();
+        for (int i = 0; i < 36; i++) {
+            ItemStack in = mc.player.getInventory().getItem(i);
+            if (in.is(item)) {
+                counts.add(in.getCount());
+            }
+        }
+        java.util.Collections.sort(counts);
+        return counts;
+    }
+
+    /** Counts of the item's stacks in the open storage's own slots (backpack, barrel; none for a network), sorted. */
+    private static java.util.List<Integer> storageStacks(AbstractContainerMenu menu, net.minecraft.world.item.Item item) {
+        java.util.List<Integer> counts = new java.util.ArrayList<>();
+        for (int i : StorageNetworks.resultStorageSlots(menu)) {
+            ItemStack in = menu.getSlot(i).getItem();
+            if (in.is(item)) {
+                counts.add(in.getCount());
+            }
+        }
+        java.util.Collections.sort(counts);
+        return counts;
     }
 
     private static boolean craftable(BookPanel p, net.minecraft.world.item.Item item) {

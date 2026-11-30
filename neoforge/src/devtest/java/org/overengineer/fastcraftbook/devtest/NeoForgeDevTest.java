@@ -53,6 +53,9 @@ final class NeoForgeDevTest implements DevHooks {
         if (p.isModLoaded("sophisticatedstorage")) {
             out.add(() -> new SophisticatedTestStorage());
         }
+        if (p.isModLoaded("sophisticatedbackpacks")) {
+            out.add(() -> new SophisticatedBackpackTest());
+        }
         return out;
     }
 

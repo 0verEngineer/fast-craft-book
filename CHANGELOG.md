@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.10-beta.1] - 2026-11-30
+
+### Instant craft in a backpack puts the result into the backpack
+
+- In a Sophisticated Backpacks backpack, a Sophisticated Storage chest or barrel with a crafting
+  upgrade, instant craft put the result into the player inventory. It now goes into the storage
+  itself, like the upgrade's own shift click: onto stacks of the same item that are not full, then
+  into empty slots, and only what does not fit into the player inventory (stacks of the same item
+  first, then an empty slot). If the upgrade's "shift click into storage" setting is off, the player
+  inventory comes first and the storage after it, as with its own shift click.
+- In AE2 terminals and Refined Storage grids the result still goes only into the player inventory,
+  never into the network; the in-game test now checks that with the result's item in the network.
+
 ## [0.2.9-beta.1] - 2026-11-30
 
 ### Instant craft in storages fills partial stacks

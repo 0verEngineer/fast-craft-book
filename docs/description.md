@@ -33,7 +33,8 @@ which recipes are touched by the few dozen item types you carry?
 - **The result you get.** Recipes whose result depends on the ingredients (furniture in the wood
   it is made of) show the variant your items make.
 - **Instant craft.** A switch makes a click craft the recipe and put the result into your
-  inventory; Shift crafts as many as possible.
+  inventory (in a backpack or storage with a crafting upgrade into the storage first, until it is
+  full); Shift crafts as many as possible.
 - **Crafting intermediates.** Missing planks or sticks? If they can be crafted here from what you
   have, the recipe gets a violet frame and a click crafts the intermediates first
   (configurable depth, default 2 levels).
