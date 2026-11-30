@@ -126,11 +126,15 @@ public final class InstantCraftManager {
             }
             return; // the cursor is busy: do nothing rather than mix stacks
         }
-        if (!menu.getSlot(resultSlot).mayPickup(mc.player)) {
+        // a vanilla-type result slot that does not give its result out (Traveler's Backpack with its crafting tab
+        // closed): the clicks below would pick up the target stacks instead. Result slots of their own class
+        // (AE2) refuse vanilla pickups and handle the click themselves.
+        Slot result = menu.getSlot(resultSlot);
+        if (result instanceof ResultSlot && !result.mayPickup(mc.player)) {
             if (org.overengineer.fastcraftbook.Diagnostics.debug()) {
                 org.overengineer.fastcraftbook.Diagnostics.debug("instant craft: result left in the grid, its slot does not give it out");
             }
-            return; // the clicks below would pick up the target stacks instead
+            return;
         }
         int[] targets = targetSlots(menu, menu.getSlot(resultSlot).getItem());
         if (targets.length == 0) {
