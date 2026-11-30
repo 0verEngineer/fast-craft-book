@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Instant craft in storages fills partial stacks
+
+- 0.2.8 put an instant-crafted result in a storage (the crafting upgrade of Sophisticated Backpacks and
+  Sophisticated Storage, and the crafting terminals of AE2, Refined Storage and Mekanism's QIO) only onto
+  a stack that had room for all of it. A stack with less room was skipped, so, for example, 63 blaze
+  powder plus a craft of 2 gave stacks of 63 and 2 instead of 64 and 1. Now the result fills every
+  stack of the same item that is not full, in the order of a shift click, and only the rest goes into an
+  empty slot. If the result does not fit into the inventory, it stays in the grid as before. The same
+  applies to the steps of crafting through intermediates there.
+
 ### Instant craft after another craft in a terminal
 
 - Terminals that refill their grid after a craft (Refined Storage, for example) still showed the previous
