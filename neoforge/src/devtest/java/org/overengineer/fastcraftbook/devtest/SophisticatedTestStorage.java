@@ -18,10 +18,11 @@ import java.util.List;
 /**
  * Sophisticated Storage: a diamond barrel with a crafting upgrade. Not a network: the barrel's
  * slots are slots of the open menu, and Sophisticated's JEI transfer takes ingredients from
- * them. Filled with the beacon and end crystal ingredients first, then other items until full.
+ * them. Filled with the beacon, end crystal and blaze powder ingredients first, then other items until full.
  */
 final class SophisticatedTestStorage extends TestNetwork {
-    private static final Item[] NEEDED = {Items.GLASS, Items.OBSIDIAN, Items.NETHER_STAR, Items.GHAST_TEAR, Items.ENDER_EYE};
+    private static final Item[] NEEDED = {Items.GLASS, Items.OBSIDIAN, Items.NETHER_STAR, Items.GHAST_TEAR, Items.ENDER_EYE,
+            Items.BLAZE_ROD};
 
     SophisticatedTestStorage() {
         super(-4); // close to the player: further away (row 14) its menu did not open
