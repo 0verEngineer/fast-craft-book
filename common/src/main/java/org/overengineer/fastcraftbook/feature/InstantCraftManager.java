@@ -126,6 +126,12 @@ public final class InstantCraftManager {
             }
             return; // the cursor is busy: do nothing rather than mix stacks
         }
+        if (!menu.getSlot(resultSlot).mayPickup(mc.player)) {
+            if (org.overengineer.fastcraftbook.Diagnostics.debug()) {
+                org.overengineer.fastcraftbook.Diagnostics.debug("instant craft: result left in the grid, its slot does not give it out");
+            }
+            return; // the clicks below would pick up the target stacks instead
+        }
         int[] targets = targetSlots(menu, menu.getSlot(resultSlot).getItem());
         if (targets.length == 0) {
             if (org.overengineer.fastcraftbook.Diagnostics.debug()) {
@@ -277,6 +283,12 @@ public final class InstantCraftManager {
 
     /** Index of the crafting result slot of a menu, or -1. */
     public static int findResultSlot(AbstractContainerMenu menu) {
+        // a storage adapter knows its crafting result among several result slots (Traveler's Backpack's stonecutter
+        // upgrade) or a result slot of its own class (AE2)
+        int own = org.overengineer.fastcraftbook.compat.StorageNetworks.resultSlot(menu);
+        if (own >= 0) {
+            return own;
+        }
         for (int i = 0; i < menu.slots.size(); i++) {
             Slot s = menu.slots.get(i);
             Container c = s.container;
@@ -284,7 +296,6 @@ public final class InstantCraftManager {
                 return i;
             }
         }
-        // storage terminals with their own crafting slot class (AE2)
-        return org.overengineer.fastcraftbook.compat.StorageNetworks.resultSlot(menu);
+        return -1;
     }
 }

@@ -45,6 +45,11 @@ subprojects {
         maven { url = 'https://maven.shedaniel.me/' }
         maven { url = 'https://maven.neoforged.net/releases' }
         maven { url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/' }
+        // Cardinal Components API (needed by Traveler's Backpack on Fabric, dev runtime only): its author's maven
+        exclusiveContent {
+            forRepository { maven { url = 'https://maven.ladysnake.org/releases' } }
+            filter { includeGroup 'org.ladysnake.cardinal-components-api' }
+        }
         // optional integrations, pinned Modrinth version ids
         exclusiveContent {
             forRepository { maven { url = 'https://api.modrinth.com/maven' } }

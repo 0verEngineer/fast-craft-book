@@ -104,6 +104,8 @@ dependencies {
     compileOnly 'org.apiguardian:apiguardian-api:1.1.2' // annotations used in Refined Storage's API
     modCompileOnly "maven.modrinth:mekanism:${mekanism_modrinth_version}"
     modCompileOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
+    modCompileOnly "maven.modrinth:travelersbackpack:${travelersbackpack_modrinth_version}"
+    modDevtestCompileOnly "maven.modrinth:travelersbackpack:${travelersbackpack_modrinth_version}"
     // the test world builds a Sophisticated Storage barrel
     modDevtestCompileOnly "maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}"
     modDevtestCompileOnly "maven.modrinth:sophisticated-backpacks:${sophisticatedbackpacks_modrinth_version}"

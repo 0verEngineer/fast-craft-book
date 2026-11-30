@@ -111,6 +111,7 @@ final class NeoForgePlatform implements Platform {
         add(list, "refinedstorage", () -> new RefinedStorageStock());
         add(list, "mekanism", () -> new MekanismQioStock());
         add(list, "sophisticatedcore", () -> new SophisticatedStock());
+        add(list, "travelersbackpack", () -> new org.overengineer.fastcraftbook.neoforge.compat.TravelersBackpackStock());
         return list;
     }
 

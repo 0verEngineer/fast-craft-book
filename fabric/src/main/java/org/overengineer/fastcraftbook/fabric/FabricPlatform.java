@@ -119,13 +119,19 @@ final class FabricPlatform implements Platform {
     public List<NetworkStock> storageAdapters() {
         List<NetworkStock> list = new ArrayList<>();
         // AE2, Mekanism and Sophisticated have no Fabric version for 1.21.1
-        if (isModLoaded("refinedstorage")) {
+        add(list, "refinedstorage", () -> new RefinedStorageStock());
+        add(list, "travelersbackpack", () -> new org.overengineer.fastcraftbook.fabric.compat.TravelersBackpackStock());
+        return list;
+    }
+
+    /** The adapter class is only loaded when its mod is there (the supplier is not called otherwise). */
+    private void add(List<NetworkStock> list, String modId, java.util.function.Supplier<NetworkStock> factory) {
+        if (isModLoaded(modId)) {
             try {
-                list.add(new RefinedStorageStock());
+                list.add(factory.get());
             } catch (LinkageError e) {
                 // a version with a different API: the integration is simply off
             }
         }
-        return list;
     }
 }

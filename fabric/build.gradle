@@ -89,13 +89,20 @@ dependencies {
     modCompileOnly "maven.modrinth:cloth-config:${clothconfig_fabric_modrinth_version}"
     modDevtestCompileOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
     modDevtestCompileOnly "maven.modrinth:refined-storage:${refinedstorage_fabric_modrinth_version}"
+    // storage adapter (fabric/compat): optional at runtime
+    modCompileOnly "maven.modrinth:travelersbackpack:${travelersbackpack_fabric_modrinth_version}"
+    modDevtestCompileOnly "maven.modrinth:travelersbackpack:${travelersbackpack_fabric_modrinth_version}"
+    // the test wears a Traveler's Backpack through its Cardinal Components player component
+    modDevtestCompileOnly "org.ladysnake.cardinal-components-api:cardinal-components-base:${cardinalcomponents_version}"
+    modDevtestCompileOnly "org.ladysnake.cardinal-components-api:cardinal-components-entity:${cardinalcomponents_version}"
     devtestCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
 }
 
 // Mods in the dev runtime (-Pviewer, -Pstorage; Mod Menu always): gradle/dev-mods.json, pinned by hash
 // (gradle/dev-mods.gradle). Remapped by Loom (modLocalRuntime). Loom's dev runtime does not load jar-in-jar of
 // dependencies, so the nested libraries are listed too (JEI's config library, Cloth Config's math library).
-// -Pstorage: Refined Storage is the only storage mod of the set with a Fabric build for 1.21.1.
+// -Pstorage: Refined Storage and Traveler's Backpack (with Cardinal Components API from Ladysnake's maven) are the
+// storage mods of the set with a Fabric build for 1.21.1.
 rootProject.ext.devMods(project, 'modLocalRuntime')
 
 def replaceProperties = [

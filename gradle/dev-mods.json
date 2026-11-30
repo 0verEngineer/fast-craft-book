@@ -93,6 +93,13 @@
           "size": 1256228,
           "sha1": "8e7edebc4182974d4371499953a6f41f6b45a7b1",
           "sha256": "0adf5d847a8956142f10608dc724939482dad3bde62d078ba51a1af73819ae2d"
+        },
+        {
+          "maven": "maven.modrinth:travelersbackpack:${travelersbackpack_modrinth_version}",
+          "file": "travelersbackpack-neoforge-1.21.1-10.1.42.jar",
+          "size": 1494015,
+          "sha1": "a20421c6932beff5b1790621ce147be365b6bdbb",
+          "sha256": "33aaf272a8227b42d32d7ff8cceaf96cef1ea74381507f3ff484a8276d66c299"
         }
       ],
       "storage-jei": [
@@ -226,6 +233,27 @@
           "size": 24945,
           "sha1": "896812ba2c094aaeda6cab67fb203fba6a0686ab",
           "sha256": "47a3b8436ae4e0a4488c4a8b5bf3627d7924db06b8ca4e2f36a829bc4e2d9226"
+        },
+        {
+          "maven": "maven.modrinth:travelersbackpack:${travelersbackpack_fabric_modrinth_version}",
+          "file": "travelersbackpack-fabric-1.21.1-10.1.40.jar",
+          "size": 1529427,
+          "sha1": "ac9374f91473db9fc003dad283c1b81f00d13807",
+          "sha256": "99aa02d697ecba5aafd069ad8b3d362ec1255c0fc301722432a8c2d34638bf73"
+        },
+        {
+          "maven": "org.ladysnake.cardinal-components-api:cardinal-components-base:${cardinalcomponents_version}",
+          "file": "cardinal-components-base-6.1.3.jar",
+          "size": 80242,
+          "sha1": "06d479c675a06dda84795af1c4b81241aa090db6",
+          "sha256": "4f268048a6f114877601e3175a03503930221f7641a6664f3633e9c7782c7b30"
+        },
+        {
+          "maven": "org.ladysnake.cardinal-components-api:cardinal-components-entity:${cardinalcomponents_version}",
+          "file": "cardinal-components-entity-6.1.3.jar",
+          "size": 43505,
+          "sha1": "2b819e5719db95a54773d8a34008c38f40960c2f",
+          "sha256": "d4fd510ad9c6838edc2f2a575246828ee7a520eaaafd8f484a5db12c50e7f8be"
         }
       ],
       "storage-jei": [

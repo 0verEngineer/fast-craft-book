@@ -9,7 +9,7 @@ A fast, client-only recipe book for Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1.2, 2
 right now, at this station?**
 It works in every container screen the viewer knows how to move ingredients into: crafting
 table, inventory, furnaces, brewing stand, smithing table, AE2 terminals, Refined Storage grids,
-Mekanism QIO dashboards, Sophisticated Storage crafting upgrades and other mod GUIs.
+Mekanism QIO dashboards, Sophisticated Storage and Traveler's Backpack crafting upgrades and other mod GUIs.
 
 It replaces Better Recipe Book / Better Recipe Book Extended. Instead of asking for each of
 tens of thousands of recipe collections whether it is craftable, it asks which recipes are
@@ -60,14 +60,17 @@ recipe that is only craftable thanks to the network says so in its tooltip. Swit
 `countNetworkStorage` in the config. In a QIO dashboard the selected crafting window receives
 the recipe, so one has to be open.
 
-Sophisticated Storage chests, barrels and backpacks with a crafting upgrade work like a station:
-the storage's slots and the upgrade's grid count, a click fills the upgrade's grid.
+Sophisticated Storage chests, barrels and backpacks and Traveler's Backpack backpacks (from 1.21.1 on, worn
+or placed) with a crafting upgrade work like a station: the storage's slots and the upgrade's grid count, a
+click fills the upgrade's grid (and opens a Traveler's Backpack's crafting tab, whose result can only be
+taken while it is open).
 
 Instant craft without Shift crafts once there and puts the result down: in a backpack, chest or
 barrel into the storage itself first (onto stacks of the same item, then into empty slots, as the
-upgrade's own shift click does; its "shift click into storage" setting is respected) and only what
-does not fit into your inventory; in a network terminal always into your inventory, never into the
-network.
+upgrade's own shift click does) and only what does not fit into your inventory. The upgrade's own
+switch is respected: Sophisticated's "shift click into storage" (on by default) and Traveler's
+"shift click into backpack" (off by default: then your inventory comes first and the backpack after
+it). In a network terminal the result always goes into your inventory, never into the network.
 
 Which of these mods exist depends on the Minecraft version and the loader, see the table under
 [Requirements](#requirements).
@@ -80,11 +83,11 @@ the same features and gets every fix; each one is built from its own branch.
 | Minecraft | Java | Loaders | Recipe viewers | Storage mods (NeoForge / Forge) | Storage mods (Fabric) | Branch |
 |---|---|---|---|---|---|---|
 | 1.20.1 | 17 | Forge 47, Fabric | JEI 15.20+, EMI 1.1.20+, REI 12 | AE2 15, Refined Storage 1.12, Mekanism QIO 10.4, Sophisticated Storage | AE2 15 | `1.20.1` |
-| 1.21.1 (main version, ATM10) | 21 | NeoForge 21.1, Fabric | JEI 19.52+, EMI 1.1.20+, REI 16 | AE2, Refined Storage 2, Mekanism QIO, Sophisticated Storage | Refined Storage 2 | `master` |
-| 1.21.11 | 21 | NeoForge 21.11, Fabric | JEI 27.36+, REI 21.11 | Sophisticated Storage | none | `1.21.11` |
-| 26.1.2 | 25 | NeoForge 26.1.2, Fabric | JEI 29.35+, REI 26.1 | AE2 26.1, Refined Storage 3.2, Sophisticated Storage | Refined Storage | `26.1.2` |
-| 26.2 | 25 | NeoForge 26.2, Fabric | JEI 30.30+, REI 26.2 | AE2 26.2 (alpha), Sophisticated Storage | none | `26.2` |
-| 26.3 | 25 | NeoForge 26.3, Fabric | JEI 31+, REI 26.3 | AE2 26.3 (alpha), Sophisticated Storage | none | `26.3` |
+| 1.21.1 (main version, ATM10) | 21 | NeoForge 21.1, Fabric | JEI 19.52+, EMI 1.1.20+, REI 16 | AE2, Refined Storage 2, Mekanism QIO, Sophisticated Storage, Traveler's Backpack | Refined Storage 2, Traveler's Backpack | `master` |
+| 1.21.11 | 21 | NeoForge 21.11, Fabric | JEI 27.36+, REI 21.11 | Sophisticated Storage, Traveler's Backpack | Traveler's Backpack | `1.21.11` |
+| 26.1.2 | 25 | NeoForge 26.1.2, Fabric | JEI 29.35+, REI 26.1 | AE2 26.1, Refined Storage 3.2, Sophisticated Storage, Traveler's Backpack | Refined Storage, Traveler's Backpack | `26.1.2` |
+| 26.2 | 25 | NeoForge 26.2, Fabric | JEI 30.30+, REI 26.2 | AE2 26.2 (alpha), Sophisticated Storage, Traveler's Backpack | Traveler's Backpack | `26.2` |
+| 26.3 | 25 | NeoForge 26.3, Fabric | JEI 31+, REI 26.3 | AE2 26.3 (alpha), Sophisticated Storage, Traveler's Backpack | Traveler's Backpack | `26.3` |
 
 - **Fabric** needs Fabric Loader 0.16 or newer, Fabric API and Forge Config API Port (the version for that
   Minecraft version). From 1.21.1 on, Mod Menu shows the settings.
@@ -238,9 +241,9 @@ This is the `master` branch: Minecraft 1.21.1, NeoForge and Fabric (Java 21). Th
 ./gradlew :neoforge:runTestClient   # automated in-game scenario on NeoForge, writes run-test/fcb-devtest.log
 ./gradlew :fabric:runTestClient     # the same on Fabric, writes run-test-fabric/fcb-devtest.log
 ./gradlew :neoforge:runTestClient -Psynthetic=280000   # same with 280k extra JEI recipes (pack-sized load)
-./gradlew :neoforge:runTestClient -Pstorage            # adds AE2, Refined Storage, Mekanism QIO and Sophisticated Storage
-./gradlew :neoforge:runTestClient -Pstorage -PstorageOnly=qio   # only one of them (ae2, refinedstorage, qio, sophisticated, backpack)
-./gradlew :fabric:runTestClient -Pstorage              # adds Refined Storage (the only one with a Fabric build)
+./gradlew :neoforge:runTestClient -Pstorage            # adds AE2, Refined Storage, Mekanism QIO, Sophisticated Storage and Traveler's Backpack
+./gradlew :neoforge:runTestClient -Pstorage -PstorageOnly=qio   # only one of them (ae2, refinedstorage, qio, sophisticated, backpack, travelers)
+./gradlew :fabric:runTestClient -Pstorage              # adds Refined Storage and Traveler's Backpack (the ones with a Fabric build)
 ./gradlew :neoforge:runTestClient -Pviewer=emi         # with EMI instead of JEI (also rei, jei+emi, jei+rei, none)
 ./gradlew curseforgeDescription  # build/curseforge/description.md + .html from docs/description.md, links pinned to
                                  # the commit of -PdescriptionRef=<tag> (default: the current commit)
@@ -251,8 +254,9 @@ CurseForge has no API for the project description, so it is pasted by hand after
 `raw.githubusercontent.com` and load only while the repository is public.
 
 `-Pstorage` loads AE2, GuideME, Refined Storage and its viewer integration, Mekanism, Sophisticated
-Core, Sophisticated Storage and Sophisticated Backpacks (Modrinth Maven), and AE2 JEI Integration
-(CurseMaven) with JEI.
+Core, Sophisticated Storage, Sophisticated Backpacks and Traveler's Backpack (Modrinth Maven), and AE2 JEI
+Integration (CurseMaven) with JEI; on Fabric Refined Storage and Traveler's Backpack with the Cardinal
+Components API modules it needs (Ladysnake's maven).
 
 `runTestClient` creates a flat test world, opens a crafting table, the inventory, a furnace,
 a brewing stand and a smithing table, clicks recipes through the loader's event path, checks

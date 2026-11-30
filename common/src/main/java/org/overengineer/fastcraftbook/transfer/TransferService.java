@@ -74,6 +74,9 @@ public final class TransferService {
         Object handle = idx.recipeHandle[recipe];
         Object cat = idx.categoryHandle[idx.recipeCategoryId[recipe]];
         AbstractContainerMenu menu = screen.getMenu();
+        if (doTransfer && cat != null) {
+            org.overengineer.fastcraftbook.compat.StorageNetworks.prepareTransfer(menu);
+        }
         Result r = cat == null ? Result.NO_HANDLER : viewer.transfer(screen, cat, handle, max, doTransfer);
         if (r != Result.NO_HANDLER) {
             return r;

@@ -121,6 +121,20 @@ public final class StorageNetworks {
         return true;
     }
 
+    /** {@link NetworkStock#prepareTransfer} of the adapter for the menu (independent of the config). */
+    public static void prepareTransfer(AbstractContainerMenu menu) {
+        for (NetworkStock s : adapters()) {
+            try {
+                if (s.appliesTo(menu)) {
+                    s.prepareTransfer(menu);
+                    return;
+                }
+            } catch (LinkageError | RuntimeException e) {
+                // ignore an adapter that does not fit the installed version
+            }
+        }
+    }
+
     /** Simple class name of the adapter that applies to the menu, or null (debug log). */
     public static @Nullable String adapterName(AbstractContainerMenu menu) {
         for (NetworkStock s : adapters()) {
