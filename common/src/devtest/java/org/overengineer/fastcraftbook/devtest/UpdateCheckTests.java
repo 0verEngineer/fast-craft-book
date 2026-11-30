@@ -43,7 +43,9 @@ final class UpdateCheckTests {
         if (!REAL.isEmpty()) {
             UpdateNotifier.debugReset(null, REAL, null); // GitHub, as if REAL were installed
         } else {
-            UpdateNotifier.debugReset(canned(release(START_NEWER, combination(), true, false, true)), START_INSTALLED, CURSEFORGE);
+            // built when asked (check thread): the loaders may construct this mod before Fast Craft Book installs its Platform
+            UpdateNotifier.debugReset(url -> canned(release(START_NEWER, combination(), true, false, true)).fetch(url),
+                    START_INSTALLED, CURSEFORGE);
         }
     }
 
