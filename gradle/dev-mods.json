@@ -156,10 +156,9 @@
     },
     "gaps": {
       "emi": "no EMI build for Minecraft 26.3",
-      "storage": "none of AE2, Refined Storage, Mekanism and Sophisticated has a Fabric build for 26.3",
-      "storage-jei": "no storage mods on Fabric 26.3",
-      "storage-emi": "no storage mods on Fabric 26.3",
-      "storage-rei": "no storage mods on Fabric 26.3"
+      "storage-jei": "Traveler's Backpack, the only storage mod of the set with a Fabric build for 26.3, brings its recipe viewer support itself",
+      "storage-emi": "no EMI build for Minecraft 26.3",
+      "storage-rei": "Traveler's Backpack, the only storage mod of the set with a Fabric build for 26.3, brings its recipe viewer support itself"
     }
   }
 }
