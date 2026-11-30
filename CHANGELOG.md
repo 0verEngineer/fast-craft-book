@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Traveler's Backpack
+
+- From 1.21.1 on, the book now works in Traveler's Backpack backpacks with a crafting upgrade. On 1.20.1
+  Traveler's Backpack is not supported: its 1.20.1 versions (9.x) have a different, built-in crafting grid.
+- Instant craft no longer clicks on when a result slot refuses to give its result out (it would have
+  picked up the stacks it meant to fill); the result stays in the grid.
+
 ## [0.2.10-beta.1] - 2026-11-30
 
 ### Where instant craft results go

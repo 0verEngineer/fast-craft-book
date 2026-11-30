@@ -118,7 +118,9 @@ tests"): a fresh clone runs the whole matrix without anything copied by hand. Ke
   a version change). The loader builds add runtime mods only through `rootProject.ext.devMods`
   (`gradle/dev-mods.gradle`, the same file on every branch); `verifyDevMods` checks the hashes before
   every run. No local jar folders, no jars in the repository, no mirrors. A group that cannot be
-  tested on a branch (no build of the mod for that version) is a `gaps` entry with the reason.
+  tested on a branch (no build of the mod for that version) is a `gaps` entry with the reason; a
+  single mod the branch does not support while its group stays (Traveler's Backpack on 1.20.1) is a
+  `modGaps` entry of the loader with the reason.
   `DevModsManifestTest` checks all of this headless.
 - New flags that switch on mods get a group in `devModsGroups` (dev-mods.gradle) and the test.
 - The matrix of a branch is `tools/test-matrix.txt`; add a combination there when a new runtime

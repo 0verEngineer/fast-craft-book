@@ -5,7 +5,7 @@
 Fast Craft Book adds a recipe book panel next to every container screen your recipe viewer (JEI,
 EMI or REI) can move ingredients into, on Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3 with NeoForge
 (Forge on 1.20.1) or Fabric: crafting table, inventory, furnaces, brewing stand, smithing table, AE2 terminals, Refined
-Storage grids, Mekanism QIO dashboards, Sophisticated Storage crafting upgrades and other mod
+Storage grids, Mekanism QIO dashboards, Sophisticated Storage and Traveler's Backpack crafting upgrades and other mod
 GUIs. It answers one question: *what can I craft right now, here?*
 
 ![The book next to the player inventory, listing what can be crafted](images/book-inventory.png)
@@ -77,11 +77,11 @@ One file per Minecraft version and loader. Every version has the same features a
 | Minecraft | Loaders | Recipe viewers | Storage mods |
 |---|---|---|---|
 | 1.20.1 | Forge 47, Fabric | JEI 15.20+, EMI 1.1.20+, REI 12 | Forge: AE2, Refined Storage, Mekanism QIO, Sophisticated Storage; Fabric: AE2 |
-| 1.21.1 | NeoForge 21.1, Fabric | JEI 19.52+, EMI 1.1.20+, REI 16 | NeoForge: AE2, Refined Storage, Mekanism QIO, Sophisticated Storage; Fabric: Refined Storage |
-| 1.21.11 | NeoForge 21.11, Fabric | JEI 27.36+, REI 21.11 | NeoForge: Sophisticated Storage |
-| 26.1.2 | NeoForge 26.1.2, Fabric | JEI 29.35+, REI 26.1 | NeoForge: AE2, Refined Storage, Sophisticated Storage; Fabric: Refined Storage |
-| 26.2 | NeoForge 26.2, Fabric | JEI 30.30+, REI 26.2 | NeoForge: AE2 (alpha), Sophisticated Storage |
-| 26.3 | NeoForge 26.3, Fabric | JEI 31+, REI 26.3 | NeoForge: AE2 (alpha), Sophisticated Storage |
+| 1.21.1 | NeoForge 21.1, Fabric | JEI 19.52+, EMI 1.1.20+, REI 16 | NeoForge: AE2, Refined Storage, Mekanism QIO, Sophisticated Storage, Traveler's Backpack; Fabric: Refined Storage, Traveler's Backpack |
+| 1.21.11 | NeoForge 21.11, Fabric | JEI 27.36+, REI 21.11 | NeoForge: Sophisticated Storage, Traveler's Backpack; Fabric: Traveler's Backpack |
+| 26.1.2 | NeoForge 26.1.2, Fabric | JEI 29.35+, REI 26.1 | NeoForge: AE2, Refined Storage, Sophisticated Storage, Traveler's Backpack; Fabric: Refined Storage, Traveler's Backpack |
+| 26.2 | NeoForge 26.2, Fabric | JEI 30.30+, REI 26.2 | NeoForge: AE2 (alpha), Sophisticated Storage, Traveler's Backpack; Fabric: Traveler's Backpack |
+| 26.3 | NeoForge 26.3, Fabric | JEI 31+, REI 26.3 | NeoForge: AE2 (alpha), Sophisticated Storage, Traveler's Backpack; Fabric: Traveler's Backpack |
 
 - Fabric needs Fabric API and Forge Config API Port; Mod Menu shows the settings (from 1.21.1 on; on 1.20.1 the
   options are in the config file).

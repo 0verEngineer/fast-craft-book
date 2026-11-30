@@ -9,7 +9,7 @@ A fast, client-only recipe book for Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1.2, 2
 right now, at this station?**
 It works in every container screen the viewer knows how to move ingredients into: crafting
 table, inventory, furnaces, brewing stand, smithing table, AE2 terminals, Refined Storage grids,
-Mekanism QIO dashboards, Sophisticated Storage crafting upgrades and other mod GUIs.
+Mekanism QIO dashboards, Sophisticated Storage and Traveler's Backpack crafting upgrades and other mod GUIs.
 
 It replaces Better Recipe Book / Better Recipe Book Extended. Instead of asking for each of
 tens of thousands of recipe collections whether it is craftable, it asks which recipes are
@@ -67,6 +67,9 @@ Instant craft without Shift crafts once in a network terminal and puts the resul
 inventory, never into the network. On 1.20.1 instant craft does not work in Sophisticated's crafting
 upgrade (its result slot does not take the clicks); the recipe stays in the grid.
 
+Traveler's Backpack is supported from 1.21.1 on; its 1.20.1 versions have a different, built-in crafting
+grid and are not supported.
+
 Which of these mods exist depends on the Minecraft version and the loader, see the table under
 [Requirements](#requirements).
 
@@ -78,11 +81,11 @@ the same features and gets every fix; each one is built from its own branch.
 | Minecraft | Java | Loaders | Recipe viewers | Storage mods (NeoForge / Forge) | Storage mods (Fabric) | Branch |
 |---|---|---|---|---|---|---|
 | 1.20.1 | 17 | Forge 47, Fabric | JEI 15.20+, EMI 1.1.20+, REI 12 | AE2 15, Refined Storage 1.12, Mekanism QIO 10.4, Sophisticated Storage | AE2 15 | `1.20.1` |
-| 1.21.1 (main version, ATM10) | 21 | NeoForge 21.1, Fabric | JEI 19.52+, EMI 1.1.20+, REI 16 | AE2, Refined Storage 2, Mekanism QIO, Sophisticated Storage | Refined Storage 2 | `master` |
-| 1.21.11 | 21 | NeoForge 21.11, Fabric | JEI 27.36+, REI 21.11 | Sophisticated Storage | none | `1.21.11` |
-| 26.1.2 | 25 | NeoForge 26.1.2, Fabric | JEI 29.35+, REI 26.1 | AE2 26.1, Refined Storage 3.2, Sophisticated Storage | Refined Storage | `26.1.2` |
-| 26.2 | 25 | NeoForge 26.2, Fabric | JEI 30.30+, REI 26.2 | AE2 26.2 (alpha), Sophisticated Storage | none | `26.2` |
-| 26.3 | 25 | NeoForge 26.3, Fabric | JEI 31+, REI 26.3 | AE2 26.3 (alpha), Sophisticated Storage | none | `26.3` |
+| 1.21.1 (main version, ATM10) | 21 | NeoForge 21.1, Fabric | JEI 19.52+, EMI 1.1.20+, REI 16 | AE2, Refined Storage 2, Mekanism QIO, Sophisticated Storage, Traveler's Backpack | Refined Storage 2, Traveler's Backpack | `master` |
+| 1.21.11 | 21 | NeoForge 21.11, Fabric | JEI 27.36+, REI 21.11 | Sophisticated Storage, Traveler's Backpack | Traveler's Backpack | `1.21.11` |
+| 26.1.2 | 25 | NeoForge 26.1.2, Fabric | JEI 29.35+, REI 26.1 | AE2 26.1, Refined Storage 3.2, Sophisticated Storage, Traveler's Backpack | Refined Storage, Traveler's Backpack | `26.1.2` |
+| 26.2 | 25 | NeoForge 26.2, Fabric | JEI 30.30+, REI 26.2 | AE2 26.2 (alpha), Sophisticated Storage, Traveler's Backpack | Traveler's Backpack | `26.2` |
+| 26.3 | 25 | NeoForge 26.3, Fabric | JEI 31+, REI 26.3 | AE2 26.3 (alpha), Sophisticated Storage, Traveler's Backpack | Traveler's Backpack | `26.3` |
 
 - **Fabric** needs Fabric Loader 0.16 or newer, Fabric API and Forge Config API Port (the version for that
   Minecraft version). From 1.21.1 on, Mod Menu shows the settings.
