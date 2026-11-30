@@ -45,6 +45,8 @@ which recipes are touched by the few dozen item types you carry?
 - **Alternatives** of the same result are grouped; the item's own recipe is preferred over extra
   recipes a pack adds.
 - **Favorites** (own tab, on top of every tab), **fullscreen mode, creative tab filters, ghost recipes, recipe and usage lookup in your viewer.**
+- **Update check.** Once per game start, a chat message tells you when there is a newer version for your
+  Minecraft version and loader, with links to the release (betas only if you run a beta).
 - English and German, every option explained in the settings screen.
 
 ![The book next to the player inventory in a modpack: craftable recipes first, entries craftable via intermediates with a violet frame, the Sort button and both switches](images/gallery/modpack-inventory.png)
@@ -88,6 +90,8 @@ One file per Minecraft version and loader. Every version has the same features a
 - One recipe viewer is needed. EMI has builds only up to 1.21.1.
 - **Client only.** Nothing is needed on the server. From 1.21.2 on the client no longer receives the recipes, so on
   a server the book sees what your recipe viewer sees there (as in any modpack).
+- **Network:** once per game start the mod asks GitHub's public release list (`api.github.com`) for a newer version;
+  no personal data is sent. Switch it off with the option "Check for updates" (`checkForUpdates`).
 
 ## Bug reports
 

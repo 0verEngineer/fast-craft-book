@@ -57,6 +57,7 @@ public final class FastCraftBookConfig {
     public static final ForgeConfigSpec.EnumValue<SplitMode> ALTERNATIVE_SPLIT_MODE;
     public static final ForgeConfigSpec.EnumValue<RecipeViewerChoice> RECIPE_VIEWER;
     public static final ForgeConfigSpec.EnumValue<LogLevel> LOG_LEVEL;
+    public static final ForgeConfigSpec.BooleanValue CHECK_FOR_UPDATES;
     public static final ForgeConfigSpec.BooleanValue ALTERNATIVE_ON_HOVER;
     public static final ForgeConfigSpec.BooleanValue ALTERNATIVE_MERGE_SAME_RESULT;
 
@@ -136,6 +137,11 @@ public final class FastCraftBookConfig {
                         "config changes. TRACE: also lines per category, screen and transfer (throttled). DEBUG and TRACE",
                         "lines go only into logs/fastcraftbook-debug.log. Takes effect immediately.")
                 .defineEnum("logLevel", LogLevel.NORMAL);
+        CHECK_FOR_UPDATES = b.comment("Once per game start, ask GitHub's release list (api.github.com) whether there is a newer",
+                        "version for this Minecraft version and loader, and say so in the chat with a link. A beta is",
+                        "offered newer betas and full releases, a full release only newer full releases.",
+                        "False: no request and no message.")
+                .define("checkForUpdates", true);
 
         b.push("panel");
         PANEL_SIDE = b.comment("Screen edge the book panel is attached to (JEI usually sits on the right).")

@@ -27,6 +27,7 @@ public final class FabricDevTest implements ClientModInitializer, DevHooks {
     @Override
     public void onInitializeClient() {
         DevHooks.set(this);
+        UpdateCheckTests.early(); // before the first client tick: the start-up update check gets a canned answer
         // the test recipe type whose result depends on its ingredients (dev runtime only)
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER,
                 MaterialVariantRecipe.SERIALIZER_ID, MaterialVariantRecipe.SERIALIZER);

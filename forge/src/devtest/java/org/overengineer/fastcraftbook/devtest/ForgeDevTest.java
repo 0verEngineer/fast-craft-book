@@ -23,6 +23,7 @@ import java.util.function.Supplier;
 public final class ForgeDevTest implements DevHooks {
     static {
         DevHooks.set(new ForgeDevTest());
+        UpdateCheckTests.early(); // before the first client tick: the start-up update check gets a canned answer
     }
 
     public ForgeDevTest() {

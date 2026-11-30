@@ -49,7 +49,7 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
   exception (decided 2026-11-16): on Fabric, `CharForwarder` adds an invisible zero-size widget to
   container screens, because Fabric API has no event for typed characters; the alternative would
   be a mixin. Do not add more such widgets.
-- **`index/`, `state/` and `query/` (except `StationResolver`) import no Minecraft classes.** They
+- **`index/`, `state/`, `update/` and `query/` (except `StationResolver`) import no Minecraft classes.** They
   are tested headless with JUnit; keep it that way.
 - **Nothing O(recipes) on the render thread per frame or per open.** The index is built on a
   background thread (`BookRuntime`), the client thread only adopts a finished one. Book list
@@ -300,6 +300,32 @@ version, only for what is shown. `BookList` order: favorites (per result item, o
 queue" (front entries that failed + middle) split into via-intermediates and failed, then back.
 `ChainCrafter` runs a plan step by step (transfer one set, wait for the result, take it, check
 the count went up) and stops on anything unexpected.
+
+## Update check (`update/`, `feature/UpdateNotifier`)
+
+- `update/UpdateCheck` (no Minecraft classes, `UpdateCheckTest`): GET of GitHub's release list
+  (`GITHUB_RELEASES`, `per_page=100`, `Link: rel="next"` followed up to `MAX_PAGES`), 5 s connect / 10 s request
+  timeout, User-Agent `FastCraftBook-UpdateCheck/<version>`. Keeps tags `v<version>+<loader>-<mc>` of the own
+  combination (exact suffix), drops drafts and malformed tags, takes the **highest** version by `SemVer` (never the
+  first entry: GitHub's order is by creation date). Beta rule: a pre-release install gets pre-releases and full
+  releases, a full release only full releases (a release counts as beta by its suffix or GitHub's `prerelease`
+  flag). The direct link is the asset named exactly `fast-craft-book-<loader>-<mc>-<version>.jar`, else none.
+  Failures (network, HTTP 403/429/other, bad JSON) are an `Outcome`, never an exception.
+- `update/BuildInfo` reads `assets/fastcraftbook/build.json`, filled by `common/build.gradle` (processResources) from
+  `mod_version`, `minecraft_version` and `curseforge_url` (`gradle.properties`). The combination is
+  `Platform.loader()` + `-` + that Minecraft version, so nothing is hardcoded per branch (`forge` on 1.20.1).
+  **CurseForge link:** set `curseforge_url` in `gradle.properties` (on every branch); empty = no CurseForge link.
+- `feature/UpdateNotifier`: started from `FastCraftBookClient.tick` once the config is loaded and
+  `checkForUpdates` is on (off: no request), runs on the daemon thread `FastCraftBook-UpdateCheck`, writes one DEBUG
+  line with the outcome, and once per game start one chat message when the player is in a world:
+  `fastcraftbook.update.available` plus `[CurseForge]` `[Direct]` `[GitHub]` links (`ClickEvent` OPEN_URL, hover
+  shows the URL); a link without a URL is left out. The chat API (`ClickEvent`/`HoverEvent`) differs between
+  Minecraft versions: that method is the per-branch part.
+- In-game test (`UpdateCheckTests`): the loader glue calls `UpdateCheckTests.early()` at mod construction, which
+  replaces the start-up check's source with a canned answer (`UpdateNotifier.debugReset`), so the test client never
+  contacts GitHub. `-PrealUpdateCheck=<lower version>` instead lets the start-up check ask the real GitHub API as if
+  that version were installed (manual check; the property exists only in the test client run). GitHub
+  percent-encodes the `+` of the tag in `html_url` and `browser_download_url` (`%2B`).
 
 ## Search (`query/SearchQuery`, `query/SearchEngine`, `search/ItemSearch`)
 
