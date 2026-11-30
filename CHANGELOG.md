@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.11-beta.1] - 2026-11-30
 
 ### Traveler's Backpack
 
