@@ -56,7 +56,7 @@ loom {
             property 'fastcraftbook.diag', 'true'
             property 'fastcraftbook.devtest', providers.gradleProperty('devtestScenario').getOrElse('default')
             property 'fastcraftbook.synthetic', providers.gradleProperty('synthetic').getOrElse('0')
-            // -PstorageOnly=qio: with -Pstorage, run only the storage test of that name (ae2, refinedstorage, qio, sophisticated)
+            // -PstorageOnly=qio: with -Pstorage, run only the storage test of that name (ae2, refinedstorage, qio, sophisticated, backpack)
             property 'fastcraftbook.devtest.storageOnly', providers.gradleProperty('storageOnly').getOrElse('')
             // auto = secondary monitor, else minimized; minimize; keep
             property 'fastcraftbook.devtest.window', providers.gradleProperty('devtestWindow').getOrElse('auto')
@@ -106,6 +106,7 @@ dependencies {
     modCompileOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
     // the test world builds a Sophisticated Storage barrel
     modDevtestCompileOnly "maven.modrinth:sophisticated-storage:${sophisticatedstorage_modrinth_version}"
+    modDevtestCompileOnly "maven.modrinth:sophisticated-backpacks:${sophisticatedbackpacks_modrinth_version}"
     modDevtestCompileOnly "maven.modrinth:ae2:${ae2_modrinth_version}"
     modDevtestCompileOnly "maven.modrinth:refined-storage:${refinedstorage_modrinth_version}"
     modDevtestCompileOnly "maven.modrinth:mekanism:${mekanism_modrinth_version}"

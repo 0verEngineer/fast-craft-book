@@ -63,6 +63,12 @@ the recipe, so one has to be open.
 Sophisticated Storage chests, barrels and backpacks with a crafting upgrade work like a station:
 the storage's slots and the upgrade's grid count, a click fills the upgrade's grid.
 
+Instant craft without Shift crafts once there and puts the result down: in a backpack, chest or
+barrel into the storage itself first (onto stacks of the same item, then into empty slots, as the
+upgrade's own shift click does; its "shift click into storage" setting is respected) and only what
+does not fit into your inventory; in a network terminal always into your inventory, never into the
+network.
+
 Which of these mods exist depends on the Minecraft version and the loader, see the table under
 [Requirements](#requirements).
 
@@ -233,7 +239,7 @@ This is the `master` branch: Minecraft 1.21.1, NeoForge and Fabric (Java 21). Th
 ./gradlew :fabric:runTestClient     # the same on Fabric, writes run-test-fabric/fcb-devtest.log
 ./gradlew :neoforge:runTestClient -Psynthetic=280000   # same with 280k extra JEI recipes (pack-sized load)
 ./gradlew :neoforge:runTestClient -Pstorage            # adds AE2, Refined Storage, Mekanism QIO and Sophisticated Storage
-./gradlew :neoforge:runTestClient -Pstorage -PstorageOnly=qio   # only one of them (ae2, refinedstorage, qio, sophisticated)
+./gradlew :neoforge:runTestClient -Pstorage -PstorageOnly=qio   # only one of them (ae2, refinedstorage, qio, sophisticated, backpack)
 ./gradlew :fabric:runTestClient -Pstorage              # adds Refined Storage (the only one with a Fabric build)
 ./gradlew :neoforge:runTestClient -Pviewer=emi         # with EMI instead of JEI (also rei, jei+emi, jei+rei, none)
 ./gradlew curseforgeDescription  # build/curseforge/description.md + .html from docs/description.md, links pinned to
