@@ -36,6 +36,7 @@ final class Scenarios {
         s.log("scenario=" + name);
         s.step("wait for index", 20 * 180, mc -> BookRuntime.state() != null);
         s.sleep(40);
+        UpdateCheckTests.add(s);
         s.run("reset", mc -> {
             cmd(mc, "gamerule advance_time false");
             cmd(mc, "gamerule spawn_mobs false");

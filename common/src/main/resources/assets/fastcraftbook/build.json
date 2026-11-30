@@ -1,0 +1,5 @@
+{
+  "version": "${mod_version}",
+  "minecraft": "${minecraft_version}",
+  "curseforge": "${curseforge_url}"
+}
