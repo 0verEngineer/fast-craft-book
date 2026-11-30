@@ -74,9 +74,12 @@ public final class FabricDevTest implements ClientModInitializer, DevHooks {
     @Override
     public List<Supplier<TestNetwork>> storageNetworks() {
         List<Supplier<TestNetwork>> out = new ArrayList<>();
-        // of the storage mods the test uses, only Refined Storage has a Fabric build
+        // of the storage mods the test uses, Traveler's Backpack has a Fabric build (Refined Storage's adapter waits for one)
         if (org.overengineer.fastcraftbook.platform.Platform.get().isModLoaded("refinedstorage")) {
             out.add(() -> new RefinedStorageTestNetwork());
+        }
+        if (Platform.get().isModLoaded("travelersbackpack")) {
+            out.add(() -> new FabricTravelersBackpackTest());
         }
         return out;
     }

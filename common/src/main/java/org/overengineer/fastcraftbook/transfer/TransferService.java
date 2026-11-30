@@ -81,6 +81,9 @@ public final class TransferService {
         if (ClickTransfer.prefers(menu, idx.categoryUid[idx.recipeCategoryId[recipe]])) {
             return ClickTransfer.transfer(menu, idx, recipe, max, doTransfer);
         }
+        if (doTransfer && cat != null) {
+            org.overengineer.fastcraftbook.compat.StorageNetworks.prepareTransfer(menu);
+        }
         Result r = cat == null ? Result.NO_HANDLER : viewer.transfer(screen, cat, handle, max, doTransfer);
         if (r != Result.NO_HANDLER) {
             return r;

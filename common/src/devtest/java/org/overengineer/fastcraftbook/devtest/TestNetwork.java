@@ -65,6 +65,21 @@ abstract class TestNetwork {
         return false;
     }
 
+    /** The least number of item types {@link #fill} must store (and the book count) for the checks to mean something. */
+    int minTypes() {
+        return isNetwork() ? 1000 : 20;
+    }
+
+    /** True if the storage has a switch for where crafted results go ({@link #setResultsToStorage}). */
+    boolean hasResultToggle() {
+        return false;
+    }
+
+    /** Server thread: the storage's own switch "results into the storage first" (only where {@link #hasResultToggle}). */
+    void setResultsToStorage(ServerPlayer player, boolean on) {
+        throw new UnsupportedOperationException(name());
+    }
+
     /** Server thread: puts the stack into the storage (only where {@link #resultsIntoStorage}). */
     void insert(ServerPlayer player, ItemStack stack) {
         throw new UnsupportedOperationException(name());
