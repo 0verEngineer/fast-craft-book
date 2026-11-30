@@ -24,6 +24,8 @@ public final class InstantCraftManager {
 
     private static int containerId = -1;
     private static int expectedItem = -1;
+    /** What the result slot held when instant craft was armed: the grid before the transfer arrived. */
+    private static int staleItem = -1;
     private static int ticksLeft;
     private static boolean max;
 
@@ -41,6 +43,8 @@ public final class InstantCraftManager {
         }
         containerId = menu.containerId;
         expectedItem = resultItem;
+        ItemStack before = menu.getSlot(findResultSlot(menu)).getItem();
+        staleItem = before.isEmpty() ? -1 : BuiltInRegistries.ITEM.getId(before.getItem());
         ticksLeft = TIMEOUT_TICKS;
         max = craftMax;
     }
@@ -84,8 +88,11 @@ public final class InstantCraftManager {
         if (result.isEmpty()) {
             return; // server has not updated the result yet
         }
-        if (BuiltInRegistries.ITEM.getId(result.getItem()) == expectedItem) {
+        int item = BuiltInRegistries.ITEM.getId(result.getItem());
+        if (item == expectedItem) {
             takeResult(mc, menu, slot, max);
+        } else if (item == staleItem) {
+            return; // still the grid from before the transfer (a terminal that refilled it): wait for the server
         } else {
             stopped("the result slot holds " + BuiltInRegistries.ITEM.getKey(result.getItem()) + ", not the recipe's result");
             return;
@@ -108,8 +115,8 @@ public final class InstantCraftManager {
     /**
      * Storage terminals refill their crafting grid from the network, so a shift click keeps
      * crafting (Refined Storage crafts until the network runs out). Without shift the result is
-     * taken once onto the cursor and put into the inventory instead, like a shift click would:
-     * onto a stack of the same item that has room for all of it, else into the first free slot.
+     * taken once onto the cursor and put into the inventory instead, the way a shift click would
+     * ({@link #targetSlots}). Nothing is picked up unless all of it fits, so nothing stays on the cursor.
      */
     private static void craftOnce(Minecraft mc, AbstractContainerMenu menu, int resultSlot) {
         if (!menu.getCarried().isEmpty()) {
@@ -118,22 +125,30 @@ public final class InstantCraftManager {
             }
             return; // the cursor is busy: do nothing rather than mix stacks
         }
-        int target = targetSlot(menu, menu.getSlot(resultSlot).getItem());
-        if (target < 0) {
+        int[] targets = targetSlots(menu, menu.getSlot(resultSlot).getItem());
+        if (targets.length == 0) {
             if (org.overengineer.fastcraftbook.Diagnostics.debug()) {
-                org.overengineer.fastcraftbook.Diagnostics.debug("instant craft: result left in the grid, no free inventory slot");
+                org.overengineer.fastcraftbook.Diagnostics.debug("instant craft: result left in the grid, no room for it in the inventory");
             }
-            return; // no free slot: leave the result in the grid
+            return; // no room: leave the result in the grid
         }
         click(mc, menu, resultSlot, ContainerInput.PICKUP);
-        click(mc, menu, target, ContainerInput.PICKUP);
+        for (int target : targets) {
+            click(mc, menu, target, ContainerInput.PICKUP); // a left click puts down as much as the stack takes
+        }
     }
 
     /**
-     * The main inventory or hotbar slot the result goes to: a stack of the same item with room for
-     * all of it (a partial fit would leave the rest on the cursor), else the first empty slot, else -1.
+     * The main inventory and hotbar slots the result is put into, in click order, like vanilla's
+     * shift click out of a result slot: first every stack of the same item that is not full, as
+     * much as each takes (vanilla's order: the hotbar from the right, then the main inventory from
+     * the bottom right), then the first empty slot for the rest. Empty if the result does not fit.
      */
-    static int targetSlot(AbstractContainerMenu menu, ItemStack result) {
+    static int[] targetSlots(AbstractContainerMenu menu, ItemStack result) {
+        if (result.isEmpty()) {
+            return new int[0];
+        }
+        java.util.List<Integer> stacks = new java.util.ArrayList<>();
         int empty = -1;
         for (int i = 0; i < menu.slots.size(); i++) {
             Slot s = menu.slots.get(i);
@@ -145,12 +160,34 @@ public final class InstantCraftManager {
                 if (empty < 0) {
                     empty = i;
                 }
-            } else if (!result.isEmpty() && ItemStack.isSameItemSameComponents(in, result) && s.mayPlace(result)
-                    && in.getCount() + result.getCount() <= s.getMaxStackSize(in)) {
-                return i;
+            } else if (ItemStack.isSameItemSameComponents(in, result) && s.mayPlace(result)
+                    && in.getCount() < s.getMaxStackSize(in)) {
+                stacks.add(i);
             }
         }
-        return empty;
+        stacks.sort(java.util.Comparator.comparingInt(i -> quickMoveRank(menu.slots.get(i).getContainerSlot())));
+        int left = result.getCount();
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        for (int i : stacks) {
+            if (left <= 0) {
+                break;
+            }
+            Slot s = menu.slots.get(i);
+            out.add(i);
+            left -= s.getMaxStackSize(s.getItem()) - s.getItem().getCount();
+        }
+        if (left > 0) {
+            if (empty < 0) {
+                return new int[0];
+            }
+            out.add(empty);
+        }
+        return out.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /** Position of a player inventory slot in vanilla's shift click order out of a result slot (hotbar 8..0, then 35..9). */
+    private static int quickMoveRank(int inventorySlot) {
+        return inventorySlot < 9 ? 8 - inventorySlot : 9 + 35 - inventorySlot;
     }
 
     private static java.lang.reflect.Method slotClicked;

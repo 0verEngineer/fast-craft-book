@@ -1,17 +1,33 @@
 # Changelog
 
+## [0.2.9-beta.1] - 2026-11-30
+
+### Instant craft in storages fills partial stacks
+
+- 0.2.8 put an instant-crafted result in a storage (the crafting upgrade of Sophisticated Backpacks and
+  Sophisticated Storage) only onto a stack that had room for all of it. A stack with less room was
+  skipped, so, for example, 63 blaze powder plus a craft of 2 gave stacks of 63 and 2 instead of 64 and
+  1. Now the result fills every stack of the same item that is not full, in the order of a shift click,
+  and only the rest goes into an empty slot. If the result does not fit into the inventory, it stays in
+  the grid as before. The same applies to the steps of crafting through intermediates there.
+
+### Instant craft after another craft in a storage
+
+- Storages that refill their crafting grid after a craft still showed the previous recipe's result for a
+  moment after a click on another recipe. Instant craft saw that old result, took it for a wrong one and
+  gave up, so the new recipe stayed in the grid. It now waits until the grid shows the new result.
+
 ## [0.2.8-beta.1] - 2026-11-29
 
 ### Instant craft in storages stacks its results
 
 - Instant craft in a storage with a crafting grid (the crafting upgrade of Sophisticated Backpacks and
-  Sophisticated Storage, and the crafting terminals of AE2, Refined Storage and Mekanism's QIO) put
-  every crafted result into its own free inventory slot, even when the inventory already held a stack
-  of that item. Without Shift these screens craft once, so the result is taken onto the cursor and put
-  down in the inventory, and that always went to the first empty slot. It now goes onto a stack of the
-  same item that has room for it first, like a shift click, and only otherwise into an empty slot. The
-  same applies to the steps of crafting through intermediates there. Crafting tables and other stations
-  were not affected (they always used a shift click).
+  Sophisticated Storage) put every crafted result into its own free inventory slot, even when the
+  inventory already held a stack of that item. Without Shift these screens craft once, so the result is
+  taken onto the cursor and put down in the inventory, and that always went to the first empty slot. It
+  now goes onto a stack of the same item that has room for it first, like a shift click, and only
+  otherwise into an empty slot. The same applies to the steps of crafting through intermediates there.
+  Crafting tables and other stations were not affected (they always used a shift click).
 
 ## [0.2.7-beta.1] - 2026-11-25
 
@@ -144,16 +160,6 @@ hash:
   book's own changes no longer interleave.
 
 ## [0.2.1-beta.1] - 2026-11-22
-
-### Minecraft 26.1.2
-
-- The book runs on Minecraft 26.1.2 (NeoForge 26.1.2 and Fabric, Java 25), with JEI 29 and REI
-  26.1. EMI has no official 26.1.2 build yet. Everything below about 1.21.11 applies here too.
-- JEI 29 refuses its own furnace transfer on the server, so a click on a smelting, blasting or
-  smoking recipe moved nothing. For the vanilla furnaces the book now moves the input itself (one
-  item, the whole stack with Shift), clearing another item out of the input slot first.
-- AE2 terminals (AE2 26.1) and Refined Storage grids (Refined Storage 3.2, NeoForge and Fabric)
-  count their network contents again, as on 1.21.1; Sophisticated Storage as on 1.21.11.
 
 ### Minecraft 1.21.11
 
