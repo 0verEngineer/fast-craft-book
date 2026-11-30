@@ -177,9 +177,12 @@ Release jars: `build/libs/fast-craft-book-<loader>-1.21.11-<mod_version>.jar`.
   (`FastCraftBookConfig.set` saves and triggers an invalidate). Do not click in the same step as a
   config change: the list is gone until the next frame.
 - `-Pstorage` adds the storage scenario (`StorageTests`; `Ae2TestNetwork`,
-  `RefinedStorageTestNetwork`, `QioTestNetwork`, `SophisticatedTestStorage`): builds each network
-  with server-side calls, fills it with one stack of every item (the barrel: until full), opens
-  the terminal by a server-side right click, checks counting, transfer, instant craft and that
+  `RefinedStorageTestNetwork`, `QioTestNetwork`, `SophisticatedTestStorage`,
+  `SophisticatedBackpackTest`): builds each network with server-side calls, fills it with one stack
+  of every item (the barrel: until full; the backpack in the off hand: a few types, room left),
+  opens the terminal by a server-side right click (the backpack: use from the off hand), checks
+  counting, transfer, instant craft (where the result goes: networks and full storages into the
+  inventory, a backpack with room into itself) and that
   the book follows a change in the network, and logs the performance with ~2,600 network item
   types. `-PstorageOnly=<name>` runs one of them. On 1.21.11 only Sophisticated has a build
   (NeoForge); the other storage groups of `gradle/dev-mods.json` are empty or gaps.
@@ -225,7 +228,12 @@ ids in `gradle.properties`). Their adapters (`Ae2Stock`, `RefinedStorageStock`,
   through `menu.getSlot(index)`), so it reports them (`extraSlots`, `resultSlot`). Use
   `menu.getSlot(i)`, not `menu.slots.get(i)`, for a result slot index.
 - Instant craft clicks through the screen's own `slotClicked` (AE2 handles output clicks itself)
-  and crafts once in terminals and storages unless Shift is held (their grids refill).
+  and crafts once in terminals and storages unless Shift is held (their grids refill). The result
+  is picked up and put down slot by slot (`InstantCraftManager.targetSlots`, nothing is picked up
+  unless all of it fits): in a storage that is not a network into its own slots first
+  (`resultStorageSlots`, Sophisticated: its "shift click into storage" setting decides the order,
+  `resultsToStorageFirst`), then the player inventory; a network terminal's result never goes into
+  the network.
 
 ## Recipe viewers (`viewer/`)
 

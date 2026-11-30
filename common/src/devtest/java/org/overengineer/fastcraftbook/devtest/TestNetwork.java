@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -54,6 +55,28 @@ abstract class TestNetwork {
     /** False for a storage whose slots are slots of the menu (counted like a station's, no network marker). */
     boolean isNetwork() {
         return true;
+    }
+
+    /**
+     * True for a storage with room left (a backpack): crafted results go into its own slots. False
+     * for networks (results only go to the player inventory) and full storages.
+     */
+    boolean resultsIntoStorage() {
+        return false;
+    }
+
+    /** Server thread: puts the stack into the storage (only where {@link #resultsIntoStorage}). */
+    void insert(ServerPlayer player, ItemStack stack) {
+        throw new UnsupportedOperationException(name());
+    }
+
+    /** Server thread: fills the storage's empty slots with full stacks of other items (only where {@link #resultsIntoStorage}). */
+    void fillUp(ServerPlayer player, List<Item> items) {
+        throw new UnsupportedOperationException(name());
+    }
+
+    /** Client thread, after this network's steps (e.g. takes away what {@link #build} gave the player). */
+    void finish(Minecraft mc) {
     }
 
     /** Client thread, once the terminal screen is open (e.g. opens a crafting window). */

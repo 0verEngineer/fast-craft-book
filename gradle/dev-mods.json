@@ -49,6 +49,13 @@
           "size": 1983530,
           "sha1": "ebba799657c0c8b9f389fd473405dff893fcb3da",
           "sha256": "5f3dfd31e7dc811bc0d396fde08f2e9f75b55dd01ab44209d47963619dd8aaef"
+        },
+        {
+          "maven": "maven.modrinth:sophisticated-backpacks:${sophisticatedbackpacks_modrinth_version}",
+          "file": "sophisticatedbackpacks-1.21.11-3.26.4.2261.jar",
+          "size": 1260618,
+          "sha1": "2bf9de81b0cba47a541e84c4cb930c89571c3ce3",
+          "sha256": "5e0b6428031f127e3c5dc9d115b66d7a40b3dddfa0e0e3016bf61af5b2b01bde"
         }
       ],
       "storage-jei": [],
