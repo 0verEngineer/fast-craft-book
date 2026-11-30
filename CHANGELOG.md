@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.10-beta.1] - 2026-11-30
 
 ### Where instant craft results go
 
