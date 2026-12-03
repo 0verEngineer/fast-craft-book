@@ -52,6 +52,19 @@ final class Scenario {
         });
     }
 
+    private final java.util.Queue<String> asyncFailures = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    /** A failure found off the client thread (the server's steps): reported as FAIL on the next tick. */
+    void failAsync(String what) {
+        asyncFailures.add(what);
+    }
+
+    private void drainAsyncFailures() {
+        for (String what; (what = asyncFailures.poll()) != null; ) {
+            check(false, what);
+        }
+    }
+
     void log(String line) {
         report.add(line);
         Diagnostics.LOG.info("[devtest] {}", line);
@@ -89,6 +102,7 @@ final class Scenario {
         if (finished) {
             return;
         }
+        drainAsyncFailures();
         if (current == null) {
             current = steps.poll();
             ticks = 0;
@@ -146,6 +160,7 @@ final class Scenario {
 
     private void finish(Minecraft mc) {
         finished = true;
+        drainAsyncFailures();
         log("diag: " + org.overengineer.fastcraftbook.Diagnostics.drain());
         log("hover restored after real mouse moves: " + DevTest.hoverRestored);
         log("RESULT " + (failures == 0 ? "OK" : failures + " FAILURE(S)"));
