@@ -28,7 +28,16 @@ final class Scenarios {
     private Scenarios() {
     }
 
+    /** The values of -PdevtestScenario: anything else is a typo and fails instead of running the default. */
+    private static final java.util.List<String> NAMES = java.util.List.of("default", "fps");
+
     static Scenario create(String name) {
+        if (!NAMES.contains(name)) {
+            Scenario bad = new Scenario();
+            bad.log("scenario=" + name);
+            bad.run("scenario name", mc -> bad.check(false, "unknown -PdevtestScenario '" + name + "' (one of " + NAMES + ")"));
+            return bad;
+        }
         if (!org.overengineer.fastcraftbook.viewer.Viewers.anyInstalled()) {
             return NoViewerTests.create(); // -Pviewer=none
         }

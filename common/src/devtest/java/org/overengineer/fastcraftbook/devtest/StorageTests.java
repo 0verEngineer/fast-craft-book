@@ -30,9 +30,29 @@ final class StorageTests {
     private StorageTests() {
     }
 
+    /** Set by the loader builds for -Pstorage: the run was asked to test the storage mods. */
+    private static final boolean WANTED = Boolean.getBoolean("fastcraftbook.devtest.storage");
+
     static void add(Scenario s) {
         // the loader glue knows which storage mods exist on this loader and are loaded
-        for (java.util.function.Supplier<TestNetwork> factory : DevHooks.get().storageNetworks()) {
+        java.util.List<Supplier<TestNetwork>> factories = DevHooks.get().storageNetworks();
+        String only = System.getProperty("fastcraftbook.devtest.storageOnly", "");
+        if (factories.isEmpty() && !WANTED) {
+            return;
+        }
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (Supplier<TestNetwork> factory : factories) {
+            names.add(factory.get().name());
+        }
+        // a run that was asked for the storage tests must have run them: without storage mods in the runtime
+        // (a dev-mods problem) or with a misspelled -PstorageOnly the scenario would otherwise be the plain one
+        s.run("storage: setup", mc -> {
+            s.check(!factories.isEmpty(), "storage: the runtime has storage mods to test " + names);
+            if (!only.isEmpty()) {
+                s.check(names.contains(only), "storage: -PstorageOnly=" + only + " names a storage test of this runtime " + names);
+            }
+        });
+        for (Supplier<TestNetwork> factory : factories) {
             network(s, factory);
         }
     }
@@ -120,6 +140,11 @@ final class StorageTests {
             int slot = InstantCraftManager.findResultSlot(menu);
             ItemStack result = slot < 0 ? ItemStack.EMPTY : menu.getSlot(slot).getItem();
             transfer[0] = Scenarios.panel().debugStationTransfer();
+            // not skipped silently: a handler that goes missing (the viewer's integration not loaded, a broken lookup)
+            // would leave every craft check of this network unchecked
+            boolean expected = net.expectsTransfer(BookRuntime.viewer().id());
+            s.check(transfer[0] == expected, n + ": " + BookRuntime.viewer().id() + " has " + (expected ? "a" : "no")
+                    + " transfer handler for this terminal, as expected (found " + transfer[0] + ")");
             if (!transfer[0]) {
                 // the recipe viewer has no handler for this terminal: the book counts, clicks do nothing
                 s.log(n + ": " + BookRuntime.viewer().id() + " has no transfer handler for this terminal");

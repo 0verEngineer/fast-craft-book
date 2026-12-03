@@ -52,6 +52,15 @@ abstract class TestNetwork {
 
     abstract Direction terminalFace();
 
+    /**
+     * Whether the recipe viewer with this id (jei, emi, rei) has a transfer handler for this terminal, so a click moves
+     * the ingredients. The storage checks compare it with what the book found instead of skipping the craft checks when
+     * the handler is missing; a network without a handler in some viewer overrides this.
+     */
+    boolean expectsTransfer(String viewerId) {
+        return true;
+    }
+
     /** False for a storage whose slots are slots of the menu (counted like a station's, no network marker). */
     boolean isNetwork() {
         return true;
