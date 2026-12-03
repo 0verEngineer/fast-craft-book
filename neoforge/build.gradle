@@ -57,9 +57,11 @@ loom {
             property 'fastcraftbook.diag', 'true'
             property 'fastcraftbook.devtest', providers.gradleProperty('devtestScenario').getOrElse('default')
             property 'fastcraftbook.synthetic', providers.gradleProperty('synthetic').getOrElse('0')
+            // -Pstorage: the run must test the storage mods (fails when the runtime has none)
+            property 'fastcraftbook.devtest.storage', providers.gradleProperty('storage').isPresent().toString()
             // -PstorageOnly=qio: with -Pstorage, run only the storage test of that name (ae2, refinedstorage, qio, sophisticated, backpack, travelers)
             property 'fastcraftbook.devtest.storageOnly', providers.gradleProperty('storageOnly').getOrElse('')
-            // auto = secondary monitor, else minimized; minimize; keep
+            // auto = secondary monitor, else off the desktop; minimize; keep
             property 'fastcraftbook.devtest.window', providers.gradleProperty('devtestWindow').getOrElse('auto')
             // -PrealUpdateCheck=<lower version>: the start-up update check asks the real GitHub API as if that version
             // were installed (manual check); without it the test client only uses canned answers, no network
