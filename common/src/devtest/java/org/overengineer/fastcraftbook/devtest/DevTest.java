@@ -224,10 +224,13 @@ public final class DevTest {
         mc.player.connection.sendCommand("tag @s add " + tag);
         serverChain = serverChain.thenCompose(v -> {
             java.util.concurrent.CompletableFuture<Void> done = new java.util.concurrent.CompletableFuture<>();
-            whenTagged(server, tag, 100, tasks, done);
+            whenTagged(server, tag, BARRIER_TRIES, tasks, done);
             return done;
         });
     }
+
+    /** The barrier waits up to 30 s (1500 tries, 20 ms apart): a loaded machine needs far more than the 2 s it had before. */
+    private static final int BARRIER_TRIES = 1500;
 
     private static void whenTagged(MinecraftServer server, String tag, int tries,
                                    java.util.List<java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>> tasks,
@@ -241,6 +244,12 @@ public final class DevTest {
             }
             if (!p.removeTag(tag)) {
                 Diagnostics.LOG.warn("[devtest] server barrier {} did not arrive, running the tasks anyway", tag);
+                // the race onServer prevents is back: say so in the report, not only in the log
+                Scenario current = scenario;
+                if (current != null) {
+                    current.failAsync("the server did not handle the client's packets within 30 s (barrier " + tag
+                            + "), its steps ran without the guarantee");
+                }
             }
             afterTick(server, server.getTickCount(), () -> runAll(p, tasks, done));
         });
@@ -253,8 +262,12 @@ public final class DevTest {
             for (var task : tasks) {
                 try {
                     task.accept(p);
-                } catch (RuntimeException e) {
+                } catch (RuntimeException | LinkageError e) {
                     Diagnostics.LOG.error("[devtest] server task failed", e);
+                    Scenario current = scenario;
+                    if (current != null) {
+                        current.failAsync("a server step threw " + e);
+                    }
                 }
             }
         } finally {

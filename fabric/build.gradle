@@ -60,6 +60,8 @@ loom {
             property 'fastcraftbook.diag', 'true'
             property 'fastcraftbook.devtest', providers.gradleProperty('devtestScenario').getOrElse('default')
             property 'fastcraftbook.synthetic', providers.gradleProperty('synthetic').getOrElse('0')
+            // -Pstorage: the run must test the storage mods (fails when the runtime has none)
+            property 'fastcraftbook.devtest.storage', providers.gradleProperty('storage').isPresent().toString()
             property 'fastcraftbook.devtest.storageOnly', providers.gradleProperty('storageOnly').getOrElse('')
             property 'fastcraftbook.devtest.window', providers.gradleProperty('devtestWindow').getOrElse('auto')
             // -PrealUpdateCheck=<lower version>: the start-up update check asks the real GitHub API as if that version

@@ -200,8 +200,9 @@ Release jars: `build/libs/fast-craft-book-<loader>-26.1.2-<mod_version>.jar`.
   `travelers`; Fabric: `refinedstorage`, `travelers`). On 26.1.2 Mekanism has no build; AE2 brings
   its JEI transfer itself, Refined Storage gets its JEI integration (group `storage-jei`).
   Classes that import a storage mod must only be loaded when the mod is present.
-- Every run starts with a new test world: `runTestClient` deletes `saves/fcb-test` first (root
-  `build.gradle`, next to the watchdog); `-PkeepWorld` keeps the previous one. `TestNetwork.clear`
+- Every run starts with a new test world and without the mod's own files: `runTestClient` deletes `saves/fcb-test`,
+  `config/fastcraftbook-*` (options, state, favorites) and the old `fcb-devtest.log` first (root `build.gradle`, next
+  to the watchdog); `-PkeepWorld` keeps the world and the config files. `TestNetwork.clear`
   still removes what earlier steps' blocks drop (and leftovers with `-PkeepWorld`), otherwise the
   player picks it up and later steps fail on a full inventory.
 - `-Pviewer=jei|rei|jei+rei|none` (master also `emi`, `jei+emi`) picks the recipe viewers in the dev runtime (default
@@ -211,7 +212,15 @@ Release jars: `build/libs/fast-craft-book-<loader>-26.1.2-<mod_version>.jar`.
   game starts, the book shows the "no viewer" hint).
 - A watchdog in `build.gradle` stops `runTestClient` when the game cannot load its mods (missing
   dependency, loading crash) and writes `RESULT STARTUP FAILURE` with the reason into
-  `fcb-devtest.log`, instead of waiting at NeoForge's error screen. Keep JEI types out of method signatures of `DevTest` and other event subscriber
+  `fcb-devtest.log`, instead of waiting at NeoForge's error screen; after the scenario started it enforces a time
+  limit for the whole run (`-PdevtestTimeout=<minutes>`, default 60, then `RESULT TIMEOUT`). It belongs to its run
+  (the task's finalizer stops it) and only stops processes that started after the task did; the loaders' tasks never
+  run at the same time (`mustRunAfter`). The task fails unless the log ends with `RESULT OK` (the game exits with 0
+  also after failed checks); `tools/test-matrix.sh` reads the log, not the exit code. A run asked for `-Pstorage`
+  fails when the runtime has no storage mod, a misspelled `-PstorageOnly` or `-PdevtestScenario` fails instead of
+  running something else, and a storage test compares the terminal's transfer handler with
+  `TestNetwork.expectsTransfer(viewer)` instead of skipping the craft checks. A server step that throws, or a server
+  barrier (`DevTest.onServer`, 30 s) that does not arrive, is a FAIL in the report. Keep JEI types out of method signatures of `DevTest` and other event subscriber
   classes: NeoForge reads all their methods, and a missing class stops the start. JEI-only
   checks live in `JeiChecks`.
 

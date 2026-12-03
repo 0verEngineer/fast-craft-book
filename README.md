@@ -296,8 +296,11 @@ tools/test-matrix.sh --no-build fabric       # only the Fabric combinations
   repository, of CI artifacts or of the release. A file that does not match its hash stops the run.
   After that first run `--offline` works. A plain `./gradlew build` downloads none of the storage
   mods.
-- Every run starts with a new test world (`run-test/saves/fcb-test`); `-PkeepWorld` keeps the one of
-  the previous run, e.g. to look into a failure.
+- Every run starts with a new test world (`run-test/saves/fcb-test`), without the mod's config and state files
+  (`config/fastcraftbook-*`) and without the old `fcb-devtest.log`; `-PkeepWorld` keeps the world and the files of the
+  previous run, e.g. to look into a failure. The task fails unless the log ends with `RESULT OK`; a run that hangs
+  after the scenario started is stopped after 60 minutes (`-PdevtestTimeout=<minutes>`, `RESULT TIMEOUT`). The two
+  loaders' `runTestClient` tasks never run at the same time.
 - `tools/test-matrix.sh` writes `build/test-matrix/summary.txt` (PASS count and `RESULT` per
   combination) and the logs of every run; exit code 0 only when every run ended with `RESULT OK`.
 - Changing a version in `gradle.properties` of a mod in the dev runtime: run

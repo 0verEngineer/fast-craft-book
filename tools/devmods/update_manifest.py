@@ -28,6 +28,7 @@ REPOS = [
     'https://maven.neoforged.net/releases',
     'https://maven.fabricmc.net',
     'https://raw.githubusercontent.com/Fuzss/modresources/main/maven',
+    'https://maven.ladysnake.org/releases',
     'https://repo.maven.apache.org/maven2',
 ]
 
