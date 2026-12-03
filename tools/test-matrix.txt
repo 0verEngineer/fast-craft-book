@@ -1,6 +1,7 @@
 # The in-game test matrix of this branch (Minecraft 1.21.11), run by tools/test-matrix.sh.
 # <loader> <viewer> [more Gradle arguments]; viewer as for -Pviewer (jei, rei, jei+rei, none; no EMI for 1.21.11)
 # REI on NeoForge crashes in this dev runtime (Architectury), so REI is tested on Fabric.
+# Not in the matrix: -Psynthetic=280000 (pack-sized load, a long run of its own), -Pstorage with rei.
 neoforge jei
 neoforge none
 fabric jei
