@@ -64,7 +64,7 @@ subprojects {
     tasks.withType(JavaCompile).configureEach {
         options.encoding = 'UTF-8'
         options.release = java_version as int
-        options.compilerArgs << '-Xlint:deprecation' << '-Xmaxerrs' << '2000'
+        options.compilerArgs << '-Xlint:deprecation'
     }
 }
 
