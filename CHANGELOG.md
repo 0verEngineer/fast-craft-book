@@ -2,6 +2,19 @@
 
 ## [0.2.13-beta.1] - 2026-12-03
 
+### Test client (development only, not in the release jar)
+
+- A run of the in-game test client could report `RESULT OK` for a run that never finished (the old `fcb-devtest.log`
+  stayed), the watchdog of a dead run could stop the game of the next run five minutes later, and Gradle reported
+  success after failed checks. The log and the mod's config and state files are now deleted before a run, the
+  watchdog belongs to its run and only touches its own game, the two loaders never run at once, a run has a time
+  limit, and `runTestClient` fails unless the log ends with `RESULT OK`.
+- A run now checks that it did what it was asked for: `-Pstorage` fails without storage mods, a misspelled
+  `-PstorageOnly` or `-PdevtestScenario` fails, the storage tests compare the terminal's transfer handler with the
+  expected one instead of skipping the craft checks, and a server step that throws or a server barrier that is missed
+  is a FAIL line.
+- `tools/test-matrix.txt` covers more of the supported setups (Forge without a viewer and with JEI and REI; Fabric with JEI and EMI).
+
 ## [0.2.12-beta.1] - 2026-11-30
 
 ### Update check
