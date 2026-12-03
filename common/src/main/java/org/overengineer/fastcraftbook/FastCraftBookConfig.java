@@ -76,6 +76,7 @@ public final class FastCraftBookConfig {
     public static final ForgeConfigSpec.EnumValue<org.overengineer.fastcraftbook.query.SearchQuery.Mode> ID_SEARCH_MODE;
     public static final ForgeConfigSpec.EnumValue<org.overengineer.fastcraftbook.query.SearchQuery.Mode> TAB_SEARCH_MODE;
     public static final ForgeConfigSpec.BooleanValue SYNC_VIEWER_SEARCH;
+    public static final ForgeConfigSpec.EnumValue<SearchFocus> SEARCH_FOCUS;
 
     public static final ForgeConfigSpec.BooleanValue RBIP_ENABLE;
     public static final ForgeConfigSpec.BooleanValue RBIP_ENABLE_TAB_PAGE;
@@ -239,6 +240,10 @@ public final class FastCraftBookConfig {
                 .defineEnum("creativeTabSearchMode", org.overengineer.fastcraftbook.query.SearchQuery.Mode.DISABLED);
         SYNC_VIEWER_SEARCH = b.comment("Share the search text with the recipe viewer's search field (JEI, EMI or REI), both ways.")
                 .define("syncViewerSearch", false);
+        SEARCH_FOCUS = b.comment("What the search key (Ctrl+F, rebindable) does. BOTH: the book's field gets the focus and the key also reaches",
+                        "the recipe viewer, which focuses its own field; the text typed is passed on to the viewer's field while you type. BOOK: only",
+                        "the book's field. VIEWER: the book ignores the key.")
+                .defineEnum("searchFocus", SearchFocus.BOTH);
         b.pop();
 
         b.push("rbip");
@@ -430,6 +435,10 @@ public final class FastCraftBookConfig {
 
     public enum RecipeViewerChoice {
         AUTO, JEI, EMI, REI
+    }
+
+    public enum SearchFocus {
+        BOTH, BOOK, VIEWER
     }
 
     public enum SearchSyntax {

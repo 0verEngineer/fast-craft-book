@@ -233,6 +233,12 @@ public final class EmiViewer implements RecipeViewer {
     }
 
     @Override
+    public boolean searchFocused() {
+        var field = dev.emi.emi.screen.EmiScreenManager.search;
+        return field != null && field.isFocused();
+    }
+
+    @Override
     public void setSearchText(String text) {
         EmiApi.setSearchText(text);
     }

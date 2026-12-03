@@ -180,6 +180,7 @@ public final class BookPanel {
     private @Nullable CreativeModeTab selectedTab;
     private boolean favoritesTab; // the favorites tab is selected (selectedTab is null then)
     private int tabScroll;
+    private int categoryScroll; // first cell shown in the category row (0 = "all")
     private int page;
     // open measurement: own work (constructor, list build, our render calls) until the first
     // complete frame, wall clock from "index ready" to that frame, and the wait for the index
@@ -237,7 +238,10 @@ public final class BookPanel {
         this.search.setValue(lastSearch);
         this.search.setResponder(text -> {
             lastSearch = text;
-            pushViewerSearch(text);
+            if (!search.isFocused()) {
+                viewerMirror = false;
+            }
+            pushViewerSearch(text, viewerMirror);
             long t0 = System.nanoTime();
             rebuild(false);
             Diagnostics.search(System.nanoTime() - t0);
@@ -247,8 +251,8 @@ public final class BookPanel {
             if (p != null) {
                 page = p.page;
                 selectedCategory = p.category;
-                favoritesTab = p.tab.equals(FAVORITES_TAB);
-                if (!p.tab.isEmpty()) {
+                favoritesTab = FAVORITES_TAB.equals(p.tab);
+                if (p.tab != null && !p.tab.isEmpty()) {
                     for (CreativeModeTab tab : CreativeTabFilter.tabs()) {
                         if (tabId(tab).equals(p.tab)) {
                             selectedTab = tab;
@@ -306,11 +310,16 @@ public final class BookPanel {
         return !station.isEmpty() || index == null;
     }
 
+    /** Writes the file when the position changed since it was loaded or last written (not on every close). */
     void savePosition() {
-        if (rememberPosition()) {
+        rememberPosition();
+        if (positionDirty) {
+            positionDirty = false;
             PersistentState.save();
         }
     }
+
+    private boolean positionDirty;
 
     private boolean rememberPosition() {
         if (!bool(SAVE_RECIPE_BOOK_POSITION)) {
@@ -320,7 +329,11 @@ public final class BookPanel {
         p.page = page;
         p.category = selectedCategory;
         p.tab = favoritesTab ? FAVORITES_TAB : selectedTab == null ? "" : tabId(selectedTab);
-        PersistentState.get().positions.put(positionKey, p);
+        PersistentState.Position old = PersistentState.get().positions.get(positionKey);
+        if (old == null || old.page != p.page || old.category != p.category || !p.tab.equals(old.tab)) {
+            PersistentState.get().positions.put(positionKey, p);
+            positionDirty = true;
+        }
         return true;
     }
 
@@ -336,6 +349,19 @@ public final class BookPanel {
             index = idx;
             list = null;
             sticky = new BookList.StickyOrder(); // recipe ids of the old index mean nothing now
+            if (idx == null) {
+                // everything derived from the old index goes with it: a click into the category row or the
+                // empty-page button, or a key over an entry, must not reach the old station's data
+                station = new StationResolver.Station(new int[0], StationResolver.Grid.ANY);
+                universe = new int[0];
+                categoryRowY = -1;
+                emptyButton = null;
+                hoveredEntry = -1;
+                hoveredRecipe = -1;
+                popupEntry = -1;
+                lastRequest = null;
+                layout();
+            }
             if (idx != null) {
                 station = StationResolver.resolve(screen.getMenu(), idx);
                 if (selectedCategory >= station.categories().length) {
@@ -344,6 +370,7 @@ public final class BookPanel {
                 universe = universeOf(idx, activeCategories());
                 PinyinSearch.install(SEARCH, idx);
                 layout();
+                revealCategory();
                 if (firstFrame && !indexAtCreate && isActive()) {
                     // the index arrived while the screen was open: measure the open from here
                     readyNanos = System.nanoTime();
@@ -735,8 +762,11 @@ public final class BookPanel {
     // ---- option syncViewerSearch: the book's search text and the viewer's, both ways
     private static @Nullable String viewerSearchSeen;
 
-    private static void pushViewerSearch(String text) {
-        if (!bool(SYNC_VIEWER_SEARCH)) {
+    /** The search key put the focus into the book's field with the mode BOTH: the viewer's field gets the text as it is typed. */
+    private boolean viewerMirror;
+
+    private static void pushViewerSearch(String text, boolean force) {
+        if (!force && !bool(SYNC_VIEWER_SEARCH)) {
             return;
         }
         RecipeViewer v = Viewers.lookup();
@@ -752,7 +782,11 @@ public final class BookPanel {
 
     /** Once per frame: the viewer's text changed, take it; first time: align them. */
     private void pullViewerSearch() {
-        if (!bool(SYNC_VIEWER_SEARCH)) {
+        boolean session = viewerMirror;
+        if (session) {
+            sessionViewerFocus();
+        }
+        if (!bool(SYNC_VIEWER_SEARCH) && !session) {
             viewerSearchSeen = null;
             return;
         }
@@ -767,7 +801,7 @@ public final class BookPanel {
             return;
         }
         if (viewerSearchSeen == null && text.isEmpty() && !search.getValue().isEmpty()) {
-            pushViewerSearch(search.getValue()); // switched on with text in the book: the book's wins
+            pushViewerSearch(search.getValue(), false); // switched on with text in the book: the book's wins
             return;
         }
         if (!text.equals(viewerSearchSeen)) {
@@ -775,6 +809,46 @@ public final class BookPanel {
             if (!text.equals(search.getValue())) {
                 search.setValue(text);
             }
+        }
+    }
+
+    private boolean sawViewerFocus;
+
+    private static void blurViewerSearch() {
+        RecipeViewer v = Viewers.lookup();
+        if (v != null) {
+            try {
+                v.blurSearch();
+            } catch (RuntimeException e) {
+                // the viewer's overlay is not there
+            }
+        }
+    }
+
+    /**
+     * Search key session (mode BOTH): once the viewer's field has had the focus and loses it (Enter or a click there),
+     * the book's field ends too. The viewer may also take the typed characters before the book does (REI);
+     * {@link #pullViewerSearch} then copies its text into the book.
+     */
+    private void sessionViewerFocus() {
+        if (!search.isFocused()) {
+            viewerMirror = false;
+            sawViewerFocus = false;
+            return;
+        }
+        RecipeViewer v = Viewers.lookup();
+        boolean focused;
+        try {
+            focused = v != null && v.searchFocused();
+        } catch (RuntimeException e) {
+            focused = false;
+        }
+        if (focused) {
+            sawViewerFocus = true;
+        } else if (sawViewerFocus) {
+            search.setFocused(false);
+            viewerMirror = false;
+            sawViewerFocus = false;
         }
     }
 
@@ -811,10 +885,86 @@ public final class BookPanel {
         Sprite.blit(g, icon, bx + 2, by + 2, 8, 8);
     }
 
+    // ---- the category row: "all" and the station's categories, 20 px apart; scrolls when they do not fit
+
+    /** Cells in the row: "all" and one per category. */
+    private int categoryCells() {
+        return station.categories().length + 1;
+    }
+
+    private int categoryRowRight() {
+        return x + w - PAD;
+    }
+
+    /** True if not every cell fits: the row then has an arrow at each end and scrolls. */
+    private boolean categoryOverflow() {
+        return categoryCells() * 20 - 2 > categoryRowRight() - gridX;
+    }
+
+    private int categoryVisible() {
+        int width = categoryRowRight() - gridX - (categoryOverflow() ? 20 : 0);
+        return Math.max(1, Math.min(categoryCells(), (width + 2) / 20));
+    }
+
+    private int categoryFirstX() {
+        return gridX + (categoryOverflow() ? 10 : 0);
+    }
+
+    private void clampCategoryScroll() {
+        categoryScroll = Math.max(0, Math.min(categoryScroll, categoryCells() - categoryVisible()));
+    }
+
+    /** Scrolls the row so that the selected category is in view (on open, and when the index arrives). */
+    private void revealCategory() {
+        int cell = selectedCategory + 1;
+        int visible = categoryVisible();
+        if (cell < categoryScroll) {
+            categoryScroll = cell;
+        } else if (cell >= categoryScroll + visible) {
+            categoryScroll = cell - visible + 1;
+        }
+        clampCategoryScroll();
+    }
+
+    /** Only the drawn cells (18 px wide) and the arrows react; everything else of the row does nothing. */
+    private void clickCategoryRow(double mx) {
+        if (index == null) {
+            return;
+        }
+        int visible = categoryVisible();
+        if (categoryOverflow()) {
+            if (mx >= gridX && mx < gridX + 10) {
+                categoryScroll -= visible;
+                clampCategoryScroll();
+                return;
+            }
+            if (mx >= categoryRowRight() - 10 && mx < categoryRowRight()) {
+                categoryScroll += visible;
+                clampCategoryScroll();
+                return;
+            }
+        }
+        double rel = mx - categoryFirstX();
+        int v = (int) Math.floor(rel / 20);
+        if (rel < 0 || v >= visible || rel - v * 20 >= 18) {
+            return;
+        }
+        int cell = categoryScroll + v;
+        if (cell >= categoryCells()) {
+            return;
+        }
+        selectedCategory = cell - 1;
+        universe = universeOf(index, activeCategories());
+        rebuild(false);
+    }
+
     private void renderCategoryRow(GuiGraphics g, int mx, int my) {
-        int cx = gridX;
+        clampCategoryScroll();
+        int visible = categoryVisible();
         int n = station.categories().length;
-        for (int i = -1; i < n && cx + 18 <= x + w - PAD; i++) {
+        for (int v = 0; v < visible && categoryScroll + v <= n; v++) {
+            int i = categoryScroll + v - 1;
+            int cx = categoryFirstX() + v * 20;
             boolean selected = i == selectedCategory;
             boolean hover = in(mx, my, cx, categoryRowY, 18, 18);
             g.fill(cx, categoryRowY, cx + 18, categoryRowY + 18, selected ? 0xFF8B8B8B : hover ? 0xFF6B6B6B : 0xFF4A4A4A);
@@ -833,9 +983,13 @@ public final class BookPanel {
                 }
                 if (hover && category != null) tooltip.add(viewer.categoryTitle(category));
             }
-            cx += 20;
         }
         items.draw(g);
+        if (categoryOverflow()) {
+            g.drawString(font, "<", gridX + 1, categoryRowY + 5, categoryScroll > 0 ? 0xFFFFFF : 0x606060);
+            g.drawString(font, ">", categoryRowRight() - 6, categoryRowY + 5,
+                    categoryScroll + visible < categoryCells() ? 0xFFFFFF : 0x606060);
+        }
     }
 
     private static RecipeIndex iconIndex;
@@ -1697,13 +1851,11 @@ public final class BookPanel {
             BookController.openSettings(screen);
             return true;
         }
+        if (index == null) {
+            return true; // indexing: only the switch and the search field above work
+        }
         if (categoryRowY >= 0 && my >= categoryRowY && my < categoryRowY + 18) {
-            int i = (int) ((mx - gridX) / 20) - 1;
-            if (mx >= gridX && i < station.categories().length) {
-                selectedCategory = i;
-                universe = universeOf(index, activeCategories());
-                rebuild(false);
-            }
+            clickCategoryRow(mx);
             return true;
         }
         if (bool(RBIP_ENABLE) && clickTabs(mx, my)) {
@@ -1804,6 +1956,7 @@ public final class BookPanel {
             return; // no transfer here: the tooltip says why
         }
         boolean max = Screen.hasShiftDown();
+        ChainCrafter.stop(); // a plain click replaces a running chain: its next step would overwrite this transfer
         if (startChain(idx, recipe, max)) {
             return;
         }
@@ -1898,6 +2051,13 @@ public final class BookPanel {
             CycleLock.scroll(-dir);
             return true;
         }
+        if (categoryRowY >= 0 && my >= categoryRowY && my < categoryRowY + 18) {
+            if (categoryOverflow()) {
+                categoryScroll += dir;
+                clampCategoryScroll();
+            }
+            return true; // the row's wheel does not turn pages
+        }
         if (bool(RBIP_ENABLE) && ((tabRowY >= 0 && my >= tabRowY && my < tabRowY + 18)
                 || (verticalTabs && mx < gridX))) {
             tabScroll = Math.max(0, tabScroll + dir);
@@ -1935,7 +2095,15 @@ public final class BookPanel {
         if (search.isFocused()) {
             if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER) {
                 search.setFocused(false);
-                return true;
+                boolean mirrored = viewerMirror;
+                viewerMirror = false;
+                if (mirrored) {
+                    blurViewerSearch(); // a viewer with an API for it (REI) would keep eating keys
+                }
+                // Enter also ends the viewer's field that the search key focused (the host screen ignores Enter);
+                // Escape stays ours: it must not close the screen, and the viewer's field loses its focus when you
+                // click elsewhere or press Enter/Escape there
+                return !(mirrored && key == GLFW.GLFW_KEY_ENTER);
             }
             search.keyPressed(key, scan, mods);
             return true; // swallow everything (e.g. 'E' must not close the screen while typing)
@@ -1944,31 +2112,52 @@ public final class BookPanel {
             setFullscreen(false);
             return true;
         }
-        if (Keys.matches(Keys.FULLSCREEN, key, scan)) {
+        if (Keys.matches(Keys.FULLSCREEN, key, scan, mods)) {
             setFullscreen(!fullscreen);
             return true;
         }
-        if (Keys.matches(Keys.TOGGLE_BOOK, key, scan)) {
+        if (Keys.matches(Keys.TOGGLE_BOOK, key, scan, mods)) {
             toggle();
             return true;
         }
+        if (isActive() && Keys.matches(Keys.FOCUS_SEARCH, key, scan, mods)) {
+            FastCraftBookConfig.SearchFocus mode = enumValue(SEARCH_FOCUS);
+            if (mode == FastCraftBookConfig.SearchFocus.VIEWER) {
+                return false; // the viewer alone gets the key
+            }
+            search.setFocused(true);
+            viewerMirror = mode == FastCraftBookConfig.SearchFocus.BOTH;
+            sawViewerFocus = false;
+            if (viewerMirror) {
+                RecipeViewer v = Viewers.lookup();
+                if (v != null) {
+                    try {
+                        v.focusSearch(); // REI has an API for it; JEI and EMI focus on the key that goes on
+                    } catch (RuntimeException e) {
+                        // the viewer's overlay is not there
+                    }
+                }
+            }
+            // BOOK: the key is ours. BOTH: it goes on, so the viewer focuses its own field as well; what is typed
+            // is consumed here (never delivered twice) and passed on to the viewer's field as it changes
+            return mode == FastCraftBookConfig.SearchFocus.BOOK;
+        }
+        if (hostTextFieldFocused()) {
+            return false; // typing into a text field of the host screen (terminal search, anvil name): not ours
+        }
         if (hoveredRecipe >= 0 && index != null && isActive()) {
-            if (Keys.matches(Keys.FAVORITE, key, scan)) {
+            if (Keys.matches(Keys.FAVORITE, key, scan, mods)) {
                 toggleFavorite(hoveredRecipe);
                 return true;
             }
-            if (Keys.matches(Keys.RECIPE_VIEW, key, scan)) {
+            if (Keys.matches(Keys.RECIPE_VIEW, key, scan, mods)) {
                 RecipeViewer viewer = Viewers.lookup();
                 return viewer != null && viewer.showRecipe(index, hoveredRecipe);
             }
-            if (Keys.matches(Keys.USAGE_VIEW, key, scan)) {
+            if (Keys.matches(Keys.USAGE_VIEW, key, scan, mods)) {
                 RecipeViewer viewer = Viewers.lookup();
                 return viewer != null && viewer.showUsages(ResultStacks.get(index, hoveredRecipe));
             }
-        }
-        if (isActive() && key == GLFW.GLFW_KEY_F && Screen.hasControlDown()) {
-            search.setFocused(true);
-            return true;
         }
         return isActive() && actsOnHoveredSlot(key, scan) && isMouseOver(mouseX(), mouseY());
     }
@@ -1978,6 +2167,10 @@ public final class BookPanel {
      * host still computes its hovered slot under the book (fullscreen, popup), so over the book
      * these keys are swallowed instead of throwing or swapping a stack the player cannot see.
      */
+    private boolean hostTextFieldFocused() {
+        return screen.getFocused() instanceof EditBox box && box != search && box.canConsumeInput();
+    }
+
     private boolean actsOnHoveredSlot(int key, int scan) {
         if (mc.options.keyDrop.matches(key, scan) || mc.options.keySwapOffhand.matches(key, scan)
                 || mc.options.keyPickItem.matches(key, scan)) {
@@ -2176,8 +2369,62 @@ public final class BookPanel {
     }
 
     /** A point inside the search field's text area (left of the clear button). */
+    /** Writes the position file if it changed, like closing the screen does (devtest). */
+    public void debugSavePosition() {
+        savePosition();
+    }
+
+    /** Whether the list is up to date and the panel has an index (devtest). */
+    public boolean debugHasIndex() {
+        return index != null;
+    }
+
+    public int debugSelectedCategory() {
+        return selectedCategory;
+    }
+
+    public int debugCategoryScroll() {
+        return categoryScroll;
+    }
+
+    public boolean debugCategoryOverflow() {
+        return categoryRowY >= 0 && categoryOverflow();
+    }
+
+    /** Cells the row draws at most at once (all and the categories). */
+    public int debugCategoryVisible() {
+        return categoryVisible();
+    }
+
+    /**
+     * Centre of the cell of category {@code i} of the station (-1 = all) in the row, or null if it is not drawn now.
+     */
+    public int[] debugCategoryCell(int i) {
+        if (categoryRowY < 0 || !isActive()) return null;
+        int v = i + 1 - categoryScroll;
+        if (v < 0 || v >= categoryVisible()) return null;
+        return new int[]{categoryFirstX() + v * 20 + 9, categoryRowY + 9};
+    }
+
+    /** A point of the row between the first two cells (inside the row, on no cell), or null. */
+    public int[] debugCategoryGap() {
+        if (categoryRowY < 0 || !isActive()) return null;
+        return new int[]{categoryFirstX() + 18, categoryRowY + 9};
+    }
+
+    /** Centre of the row's left (-1) or right (1) scroll arrow, or null if the row does not overflow. */
+    public int[] debugCategoryArrow(int dir) {
+        if (categoryRowY < 0 || !isActive() || !categoryOverflow()) return null;
+        return new int[]{dir < 0 ? gridX + 5 : categoryRowRight() - 5, categoryRowY + 9};
+    }
+
     public int[] debugSearchBoxPoint() {
         return new int[]{searchBoxX + 8, searchBoxY + 7};
+    }
+
+    /** Whether the book's search field has the keyboard focus (loader glue: Fabric focuses its char forwarder then). */
+    boolean searchFocused() {
+        return search.isFocused() && isActive();
     }
 
     public boolean debugSearchFocused() {

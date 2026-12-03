@@ -245,6 +245,30 @@ public final class ReiViewer implements RecipeViewer {
     }
 
     @Override
+    public boolean searchFocused() {
+        var field = me.shedaniel.rei.api.client.REIRuntime.getInstance().getSearchTextField();
+        return field != null && field.isFocused();
+    }
+
+    @Override
+    public void blurSearch() {
+        var field = me.shedaniel.rei.api.client.REIRuntime.getInstance().getSearchTextField();
+        if (field != null) {
+            field.setFocused(false);
+        }
+    }
+
+    @Override
+    public boolean focusSearch() {
+        var field = me.shedaniel.rei.api.client.REIRuntime.getInstance().getSearchTextField();
+        if (field == null) {
+            return false;
+        }
+        field.setFocused(true);
+        return true;
+    }
+
+    @Override
     public void setSearchText(String text) {
         var field = me.shedaniel.rei.api.client.REIRuntime.getInstance().getSearchTextField();
         if (field != null) {

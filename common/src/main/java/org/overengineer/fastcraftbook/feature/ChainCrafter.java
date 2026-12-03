@@ -40,6 +40,7 @@ public final class ChainCrafter {
     private static boolean takeLast;
     private static boolean maxLast;
     private static int[] outputs = new int[0];
+    private static @Nullable RecipeIndex chainIndex; // the plan's recipe ids belong to this index
 
     private ChainCrafter() {
     }
@@ -63,6 +64,7 @@ public final class ChainCrafter {
             return;
         }
         outputs = outputSlots;
+        chainIndex = BookRuntime.index();
         steps = plan;
         screen = host;
         stepIndex = 0;
@@ -80,6 +82,7 @@ public final class ChainCrafter {
     public static void stop() {
         steps = null;
         screen = null;
+        chainIndex = null;
     }
 
     private static void abort(Minecraft mc, String why) {
@@ -107,6 +110,10 @@ public final class ChainCrafter {
         CraftabilityState st = BookRuntime.state();
         if (idx == null || st == null) {
             abort(mc, "no index");
+            return;
+        }
+        if (idx != chainIndex) {
+            abort(mc, "index changed"); // recipe ids of the old index mean something else now
             return;
         }
         AbstractContainerMenu menu = host.getMenu();

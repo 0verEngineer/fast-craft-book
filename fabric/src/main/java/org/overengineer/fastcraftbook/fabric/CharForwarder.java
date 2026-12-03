@@ -27,6 +27,11 @@ final class CharForwarder extends AbstractWidget {
     }
 
     @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        return false; // Enter and Space must not "click" this widget (a sound); the book gets keys from the screen event
+    }
+
+    @Override
     public boolean isMouseOver(double mouseX, double mouseY) {
         return false;
     }

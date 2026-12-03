@@ -18,6 +18,7 @@ import org.overengineer.fastcraftbook.forge.compat.RefinedStorageStock;
 import org.overengineer.fastcraftbook.forge.compat.SophisticatedStock;
 import org.overengineer.fastcraftbook.platform.Platform;
 import org.overengineer.fastcraftbook.ui.BookSettingsScreen;
+import org.overengineer.fastcraftbook.ui.Keys;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -57,14 +58,25 @@ final class ForgePlatform implements Platform {
     }
 
     @Override
-    public KeyMapping keyMapping(String name, int defaultKey, boolean shift, String category) {
-        return new KeyMapping(name, KeyConflictContext.GUI, shift ? KeyModifier.SHIFT : KeyModifier.NONE,
-                InputConstants.Type.KEYSYM, defaultKey, category);
+    public KeyMapping keyMapping(String name, int defaultKey, Modifier modifier, String category) {
+        KeyModifier km = switch (modifier) {
+            case NONE -> KeyModifier.NONE;
+            case SHIFT -> KeyModifier.SHIFT;
+            case CONTROL -> KeyModifier.CONTROL;
+        };
+        return new KeyMapping(name, KeyConflictContext.GUI, km, InputConstants.Type.KEYSYM, defaultKey, category);
     }
 
     @Override
-    public boolean keyMatches(KeyMapping key, int keyCode, int scanCode) {
-        return key.isActiveAndMatches(InputConstants.getKey(keyCode, scanCode));
+    public boolean keyMatches(KeyMapping key, int keyCode, int scanCode, int modifiers) {
+        InputConstants.Key pressed = InputConstants.getKey(keyCode, scanCode);
+        KeyModifier needed = key.getKeyModifier();
+        if (needed == KeyModifier.NONE) {
+            return key.isActiveAndMatches(pressed);
+        }
+        // the event's own modifier bits, not the keyboard's state now (the test client's keys are synthetic)
+        Modifier m = needed == KeyModifier.CONTROL ? Modifier.CONTROL : Modifier.SHIFT;
+        return key.getKey().equals(pressed) && key.getKeyConflictContext().isActive() && Keys.held(m, modifiers);
     }
 
     @Override

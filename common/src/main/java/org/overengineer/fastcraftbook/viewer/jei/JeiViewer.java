@@ -312,6 +312,12 @@ public final class JeiViewer implements RecipeViewer {
     }
 
     @Override
+    public boolean searchFocused() {
+        IJeiRuntime jei = runtime;
+        return jei != null && jei.getIngredientListOverlay().hasKeyboardFocus();
+    }
+
+    @Override
     public void setSearchText(String text) {
         IJeiRuntime jei = runtime;
         if (jei != null) {

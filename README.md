@@ -115,7 +115,8 @@ the same features and gets every fix; each one is built from its own branch.
 | Favorite / unfavorite | **A** or middle click over an entry (see below) |
 | Show recipe / usages in the viewer | **R** / **U** over an entry |
 | Choose another alternative | hold **Left Alt**; the mouse wheel then steps through them |
-| Search | see below; Ctrl+F focuses the field, right click clears it |
+| Search | see below; **Ctrl+F** focuses the field (key `key.fastcraftbook.focus_search` in the controls menu, behaviour `searchFocus`), right click clears it |
+| Scroll the category row | mouse wheel over it, or the arrows at its ends (only when a station has more categories than fit) |
 | Flip pages | mouse wheel over the panel or the arrows |
 
 Entries are sorted craftable first, then by item (grouped by mod, in the order the game registers
@@ -167,6 +168,14 @@ with `searchSyntax`. As in JEI, each prefix has a mode in the config (`search`):
 without prefix searches there too), `REQUIRE_PREFIX` or `DISABLED`. Tooltips are read once, in
 small steps over a few ticks, the first time they are searched. `syncViewerSearch` (off by
 default) keeps the book's search text and the viewer's search field the same, both ways.
+
+The search key (Ctrl+F, rebindable like every key; on Fabric the Ctrl is fixed, only the letter changes) does
+what `searchFocus` says. `BOTH` (default): the book's field gets the focus and the key goes on, so JEI, EMI or
+REI (whose own key is Ctrl+F by default) focus their field as well; what you type goes into the book's field
+and is passed on to the viewer's field while you type, so the viewer filters too. Every character arrives once in
+each field. `BOOK`: only the book's field. `VIEWER`: the book ignores the key. Enter ends the book's field (and the
+viewer's); Escape ends the book's field only. If the viewer's own key is not the same combination, `BOTH` behaves
+like `BOOK` plus the pass-on of the typed text.
 
 All keys can be rebound in the controls menu. All options are in the mod's config screen
 (Mods list or the gear in the panel header; on 1.20.1 in the config file), see
