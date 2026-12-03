@@ -69,12 +69,44 @@ final class OrderTests {
                 if (prev >= 0 && idx.recipeCategoryId[prev] == idx.recipeCategoryId[r]
                         && idx.recipeResultItem[prev] > idx.recipeResultItem[r]) {
                     unsorted++;
+                    s.log("  out of order at " + i + ": " + idx.recipeKey[prev] + " before " + idx.recipeKey[r]
+                            + " (slots " + (idx.recipeSlotOffsets[r + 1] - idx.recipeSlotOffsets[r]) + ")");
+                    for (int k = idx.recipeSlotOffsets[r]; k < idx.recipeSlotOffsets[r + 1]; k++) {
+                        int ing = idx.recipeSlotIng[k];
+                        StringBuilder items = new StringBuilder();
+                        for (int j = idx.ingItemOffsets[ing]; j < idx.ingItemOffsets[ing + 1] && j < idx.ingItemOffsets[ing] + 4; j++) {
+                            items.append(' ').append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(
+                                    net.minecraft.core.registries.BuiltInRegistries.ITEM.byId(idx.ingItemValues[j])));
+                        }
+                        s.log("    slot ing " + ing + " always=" + idx.ingAlwaysSat[ing] + " items:" + items);
+                    }
                 }
                 prev = r;
             }
             s.check(craftable >= 5 && unsorted == 0, "craftable entries sorted by result item (" + craftable
                     + " craftable, " + unsorted + " out of order)");
-            s.check(craftablePrefix(p, n), "a fresh book lists the craftable entries first");
+            boolean prefix = craftablePrefix(p, n);
+            s.check(prefix, "a fresh book lists the craftable entries first");
+            if (!prefix || unsorted > 0) {
+                StringBuilder inv = new StringBuilder();
+                for (var st : mc.player.getInventory().items) {
+                    if (!st.isEmpty()) {
+                        inv.append(' ').append(st.getCount()).append('x').append(
+                                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).getPath());
+                    }
+                }
+                s.log("  inventory:" + inv + " favorites=" + FavoriteManager.favoriteItems(idx).length
+                        + " menu=" + mc.player.containerMenu.getClass().getSimpleName());
+                for (int i = 0; i < Math.min(8, n); i++) {
+                    int r = before[i];
+                    StringBuilder slots = new StringBuilder();
+                    for (int k = idx.recipeSlotOffsets[r]; k < idx.recipeSlotOffsets[r + 1]; k++) {
+                        slots.append(' ').append(idx.recipeSlotIng[k]);
+                    }
+                    s.log("  entry " + i + ": " + idx.recipeKey[r] + " craftable=" + craftableBefore[i] + " candidate="
+                            + BookRuntime.state().isCandidate(r) + " slots:" + slots);
+                }
+            }
             s.screenshot(mc, "crafting-order");
         });
         s.run("order: use up gold", mc -> cmd(mc, "clear @p minecraft:gold_ingot"));

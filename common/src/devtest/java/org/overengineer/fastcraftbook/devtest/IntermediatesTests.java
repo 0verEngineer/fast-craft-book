@@ -68,6 +68,13 @@ final class IntermediatesTests {
             }
             s.check(pos[0] >= 0 && p.debugEntryViaIntermediates(pos[0]),
                     n + ": craftable via intermediates although the working string recipe comes after five that cannot work");
+            if (pos[0] < 0 || !p.debugEntryViaIntermediates(pos[0])) {
+                for (int i = 0; i < Math.min(p.debugListSize(), 6); i++) {
+                    int r = p.debugDisplayedRecipe(i);
+                    s.log("  " + n + " entry " + i + ": " + idx.recipeKey[r] + " craftable=" + p.debugEntryCraftable(i)
+                            + " via=" + p.debugEntryViaIntermediates(i));
+                }
+            }
             if (pos[0] >= 0) {
                 int[] c = p.debugCellCenter(pos[0]);
                 DevTest.click(mc, c[0], c[1], DevTest.LEFT);
