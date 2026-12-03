@@ -1,5 +1,6 @@
 # The in-game test matrix of this branch (Minecraft 26.1.2), run by tools/test-matrix.sh.
 # <loader> <viewer> [more Gradle arguments]; viewer as for -Pviewer (jei, rei, jei+rei, none; no EMI for 26.x)
+# Not in the matrix: -Psynthetic=280000 (pack-sized load, a long run of its own), -Pstorage with rei.
 neoforge jei
 neoforge rei
 neoforge jei+rei
