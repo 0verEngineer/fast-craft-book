@@ -4,6 +4,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.client.Minecraft;
@@ -70,6 +71,16 @@ public final class FabricDevTest implements ClientModInitializer, DevHooks {
         if (screen != null) {
             screen.charTyped(new net.minecraft.client.input.CharacterEvent(c, 0)); // Fabric has no event for it: the screen hands it to its focused child
         }
+    }
+
+    @Override
+    public boolean key(Screen screen, int key, int scan, int modifiers) {
+        net.minecraft.client.input.KeyEvent event = new net.minecraft.client.input.KeyEvent(key, scan, modifiers);
+        if (!ScreenKeyboardEvents.allowKeyPress(screen).invoker().allowKeyPress(screen, event)) {
+            return true;
+        }
+        screen.keyPressed(event);
+        return false;
     }
 
     @Override

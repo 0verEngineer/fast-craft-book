@@ -125,4 +125,21 @@ public interface RecipeViewer {
     /** Sets the viewer's own search field. */
     default void setSearchText(String text) {
     }
+
+    /** Whether the viewer's own search field has the keyboard focus (false if it has none or it cannot be read). */
+    default boolean searchFocused() {
+        return false;
+    }
+
+    /**
+     * Gives the viewer's search field the focus, if the viewer has an API for it (REI; JEI and EMI have none: they focus
+     * their field on their own key, which the book lets through, see {@code searchFocus}). True if it was done.
+     */
+    default boolean focusSearch() {
+        return false;
+    }
+
+    /** Takes the focus from the viewer's search field again (REI); the counterpart of {@link #focusSearch}. */
+    default void blurSearch() {
+    }
 }

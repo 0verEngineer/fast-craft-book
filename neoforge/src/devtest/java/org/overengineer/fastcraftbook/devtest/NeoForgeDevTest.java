@@ -42,6 +42,16 @@ final class NeoForgeDevTest implements DevHooks {
     }
 
     @Override
+    public boolean key(Screen screen, int key, int scan, int modifiers) {
+        net.minecraft.client.input.KeyEvent event = new net.minecraft.client.input.KeyEvent(key, scan, modifiers);
+        if (ClientHooks.onScreenKeyPressedPre(screen, event)) {
+            return true;
+        }
+        screen.keyPressed(event);
+        return false;
+    }
+
+    @Override
     public List<Supplier<TestNetwork>> storageNetworks() {
         List<Supplier<TestNetwork>> out = new ArrayList<>();
         Platform p = Platform.get();

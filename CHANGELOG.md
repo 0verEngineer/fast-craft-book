@@ -2,6 +2,37 @@
 
 ## [0.2.13-beta.1] - 2026-12-03
 
+### Robustness of the book
+
+- Clicking into the category row (or the "show all" button of an empty page) while the recipe index was gone (a viewer
+  restart after `/reload`, a language change, regenerating) threw an exception in the mouse handler and could crash the
+  game. The book now drops everything it kept from the old index and ignores such clicks until the new index is there.
+- Ctrl+F is now an option and a key. The book used to take the key on every screen with a book, so JEI's, EMI's and
+  REI's own Ctrl+F never ran. New key `Focus search field` (default Ctrl+F, rebindable; on Fabric Ctrl is fixed) and
+  new option `searchFocus`: `BOTH` (default) focuses the book's field and lets the key reach the viewer, which focuses its
+  own field, while what you type is passed on to the viewer's field; `BOOK` is the old behaviour; `VIEWER` leaves
+  the key to the viewer. A typed character is never delivered twice.
+- Fabric: after Ctrl+F (without a click into the book first) and after the screen was set up again (resize, back from
+  JEI), typed characters did not reach the book's search field. The forwarder widget is now focused whenever the
+  book's field has the focus.
+- The book's keys (A, R, U and the swallowed drop and hotbar keys) fired while you typed into a text field of the
+  screen, such as the search of a storage terminal or the name field of an anvil, if the mouse was over an entry. They now
+  stay out of the way while such a field has the focus.
+- Fabric (1.21.1 and the other versions with obfuscated class names in production): a furnace's fuel slot was
+  recognised by its class name, which is obfuscated in the release jar, so logs in the fuel slot made charcoal look
+  craftable. Vanilla's fuel slots are now recognised by type and position.
+- A plain recipe click did not end a running multi-step craft; its next step overwrote the transfer. It now ends it, and
+  a chain also stops when the recipe index it was planned on is replaced.
+- The category row of a station with more categories than fit the panel can now be scrolled (mouse wheel over the row,
+  arrows at its ends, the selected category is scrolled into view when the book opens), and only the drawn categories
+  react to a click; before, clicks next to the drawn cells chose hidden categories and the rest was unreachable.
+- A hand-edited or damaged `fastcraftbook-state.json` with `null` values no longer makes opening a screen throw, and
+  the file is written only when the book's position changed.
+- A broken storage adapter (a mod update changed what it relies on) is reported once with a warning instead of silently
+  counting nothing; the report no longer shows `Index build failed{}` and a failing debug log closes its file.
+- Brewing: the bottles are placed one at a time like the ingredient, so a mod that makes potions stackable does not
+  leave the rest on the cursor.
+
 ### Test client (development only, not in the release jar)
 
 - A run of the in-game test client could report `RESULT OK` for a run that never finished (the old `fcb-devtest.log`
