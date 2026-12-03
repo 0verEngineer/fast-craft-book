@@ -30,6 +30,15 @@ final class SearchTests {
         return true;
     }
 
+    /** The first few result names of the list, for failure messages. */
+    private static String names(BookPanel p) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < Math.min(3, p.debugListSize()); i++) {
+            sb.append(i == 0 ? "" : ", ").append(name(p.debugEntryRecipe(i)));
+        }
+        return sb.toString();
+    }
+
     private static String name(int r) {
         return BookRuntime.index().recipeSearchName[r];
     }
@@ -86,10 +95,11 @@ final class SearchTests {
             int pattern = BuiltInRegistries.ITEM.getId(Items.FLOWER_BANNER_PATTERN);
             s.checkReal(all(p, r -> BookRuntime.index().recipeResultItem[r] == pattern),
                     "'" + ItemSearch.syntax().tooltip() + "\"flower charge\"' finds the flower banner pattern by its tooltip ("
-                            + p.debugListSize() + ")");
+                            + p.debugListSize() + ": " + names(p) + ")");
             s.screenshot(mc, "search-tooltip");
             p.debugSearch("\"flower charge\"");
-            s.check(p.debugListSize() == 0, "without the prefix the tooltip is not searched (" + p.debugListSize() + ")");
+            s.check(p.debugListSize() == 0, "without the prefix the tooltip is not searched (" + p.debugListSize() + ": "
+                    + names(p) + ")");
             p.debugSearch("");
             FastCraftBookConfig.setValue(FastCraftBookConfig.ID_SEARCH_MODE, SearchQuery.Mode.REQUIRE_PREFIX);
             FastCraftBookConfig.setValue(FastCraftBookConfig.TAB_SEARCH_MODE, SearchQuery.Mode.REQUIRE_PREFIX);

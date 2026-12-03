@@ -10,9 +10,10 @@ import org.overengineer.fastcraftbook.Diagnostics;
  *
  * <ul>
  *   <li>The window is moved to a secondary monitor as soon as it exists; without one it is
- *       parked outside every monitor ({@code -Dfastcraftbook.devtest.window=minimize} forces that,
- *       {@code =keep} leaves the window alone). Not minimized: on 1.20.1 a minimized window has the
- *       size 0, and the game's mouse position (the scenario's hover) becomes meaningless.</li>
+ *       moved off the desktop ({@code -Dfastcraftbook.devtest.window=minimize} minimizes it
+ *       instead, {@code =keep} leaves the window alone). Not minimized by default: a minimized
+ *       window has the size 0 (and since 1.21.2 the game runs at 10 fps then), so the scenario's
+ *       hover (a GUI position scaled by the window size) cannot work there.</li>
  *   <li>The window gives the focus back and always counts as inactive, so Minecraft never
  *       captures the mouse; the scenario clicks through events, not the real mouse.</li>
  *   <li>The game keeps running without focus ({@code pauseOnLostFocus=false}).</li>
@@ -47,10 +48,18 @@ public final class BackgroundWindow {
             giveFocusBack(window);
             return;
         }
-        GLFW.glfwSetWindowPos(window, -30000, -30000);
-        giveFocusBack(window);
-        Diagnostics.LOG.info("[devtest] no secondary monitor, test window parked off-screen");
+        if (!MODE.equals("minimize")) {
+            GLFW.glfwSetWindowPos(window, OFF_DESKTOP, OFF_DESKTOP);
+            giveFocusBack(window);
+            Diagnostics.LOG.info("[devtest] no secondary monitor, test window moved off the desktop");
+            return;
+        }
+        GLFW.glfwIconifyWindow(window);
+        Diagnostics.LOG.info("[devtest] test window minimized");
     }
+
+    // far outside any monitor arrangement, but not -32000 (where Windows parks minimized windows)
+    private static final int OFF_DESKTOP = -20000;
 
     /**
      * The window took the focus when it was created. Hiding it hands the focus back to the
