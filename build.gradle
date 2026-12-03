@@ -305,64 +305,124 @@ ext.verifyReleaseJar = { Project p, String descriptor ->
     p.tasks.named('check').configure { dependsOn 'verifyReleaseJar' }
 }
 
-// runTestClient watchdog: if the game cannot load its mods (a missing dependency, a crash during
-// loading), the loader shows an error screen and never reaches the test, so the run would hang
-// until killed by hand. While the game starts, watch its log; on a loading error (or no test
-// start within 5 minutes) write RESULT STARTUP FAILURE into fcb-devtest.log and stop the game.
+// runTestClient: what a run may and may not depend on, and when it counts as failed.
 //
-// Fresh test world: every run starts with a new world (DevTest.WORLD, saves/fcb-test), so a run does not depend on
-// what earlier runs left in it (blocks, dropped items, a full inventory). -PkeepWorld keeps the previous one (to look
-// into a failure); the world of the last run stays until the next run starts.
+// Startup watchdog: if the game cannot load its mods (a missing dependency, a crash during loading), the loader shows
+// an error screen and never reaches the test, so the run would hang until killed by hand. While the game starts, watch
+// its log; on a loading error (or no test start within 5 minutes) write RESULT STARTUP FAILURE into fcb-devtest.log
+// and stop the game. After the scenario started, the whole run has a time limit (-PdevtestTimeout=<minutes>, default
+// 60): then RESULT TIMEOUT is written and the game stopped.
+//
+// The watchdog belongs to its run: the task's finalizer stops it, and it only stops processes that started after the
+// task did (the daemon's other children, e.g. the other loader's game, are not touched). The two loaders' runTestClient
+// tasks never run at the same time (mustRunAfter), so a bare `gradlew runTestClient` is safe.
+//
+// A run's result is only its own: fcb-devtest.log is deleted before the game starts (a RESULT OK left by an earlier run
+// cannot stand in for one that crashed), and the task fails unless the log ends with RESULT OK (the game exits with 0
+// also after failed checks).
+//
+// Fresh test world and settings: every run starts with a new world (DevTest.WORLD, saves/fcb-test) and without the
+// mod's config and state files (config/fastcraftbook-client.toml, fastcraftbook-state.json), so a run does not depend
+// on what earlier runs left (blocks, dropped items, a full inventory, options, favorites). -PkeepWorld keeps all of it
+// (to look into a failure); it stays until the next run starts. The index cache is kept on purpose.
 ext.devtestWatchdog = { Project p, String runDir ->
     def log = rootProject.file("${runDir}/logs/latest.log")
     def result = rootProject.file("${runDir}/fcb-devtest.log")
     def world = rootProject.file("${runDir}/saves/fcb-test")
+    def configDir = rootProject.file("${runDir}/config")
     def keepWorld = providers.gradleProperty('keepWorld').isPresent()
+    long timeoutMillis = (providers.gradleProperty('devtestTimeout').getOrElse('60') as long) * 60_000L
+    def stopWatchdog = new java.util.concurrent.atomic.AtomicBoolean(false)
+    def watchdogStop = p.tasks.register('devtestWatchdogStop') {
+        description = 'Stops the runTestClient watchdog of this project (finalizer of runTestClient)'
+        doLast { stopWatchdog.set(true) }
+    }
     p.tasks.matching { it.name == 'runTestClient' }.configureEach { task ->
+        task.finalizedBy(watchdogStop)
+        if (p.name == 'fabric') {
+            // one test client at a time: the other loader's run (whichever it is on this branch) goes first
+            task.mustRunAfter({
+                rootProject.subprojects.findAll { it.name != 'fabric' && it.name != 'common' }
+                        .collect { it.tasks.matching { t -> t.name == 'runTestClient' } }
+            })
+        }
         task.doFirst {
             if (!keepWorld && world.exists()) {
                 if (!world.deleteDir()) throw new GradleException("runTestClient: could not delete the old test world ${world}")
                 logger.lifecycle("runTestClient: deleted the old test world ${world} (-PkeepWorld keeps it)")
             }
+            if (!keepWorld && configDir.isDirectory()) {
+                configDir.listFiles().findAll { it.name.startsWith('fastcraftbook-') }.each { f ->
+                    if (!f.delete()) throw new GradleException("runTestClient: could not delete ${f}")
+                }
+            }
+            if (result.exists() && !result.delete()) throw new GradleException("runTestClient: could not delete the old ${result}")
         }
         task.doFirst {
             long started = System.currentTimeMillis()
+            stopWatchdog.set(false)
+            // the game is a child of this (daemon) JVM; Windows does not reveal other processes' command lines, so
+            // look for java there. Only processes that did not exist when the task started count as this run's.
+            def existing = new HashSet<Long>()
+            ProcessHandle.current().descendants().forEach { existing.add(it.pid()) }
             def markers = ['Error during pre-loading phase', 'Missing or unsupported mandatory dependencies',
                            'Failed to wait for future Mod Construction', 'to a broken mod state', 'Crash report saved to',
+                           'Failed to start FML', // FML 10 (NeoForge 21.9+), e.g. a split package
                            // Fabric
                            'Incompatible mods found', 'Mod resolution encountered', 'Could not execute entrypoint stage']
             def stopGame = {
-                // the game is a child of this (daemon) JVM; Windows does not reveal other processes'
-                // command lines, so look for it there
                 ProcessHandle.current().descendants()
+                        .filter { ph -> !existing.contains(ph.pid()) }
                         .filter { ph -> ph.info().command().map { it.toLowerCase().contains('java') }.orElse(false) }
                         .forEach { it.destroyForcibly() }
             }
+            def fail = { String text ->
+                result.parentFile.mkdirs()
+                result.text = text
+                stopGame()
+            }
             Thread.startDaemon('fcb-devtest-watchdog') {
-                while (System.currentTimeMillis() - started < 300_000L) {
+                boolean scenarioStarted = false
+                while (!stopWatchdog.get()) {
                     Thread.sleep(2000)
-                    if (!log.isFile() || log.lastModified() < started) {
-                        continue
+                    if (stopWatchdog.get()) {
+                        return
                     }
-                    def text = log.getText('UTF-8')
-                    if (text.contains('[devtest] scenario=')) {
-                        return // the test is running; it ends by itself
+                    long age = System.currentTimeMillis() - started
+                    if (age > timeoutMillis) {
+                        logger.error("runTestClient: the run took more than ${timeoutMillis.intdiv(60_000L)} minutes, stopping the game")
+                        fail("RESULT TIMEOUT: the run did not finish within ${timeoutMillis.intdiv(60_000L)} minutes\n")
+                        return
                     }
-                    def hit = markers.find { text.contains(it) }
-                    if (hit == null) {
-                        continue
+                    boolean fresh = log.isFile() && log.lastModified() >= started
+                    if (!scenarioStarted && fresh) {
+                        def text = log.getText('UTF-8')
+                        if (text.contains('[devtest] scenario=')) {
+                            scenarioStarted = true // the test is running; it ends by itself, or by the time limit
+                            continue
+                        }
+                        def hit = markers.find { text.contains(it) }
+                        if (hit != null) {
+                            def lines = text.readLines().findAll { l -> markers.any { l.contains(it) } || l.contains(' requires ') }.take(8)
+                            logger.error("runTestClient: mod loading failed, stopping the game:\n" + lines.join('\n'))
+                            fail("RESULT STARTUP FAILURE: the game could not load its mods\n" + lines.join('\n') + '\n')
+                            return
+                        }
                     }
-                    def lines = text.readLines().findAll { l -> markers.any { l.contains(it) } || l.contains(' requires ') }.take(8)
-                    result.parentFile.mkdirs()
-                    result.text = "RESULT STARTUP FAILURE: the game could not load its mods\n" + lines.join('\n') + '\n'
-                    logger.error("runTestClient: mod loading failed, stopping the game:\n" + lines.join('\n'))
-                    stopGame()
-                    return
+                    if (!scenarioStarted && age > 300_000L) {
+                        fail('RESULT STARTUP FAILURE: the test did not start within 5 minutes\n')
+                        return
+                    }
                 }
-                if (!log.isFile() || !log.getText('UTF-8').contains('[devtest] scenario=')) {
-                    result.text = 'RESULT STARTUP FAILURE: the test did not start within 5 minutes\n'
-                    stopGame()
-                }
+            }
+        }
+        task.doLast {
+            if (!result.isFile()) throw new GradleException("runTestClient: the game ended without writing ${result}")
+            def lines = result.readLines('UTF-8').findAll { !it.trim().isEmpty() }
+            def last = lines.isEmpty() ? '(empty log)' : lines.last()
+            if (last != 'RESULT OK') {
+                def fails = lines.findAll { it.startsWith('FAIL') || it.startsWith('RESULT') }.take(10)
+                throw new GradleException("runTestClient: ${last} (${result})\n" + fails.join('\n'))
             }
         }
     }
