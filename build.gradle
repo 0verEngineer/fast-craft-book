@@ -30,7 +30,7 @@ subprojects {
     }
 
     java {
-        toolchain.languageVersion = JavaLanguageVersion.of(21)
+        toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
     }
 
     loom {
@@ -67,7 +67,7 @@ subprojects {
 
     tasks.withType(JavaCompile).configureEach {
         options.encoding = 'UTF-8'
-        options.release = 21
+        options.release = java_version as int
         options.compilerArgs << '-Xlint:deprecation'
     }
 }
