@@ -25,7 +25,8 @@ class SmallFixesTest {
     @Test
     void errorHasNoLiteralBraces() {
         Diagnostics.error("Index build failed", new RuntimeException("boom"));
-        String last = Diagnostics.recentWarnings().getLast();
+        java.util.List<String> all = Diagnostics.recentWarnings();
+        String last = all.get(all.size() - 1);
         assertTrue(last.contains("Index build failed (java.lang.RuntimeException: boom)"), last);
         assertFalse(last.contains("{}"), last);
     }
