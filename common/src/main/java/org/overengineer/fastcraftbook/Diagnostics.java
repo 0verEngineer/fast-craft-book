@@ -165,7 +165,7 @@ public final class Diagnostics {
     /** An error into the normal log; also kept for the diagnostics report and the debug log. */
     public static void error(String message, Throwable t) {
         LOG.error(message, t);
-        remember("ERROR", message + "{}", new Object[]{t});
+        remember("ERROR", message, new Object[]{t});
     }
 
     private static void remember(String kind, String format, Object[] args) {

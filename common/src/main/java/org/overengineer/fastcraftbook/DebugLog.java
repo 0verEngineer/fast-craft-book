@@ -95,7 +95,15 @@ public final class DebugLog {
 
     private static void fail(IOException e) {
         failed = true;
+        java.io.Writer w = out;
         out = null;
+        if (w != null) {
+            try {
+                w.close(); // the handle stays open otherwise
+            } catch (IOException ignored) {
+                // already failing
+            }
+        }
         Diagnostics.LOG.warn("Could not write the debug log, debug lines are dropped: {}", e.toString());
     }
 

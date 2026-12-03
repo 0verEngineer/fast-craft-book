@@ -95,7 +95,6 @@ public final class ClickTransfer {
         if (!anyBottle) {
             return false;
         }
-        int id = menu.containerId;
         if (ingredientSource >= 0 && !menu.getSlot(INGREDIENT).hasItem()) {
             placeOne(menu, ingredientSource, INGREDIENT);
         }
@@ -108,10 +107,8 @@ public final class ClickTransfer {
             if (source < 0) {
                 break;
             }
-            // potions do not stack: one click picks the bottle up, one puts it down
-            mc.gameMode.handleInventoryMouseClick(id, source, 0, ClickType.PICKUP, mc.player);
-            mc.gameMode.handleInventoryMouseClick(id, b, 0, ClickType.PICKUP, mc.player);
-            used = source;
+            // one bottle, the rest of the stack goes back: a mod may make potions stackable
+            placeOne(menu, source, b); // a used-up source slot is empty now, a stack with more bottles is found again
         }
         return true;
     }
