@@ -40,6 +40,15 @@ final class NeoForgeDevTest implements DevHooks {
     }
 
     @Override
+    public boolean key(Screen screen, int key, int scan, int modifiers) {
+        if (ClientHooks.onScreenKeyPressedPre(screen, key, scan, modifiers)) {
+            return true;
+        }
+        screen.keyPressed(key, scan, modifiers);
+        return false;
+    }
+
+    @Override
     public List<Supplier<TestNetwork>> storageNetworks() {
         List<Supplier<TestNetwork>> out = new ArrayList<>();
         Platform p = Platform.get();

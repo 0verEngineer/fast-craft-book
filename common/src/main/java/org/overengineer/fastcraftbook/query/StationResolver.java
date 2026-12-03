@@ -45,7 +45,14 @@ public final class StationResolver {
     private StationResolver() {
     }
 
+    /** In-game test: every screen gets a station with exactly these categories (more than the dev world has). */
+    public static volatile int[] debugCategories;
+
     public static Station resolve(AbstractContainerMenu menu, RecipeIndex idx) {
+        int[] forced = debugCategories;
+        if (forced != null) {
+            return new Station(forced, Grid.ANY);
+        }
         if (cachedFor != idx) {
             CACHE.clear();
             cachedFor = idx;

@@ -20,16 +20,27 @@ public final class Keys {
     public static final KeyMapping CYCLE_LOCK = Platform.get().keyMapping("key.fastcraftbook.cycle_lock", GLFW.GLFW_KEY_LEFT_ALT, false, CATEGORY);
     public static final KeyMapping RECIPE_VIEW = Platform.get().keyMapping("key.fastcraftbook.recipe_view", GLFW.GLFW_KEY_R, false, CATEGORY);
     public static final KeyMapping USAGE_VIEW = Platform.get().keyMapping("key.fastcraftbook.usage_view", GLFW.GLFW_KEY_U, false, CATEGORY);
+    /** Ctrl+F by default; the key can be rebound, the modifier is Ctrl on Fabric (checked by hand), any on NeoForge. */
+    public static final KeyMapping FOCUS_SEARCH = Platform.get().keyMapping("key.fastcraftbook.focus_search", GLFW.GLFW_KEY_F, Platform.Modifier.CONTROL, CATEGORY);
 
     private Keys() {
     }
 
     /** All mappings, for the loader to register. */
     public static java.util.List<KeyMapping> all() {
-        return java.util.List.of(TOGGLE_BOOK, FULLSCREEN, FAVORITE, CYCLE_LOCK, RECIPE_VIEW, USAGE_VIEW);
+        return java.util.List.of(TOGGLE_BOOK, FULLSCREEN, FAVORITE, CYCLE_LOCK, RECIPE_VIEW, USAGE_VIEW, FOCUS_SEARCH);
     }
 
-    public static boolean matches(KeyMapping key, int keyCode, int scanCode) {
-        return Platform.get().keyMatches(key, keyCode, scanCode);
+    public static boolean matches(KeyMapping key, int keyCode, int scanCode, int modifiers) {
+        return Platform.get().keyMatches(key, keyCode, scanCode, modifiers);
+    }
+
+    /** Whether the GLFW modifier bits of an event include the modifier (Cmd instead of Ctrl on macOS, like vanilla). */
+    public static boolean held(Platform.Modifier modifier, int modifiers) {
+        return switch (modifier) {
+            case NONE -> true;
+            case SHIFT -> (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
+            case CONTROL -> (modifiers & (net.minecraft.client.Minecraft.ON_OSX ? GLFW.GLFW_MOD_SUPER : GLFW.GLFW_MOD_CONTROL)) != 0;
+        };
     }
 }

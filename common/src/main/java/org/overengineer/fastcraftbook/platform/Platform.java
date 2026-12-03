@@ -33,14 +33,27 @@ public interface Platform {
 
     Path configDir();
 
-    /**
-     * A key mapping that is active in GUIs only; {@code shift}: needs Shift held (NeoForge's key
-     * modifier, checked by hand elsewhere).
-     */
-    KeyMapping keyMapping(String name, int defaultKey, boolean shift, String category);
+    /** A modifier a key mapping can need held. */
+    enum Modifier {
+        NONE, SHIFT, CONTROL
+    }
 
-    /** True if the key event matches the mapping, its modifier and its context. */
-    boolean keyMatches(KeyMapping key, int keyCode, int scanCode);
+    /**
+     * A key mapping that is active in GUIs only, with a default modifier (NeoForge's key modifier;
+     * Fabric has none and checks Shift and Ctrl by hand in {@link #keyMatches}).
+     */
+    KeyMapping keyMapping(String name, int defaultKey, Modifier modifier, String category);
+
+    default KeyMapping keyMapping(String name, int defaultKey, boolean shift, String category) {
+        return keyMapping(name, defaultKey, shift ? Modifier.SHIFT : Modifier.NONE, category);
+    }
+
+    /**
+     * True if the key event matches the mapping, its modifier and its context. {@code modifiers}
+     * are the GLFW modifier bits of the event (not the keyboard's state now: the same for a real
+     * key and for the test client's synthetic one).
+     */
+    boolean keyMatches(KeyMapping key, int keyCode, int scanCode, int modifiers);
 
     /** The key a mapping is bound to now (the player may have changed it). */
     InputConstants.Key boundKey(KeyMapping key);

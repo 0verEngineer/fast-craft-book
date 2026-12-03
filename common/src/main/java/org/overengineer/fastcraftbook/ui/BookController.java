@@ -140,6 +140,16 @@ public final class BookController {
         return false;
     }
 
+    /**
+     * Whether the book's search field of this screen has the keyboard focus. Fabric's loader glue focuses its
+     * character forwarder while it does (after the search key and after the screen was initialised again), because
+     * Fabric API has no event for typed characters.
+     */
+    public static boolean searchFocused(Screen screen) {
+        BookPanel p = current(screen);
+        return p != null && p.searchFocused();
+    }
+
     /** Before the screen handles a typed character; true = consumed. */
     public static boolean onChar(Screen screen, char codePoint, int modifiers) {
         BookPanel p = current(screen);
