@@ -20,6 +20,19 @@ done
 
 say() { echo "$*" | tee -a "$out/summary.txt"; }
 
+# After a timeout only the Gradle client was stopped. On the machines tested the daemon cancels the build and the game
+# ends with it, but a game that is still alive would keep the run directory locked and fail the next combination of
+# that loader: stop the game of this checkout (its command line has -Dfastcraftbook.devtest and the checkout's path).
+# The daemon is left alone (`gradlew --stop` would stop other projects' builds too).
+stop_game() {
+  if command -v powershell.exe > /dev/null 2>&1; then
+    here=$(cygpath -w "$PWD")
+    powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='java.exe'\" | Where-Object { \$_.CommandLine -like '*fastcraftbook.devtest*' -and \$_.CommandLine -like '*$here*' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force }" < /dev/null > /dev/null 2>&1
+  else
+    pkill -f "fastcraftbook.devtest.*$PWD" > /dev/null 2>&1
+  fi
+}
+
 if [ $build = 1 ]; then
   ./gradlew build -q < /dev/null > "$out/build.txt" 2>&1
   rc=$?
@@ -45,6 +58,10 @@ for c in "${combos[@]}"; do
   rm -f "$dir/fcb-devtest.log"
   # shellcheck disable=SC2086 # extra holds separate Gradle arguments
   timeout "${FCB_MATRIX_TIMEOUT:-1800}" ./gradlew ":$loader:runTestClient" "-Pviewer=$viewer" $extra -q < /dev/null > "$out/$name.txt" 2>&1
+  if [ $? = 124 ]; then
+    say "$name: TIMEOUT after ${FCB_MATRIX_TIMEOUT:-1800} s, stopping the game"
+    stop_game
+  fi
   if [ -f "$dir/fcb-devtest.log" ]; then
     cp "$dir/fcb-devtest.log" "$out/$name.log"
     result=$(tail -1 "$out/$name.log")
