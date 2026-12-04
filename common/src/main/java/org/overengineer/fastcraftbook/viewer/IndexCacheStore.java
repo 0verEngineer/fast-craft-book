@@ -105,11 +105,17 @@ public final class IndexCacheStore {
 
     /** Ingredients (items by name and counts, tags already resolved) and result of a recipe. Never throws. */
     public static long contentHash(Recipe<?> recipe, HolderLookup.Provider registries, ItemNameHashes items) {
+        return contentHash(recipe, registries, items, null);
+    }
+
+    /** As above; slow ingredient lookups go through {@code memo} (shared with the extraction of the same build). */
+    public static long contentHash(Recipe<?> recipe, HolderLookup.Provider registries, ItemNameHashes items,
+                                   @Nullable IngredientMemo memo) {
         long h = 0;
         try {
-            for (Ingredient ing : RecipeInputs.ingredients(recipe)) {
+            for (Ingredient ing : memo == null ? RecipeInputs.ingredients(recipe) : memo.ingredients(recipe)) {
                 long slot = 7;
-                for (int id : RecipeInputs.itemIds(ing)) {
+                for (int id : memo == null ? RecipeInputs.itemIds(ing) : memo.itemIds(ing)) {
                     slot += CategoryHashes.mix(items.of(id) * 64 + 1);
                 }
                 h = h * 31 + slot;
@@ -118,6 +124,9 @@ public final class IndexCacheStore {
             h = h * 31 + items.of(result.getItem()) * 128 + result.getCount();
         } catch (RuntimeException | LinkageError e) {
             h = h * 31 + 1; // a recipe that throws here is skipped or read another way; its name still counts
+            if (memo != null) {
+                memo.hashFailed(recipe.getClass().getName() + " (" + e + ")");
+            }
         }
         return h;
     }

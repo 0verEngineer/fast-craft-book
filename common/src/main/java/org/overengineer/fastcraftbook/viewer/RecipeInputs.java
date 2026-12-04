@@ -31,6 +31,8 @@ public final class RecipeInputs {
     private final ContextMap displayContext;
 
     private final RegistryAccess registryAccess;
+    /** Slow {@code Ingredient.getItems()} results, shared with the content hash of the same build. */
+    public final IngredientMemo memo = new IngredientMemo();
 
     public RecipeInputs(RegistryAccess registryAccess) {
         this.registryAccess = registryAccess;
@@ -96,14 +98,14 @@ public final class RecipeInputs {
     }
 
     public @Nullable RecipeInput fromVanilla(Recipe<?> recipe, int catId, String key, Object handle, boolean fits2, boolean fits3) {
-        List<Ingredient> ingredients = ingredients(recipe);
+        List<Ingredient> ingredients = memo.ingredients(recipe);
         List<int[]> slots = new ArrayList<>(ingredients.size());
         List<Boolean> always = new ArrayList<>(ingredients.size());
         for (Ingredient ingredient : ingredients) {
             if (ingredient.isEmpty()) {
                 continue; // blank position in a shaped recipe
             }
-            int[] ids = itemIds(ingredient);
+            int[] ids = memo.itemIds(ingredient).clone();
             slots.add(ids);
             always.add(org.overengineer.fastcraftbook.platform.Platform.get().isCustomIngredient(ingredient) || ids.length == 0);
         }
