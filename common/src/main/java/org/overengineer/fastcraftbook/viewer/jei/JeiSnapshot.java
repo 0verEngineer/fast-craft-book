@@ -1,14 +1,16 @@
 package org.overengineer.fastcraftbook.viewer.jei;
 
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
-import org.overengineer.fastcraftbook.index.CategoryHashes;
+import org.overengineer.fastcraftbook.index.CategoryHashing;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.viewer.ExtractionLoop;
 import org.overengineer.fastcraftbook.viewer.ExtractionStats;
 import org.overengineer.fastcraftbook.viewer.ItemNameHashes;
 import org.overengineer.fastcraftbook.viewer.IndexCacheStore;
+import org.overengineer.fastcraftbook.viewer.IngredientMemo;
 import org.overengineer.fastcraftbook.viewer.ItemVariants;
 import org.overengineer.fastcraftbook.viewer.RecipeSnapshot;
 
@@ -33,29 +35,45 @@ final class JeiSnapshot implements RecipeSnapshot {
     }
 
     @Override
-    public CategoryHashes hashCategories(ItemNameHashes items) {
-        CategoryHashes.Builder b = new CategoryHashes.Builder();
-        for (JeiRecipeExtractor.CategoryRecipes cr : categories) {
-            List<?> recipes = cr.recipes();
-            b.begin(cr.category().getRecipeType().getUid().toString(), recipes.size());
-            for (int pos = 0; pos < recipes.size(); pos++) {
-                Object recipe = recipes.get(pos);
-                String key = JeiRecipeExtractor.key(cr.category(), recipe);
-                long element;
-                if (key != null) {
-                    element = CategoryHashes.hash(key);
-                    if (recipe instanceof RecipeHolder<?> holder) {
-                        element = element * 31 + IndexCacheStore.contentHash(holder.value(), registries, items);
-                    }
-                } else {
-                    // unnamed recipes are identified by position and class only
-                    element = CategoryHashes.hash("#" + pos + ":" + recipe.getClass().getName());
-                }
-                b.recipe(pos, key, element);
+    public CategoryHashing.@Nullable Result hashCategories(ItemNameHashes items, CategoryHashing.Options options) {
+        IngredientMemo memo = extractor.memo();
+        return CategoryHashing.compute(new CategoryHashing.Source<Recipe<?>>() {
+            @Override
+            public int categories() {
+                return categories.size();
             }
-            b.end();
-        }
-        return b.build();
+
+            @Override
+            public String uid(int c) {
+                return categories.get(c).category().getRecipeType().getUid().toString();
+            }
+
+            @Override
+            public int count(int c) {
+                return categories.get(c).recipes().size();
+            }
+
+            @Override
+            public @Nullable String key(int c, int pos) {
+                JeiRecipeExtractor.CategoryRecipes cr = categories.get(c);
+                return JeiRecipeExtractor.key(cr.category(), cr.recipes().get(pos));
+            }
+
+            @Override
+            public @Nullable Recipe<?> content(int c, int pos) {
+                return categories.get(c).recipes().get(pos) instanceof RecipeHolder<?> holder ? holder.value() : null;
+            }
+
+            @Override
+            public String unnamed(int c, int pos) {
+                return categories.get(c).recipes().get(pos).getClass().getName();
+            }
+        }, recipe -> IndexCacheStore.contentHash(recipe, registries, items, memo), options);
+    }
+
+    @Override
+    public void finish() {
+        extractor.memo().clear();
     }
 
     @Override

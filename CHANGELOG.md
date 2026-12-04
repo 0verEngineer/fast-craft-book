@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.2.14-beta.1] - 2026-12-05
+
+### Loading times of the recipe index
+
+- The first build of the index took 9.4 s in ATM10 (287k recipes) and loading it from the disk cache 3.3 s, almost
+  all of it in the content hash that the cache compares per category: one mod's 107 crafting recipes (its
+  `getIngredients()` builds new ingredients with thousands of stacks on every call, ~20 ms each) cost 2.3 s there
+  and the same again while the index was read. Three changes:
+  - The content hash now runs on up to four daemon worker threads (`min(4, cores - 1)`), joined before the build goes
+    on and cancelled with it; the keys, the lookups into the viewers and the recipes of the categories in the option
+    `mainThreadCategories` stay on the index thread. The hash is the same as before for the same input, whatever the
+    number of threads (the cache files of 0.2.13 stay valid).
+  - Per build, the slow ingredient lookups (a first call of at least 1 ms) are remembered by recipe and ingredient
+    and shared between the hash and the reading of the recipes; the memory is dropped when the build is over. The
+    second pass no longer pays for them.
+  - Also without a cache file the hashes are now computed before the index is built (they are needed for the file
+    anyway), which is what lets the reading find the remembered lookups.
+  Measured in ATM10 (copy of the pack instance, `-Dfastcraftbook.diag=true`): first build `idx.build` 9.3 s to 4.5 s,
+  cache load `idx.cacheload` 3.3 s to 1.8 s (the key from 2.7 s to 1.1 s). The log shows the thread count in the
+  DEBUG line `index key parts`; a recipe whose content throws while it is hashed is counted there (the build still
+  reports it once as a recipe that could not be read).
+
 ## [0.2.13-beta.1] - 2026-12-04
 
 ### Robustness of the book
