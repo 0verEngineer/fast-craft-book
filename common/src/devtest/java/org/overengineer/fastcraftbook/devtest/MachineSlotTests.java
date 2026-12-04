@@ -45,7 +45,7 @@ final class MachineSlotTests {
             BookPanel p = Scenarios.panel();
             p.debugSearch("stone");
         });
-        s.sleep(3);
+        s.step("machine slots: stone listed", 60, mc -> find(Scenarios.panel(), Items.STONE) >= 0);
         s.run("machine slots: transfer the only cobblestone", mc -> {
             BookPanel p = Scenarios.panel();
             stone[0] = find(p, Items.STONE);
@@ -55,7 +55,7 @@ final class MachineSlotTests {
                 DevTest.click(mc, c[0], c[1], DevTest.LEFT);
             }
         });
-        s.sleep(15);
+        s.step("machine slots: the cobblestone is in the input slot", 60, mc -> mc.player.containerMenu.getSlot(0).getItem().is(Items.COBBLESTONE));
         s.run("machine slots: input slot counts", mc -> {
             BookPanel p = Scenarios.panel();
             AbstractContainerMenu menu = mc.player.containerMenu;
@@ -71,7 +71,8 @@ final class MachineSlotTests {
                 }
             });
         });
-        s.sleep(10);
+        s.step("machine slots: the output arrived", 60, mc -> mc.player.containerMenu.getSlot(2).getItem().is(Items.STONE)
+                && find(Scenarios.panel(), Items.SMOOTH_STONE) >= 0);
         s.run("machine slots: output slot counts", mc -> {
             BookPanel p = Scenarios.panel();
             smooth[0] = find(p, Items.SMOOTH_STONE);
@@ -84,7 +85,8 @@ final class MachineSlotTests {
                 DevTest.click(mc, c[0], c[1], DevTest.LEFT);
             }
         });
-        s.sleep(30);
+        s.waitUpTo("machine slots: the chain is done", 100, mc -> mc.player.containerMenu.getSlot(0).getItem().is(Items.STONE)
+                && !mc.player.containerMenu.getSlot(2).hasItem());
         s.run("machine slots: output moved, then transferred", mc -> {
             AbstractContainerMenu menu = mc.player.containerMenu;
             s.log("machine slots: input=" + menu.getSlot(0).getItem() + " output=" + menu.getSlot(2).getItem()

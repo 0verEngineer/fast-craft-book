@@ -29,7 +29,7 @@ final class Scenarios {
     }
 
     /** The values of -PdevtestScenario: anything else is a typo and fails instead of running the default. */
-    private static final java.util.List<String> NAMES = java.util.List.of("default", "fps", "robust", "language");
+    private static final java.util.List<String> NAMES = java.util.List.of("default", "fps", "robust", "language", "input");
 
     static Scenario create(String name) {
         if (!NAMES.contains(name)) {
@@ -65,6 +65,11 @@ final class Scenarios {
         }
         if (name.equals("language")) { // -PdevtestScenario=language: only the language switch checks
             LanguageTests.add(s);
+            return s;
+        }
+        if (name.equals("input")) { // -PdevtestScenario=input: only the M28 input checks at the crafting table
+            phase0(s);
+            InputTests.scenario(s);
             return s;
         }
         if (name.equals("robust")) { // -PdevtestScenario=robust: only the M25 checks at the crafting table
@@ -157,11 +162,12 @@ final class Scenarios {
                 cmd(mc, "give @p minecraft:" + it);
             }
         });
-        s.sleep(10);
+        s.step("realistic inventory arrived", 100, mc -> BookRuntime.state() != null && countInInventory(mc, id(Items.POTION)) >= 1
+                && BookRuntime.state().count(id(Items.POTION)) >= 1);
         s.run("V3 realistic", mc -> DevTest.logCandidates(s, "V3 realistic inventory"));
         s.run("V3 cascade timing", mc -> DevTest.measureCascade(s, mc));
         s.run("delta", mc -> cmd(mc, "give @p minecraft:blaze_rod 1"));
-        s.sleep(5);
+        s.step("delta counted", 60, mc -> BookRuntime.state() != null && BookRuntime.state().count(id(Items.BLAZE_ROD)) == 1);
         s.run("V3 delta", mc -> {
             CraftabilityState st = BookRuntime.state();
             s.check(st != null && st.count(id(Items.BLAZE_ROD)) == 1, "watcher picked up delta");
@@ -179,7 +185,9 @@ final class Scenarios {
             s.check(p.debugIsActive(), "side panel active next to crafting table");
             s.check(categories(p).contains("minecraft:crafting"), "crafting table shows crafting category");
             s.check(!categories(p).contains("minecraft:smelting"), "crafting table shows no smelting");
-            s.check(p.debugEntryCraftable(0), "first entry is craftable");
+            int craftableFront = 0;
+            while (craftableFront < 5 && p.debugEntryCraftable(craftableFront)) craftableFront++;
+            s.check(craftableFront == 5, "the first five entries are craftable (" + craftableFront + ")");
             s.log("crafting list size=" + p.debugListSize());
             s.screenshot(mc, "crafting");
         });
@@ -205,20 +213,29 @@ final class Scenarios {
         s.sleep(3);
         s.run("craftable only off", mc -> s.check(panel().debugListSize() == fullSize[0], "switch off restores the full list"));
         int[] shown = new int[20];
+        int[] craftableBefore = {0};
         s.run("new item types", mc -> {
             BookPanel p = panel();
             for (int i = 0; i < shown.length; i++) shown[i] = p.debugEntryRecipe(i);
+            craftableBefore[0] = craftableAmongFirst(p, 200);
             // the inventory has only two free slots
             cmd(mc, "give @p minecraft:bamboo 32");
             cmd(mc, "give @p minecraft:iron_nugget 9");
         });
-        s.sleep(10);
+        // the items arrived, and the book lists what they make craftable (scaffolding, bamboo blocks, an iron ingot)
+        s.step("new item types counted", 100, mc -> {
+            CraftabilityState st = BookRuntime.state();
+            return st != null && st.count(id(Items.BAMBOO)) == 32 && st.count(id(Items.IRON_NUGGET)) == 9
+                    && craftableAmongFirst(panel(), 200) > craftableBefore[0];
+        });
         s.run("craftable order stays", mc -> {
             BookPanel p = panel();
             int same = 0;
             for (int i = 0; i < shown.length; i++) if (p.debugEntryRecipe(i) == shown[i]) same++;
             s.check(same == shown.length, "entries shown before keep their positions when new items make more craftable ("
                     + same + "/" + shown.length + ", list " + fullSize[0] + " -> " + p.debugListSize() + ")");
+            s.check(craftableAmongFirst(p, 200) > craftableBefore[0], "and newly craftable entries stand behind them ("
+                    + craftableBefore[0] + " -> " + craftableAmongFirst(p, 200) + " craftable among the first 200)");
             cmd(mc, "clear @p minecraft:bamboo");
             cmd(mc, "clear @p minecraft:iron_nugget");
         });
@@ -231,7 +248,11 @@ final class Scenarios {
             int[] c = p.debugCellCenter(0);
             DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
-        s.sleep(10);
+        s.waitUpTo("transfer done", 60, mc -> {
+            AbstractContainerMenu menu = mc.player.containerMenu;
+            for (int i = 1; i <= 9; i++) if (menu.getSlot(i).hasItem()) return true;
+            return false;
+        });
         s.run("transfer filled grid", mc -> {
             AbstractContainerMenu menu = mc.player.containerMenu;
             boolean any = false;
@@ -258,7 +279,8 @@ final class Scenarios {
             int[] c = p.debugCellCenter(0);
             DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
-        s.sleep(20);
+        s.waitUpTo("instant craft done", 80, mc -> countInInventory(mc, BookRuntime.index().recipeResultItem[clicked[0]]) > before[0]
+                && !mc.player.containerMenu.getSlot(0).hasItem());
         s.run("instant craft result", mc -> {
             int after = countInInventory(mc, BookRuntime.index().recipeResultItem[clicked[0]]);
             s.log("instant craft: result count " + before[0] + " -> " + after + " recipe=" + clicked[0] + " '"
@@ -304,9 +326,19 @@ final class Scenarios {
         FavoriteTests.add(s);
         SwitchTests.add(s);
         RobustnessTests.add(s);
-        s.run("fullscreen", mc -> panel().debugSetFullscreen(true));
+        InputTests.add(s);
+        int[] fullscreenFrom = {0};
+        s.run("fullscreen", mc -> {
+            fullscreenFrom[0] = panel().debugPanelWidth();
+            panel().debugSetFullscreen(true);
+        });
         s.sleep(5);
-        s.run("fullscreen shot", mc -> s.screenshot(mc, "crafting-fullscreen"));
+        s.run("fullscreen shot", mc -> {
+            BookPanel p = panel();
+            s.check(p.isFullscreenForTest() && p.debugPanelWidth() > fullscreenFrom[0] && p.debugCellCenter(0) != null,
+                    "fullscreen: the book is wider than the side panel (" + fullscreenFrom[0] + " -> " + p.debugPanelWidth() + ")");
+            s.screenshot(mc, "crafting-fullscreen");
+        });
         s.run("fullscreen click", mc -> {
             BookPanel p = panel();
             int[] c = p.debugCellCenter(0);
@@ -343,7 +375,8 @@ final class Scenarios {
             org.overengineer.fastcraftbook.ui.CreativeTabFilter.items(org.overengineer.fastcraftbook.ui.CreativeTabFilter.tabs().get(0)); // build tab contents (greyed tabs)
             p.debugSearch("anvil");
         });
-        s.step("list rebuilt after the search", 100, mc -> panel() != null && panel().debugListSize() >= 0);
+        s.step("list rebuilt after the search", 100, mc -> panel() != null && panel().debugSearchText().equals("anvil")
+                && !panel().debugSearchPending());
         s.sleep(2);
         s.run("empty 2x2 hint", mc -> {
             BookPanel p = panel();
@@ -397,12 +430,14 @@ final class Scenarios {
             Set<String> cats = categories(p);
             s.check(cats.contains("minecraft:smelting") && !cats.contains("minecraft:crafting"),
                     "furnace shows smelting, not crafting " + cats);
-            s.check(p.debugEntryCraftable(0), "something smeltable is listed first");
+            int smeltable = 0;
+            while (smeltable < 3 && p.debugEntryCraftable(smeltable)) smeltable++;
+            s.check(smeltable == 3, "something smeltable is listed first, three entries deep (" + smeltable + ")");
             s.screenshot(mc, "furnace");
             int[] c = p.debugCellCenter(0);
             DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
-        s.sleep(10);
+        s.waitUpTo("furnace transfer done", 60, mc -> mc.player.containerMenu.getSlot(0).hasItem());
         s.run("furnace transfer", mc -> {
             s.check(mc.player.containerMenu.getSlot(0).hasItem(), "furnace input slot filled by transfer");
             mc.player.closeContainer();
@@ -420,10 +455,11 @@ final class Scenarios {
             int[] c = p.debugCellCenter(0);
             DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
-        s.sleep(10);
+        s.waitUpTo("brewing transfer done", 60, mc -> mc.player.containerMenu.getSlot(3).hasItem()
+                && mc.player.containerMenu.getSlot(0).hasItem());
         s.run("brewing transfer", mc -> {
             AbstractContainerMenu m = mc.player.containerMenu;
-            s.check(m.getSlot(3).hasItem() || m.getSlot(0).hasItem(), "brewing stand slots filled by transfer");
+            s.check(m.getSlot(3).hasItem() && m.getSlot(0).hasItem(), "brewing stand: the ingredient slot and a bottle slot are filled by the transfer");
             mc.player.closeContainer();
         });
 
@@ -497,11 +533,16 @@ final class Scenarios {
             s.check(open[0] == 8, "hover popup stays open while the entry is hovered (" + open[0] + "/8 ticks)");
             if (pos[0] < 0) return;
             s.check(p.debugDisplayedRecipe(pos[0]) == shown[0], "craftable entry keeps showing the same alternative");
+            s.check(p.debugPopupOpenFor(pos[0]), "the alternatives popup is still open when the screenshot is taken");
             s.screenshot(mc, "crafting-alternatives-popup");
             int[] c = p.debugCellCenter(pos[0]);
             DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
-        s.sleep(10);
+        s.waitUpTo("stick transfer done", 60, mc -> {
+            AbstractContainerMenu menu = mc.player.containerMenu;
+            for (int i = 1; i <= 9; i++) if (menu.getSlot(i).hasItem()) return true;
+            return false;
+        });
         s.run("stick transfer", mc -> {
             AbstractContainerMenu menu = mc.player.containerMenu;
             boolean logs = false;
@@ -609,6 +650,15 @@ final class Scenarios {
             DevTest.click(mc, c[0] + 40, c[1] + 60, DevTest.LEFT); // somewhere in the book, away from the field
         });
         s.sleep(3);
+    }
+
+    /** Number of craftable entries among the first {@code n} of the list. */
+    static int craftableAmongFirst(BookPanel p, int n) {
+        int count = 0;
+        for (int i = 0; i < Math.min(n, p.debugListSize()); i++) {
+            if (p.debugEntryCraftable(i)) count++;
+        }
+        return count;
     }
 
     static BookPanel panel() {
