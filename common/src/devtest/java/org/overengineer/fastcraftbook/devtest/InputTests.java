@@ -58,6 +58,13 @@ final class InputTests {
         hostSlotKeys(s);
         headerButtons(s);
         viewerKeys(s);
+        // the shift click left a filled grid: close and open the table again, the next checks start with an empty one
+        s.run("input: close the table", mc -> mc.player.closeContainer());
+        s.step("input: table closed", 40, mc -> mc.screen == null);
+        s.run("input: reopen the table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
+        s.step("input: crafting screen again", 100, mc -> mc.screen instanceof CraftingScreen && panel() != null
+                && panel().debugListSize() > 0);
+        s.sleep(5);
     }
 
     // ---- the wheel and the pager's arrows
