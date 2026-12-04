@@ -166,4 +166,4 @@ tasks.named('jar', Jar).configure {
 }
 
 rootProject.ext.verifyReleaseJar(project, 'META-INF/mods.toml')
-rootProject.ext.devtestWatchdog(project, 'run-test')
+rootProject.ext.devtestWatchdog(project)
