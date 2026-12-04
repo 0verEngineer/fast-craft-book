@@ -7,12 +7,13 @@ import dev.emi.emi.api.recipe.EmiRecipeManager;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.Nullable;
-import org.overengineer.fastcraftbook.index.CategoryHashes;
+import org.overengineer.fastcraftbook.index.CategoryHashing;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.viewer.ExtractionLoop;
 import org.overengineer.fastcraftbook.viewer.ExtractionStats;
 import org.overengineer.fastcraftbook.viewer.ItemNameHashes;
 import org.overengineer.fastcraftbook.viewer.IndexCacheStore;
+import org.overengineer.fastcraftbook.viewer.IngredientMemo;
 import org.overengineer.fastcraftbook.viewer.ItemVariants;
 import org.overengineer.fastcraftbook.viewer.RecipeSnapshot;
 
@@ -51,33 +52,46 @@ final class EmiSnapshot implements RecipeSnapshot {
     }
 
     @Override
-    public CategoryHashes hashCategories(ItemNameHashes items) {
-        CategoryHashes.Builder b = new CategoryHashes.Builder();
-        for (EmiRecipeExtractor.CategoryRecipes cr : categories) {
-            b.begin(cr.category().getId().toString(), cr.recipes().size());
-            for (int pos = 0; pos < cr.recipes().size(); pos++) {
-                EmiRecipe recipe = cr.recipes().get(pos);
-                String key = EmiRecipeExtractor.key(cr.category(), recipe);
-                long element;
-                if (key != null) {
-                    element = CategoryHashes.hash(key);
-                    Recipe<?> backing = null;
-                    try {
-                        backing = recipe.getBackingRecipe();
-                    } catch (RuntimeException | LinkageError ignored) {
-                        // no vanilla object
-                    }
-                    if (backing != null) {
-                        element = element * 31 + IndexCacheStore.contentHash(backing, registries, items, extractor.memo());
-                    }
-                } else {
-                    element = CategoryHashes.hash("#" + pos + ":" + recipe.getClass().getName());
-                }
-                b.recipe(pos, key, element);
+    public CategoryHashing.@Nullable Result hashCategories(ItemNameHashes items, CategoryHashing.Options options) {
+        IngredientMemo memo = extractor.memo();
+        return CategoryHashing.compute(new CategoryHashing.Source<Recipe<?>>() {
+            @Override
+            public int categories() {
+                return categories.size();
             }
-            b.end();
-        }
-        return b.build();
+
+            @Override
+            public String uid(int c) {
+                return categories.get(c).category().getId().toString();
+            }
+
+            @Override
+            public int count(int c) {
+                return categories.get(c).recipes().size();
+            }
+
+            @Override
+            public @Nullable String key(int c, int pos) {
+                EmiRecipeExtractor.CategoryRecipes cr = categories.get(c);
+                return EmiRecipeExtractor.key(cr.category(), cr.recipes().get(pos));
+            }
+
+            @Override
+            public @Nullable Recipe<?> content(int c, int pos) {
+                Recipe<?> backing = null;
+                try {
+                    backing = categories.get(c).recipes().get(pos).getBackingRecipe();
+                } catch (RuntimeException | LinkageError ignored) {
+                    // no vanilla object
+                }
+                return backing;
+            }
+
+            @Override
+            public String unnamed(int c, int pos) {
+                return categories.get(c).recipes().get(pos).getClass().getName();
+            }
+        }, recipe -> IndexCacheStore.contentHash(recipe, registries, items, memo), options);
     }
 
     @Override

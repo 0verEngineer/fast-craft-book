@@ -158,8 +158,13 @@ public final class CategoryHashes {
         }
 
         public void end() {
+            end(System.nanoTime() - started);
+        }
+
+        /** Ends the category with the time it took (when the caller measured it itself). */
+        public void end(long tookNanos) {
             sums.add(new long[]{sumA, sumB});
-            nanos.add(System.nanoTime() - started);
+            nanos.add(tookNanos);
         }
 
         public CategoryHashes build() {
