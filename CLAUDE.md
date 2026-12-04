@@ -26,7 +26,13 @@ branch (no merge into master). The rest of this file describes master; on this b
   settings screen on either loader; the gear opens the book's own `ui/BookSettingsScreen` (a
   button that opens the config file, "Recipe data: Regenerate"), also registered for Forge's mod list.
 - Storage: Refined Storage 1.12 (`forge/compat/RefinedStorageStock`) reads the grid screen's view
-  (`GridScreen.getView().getAllStacks()`), not the menu. On Fabric only AE2 exists.
+  (`GridScreen.getView().getAllStacks()`), not the menu. On Fabric only AE2 exists. The adapters live in
+  `forge/compat` (AE2, Mekanism QIO, Refined Storage 1.12, Sophisticated) and `fabric/compat` (AE2);
+  `common/compat` holds only `StorageNetworks` and `NetworkStock`. There is no Traveler's Backpack here
+  (its 1.20.1 versions have a built-in crafting grid, `modGaps` in `gradle/dev-mods.json`).
+- `-Pneoforge4710` runs the dev runtime on NeoForge 1.20.1 (47.1, a fork of Forge 47 that loads Forge mods)
+  instead of Forge (`forge/build.gradle`); the commands are `:forge:runClient` and `:forge:runTestClient`
+  where this file says `:neoforge:`.
 - Test data recipes are in `data/*/recipes/` (plural) with `"item"` in results; JEI 15 calls the
   smelting category `minecraft:furnace`.
 
@@ -43,7 +49,8 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
 ## Invariants that must not break
 
 - **Client only.** `@Mod(dist = Dist.CLIENT)`, `displayTest="IGNORE_ALL_VERSION"`. Nothing may
-  require the mod on the server.
+  require the mod on the server. (NeoForge's loader never reads `displayTest`, checked in FML 4.0.45,
+  10.0.36, 11.0.16 and 12.0.16; the line is harmless and stays as documentation. Forge 1.20.1 reads it.)
 - **No mixins.** Everything goes through loader events (NeoForge `ScreenEvent.*`, Fabric API
   screen events, ticks, network events). The host screen is never moved or modified. One accepted
   exception (decided 2026-11-16): on Fabric, `CharForwarder` adds an invisible zero-size widget to
@@ -56,7 +63,14 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
   builds are O(station recipes) with one bitmap test each and run only on item-type changes;
   exact checks are lazy (visible page only).
 - **Quiet logs.** `latest.log` gets one info line per index build or cache load, plus warnings
-  (`Diagnostics.warn`, which also keeps the last 20 for the diagnostics report). Everything else
+  (`Diagnostics.warn`, which also keeps the last 20 for the diagnostics report). These INFO lines
+  exist besides the index line, all rare and each worth being there: "Recipe data regenerated on request"
+  (the user pressed the button), "Debug log: <path>" (once per session, only when the debug log is on, path
+  relative to the game directory), the note about categories moved to the client thread (after a build that
+  had some), and the whole report of `/fastcraftbook diag` (asked for). Do not add more. Paths in warnings
+  and info lines go through `Diagnostics.path` (relative to the game directory), and the remembered warnings
+  of the report are scrubbed of the game and home directory: the report is pasted into public issues.
+  Everything else
   goes through the `logLevel` option (NORMAL/DEBUG/TRACE, effective immediately;
   `-Dfastcraftbook.diag=true` forces at least DEBUG) and only into
   `logs/fastcraftbook-debug.log` (`DebugLog`), never into `latest.log`. DEBUG: aggregated lines
@@ -89,7 +103,9 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
 ## Performance targets (from the original brief)
 
 Measured in the real pack with `-Dfastcraftbook.diag=true` (or `logLevel = DEBUG`); the timing
-lines are in `logs/fastcraftbook-debug.log`:
+lines are in `logs/fastcraftbook-debug.log`. `idx.build`, `idx.cacheload` and `idx.memory` are in the
+index line of `latest.log`; `casc.full` is logged only by the unit benchmark (`CraftabilityStateTest`) and
+the test client (`V3` and the storage `perf:` lines), not in a real pack:
 
 | field | target | | field | target |
 |---|---|---|---|---|
@@ -134,7 +150,7 @@ tests"): a fresh clone runs the whole matrix without anything copied by hand. Ke
 - The matrix of a branch is `tools/test-matrix.txt`; add a combination there when a new runtime
   setup (viewer, storage, flag) is supported.
 
-Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
+Release jars: `build/libs/fast-craft-book-<loader>-<mc>-<mod_version>.jar` (here `fast-craft-book-forge-1.20.1-<mod_version>.jar` and `fast-craft-book-fabric-1.20.1-<mod_version>.jar`).
 
 **Do not call a UI or behaviour change done before `runTestClient` ends with `RESULT OK`.**
 
@@ -167,8 +183,8 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
   entrypoints in `fabric.mod.json` (`jei_mod_plugin`, `emi`, `rei_client` -> common classes). No
   event for typed characters: `CharForwarder`, an invisible zero-size child widget of container
   screens, receives them while focused (a click into the book focuses it); it is the one place the
-  host screen gets something added. No drag event: the host sees drags after a press the book
-  consumed, harmless. `loom.ignoreDependencyLoomVersionValidation` in `fabric/gradle.properties`:
+  host screen gets something added. No drag event on this version: the host sees drags after a press the
+  book consumed, harmless. `loom.ignoreDependencyLoomVersionValidation` in `fabric/gradle.properties`:
   JEI's Fabric jars are built with a newer Fabric Loom than Architectury Loom's base.
   `fabric.mod.json` gets `breaks` for too old viewers from `jei_range` / `emi_range` / `rei_range` (the same
   properties as the NeoForge descriptor, `fabric/build.gradle`) and asks for `forgeconfigapiport_min`, the
@@ -188,7 +204,8 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
   `diag:` line, `RESULT OK` or `RESULT n FAILURE(S)`), screenshots in `run-test/screenshots/`.
   Look at the screenshots for visual changes; the log alone does not show rendering bugs.
 - **It must not disturb the person at the computer** (`BackgroundWindow.java`): the window moves
-  to a secondary monitor, or is minimized without one (`-PdevtestWindow=minimize|keep`), never
+  to a secondary monitor, or is parked off the desktop without one (not minimized: a minimized window has
+  size 0 and the scenario's hover cannot work; `-PdevtestWindow=minimize|keep` picks the other modes), never
   grabs the mouse, and keeps running unfocused. Keep it that way when touching it. It also sets
   the master volume to 0 and GUI scale 2 (`DevTest.testOptions`), so more of the book is in the
   screenshots.
@@ -197,6 +214,10 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
   check NORMAL, and switches it on again. The copy diagnostics check swaps
   `DiagnosticsReport.clipboard` for a capture: never touch the real clipboard of the person at
   the computer.
+- `-PdevtestScenario=<name>` runs one part of the scenario (names below; a misspelled one fails). `-Pjfr=<file>`
+  records the run with Java Flight Recorder (for profiling, e.g. with `fps`). `./gradlew :neoforge:runClient` and
+  `:fabric:runClient` start a normal client with the dev mods in `run/` and `run-fabric/` (git-ignored). The
+  matrix script's per-run time limit is `FCB_MATRIX_TIMEOUT` (seconds, default 1800).
 - `-PdevtestScenario=robust` runs only the checks of `RobustnessTests` (host text field, search key modes, category
   row, click without an index) at the crafting table; `fps` only the frame time measurement; `language` only the
   language switch (`LanguageTests`: the index has the new language's names after the resource reload); `input` only
@@ -230,7 +251,7 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
   with server-side calls, fills it with one stack of every item (the barrel: until full), opens
   the terminal by a server-side right click, checks counting, transfer, instant craft (results of
   network terminals go only into the inventory) and that
-  the book follows a change in the network, and logs the performance with ~2,600 network item
+  the book follows a change in the network, and logs the performance with 1,600 to 2,600 network item
   types. `-PstorageOnly=<name>` runs one of them. AE2 and Refined Storage 1.12 bring their JEI
   support themselves (group `storage-jei` of `gradle/dev-mods.json` is empty here).
   Classes that import a storage mod must only be loaded when the mod is present. There is no scenario for
@@ -292,7 +313,9 @@ ids in `gradle.properties`). Their adapters (`Ae2Stock`, `RefinedStorageStock`,
   unless all of it fits): in a storage that is not a network into its own slots first
   (`resultStorageSlots`, Sophisticated: its "shift click into storage" setting decides the order,
   `resultsToStorageFirst`), then the player inventory; a network terminal's result never goes into
-  the network.
+  the network. It stops if a vanilla `ResultSlot` does not give the result out (`mayPickup`): the place clicks
+  would pick up stacks. Result slots of their own class (AE2's terminal) refuse vanilla pickups and handle the
+  click themselves, so they are not asked.
 
 ## Recipe viewers (`viewer/`)
 
@@ -385,7 +408,7 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
 - Z-order inside the panel: the side panel draws at +100 (`panelZ`, fullscreen +400), low enough
   that its content stays below other mods' tooltips (+400) and the item on the cursor (+232 +
   item); at +300 its icons showed through JEI's tooltips. Grid items reach about
-  +160 above that and their count text +200. The alternatives popup sits `POPUP_Z` (300) above
+  +160 above that, their count text and the markers +200 (up to about +210 in all). The alternatives popup sits `POPUP_Z` (300) above
   the panel and the tooltip above the popup. Overlays drawn on top of items need a higher z or
   `RenderType.guiOverlay()`.
 - Drawing cost: vanilla's `renderItem` flushes per item and nine-sliced sprites (the book
@@ -420,8 +443,10 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
 - Every user-visible change gets a CHANGELOG entry in the top version section, describing the
   problem and the fix. The top section must be `## [<mod_version>] - <date>`: `releaseNotes`
   and the release workflow use it.
-- CI (`.github/workflows/build.yml`): build, unit tests, jar check, CurseForge description test on
-  every push to a release branch and on pull requests (by hand: optionally one loader). The in-game test is not in CI (needs a GPU): run it locally.
+- CI (`.github/workflows/build.yml`): build, unit tests, jar check (`verifyReleaseJar`), `releaseNotes`, CurseForge
+  description test on every push to a release branch and on pull requests, except pushes that only change
+  `docs/images/gallery/**` (`paths-ignore`; by hand: optionally one loader). The in-game test is not in CI (needs a
+  GPU): run it locally.
 - Release: the step-by-step notes are in a local `RELEASING.md` (not committed, listed in
   `.git/info/exclude`; the public facts are here and in the header of `release.yml`). Published on
   GitHub and CurseForge only (no Modrinth). One tag per loader and Minecraft version,
@@ -455,6 +480,8 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
 
 - `tools/icon.py` draws the icon (pixel art, 32x32 scaled to 512x512) into
   `common/src/main/resources/fastcraftbook.png` (mod list logo, `logoFile`) and `docs/images/icon.png`.
+- `tools/sprites.py` draws the GUI sprites (switches, tabs, buttons) into
+  `common/src/main/resources/assets/fastcraftbook/textures/gui/sprites/`; run it with `python -I` after changing one.
 - `docs/images/gallery/` holds screenshots from the in-game test (`run-test/screenshots/`) for the
   project page; refresh them from a `runTestClient -Pstorage` run when the UI changes.
 

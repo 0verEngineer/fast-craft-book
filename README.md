@@ -26,10 +26,10 @@ The book stays fast no matter how many recipes a pack has. After the one-time in
 is effectively instant, also in packs with hundreds of thousands of recipes:
 
 - **One-time build, in the background.** In ATM10 (about 283,000 recipes in 650 JEI
-  categories) the recipe index is built once in about six seconds on a background thread while you
+  categories) the recipe index is built once in about nine seconds on a background thread while you
   play; the game never waits for it. It is cached on disk per recipe category, so later starts
-  load it in a fraction of a second and only read again the categories whose recipes changed
-  (everything when mods, tags or the language change).
+  load it in about three seconds (also in the background) and only read again the categories whose
+  recipes changed (everything when mods, tags or the language change).
 - **Opening the book costs milliseconds.** Opening a screen with the book, flipping pages and
   updating after an inventory change depend on the few dozen item types you carry, not on the
   number of recipes. With 283,000 recipes the book's own work to open is a few milliseconds
@@ -81,9 +81,9 @@ the same features and gets every fix; each one is built from its own branch.
 | Minecraft | Java | Loaders | Recipe viewers | Storage mods (NeoForge / Forge) | Storage mods (Fabric) | Branch |
 |---|---|---|---|---|---|---|
 | 1.20.1 | 17 | Forge 47, Fabric | JEI 15.20+, EMI 1.1.20+, REI 12 | AE2 15, Refined Storage 1.12, Mekanism QIO 10.4, Sophisticated Storage | AE2 15 | `1.20.1` |
-| 1.21.1 (main version, ATM10) | 21 | NeoForge 21.1, Fabric | JEI 19.52+, EMI 1.1.20+, REI 16 | AE2, Refined Storage 2, Mekanism QIO, Sophisticated Storage, Traveler's Backpack | Refined Storage 2, Traveler's Backpack | `master` |
+| 1.21.1 (main version, ATM10) | 21 | NeoForge 21.1.200+, Fabric | JEI 19.52+, EMI 1.1.20+, REI 16 | AE2, Refined Storage 2, Mekanism QIO, Sophisticated Storage, Traveler's Backpack | Refined Storage 2, Traveler's Backpack | `master` |
 | 1.21.11 | 21 | NeoForge 21.11, Fabric | JEI 27.36+, REI 21.11 | Sophisticated Storage, Traveler's Backpack | Traveler's Backpack | `1.21.11` |
-| 26.1.2 | 25 | NeoForge 26.1.2, Fabric | JEI 29.35+, REI 26.1 | AE2 26.1, Refined Storage 3.2, Sophisticated Storage, Traveler's Backpack | Refined Storage, Traveler's Backpack | `26.1.2` |
+| 26.1.2 | 25 | NeoForge 26.1.2, Fabric | JEI 29.35+, REI 26.1 | AE2 26.1 (beta), Refined Storage 3.2, Sophisticated Storage, Traveler's Backpack | Refined Storage, Traveler's Backpack | `26.1.2` |
 | 26.2 | 25 | NeoForge 26.2, Fabric | JEI 30.30+, REI 26.2 | AE2 26.2 (alpha), Sophisticated Storage, Traveler's Backpack | Traveler's Backpack | `26.2` |
 | 26.3 | 25 | NeoForge 26.3, Fabric | JEI 31+, REI 26.3 | AE2 26.3 (alpha), Sophisticated Storage, Traveler's Backpack | Traveler's Backpack | `26.3` |
 
@@ -186,13 +186,14 @@ All keys can be rebound in the controls menu. All options are in the mod's confi
 (Mods list or the gear in the panel header; on 1.20.1 in the config file), see
 `config/fastcraftbook-client.toml`.
 
-`/fastcraftbook set pagesound <sound id>` changes the page flip sound (`default` restores it).
+`/fastcraftbook set pagesound <sound id>` changes the page flip sound (`default` restores it),
+`/fastcraftbook get pagesound` shows the current one.
 `/fastcraftbook diag` shows the diagnostics report (see below).
 
 ## Update check
 
-Once per game start the mod asks GitHub's public release list (`api.github.com`, one request in the background, a
-few seconds timeout, no personal data: only a `FastCraftBook-UpdateCheck/<version>` User-Agent) whether there is a
+Once per game start the mod asks GitHub's public release list (`api.github.com`, in the background, one request for
+up to 100 releases and at most three pages, a few seconds timeout, no personal data: only a `FastCraftBook-UpdateCheck/<version>` User-Agent) whether there is a
 newer version **for the same Minecraft version and loader**. If there is, one chat message on entering a world
 names the new and the installed version, with links: **CurseForge** (once the project is there), **Direct** (the
 release's jar for your loader and Minecraft version) and **GitHub** (the release page). A beta is offered newer
@@ -202,7 +203,7 @@ with `checkForUpdates = false` (settings, or `config/fastcraftbook-client.toml`)
 
 ## Diagnostics and bug reports
 
-Normal operation writes exactly one line into `latest.log` when the recipe index is built or loaded, plus warnings
+Normal operation writes one line into `latest.log` when the recipe index is built or loaded, plus warnings
 about real problems:
 
 ```
@@ -210,9 +211,14 @@ Index built: recipes=... ingredients=... idx.build=...ms ... idx.memory=...MB pa
 Index loaded from cache: recipes=... cached=... read=... idx.cacheload=...ms ...
 ```
 
+A few more INFO lines exist, each rare and caused by something you did: `Recipe data regenerated on request`
+(the Regenerate button), `Debug log: logs/fastcraftbook-debug.log` (once per session, only when the debug log is on),
+a note about recipe categories that are read on the client thread (after an index build that needed it), and the
+report of `/fastcraftbook diag`. Paths in log lines are relative to the game directory.
+
 **Log level.** The option `logLevel` (settings, or `config/fastcraftbook-client.toml`) takes effect immediately:
 
-- `NORMAL` (default): only the lines above.
+- `NORMAL` (default): only the lines above, nothing more.
 - `DEBUG`: also aggregated timings every 30 seconds (average/maximum and count per field, see the table), which
   recipe viewer the book reads from and why, the station found for each type of screen (categories, transfer or
   not), why a clicked recipe was not transferred, why instant craft or intermediate crafting stopped, the storage
@@ -270,7 +276,7 @@ This is the `1.20.1` branch: Minecraft 1.20.1, Forge and Fabric (Java 17). The o
 ./gradlew :forge:runTestClient -Pstorage            # adds AE2, Refined Storage 1.12, Mekanism QIO and Sophisticated Storage
 ./gradlew :forge:runTestClient -Pstorage -PstorageOnly=qio   # only one of them (ae2, refinedstorage, qio, sophisticated)
 ./gradlew :fabric:runTestClient -Pstorage              # adds AE2 (the only one with a Fabric build)
-./gradlew :forge:runTestClient -Pviewer=emi         # with EMI instead of JEI (also rei, jei+emi, jei+rei, none)
+./gradlew :fabric:runTestClient -Pviewer=emi        # with EMI instead of JEI (Forge: rei, jei+rei, none; EMI's mixins do not apply in Forge's dev runtime)
 ./gradlew curseforgeDescription  # build/curseforge/description.md + .html from docs/description.md, links pinned to
                                  # the commit of -PdescriptionRef=<tag> (default: the current commit)
 ```
@@ -292,7 +298,7 @@ mod: the loader-neutral part in `common/src/devtest`, the loader glue in `forge/
 ### Running the tests
 
 Everything the tests need comes from the repository and official sources; after a `git clone`
-nothing has to be copied by hand. You need a JDK (17 or newer) to start Gradle (the build fetches the
+nothing has to be copied by hand. You need a JDK 21 or newer to start Gradle (the build fetches the
 Java toolchain it compiles with) and, for the in-game test, a desktop with a GPU (it does not run in CI).
 
 ```
@@ -308,8 +314,9 @@ tools/test-matrix.sh --no-build fabric       # only the Fabric combinations
   maven, and their size, SHA-1 and SHA-256. They are downloaded by Gradle on the first run that
   needs them (`verifyDevMods`, before `runClient` and `runTestClient`) and are never part of this
   repository, of CI artifacts or of the release. A file that does not match its hash stops the run.
-  After that first run `--offline` works. A plain `./gradlew build` downloads none of the storage
-  mods.
+  After that first run `--offline` works. A plain `./gradlew build` does not load the runtime set of the
+  dev runtime (the mods of `gradle/dev-mods.json`), but it does download the storage mods' APIs the adapters are
+  compiled against (compile-only, Modrinth Maven) and the ones the test client's source set needs.
 - Every run starts with a new test world (`run-test/saves/fcb-test`), without the mod's config and state files
   (`config/fastcraftbook-*`) and without the old `fcb-devtest.log`; `-PkeepWorld` keeps the world and the files of the
   previous run, e.g. to look into a failure. The task fails unless the log ends with `RESULT OK`; a run that hangs
@@ -317,6 +324,9 @@ tools/test-matrix.sh --no-build fabric       # only the Fabric combinations
   loaders' `runTestClient` tasks never run at the same time.
 - `tools/test-matrix.sh` writes `build/test-matrix/summary.txt` (PASS count and `RESULT` per
   combination) and the logs of every run; exit code 0 only when every run ended with `RESULT OK`.
+- More flags: `-PdevtestScenario=<name>` runs one part of the scenario (`robust`, `input`, `language`, `fps`), `-Pjfr=<file>`
+  records the run with Java Flight Recorder, `./gradlew :forge:runClient` and `:fabric:runClient` start a normal
+  client with the dev mods (`run/`, `run-fabric/`), `FCB_MATRIX_TIMEOUT=<seconds>` is the matrix script's limit per run.
 - Changing a version in `gradle.properties` of a mod in the dev runtime: run
   `python -I tools/devmods/update_manifest.py` to update the hashes (`--check` compares only).
 - Tests in a real modpack are not part of the suite; the tooling for them is in `tools/packtest/`.
@@ -328,9 +338,9 @@ The build uses Architectury Loom (Gradle only; no Architectury API at runtime):
 - `common/`: everything that does not depend on the loader, compiled against vanilla
   Minecraft in Mojang names. The headless engine tests live here.
 - `forge/`: the Forge mod (entry point, `ForgePlatform`, storage adapters for AE2, Refined Storage
-  1.12, Mekanism and Sophisticated, REI's Forge plugin class, `pack.mcmeta`) and the Forge glue of the
+  1.12, Mekanism QIO and Sophisticated, REI's Forge plugin class, `pack.mcmeta`) and the Forge glue of the
   in-game test.
-- `fabric/`: the Fabric mod (entry point, `FabricPlatform`, the access widener for the container
+- `fabric/`: the Fabric mod (entry point, `FabricPlatform`, the AE2 adapter, the access widener for the container
   position, the character forwarder for the search field) and the Fabric glue of the in-game test.
 - Each loader's jar contains common too.
 
@@ -340,7 +350,7 @@ Packages in `common/src/main/java/org/overengineer/fastcraftbook`:
 platform/  Platform: what common needs from the loader (mod list, paths, keys, config screen, ...)
 index/     immutable inverted index (CSR int arrays), builder, disk cache format   - headless
 state/     craftability state, inventory cascade, exact matcher                     - headless
-query/     book list (partition, groups, favorites), search, station resolution
+query/     book list (partition, groups, favorites), search, station resolution     - headless, except StationResolver
 viewer/    recipe viewer interface and selection, component variants, cache store
 viewer/jei/  JEI backend: recipe extraction, transfer handlers with our own context, lookups
 viewer/emi/  EMI backend; viewer/rei/  REI backend
@@ -348,10 +358,14 @@ transfer/  transfer through the viewer, click fallback (brewing stand, smithing 
            place-recipe fallback
 feature/   instant craft, ghost recipe, favorites, rotation lock, mod names, update message
 update/    update check: GitHub release list, tag filter, version order, beta rule      - headless
+search/    tooltip, tag and pinyin lookups for the search (client thread)
+compat/    storage network access (terminal item lists, slots); the adapters themselves are in forge/ and fabric/
+command/   the /fastcraftbook command
 ui/        overlay panel and the screen event glue
 ```
 
-`index/`, `state/` and `update/` do not import Minecraft classes and are tested without a game.
+`index/`, `state/`, `update/` and `query/` (except `StationResolver`) do not import Minecraft classes and are tested
+without a game.
 `common` imports no Forge classes except `ForgeConfigSpec`, which comes from Forge Config API
 Port at compile time (Forge provides it at runtime).
 

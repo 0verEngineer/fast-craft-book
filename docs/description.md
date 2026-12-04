@@ -16,8 +16,8 @@ The previous recipe books asked every recipe collection "can I craft this?" on e
 pack like ATM10 that took about 8 seconds each time. Fast Craft Book asks the other way round:
 which recipes are touched by the few dozen item types you carry?
 
-- **One-time index build in the background.** About six seconds for ~283,000 recipes, while you
-  play. It is cached on disk, so later starts load it in a fraction of a second.
+- **One-time index build in the background.** About nine seconds for ~283,000 recipes, while you
+  play. It is cached on disk, so later starts load it in about three seconds, also in the background.
 - **Opening the book costs milliseconds.** Opening, paging and updating after an inventory change
   depend on what you carry, not on how many recipes the pack has.
 - **Search as you type** with the syntax of your recipe viewer: names, `@mod` (name or id),
@@ -79,15 +79,17 @@ One file per Minecraft version and loader. Every version has the same features a
 | Minecraft | Loaders | Recipe viewers | Storage mods |
 |---|---|---|---|
 | 1.20.1 | Forge 47, Fabric | JEI 15.20+, EMI 1.1.20+, REI 12 | Forge: AE2, Refined Storage, Mekanism QIO, Sophisticated Storage; Fabric: AE2 |
-| 1.21.1 | NeoForge 21.1, Fabric | JEI 19.52+, EMI 1.1.20+, REI 16 | NeoForge: AE2, Refined Storage, Mekanism QIO, Sophisticated Storage, Traveler's Backpack; Fabric: Refined Storage, Traveler's Backpack |
+| 1.21.1 | NeoForge 21.1.200+, Fabric | JEI 19.52+, EMI 1.1.20+, REI 16 | NeoForge: AE2, Refined Storage, Mekanism QIO, Sophisticated Storage, Traveler's Backpack; Fabric: Refined Storage, Traveler's Backpack |
 | 1.21.11 | NeoForge 21.11, Fabric | JEI 27.36+, REI 21.11 | NeoForge: Sophisticated Storage, Traveler's Backpack; Fabric: Traveler's Backpack |
-| 26.1.2 | NeoForge 26.1.2, Fabric | JEI 29.35+, REI 26.1 | NeoForge: AE2, Refined Storage, Sophisticated Storage, Traveler's Backpack; Fabric: Refined Storage, Traveler's Backpack |
+| 26.1.2 | NeoForge 26.1.2, Fabric | JEI 29.35+, REI 26.1 | NeoForge: AE2 (beta), Refined Storage, Sophisticated Storage, Traveler's Backpack; Fabric: Refined Storage, Traveler's Backpack |
 | 26.2 | NeoForge 26.2, Fabric | JEI 30.30+, REI 26.2 | NeoForge: AE2 (alpha), Sophisticated Storage, Traveler's Backpack; Fabric: Traveler's Backpack |
 | 26.3 | NeoForge 26.3, Fabric | JEI 31+, REI 26.3 | NeoForge: AE2 (alpha), Sophisticated Storage, Traveler's Backpack; Fabric: Traveler's Backpack |
 
 - Fabric needs Fabric API and Forge Config API Port; Mod Menu shows the settings (from 1.21.1 on; on 1.20.1 the
   options are in the config file).
 - One recipe viewer is needed. EMI has builds only up to 1.21.1.
+- **1.20.1** has no Traveler's Backpack support (its 1.20.1 versions have their own crafting), and instant craft
+  does not put a result into the storage of a Sophisticated crafting upgrade there.
 - **Client only.** Nothing is needed on the server. From 1.21.2 on the client no longer receives the recipes, so on
   a server the book sees what your recipe viewer sees there (as in any modpack).
 - **Network:** once per game start the mod asks GitHub's public release list (`api.github.com`) for a newer version;
