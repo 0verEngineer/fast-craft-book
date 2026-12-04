@@ -121,6 +121,16 @@ else:
     }'''
 (dt / 'PackDump.java').write_text((here / 'PackDump.java').read_text(encoding='utf-8').replace('/*CONTENT_HASH*/', ch).replace('/*TIMINGS*/', tm), encoding='utf-8')
 
+# M27 analysis helpers (finer key split, stream codec hash, ItemVariants misses): 1.21.1 only, a stub elsewhere
+extra = here / 'PackDumpExtra-1.21.1.java'
+if copy.name.endswith('1.21.1') and extra.exists():
+    shutil.copy(extra, dt / 'PackDumpExtra.java')
+else:
+    stub = ['package org.overengineer.fastcraftbook.devtest;', '', 'final class PackDumpExtra {',
+            '    static String run(net.minecraft.client.Minecraft mc) {', '        return "";', '    }', '',
+            '    static String variantMisses() {', '        return "";', '    }', '}', '']
+    (dt / 'PackDumpExtra.java').write_text(chr(10).join(stub), encoding='utf-8')
+
 devtest = dt / 'DevTest.java'
 src = devtest.read_text(encoding='utf-8')
 old = 'scenario = Scenarios.create(SCENARIO);'

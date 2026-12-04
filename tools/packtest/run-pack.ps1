@@ -29,7 +29,7 @@ New-Item -ItemType File -Force "$pt\window-guard.stop" | Out-Null
 Start-Sleep -Seconds 2
 Stop-Process -Id $guard.Id -Force -ErrorAction SilentlyContinue
 
-Copy-Item -ErrorAction SilentlyContinue "$inst\minecraft\logs\latest.log", "$inst\minecraft\logs\debug.log", "$inst\minecraft\fcb-devtest.log", "$inst\launch-cmd.txt" $out
+Copy-Item -ErrorAction SilentlyContinue "$inst\minecraft\logs\latest.log", "$inst\minecraft\logs\debug.log", "$inst\minecraft\logs\fastcraftbook-debug.log", "$inst\minecraft\fcb-devtest.log", "$inst\launch-cmd.txt" $out
 Get-ChildItem -ErrorAction SilentlyContinue "$inst\minecraft\crash-reports" | Where-Object { $_.LastWriteTime -gt $start } | Copy-Item -Destination $out
 Get-ChildItem -ErrorAction SilentlyContinue "$inst\minecraft" -Filter 'fcb-pack-dump-*.txt' | Where-Object { $dumpsBefore -notcontains $_.Name } | Copy-Item -Destination $out
 if (Test-Path $shots) { Get-ChildItem $shots | Where-Object { $_.LastWriteTime -gt $start } | Copy-Item -Destination $out }

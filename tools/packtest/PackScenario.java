@@ -36,6 +36,7 @@ final class PackScenario {
             s.log("index ready " + (System.nanoTime() - joined) / 1_000_000_000L + " s after world join: recipes="
                     + idx.recipeCount + " categories=" + idx.categoryCount() + " viewer=" + BookRuntime.viewer().id());
             s.log("dump: " + PackDump.write(mc));
+            s.log(PackDumpExtra.variantMisses()); // N4
         });
         if (Boolean.getBoolean("fcbpack.dumpOnly")) {
             return s; // cache investigation: quit right after the dump
@@ -53,12 +54,74 @@ final class PackScenario {
         station(s, "crafting", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2), CraftingScreen.class, true);
         station(s, "inventory", mc -> mc.setScreen(new InventoryScreen(mc.player)), InventoryScreen.class, false);
         station(s, "furnace", mc -> DevTest.openBlock(mc, Blocks.FURNACE, 3), FurnaceScreen.class, false);
+        s.run("mi11 start", mc -> Diagnostics.drain());
         for (int i = 0; i < 5; i++) {
             reopen(s, "crafting#" + i, mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2), CraftingScreen.class);
             reopen(s, "inventory#" + i, mc -> mc.setScreen(new InventoryScreen(mc.player)), InventoryScreen.class);
         }
+        s.run("mi11 result", mc -> s.log("mi11 (10 alternating opens crafting/inventory): " + Diagnostics.drain()));
+        mi8(s, "mi8");
+        // a poor inventory: one of many item types, so most type-level candidates fail the exact check
+        s.run("mi8b inventory", mc -> {
+            DevTest.cmd(mc, "clear @p");
+            for (String it : ("oak_planks spruce_planks birch_planks stick cobblestone stone iron_ingot gold_ingot copper_ingot diamond "
+                    + "redstone coal string leather paper sugar wheat slime_ball glass sand gravel clay_ball brick quartz flint feather "
+                    + "gunpowder bone bone_meal ender_pearl blaze_rod nether_wart lapis_lazuli emerald obsidian iron_nugget gold_nugget "
+                    + "white_wool oak_log bamboo sugar_cane apple bread egg").split(" ")) {
+                DevTest.cmd(mc, "give @p minecraft:" + it + " 1");
+            }
+        });
+        s.sleep(20);
+        mi8(s, "mi8b");
         s.run("diag at end", mc -> s.log("pack test done " + (System.nanoTime() - joined) / 1_000_000_000L + " s after world join"));
         return s;
+    }
+
+    /** M27 Mi8: page and exact.page with a mid-game inventory, intermediates depth 2, crafting table. */
+    private static void mi8(Scenario s, String tag) {
+        s.run(tag + " open", mc -> {
+            Diagnostics.drain();
+            DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2);
+        });
+        s.step(tag + " wait", 20 * 60, mc -> ready(mc, CraftingScreen.class));
+        s.sleep(20);
+        s.run(tag + " first frames", mc -> {
+            BookPanel p = Scenarios.panel();
+            int via = 0, craftable = 0, n = Math.min(p.debugListSize(), p.debugPageSize());
+            for (int i = 0; i < n; i++) {
+                if (p.debugEntryViaIntermediates(i)) via++;
+                if (p.debugEntryCraftable(i)) craftable++;
+            }
+            s.log(tag + " crafting first frames: list=" + p.debugListSize() + " page=" + n + " craftable=" + craftable + " via=" + via
+                    + " :: " + Diagnostics.drain());
+        });
+        for (int pg = 1; pg <= 6; pg++) {
+            int page = pg;
+            s.run(tag + " page " + pg, mc -> Scenarios.panel().debugSetPage(page));
+            s.sleep(8);
+        }
+        s.run(tag + " paged", mc -> s.log(tag + " crafting paged 1..6: " + Diagnostics.drain()));
+        s.run(tag + " counts change", mc -> DevTest.cmd(mc, "give @p minecraft:oak_planks 1"));
+        s.sleep(15);
+        s.run(tag + " counts result", mc -> s.log(tag + " after a count change: " + Diagnostics.drain()));
+        s.run(tag + " types change", mc -> DevTest.cmd(mc, "give @p minecraft:amethyst_shard 1"));
+        s.sleep(15);
+        s.run(tag + " types result", mc -> s.log(tag + " after a type change: " + Diagnostics.drain()));
+        s.run(tag + " craftable only on", mc -> {
+            FastCraftBookConfig.set(FastCraftBookConfig.CRAFTABLE_ONLY_ENABLED, true);
+        });
+        s.sleep(15);
+        s.run(tag + " craftable only counts", mc -> {
+            Diagnostics.drain();
+            DevTest.cmd(mc, "give @p minecraft:oak_planks 1");
+        });
+        s.sleep(15);
+        s.run(tag + " craftable only result", mc -> s.log(tag + " craftable only, after a count change: list="
+                + Scenarios.panel().debugListSize() + " :: " + Diagnostics.drain()));
+        s.run(tag + " craftable only off", mc -> FastCraftBookConfig.set(FastCraftBookConfig.CRAFTABLE_ONLY_ENABLED, false));
+        s.sleep(10);
+        s.run(tag + " close", DevTest::closeContainer);
+        s.sleep(10);
     }
 
     private static boolean ready(Minecraft mc, Class<? extends Screen> type) {
