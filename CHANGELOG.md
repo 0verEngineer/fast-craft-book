@@ -36,7 +36,7 @@
   "any potion" and once as "a water bottle", so a recipe that needed both was offered as craftable via intermediates
   with a single bottle and the chain then stopped halfway. The planner now takes a variant stack out of both counts.
 - Instant craft stopped in AE2's crafting terminal. The check added in 0.2.11 (stop when the result slot does not give the
-  result out, which is what Traveler's Backpack's result slot does while its crafting tab is closed) asked every result
+  result out, because the clicks that put the result away would pick up other stacks instead) asked every result
   slot, but AE2's slot refuses vanilla pickups and crafts through its own click handling. The check now applies to
   vanilla result slots only and leaves result slots of a mod's own class to their screen.
 
@@ -100,7 +100,6 @@
 - Warnings and the `Debug log:` line showed absolute paths (`C:\Users\<name>\...`), and the diagnostics report, which is
   made for public bug reports, copies the last warnings. Paths in log lines are now relative to the game directory, and the
   report replaces the game directory and the home directory inside exception messages.
-- The diagnostics report lists the version of Traveler's Backpack.
 - The keys "Show recipe" and "Show usages" no longer say "in JEI" (they open whichever recipe viewer is active), and the tooltip
   of "Count storage network items" names Mekanism QIO next to AE2 and Refined Storage. English and German.
 
