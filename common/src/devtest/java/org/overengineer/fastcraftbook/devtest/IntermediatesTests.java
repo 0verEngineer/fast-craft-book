@@ -44,19 +44,19 @@ final class IntermediatesTests {
             mc.player.closeContainer();
             FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, true);
         });
-        s.sleep(5);
+        s.step(n + ": screen closed", 40, mc -> mc.screen == null);
         s.run(n + ": inventory", mc -> {
             cmd(mc, "clear @p");
             for (String g : give) {
                 cmd(mc, "give @p " + g);
             }
         });
-        s.sleep(10);
+        s.step(n + ": inventory arrived", 40, mc -> inventoryHas(mc, give));
         s.run(n + ": open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
         s.step(n + ": crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
                 && Scenarios.panel().debugListSize() > 0);
         s.run(n + ": search", mc -> Scenarios.panel().debugSearch(search));
-        s.sleep(5);
+        s.step(n + ": the target is listed", 60, mc -> find(Scenarios.panel(), targetId) >= 0);
         s.run(n + ": marked", mc -> {
             BookPanel p = Scenarios.panel();
             RecipeIndex idx = BookRuntime.index();
@@ -80,7 +80,10 @@ final class IntermediatesTests {
                 DevTest.click(mc, c[0], c[1], DevTest.LEFT);
             }
         });
-        s.sleep(80);
+        s.waitUpTo(n + ": the craft is done", 300, mc -> {
+            var inv = mc.player.getInventory();
+            return inv.countItem(Items.PHANTOM_MEMBRANE) == 0 && countItem(inv, targetId) > 0;
+        });
         s.run(n + ": result", mc -> {
             var inv = mc.player.getInventory();
             int made = 0;
@@ -97,6 +100,52 @@ final class IntermediatesTests {
         s.sleep(3);
     }
 
+    /** The position of an entry whose displayed recipe makes the item, among the first ten, or -1. */
+    private static int find(BookPanel p, int item) {
+        RecipeIndex idx = BookRuntime.index();
+        for (int i = 0; i < Math.min(p.debugListSize(), 10); i++) {
+            if (idx.recipeResultItem[p.debugDisplayedRecipe(i)] == item) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static int findTorch(BookPanel p) {
+        RecipeIndex idx = BookRuntime.index();
+        for (int i = 0; i < Math.min(p.debugListSize(), 10); i++) {
+            int r = p.debugDisplayedRecipe(i);
+            if (idx.recipeResultItem[r] == BuiltInRegistries.ITEM.getId(Items.TORCH)
+                    && idx.recipeKey[r] != null && idx.recipeKey[r].endsWith("|minecraft:torch")) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static int countItem(net.minecraft.world.entity.player.Inventory inv, int item) {
+        int made = 0;
+        for (var stack : inv.items) {
+            if (!stack.isEmpty() && BuiltInRegistries.ITEM.getId(stack.getItem()) == item) {
+                made += stack.getCount();
+            }
+        }
+        return made;
+    }
+
+    /** Whether the client's inventory holds everything of the {@code give} arguments ("minecraft:leather 4"). */
+    private static boolean inventoryHas(net.minecraft.client.Minecraft mc, String[] give) {
+        for (String g : give) {
+            String[] parts = g.split(" ");
+            int want = parts.length > 1 ? Integer.parseInt(parts[1]) : 1;
+            int id = BuiltInRegistries.ITEM.getId(BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(parts[0])));
+            if (countItem(mc.player.getInventory(), id) < want) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static void run(Scenario s, boolean instant) {
         String n = instant ? "intermediates (instant craft)" : "intermediates";
         int[] pos = {-1};
@@ -104,18 +153,19 @@ final class IntermediatesTests {
             mc.player.closeContainer();
             FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, instant);
         });
-        s.sleep(5);
+        s.step(n + ": screen closed", 40, mc -> mc.screen == null);
         s.run(n + ": inventory", mc -> {
             cmd(mc, "clear @p");
             cmd(mc, "give @p minecraft:oak_log 1");
             cmd(mc, "give @p minecraft:coal 1");
         });
-        s.sleep(10);
+        s.waitUpTo(n + ": inventory arrived", 40, mc -> mc.player.getInventory().countItem(Items.OAK_LOG) == 1
+                && mc.player.getInventory().countItem(Items.COAL) == 1);
         s.run(n + ": open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
         s.step(n + ": crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
                 && Scenarios.panel().debugListSize() > 0);
         s.run(n + ": search", mc -> Scenarios.panel().debugSearch("torch"));
-        s.sleep(5);
+        s.waitUpTo(n + ": torch listed", 30, mc -> findTorch(Scenarios.panel()) >= 0);
         s.run(n + ": torch marked", mc -> {
             BookPanel p = Scenarios.panel();
             RecipeIndex idx = BookRuntime.index();
@@ -138,7 +188,11 @@ final class IntermediatesTests {
                 DevTest.click(mc, c[0], c[1], DevTest.LEFT);
             }
         });
-        s.sleep(80);
+        s.waitUpTo(n + ": the craft is done", 200, mc -> {
+            var inv = mc.player.getInventory();
+            return instant ? inv.countItem(Items.TORCH) == 4 && inv.countItem(Items.OAK_LOG) == 0
+                    : inv.countItem(Items.STICK) == 3 && mc.player.containerMenu.getSlot(0).getItem().is(Items.TORCH);
+        });
         s.run(n + ": result", mc -> {
             AbstractContainerMenu menu = mc.player.containerMenu;
             var inv = mc.player.getInventory();
