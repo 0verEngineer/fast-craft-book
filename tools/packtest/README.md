@@ -26,9 +26,13 @@ contain `packtest`, the scripts refuse other folders and only touch processes st
   per category hashes, timings) for cache investigations.
 - `WindowMixin.java` (NeoForge), `WindowMixin-forge.java` (Forge 1.20.1), `fcbpack.mixins.json`: the
   game window is created hidden and unfocused and placed on the secondary monitor. A mixin only in
-  the driver, never in the mod.
+  the driver, never in the mod. 26.3 (SDL3 windows, no GLFW) gets `PackWindow-sdl.java` and `WindowMixin-sdl.java`:
+  the window can only be moved after the game created it, so it may show on the primary monitor for a moment (the
+  abort watch would stop the run); not yet run in a real pack.
 - `patch_copy.py <copy> neoforge|forge`: turns `src-<mc>` into a driver build (adds the files above, a
-  `packDriverJar` task, for Forge `remapPackDriverJar`). Never run it on a real worktree.
+  `packDriverJar` task, for Forge `remapPackDriverJar`; it picks the variants that fit the version: SDL window, `mc.gui.screen()`
+  from 26.2, the cache timing helpers only on 1.21.1). Never run it on a real worktree. All five port branches build the driver
+  (compile check of M28, no pack run).
 - `prepare_instance.py <instance> <fcb jar> <driver jar> [java] [--fresh]`: puts the jars into the
   copy, sets JVM arguments (`-Dfastcraftbook.diag=true -Dfastcraftbook.devtest=pack`), sound off,
   no pause on lost focus, disables Crash Assistant; `--fresh` deletes the index cache and the world.
