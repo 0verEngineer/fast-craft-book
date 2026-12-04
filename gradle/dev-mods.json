@@ -101,12 +101,13 @@
           "sha1": "92c2b47caf4dd14c6cf971b0463b10c236be7934",
           "sha256": "2fff04563a213f49fcb8affb5e39f609d0a3a51ef18221b162c6de1ec4ff34c4"
         }
-      ],
-      "storage-jei": [],
-      "storage-emi": [],
-      "storage-rei": []
+      ]
     },
-    "gaps": {},
+    "gaps": {
+      "storage-jei": "no storage mod of the set needs a separate JEI integration on this branch (the ones it has bring their own viewer support)",
+      "storage-emi": "no storage mod of the set needs a separate EMI integration on this branch (the ones it has bring their own viewer support)",
+      "storage-rei": "no storage mod of the set needs a separate REI integration on this branch (the ones it has bring their own viewer support)"
+    },
     "modGaps": {
       "travelersbackpack": "Traveler's Backpack 9.x (the only line for 1.20.1) has a fixed built-in crafting grid and a different menu, not the crafting upgrade of 10.x and newer that the adapter supports; not supported on 1.20.1 (decided 2026-11-30)"
     }
@@ -192,14 +193,18 @@
           "sha1": "fb9e15b3295744548f51e572a768692eac421785",
           "sha256": "fa90c3e7bfd5f17ba60981e57c5b965d3618ebc6c512fd3b5947920e9cb81aef"
         }
-      ],
-      "storage-jei": [],
-      "storage-emi": [],
-      "storage-rei": []
+      ]
     },
-    "gaps": {},
+    "gaps": {
+      "storage-jei": "no storage mod of the set needs a separate JEI integration on this branch (the ones it has bring their own viewer support)",
+      "storage-emi": "no storage mod of the set needs a separate EMI integration on this branch (the ones it has bring their own viewer support)",
+      "storage-rei": "no storage mod of the set needs a separate REI integration on this branch (the ones it has bring their own viewer support)"
+    },
     "modGaps": {
-      "travelersbackpack": "Traveler's Backpack 9.x (the only line for 1.20.1) has a fixed built-in crafting grid and a different menu, not the crafting upgrade of 10.x and newer that the adapter supports; not supported on 1.20.1 (decided 2026-11-30)"
+      "travelersbackpack": "Traveler's Backpack 9.x (the only line for 1.20.1) has a fixed built-in crafting grid and a different menu, not the crafting upgrade of 10.x and newer that the adapter supports; not supported on 1.20.1 (decided 2026-11-30)",
+      "refinedstorage": "Refined Storage has no Fabric build for Minecraft 1.20.1 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)",
+      "mekanism": "Mekanism has no Fabric build for Minecraft 1.20.1 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)",
+      "sophisticated": "Sophisticated Storage and Backpacks has no Fabric build for Minecraft 1.20.1 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)"
     }
   }
 }
