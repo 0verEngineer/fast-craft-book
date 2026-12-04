@@ -46,15 +46,8 @@ public final class ChainCrafter {
     }
 
     /**
-     * @param takeLast instant craft: also take the final result into the inventory
-     * @param maxLast  shift: the last step transfers and takes as many as possible
-     */
-    public static void start(AbstractContainerScreen<?> host, List<IntermediatePlanner.Step> plan, boolean takeLast,
-                             boolean maxLast) {
-        start(host, plan, takeLast, maxLast, new int[0]);
-    }
-
-    /**
+     * @param takeLast    instant craft: also take the final result into the inventory
+     * @param maxLast     shift: the last step transfers and takes as many as possible
      * @param outputSlots output slots of the station (M03) to move into the inventory first, because
      *                    the plan needs their items and transfer handlers only take from the inventory
      */

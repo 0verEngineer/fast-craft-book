@@ -44,7 +44,6 @@ final class SlotCapture {
     }
 
     final List<Slot> slots = new ArrayList<>(10);
-    boolean shapeless;
 
     private static final ClassLoader LOADER = IRecipeLayoutBuilder.class.getClassLoader();
     private static final Class<?>[] LAYOUT_IFACE = {IRecipeLayoutBuilder.class};
@@ -75,7 +74,6 @@ final class SlotCapture {
                     return newSlot(RecipeIngredientRole.OUTPUT);
                 }
                 case "setShapeless" -> {
-                    shapeless = true;
                     return null;
                 }
                 default -> {

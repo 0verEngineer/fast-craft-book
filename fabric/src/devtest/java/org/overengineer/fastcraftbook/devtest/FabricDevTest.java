@@ -103,13 +103,4 @@ public final class FabricDevTest implements ClientModInitializer, DevHooks {
         }
         return out;
     }
-
-    @Override
-    public boolean measuresBook() {
-        return true;
-    }
-
-    static Minecraft mc() {
-        return Minecraft.getInstance();
-    }
 }

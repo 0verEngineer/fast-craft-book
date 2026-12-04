@@ -91,10 +91,8 @@ public final class ExtractionLoop {
             String uid = reader.uid(ci);
             int catId = builder.category(uid, reader.categoryHandle(ci));
             if (reuse != null) {
-                int before = builder.recipeCount();
                 if (reuse.add(ci, catId, builder, positions)) {
                     stats.reusedCategories++;
-                    stats.reusedRecipes += builder.recipeCount() - before;
                     continue;
                 }
             }

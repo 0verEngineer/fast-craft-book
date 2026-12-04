@@ -284,10 +284,6 @@ public final class BookPanel {
         return screen;
     }
 
-    boolean isFullscreen() {
-        return fullscreen;
-    }
-
     void setFullscreen(boolean fs) {
         fullscreen = fs;
         layout();

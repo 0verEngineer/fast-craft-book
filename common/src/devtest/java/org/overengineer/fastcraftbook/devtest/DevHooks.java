@@ -35,9 +35,6 @@ interface DevHooks {
     /** Storage test networks for the storage mods of this loader that are loaded. */
     List<Supplier<TestNetwork>> storageNetworks();
 
-    /** True if the GPU-synced timing around the book's render hook is available. */
-    boolean measuresBook();
-
     final class Holder {
         static DevHooks hooks;
 

@@ -46,26 +46,6 @@ final class EmiSnapshot implements RecipeSnapshot {
     }
 
     @Override
-    public int categoryCount() {
-        return categories.size();
-    }
-
-    @Override
-    public String categoryUid(int category) {
-        return categories.get(category).category().getId().toString();
-    }
-
-    @Override
-    public Object categoryHandle(int category) {
-        return categories.get(category).category();
-    }
-
-    @Override
-    public int recipeCount(int category) {
-        return categories.get(category).recipes().size();
-    }
-
-    @Override
     public Object recipeHandle(int category, int position) {
         return categories.get(category).recipes().get(position);
     }
