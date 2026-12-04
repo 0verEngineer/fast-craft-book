@@ -23,9 +23,22 @@ public final class ExtractionStats {
     /** Categories read from the viewer in this build. */
     public final List<String> readCategories = new ArrayList<>();
     public long collectNanos, extractNanos, buildNanos;
+    /** Time spent reading each category from the viewer on the index thread (diagnostics only). */
+    public final java.util.Map<String, long[]> readTimes = new java.util.LinkedHashMap<>();
     /** Categories whose recipes were read on the client thread, and the time spent there. */
     public final List<String> clientThreadCategories = new ArrayList<>();
     public long clientThreadNanos;
+
+    /** The {@code n} categories that took longest to read, as "uid recipes ms" (one line), or "-". */
+    public String slowestReads(int n) {
+        String s = readTimes.entrySet().stream()
+                .sorted((x, y) -> Long.compare(y.getValue()[0], x.getValue()[0]))
+                .limit(n)
+                .map(e -> e.getKey() + " " + e.getValue()[1] + " recipes "
+                        + String.format(java.util.Locale.ROOT, "%.1f", e.getValue()[0] / 1e6) + "ms")
+                .collect(java.util.stream.Collectors.joining(", "));
+        return s.isEmpty() ? "-" : s;
+    }
 
     void fail(@Nullable String key, String uid, int position, Throwable t) {
         if (failed++ < EXAMPLES) {
