@@ -58,7 +58,7 @@ loom {
             property 'fastcraftbook.synthetic', providers.gradleProperty('synthetic').getOrElse('0')
             // -Pstorage: the run must test the storage mods (fails when the runtime has none)
             property 'fastcraftbook.devtest.storage', providers.gradleProperty('storage').isPresent().toString()
-            // -PstorageOnly=qio: with -Pstorage, run only the storage test of that name (ae2, refinedstorage, qio, sophisticated, backpack)
+            // -PstorageOnly=qio: with -Pstorage, run only the storage test of that name (ae2, refinedstorage, qio, sophisticated, backpack, travelers)
             property 'fastcraftbook.devtest.storageOnly', providers.gradleProperty('storageOnly').getOrElse('')
             // auto = secondary monitor, else off the desktop; minimize; keep
             property 'fastcraftbook.devtest.window', providers.gradleProperty('devtestWindow').getOrElse('auto')
@@ -120,7 +120,7 @@ dependencies {
     modDevtestCompileOnly "maven.modrinth:sophisticated-core:${sophisticatedcore_modrinth_version}"
     modDevtestCompileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     devtestCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
-    // -Pstorage: the in-game test runs with AE2, Refined Storage, Mekanism and Sophisticated Storage (storage scenario),
+    // -Pstorage: the in-game test runs with AE2, Refined Storage, Mekanism, Sophisticated Storage and Backpacks and Traveler's Backpack (storage scenario),
     // and with each storage mod's integration for the viewers in the runtime: gradle/dev-mods.json, groups storage*
     // (AE2 brings EMI and REI support itself; its JEI support is AE2 JEI Integration, from CurseMaven)
 }

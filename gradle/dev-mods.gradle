@@ -2,12 +2,14 @@
 // branch, applied by the root build.gradle; gradle/dev-mods.json (one per branch) lists them per loader and group:
 //
 //   "<loader>": { "groups": { "<group>": [ { "file", "maven", "size", "sha1", "sha256" }, ... ], ... },
-//                 "gaps":   { "<group>": "why this branch has nothing to load for it" } }
+//                 "gaps":   { "<group>": "why this branch has nothing to load for it" },
+//                 "modGaps": { "<mod>": "why one mod of a group that stays is missing on this branch" } }
 //
 // "maven" is the coordinate on Modrinth Maven, CurseMaven or the author's maven; ${name} is a property of
 // gradle.properties (the versions stay there). "file" is the name the file has at its source. A group with an empty list
 // needs nothing on this branch; a gap is a group that cannot be tested here (no build of the mod for this version), a
-// run with it logs one line and goes on without it.
+// run with it logs one line and goes on without it. A modGap is one mod of a group that stays (Traveler's Backpack in the
+// Forge storage group of 1.20.1): the reason is recorded, the group loads without it.
 //
 // Groups, and the flags that switch them on (every one must be in "groups" or "gaps" of every loader, DevModsManifestTest
 // checks it):
