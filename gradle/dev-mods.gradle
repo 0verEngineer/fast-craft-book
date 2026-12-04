@@ -18,7 +18,8 @@
 //
 // A loader build.gradle calls rootProject.ext.devMods(project, '<configuration>'): the selected entries go into that
 // configuration (localRuntime, or modLocalRuntime where Loom remaps them), not transitive, so every jar of the runtime
-// is listed here. Nothing is downloaded at configuration time by this script; the task verifyDevMods (run before runClient
+// is listed here. Nothing is downloaded at configuration time by this script (on Fabric the entries are added to the
+// configuration only when a run task is asked for, see below, because Loom remaps it at configuration time); the task verifyDevMods (run before runClient
 // and runTestClient) resolves the entries through Gradle (into its cache, so --offline works afterwards) and checks size,
 // SHA-1 and SHA-256: a mismatch stops the run. tools/devmods/update_manifest.py fills in the hashes after a version change.
 import groovy.json.JsonSlurper
@@ -81,7 +82,16 @@ ext.devMods = { Project p, String configuration ->
             filter { includeGroup 'curse.maven' }
         }
     }
-    entries.each { e -> p.dependencies.add(configuration, e.maven) { transitive = false } }
+    // Loom remaps the mods of a modLocalRuntime (Fabric) while the project is configured, so every Gradle call, a plain
+    // `build` in CI included, would download them (even `help` did) and depend on Modrinth being up. Those entries are
+    // added only when a task that runs the game or checks the mods is asked for (by name, as typed: runClient,
+    // runTestClient, verifyDevMods, with or without a project path). NeoForge's localRuntime is not remapped and stays
+    // unconditional, so its IDE run configurations have the mods. Fabric in an IDE: start the run through Gradle.
+    boolean remapped = configuration.startsWith('mod')
+    boolean runAsked = p.gradle.startParameter.taskNames.any { String t -> t.tokenize(':').last() in ['runClient', 'runTestClient', 'verifyDevMods'] }
+    if (!remapped || runAsked) {
+        entries.each { e -> p.dependencies.add(configuration, e.maven) { transitive = false } }
+    }
 
     def verify = p.tasks.register('verifyDevMods') {
         group = 'verification'
