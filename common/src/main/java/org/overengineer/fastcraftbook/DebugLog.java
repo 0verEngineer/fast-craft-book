@@ -85,7 +85,7 @@ public final class DebugLog {
             }
             out = Files.newBufferedWriter(file, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
             if (first) {
-                Diagnostics.LOG.info("Debug log: {}", file.toAbsolutePath()); // once per session, says where to look
+                Diagnostics.LOG.info("Debug log: {}", Diagnostics.path(file)); // once per session, says where to look
             }
         } catch (IOException e) {
             fail(e);
