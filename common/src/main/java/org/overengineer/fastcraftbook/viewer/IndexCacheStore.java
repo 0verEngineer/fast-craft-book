@@ -45,7 +45,8 @@ import java.util.stream.Stream;
  * key, reused per category.
  *
  * <p>Global key ({@link #key}): format, loader, game version, language (search names are
- * localized), includeHidden, the recipe viewer, the set of item names, all mod versions and the
+ * localized) and the item names as translated now (a resource pack can change them), includeHidden, the
+ * recipe viewer, the set of item names, all mod versions and the
  * contents of every item tag. A change there means a full rebuild.
  *
  * <p>Per category the file stores the hash of {@link RecipeSnapshot#hashCategories} (recipe
@@ -83,6 +84,7 @@ public final class IndexCacheStore {
         // items by name, order-independent: numeric ids may change between starts
         md.addLong(items.setHash());
         md.addLong(items.size());
+        md.addLong(items.translationHash());
         Platform.get().modVersions().stream()
                 .sorted()
                 .forEach(md::add);
