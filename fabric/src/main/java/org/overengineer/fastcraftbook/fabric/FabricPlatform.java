@@ -14,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.FastCraftBookClient;
 import org.overengineer.fastcraftbook.compat.NetworkStock;
 import org.overengineer.fastcraftbook.platform.Platform;
+import org.overengineer.fastcraftbook.ui.Keys;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -25,10 +26,10 @@ import java.util.Set;
 /**
  * {@link Platform} on Fabric. The container's position comes from fields that the access
  * widener ({@code fastcraftbook.accesswidener}) opens; key modifiers do not exist on Fabric, so a
- * Shift mapping checks Shift by hand.
+ * Shift or Ctrl mapping checks the modifier by hand.
  */
 final class FabricPlatform implements Platform {
-    private final Set<KeyMapping> shiftKeys = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final java.util.Map<KeyMapping, Modifier> modifierKeys = new IdentityHashMap<>();
 
     @Override
     public String loader() {
@@ -68,20 +69,20 @@ final class FabricPlatform implements Platform {
     }
 
     @Override
-    public KeyMapping keyMapping(String name, int defaultKey, boolean shift, KeyMapping.Category category) {
+    public KeyMapping keyMapping(String name, int defaultKey, Modifier modifier, KeyMapping.Category category) {
         KeyMapping key = new KeyMapping(name, InputConstants.Type.KEYSYM, defaultKey, category);
-        if (shift) {
-            shiftKeys.add(key);
+        if (modifier != Modifier.NONE) {
+            modifierKeys.put(key, modifier);
         }
         return key;
     }
 
     @Override
-    public boolean keyMatches(KeyMapping key, int keyCode, int scanCode) {
+    public boolean keyMatches(KeyMapping key, int keyCode, int scanCode, int modifiers) {
         if (!key.matches(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, 0))) {
             return false;
         }
-        return !shiftKeys.contains(key) || Minecraft.getInstance().hasShiftDown();
+        return Keys.held(modifierKeys.getOrDefault(key, Modifier.NONE), modifiers);
     }
 
     @Override

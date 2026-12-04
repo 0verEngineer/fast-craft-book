@@ -27,6 +27,11 @@ final class CharForwarder extends AbstractWidget {
     }
 
     @Override
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        return false; // Enter and Space must not "click" this widget (a sound); the book gets keys from the screen event
+    }
+
+    @Override
     public boolean isMouseOver(double mouseX, double mouseY) {
         return false;
     }

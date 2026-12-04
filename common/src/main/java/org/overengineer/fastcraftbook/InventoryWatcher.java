@@ -192,8 +192,12 @@ public final class InventoryWatcher {
         if (slot.container instanceof CraftingContainer) {
             return true;
         }
+        if (slot instanceof net.minecraft.world.inventory.FurnaceFuelSlot
+                || (player.containerMenu instanceof net.minecraft.world.inventory.BrewingStandMenu && slot.index == 4)) {
+            return false; // vanilla: by type and position, the class name is obfuscated in production on Fabric
+        }
         if (slot.getClass().getSimpleName().contains("Fuel")) {
-            return false;
+            return false; // a mod's fuel slot
         }
         try {
             return slot.mayPickup(player);
@@ -232,7 +236,8 @@ public final class InventoryWatcher {
                 acc.add(stack, count);
             });
         } catch (RuntimeException | LinkageError e) {
-            // a terminal in an unexpected state: count nothing from it this time
+            // a terminal in an unexpected state, or an adapter that does not fit its mod: count nothing from it
+            StorageNetworks.failed(stock, e);
         }
         long h = acc.hash;
         acc.hash = before * 31 + h;
