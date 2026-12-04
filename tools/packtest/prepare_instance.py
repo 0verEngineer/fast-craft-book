@@ -13,7 +13,9 @@ import shutil
 import sys
 
 inst = pathlib.Path(sys.argv[1])
-assert 'packtest' in str(inst.resolve()), 'only for copies in packtest/'
+_packtest = pathlib.Path(__file__).resolve().parents[2] / 'packtest'
+if not inst.resolve().is_relative_to(_packtest.resolve()):
+    raise SystemExit(f'{inst.resolve()} is not under {_packtest.resolve()}: only for copies in packtest/')
 fcb, driver = pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])
 args = [a for a in sys.argv[4:] if not a.startswith('--')]
 java = args[0] if args else None
