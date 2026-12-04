@@ -140,16 +140,6 @@ public final class RecipeIndex {
         return groupOffsets.length - 1;
     }
 
-    /** Finds a category id by uid, or -1. */
-    public int categoryId(String uid) {
-        for (int i = 0; i < categoryUid.length; i++) {
-            if (categoryUid[i].equals(uid)) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
     public boolean ingredientContainsItem(int ingredient, int item) {
         return Arrays.binarySearch(ingItemValues, ingItemOffsets[ingredient], ingItemOffsets[ingredient + 1], item) >= 0;
     }
@@ -160,10 +150,6 @@ public final class RecipeIndex {
 
     public static void setBit(long[] bits, int i) {
         bits[i >>> 6] |= 1L << i;
-    }
-
-    public static void clearBit(long[] bits, int i) {
-        bits[i >>> 6] &= ~(1L << i);
     }
 
     public static long[] newBitmap(int size) {

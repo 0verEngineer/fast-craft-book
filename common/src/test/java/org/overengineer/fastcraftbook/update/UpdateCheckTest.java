@@ -71,9 +71,9 @@ class UpdateCheckTest {
     private static UpdateCheck.Release rel(String version, String combination, boolean prerelease) {
         String tag = "v" + version + "+" + combination;
         String name = UpdateCheck.jarName(combination, version);
-        return new UpdateCheck.Release(tag, "https://github.com/o/r/releases/tag/" + tag, prerelease, false, List.of(
-                new UpdateCheck.Asset(name, "https://github.com/o/r/releases/download/" + tag + "/" + name),
-                new UpdateCheck.Asset(name + ".sha256", "https://github.com/o/r/releases/download/" + tag + "/" + name + ".sha256")));
+        return new UpdateCheck.Release(tag, "https://github.com/0verEngineer/fast-craft-book/releases/tag/" + tag, prerelease, false, List.of(
+                new UpdateCheck.Asset(name, "https://github.com/0verEngineer/fast-craft-book/releases/download/" + tag + "/" + name),
+                new UpdateCheck.Asset(name + ".sha256", "https://github.com/0verEngineer/fast-craft-book/releases/download/" + tag + "/" + name + ".sha256")));
     }
 
     private static String newest(List<UpdateCheck.Release> releases, String installed) {
@@ -128,10 +128,39 @@ class UpdateCheckTest {
 
     @Test
     void draftsAndMalformedTagsAreIgnored() {
-        UpdateCheck.Release draft = new UpdateCheck.Release("v0.3.0+" + NEO, "https://x/draft", false, true);
-        UpdateCheck.Release bad = new UpdateCheck.Release("v0.3.0.banana+" + NEO, "https://x/bad", false, false);
+        UpdateCheck.Release draft = new UpdateCheck.Release("v0.3.0+" + NEO, "https://github.com/0verEngineer/fast-craft-book/releases/draft", false, true);
+        UpdateCheck.Release bad = new UpdateCheck.Release("v0.3.0.banana+" + NEO, "https://github.com/0verEngineer/fast-craft-book/releases/bad", false, false);
         UpdateCheck.Release http = new UpdateCheck.Release("v0.3.0+" + NEO, "http://x/plain", false, false);
         assertEquals("0.2.12-beta.1", newest(List.of(draft, bad, http, rel("0.2.12-beta.1", NEO, true)), "0.2.11-beta.1"));
+    }
+
+    @Test
+    void linksOutsideTheRepositoryAreNeverOffered() {
+        String tag = "v0.2.12-beta.1+" + NEO;
+        String jar = UpdateCheck.jarName(NEO, "0.2.12-beta.1");
+        // a page on another host: the release is ignored, like a lookalike host or a path beside the repository
+        for (String page : List.of("https://evil.example/0verEngineer/fast-craft-book/releases/tag/" + tag,
+                "https://github.com.evil.example/0verEngineer/fast-craft-book/releases/tag/" + tag,
+                "https://github.com/0verEngineer/other-repo/releases/tag/" + tag,
+                "https://github.com/0verEngineer/fast-craft-book-evil/releases/tag/" + tag,
+                "javascript:alert(1)")) {
+            UpdateCheck.Release r = new UpdateCheck.Release(tag, page, true, false);
+            assertNull(UpdateCheck.newest(List.of(r), v("0.2.11-beta.1"), NEO), page);
+        }
+        // the page is the repository's, the download is not: an update without a direct link
+        UpdateCheck.Release foreignJar = new UpdateCheck.Release(tag, UpdateCheck.TRUSTED_PREFIX + "releases/tag/" + tag, true, false,
+                List.of(new UpdateCheck.Asset(jar, "https://evil.example/" + jar)));
+        UpdateCheck.Update u = UpdateCheck.newest(List.of(foreignJar), v("0.2.11-beta.1"), NEO);
+        assertNotNull(u);
+        assertNull(u.jarUrl());
+        // GitHub's own encoding of the + is accepted
+        UpdateCheck.Release encoded = new UpdateCheck.Release(tag, UpdateCheck.TRUSTED_PREFIX + "releases/tag/v0.2.12-beta.1%2B" + NEO, true, false,
+                List.of(new UpdateCheck.Asset(jar, UpdateCheck.TRUSTED_PREFIX + "releases/download/v0.2.12-beta.1%2B" + NEO + "/" + jar)));
+        UpdateCheck.Update e = UpdateCheck.newest(List.of(encoded), v("0.2.11-beta.1"), NEO);
+        assertNotNull(e);
+        assertTrue(e.jarUrl().contains("%2B"), e.jarUrl());
+        // the next page must stay on GitHub's API
+        assertNull(UpdateCheck.nextPage("<https://evil.example/releases?page=2>; rel=\"next\""));
     }
 
     @Test
@@ -142,10 +171,10 @@ class UpdateCheckTest {
         assertTrue(u.pageUrl().endsWith("/tag/v0.2.12-beta.1+neoforge-1.21.1"), u.pageUrl());
         // a release with only other jars (wrong loader or version) and the checksum: no direct link
         String tag = "v0.2.12-beta.1+" + NEO;
-        UpdateCheck.Release wrong = new UpdateCheck.Release(tag, "https://x/" + tag, true, false, List.of(
-                new UpdateCheck.Asset("fast-craft-book-fabric-1.21.1-0.2.12-beta.1.jar", "https://x/a.jar"),
-                new UpdateCheck.Asset("fast-craft-book-neoforge-1.21.1-0.2.11-beta.1.jar", "https://x/b.jar"),
-                new UpdateCheck.Asset("fast-craft-book-neoforge-1.21.1-0.2.12-beta.1.jar.sha256", "https://x/c")));
+        UpdateCheck.Release wrong = new UpdateCheck.Release(tag, "https://github.com/0verEngineer/fast-craft-book/releases/" + tag, true, false, List.of(
+                new UpdateCheck.Asset("fast-craft-book-fabric-1.21.1-0.2.12-beta.1.jar", "https://github.com/0verEngineer/fast-craft-book/releases/a.jar"),
+                new UpdateCheck.Asset("fast-craft-book-neoforge-1.21.1-0.2.11-beta.1.jar", "https://github.com/0verEngineer/fast-craft-book/releases/b.jar"),
+                new UpdateCheck.Asset("fast-craft-book-neoforge-1.21.1-0.2.12-beta.1.jar.sha256", "https://github.com/0verEngineer/fast-craft-book/releases/c")));
         UpdateCheck.Update w = UpdateCheck.newest(List.of(wrong), v("0.2.11-beta.1"), NEO);
         assertNotNull(w);
         assertNull(w.jarUrl());
@@ -154,9 +183,9 @@ class UpdateCheckTest {
     private static String json(String version, String combination, boolean prerelease, boolean draft) {
         String tag = "v" + version + "+" + combination;
         String jar = UpdateCheck.jarName(combination, version);
-        return "{\"tag_name\":\"" + tag + "\",\"html_url\":\"https://github.com/o/r/releases/tag/" + tag
+        return "{\"tag_name\":\"" + tag + "\",\"html_url\":\"https://github.com/0verEngineer/fast-craft-book/releases/tag/" + tag
                 + "\",\"prerelease\":" + prerelease + ",\"draft\":" + draft + ",\"body\":\"text\",\"assets\":[{\"name\":\"" + jar
-                + "\",\"browser_download_url\":\"https://github.com/o/r/releases/download/" + tag + "/" + jar + "\"}]}";
+                + "\",\"browser_download_url\":\"https://github.com/0verEngineer/fast-craft-book/releases/download/" + tag + "/" + jar + "\"}]}";
     }
 
     @Test
@@ -166,7 +195,7 @@ class UpdateCheckTest {
         UpdateCheck.Outcome o = UpdateCheck.run(url -> new UpdateCheck.Response(200, body), "https://api", "0.2.11-beta.1", NEO);
         assertEquals(UpdateCheck.Kind.FOUND, o.kind(), o.detail());
         assertEquals("0.2.12-beta.1", o.update().version());
-        assertEquals("https://github.com/o/r/releases/download/v0.2.12-beta.1+neoforge-1.21.1/fast-craft-book-neoforge-1.21.1-0.2.12-beta.1.jar",
+        assertEquals("https://github.com/0verEngineer/fast-craft-book/releases/download/v0.2.12-beta.1+neoforge-1.21.1/fast-craft-book-neoforge-1.21.1-0.2.12-beta.1.jar",
                 o.update().jarUrl());
         assertEquals(UpdateCheck.Kind.NONE, UpdateCheck.run(url -> new UpdateCheck.Response(200, body), "https://api", "0.2.12-beta.1", NEO).kind());
     }

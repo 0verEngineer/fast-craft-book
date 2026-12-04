@@ -93,11 +93,6 @@ final class NeoForgeDevTest implements DevHooks {
         return out;
     }
 
-    @Override
-    public boolean measuresBook() {
-        return true;
-    }
-
     /** The test recipe type whose result depends on its ingredients (dev runtime only). */
     @EventBusSubscriber(modid = "fastcraftbook_devtest", value = Dist.CLIENT) // a mod bus event: NeoForge picks the bus
     static final class Registration {

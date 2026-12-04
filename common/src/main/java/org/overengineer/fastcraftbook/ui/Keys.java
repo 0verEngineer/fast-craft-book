@@ -7,7 +7,7 @@ import org.overengineer.fastcraftbook.platform.Platform;
 /**
  * Key bindings (plan 6.2, 7.3, 7.4, 7.7). All live in the GUI context. R and U are JEI's
  * defaults; we only react to them while hovering a book entry, so there is no conflict.
- * F8 / Shift+F8 are unbound in the pack (F6 is taken by Ars Nouveau).
+ * F8 toggles the book, Shift+F8 the fullscreen mode (both rebindable).
  */
 public final class Keys {
     /** Shown as "key.category.fastcraftbook.main" (since 1.21.9 categories are ids registered by the loader). */

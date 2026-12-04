@@ -100,7 +100,7 @@ dependencies {
     compileOnly 'org.apiguardian:apiguardian-api:1.1.2'
     devtestCompileOnly "maven.modrinth:refined-storage:${refinedstorage_fabric_modrinth_version}"
     devtestCompileOnly 'org.apiguardian:apiguardian-api:1.1.2'
-    // no 26.3 build of Refined Storage for the dev runtime: -Pstorage adds nothing on Fabric
+    // no 26.3 build of Refined Storage for the dev runtime: on Fabric -Pstorage loads Traveler's Backpack only
 }
 
 // Mods in the dev runtime (-Pviewer, -Pstorage): gradle/dev-mods.json, pinned by hash (gradle/dev-mods.gradle).

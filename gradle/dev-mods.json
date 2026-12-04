@@ -78,13 +78,17 @@
           "sha1": "1c39e866dd60ef950ca4a34fa2e2905b57e8689a",
           "sha256": "299587e67596af1e6b6ab262a4d461a31a2200e223fd2cdbcf70fe3f88289d9b"
         }
-      ],
-      "storage-jei": [],
-      "storage-rei": []
+      ]
     },
     "gaps": {
       "emi": "no EMI build for Minecraft 26.3",
-      "storage-emi": "no EMI build for Minecraft 26.3"
+      "storage-emi": "no EMI build for Minecraft 26.3",
+      "storage-jei": "no storage mod of the set needs a separate JEI integration on this branch (the ones it has bring their own viewer support)",
+      "storage-rei": "no storage mod of the set needs a separate REI integration on this branch (the ones it has bring their own viewer support)"
+    },
+    "modGaps": {
+      "refinedstorage": "no Refined Storage build for Minecraft 26.3 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)",
+      "mekanism": "no Mekanism build for Minecraft 26.3 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)"
     }
   },
   "fabric": {
@@ -159,6 +163,12 @@
       "storage-jei": "Traveler's Backpack, the only storage mod of the set with a Fabric build for 26.3, brings its recipe viewer support itself",
       "storage-emi": "no EMI build for Minecraft 26.3",
       "storage-rei": "Traveler's Backpack, the only storage mod of the set with a Fabric build for 26.3, brings its recipe viewer support itself"
+    },
+    "modGaps": {
+      "ae2": "AE2 has no Fabric build for Minecraft 26.3 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)",
+      "refinedstorage": "no Refined Storage build for Minecraft 26.3 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)",
+      "mekanism": "no Mekanism build for Minecraft 26.3 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)",
+      "sophisticated": "Sophisticated Storage and Backpacks has no Fabric build for Minecraft 26.3 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)"
     }
   }
 }

@@ -21,14 +21,6 @@ public interface RecipeSnapshot {
         boolean runSliced(BooleanSupplier step, BooleanSupplier cancelled);
     }
 
-    int categoryCount();
-
-    String categoryUid(int category);
-
-    Object categoryHandle(int category);
-
-    int recipeCount(int category);
-
     Object recipeHandle(int category, int position);
 
     /**

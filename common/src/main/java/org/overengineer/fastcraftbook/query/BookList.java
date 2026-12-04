@@ -10,10 +10,12 @@ import java.util.Arrays;
  * The display list of the book for one station (plan 5.4).
  *
  * <p>Sorting "craftable first" is a partition, not a sort: one pass over the base order with
- * one bitmap test per recipe puts candidate entries into the front half and everything else
- * into the back half. Only entries that are actually looked at (the visible page) get the exact
- * check; front entries that fail it are demoted to the start of the back half before they are
- * ever returned. Nothing here is O(recipes) except the single bitmap pass in {@link #build}.
+ * one bitmap test per recipe sorts the entries into the order favorites (one entry per result
+ * item), verified craftable, a "second queue" (front entries that failed the exact check, and
+ * the middle section of entries craftable via intermediates, split into those and the failed
+ * ones), then the rest. Only entries that are actually looked at (the visible page) get the
+ * exact check; front entries that fail it move to the second queue before they are ever
+ * returned. Nothing here is O(recipes) except the single bitmap pass in {@link #build}.
  *
  * <p>Entries are groups of alternative recipes (same result), stored flat: entry {@code e} has
  * members {@code members[entryStart[e] .. entryStart[e] + entryLen[e])}.
@@ -584,13 +586,6 @@ public final class BookList {
         return true;
     }
 
-    private static boolean inCategories(int[] cats, int c) {
-        for (int x : cats) {
-            if (x == c) return true;
-        }
-        return false;
-    }
-
     private int addEntry(int[] src, int from, int len, int flags) {
         if (memberCount + len > members.length) {
             members = Arrays.copyOf(members, Math.max(members.length * 2, memberCount + len));
@@ -816,18 +811,5 @@ public final class BookList {
 
     public int flags(int entry) {
         return entryFlags[entry];
-    }
-
-    public int[] membersOf(int entry) {
-        return Arrays.copyOfRange(members, entryStart[entry], entryStart[entry] + entryLen[entry]);
-    }
-
-    /** Number of entries that passed the exact check so far (diagnostics). */
-    public int verifiedCount() {
-        return verifiedSize;
-    }
-
-    public int frontSize() {
-        return frontSize;
     }
 }

@@ -93,7 +93,7 @@ public final class BookRuntime {
 
     /**
      * Amounts per item id that come from the open terminal's storage network (AE2, Refined
-     * Storage), or null if no network is counted. Same id space as the craftability state.
+     * Storage, Mekanism QIO), or null if no network is counted. Same id space as the craftability state.
      */
     public static int @Nullable [] networkCounts() {
         CraftabilityState st = state;
