@@ -26,9 +26,9 @@ The book stays fast no matter how many recipes a pack has. After the one-time in
 is effectively instant, also in packs with hundreds of thousands of recipes:
 
 - **One-time build, in the background.** In ATM10 (about 283,000 recipes in 650 JEI
-  categories) the recipe index is built once in about nine seconds on a background thread while you
+  categories) the recipe index is built once in about five seconds on a background thread while you
   play; the game never waits for it. It is cached on disk per recipe category, so later starts
-  load it in about three seconds (also in the background) and only read again the categories whose
+  load it in about two seconds (also in the background) and only read again the categories whose
   recipes changed (everything when mods, tags or the language change).
 - **Opening the book costs milliseconds.** Opening a screen with the book, flipping pages and
   updating after an inventory change depend on the few dozen item types you carry, not on the
