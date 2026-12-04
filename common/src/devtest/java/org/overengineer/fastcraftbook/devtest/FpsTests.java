@@ -29,6 +29,7 @@ final class FpsTests {
             limit[0] = mc.options.framerateLimit().get();
             vsync[0] = mc.options.enableVsync().get();
             mc.options.framerateLimit().set(260);
+            // no Window.updateVsync here (gone in 26.2): setting the option applies it; an fps run measures ~960 fps, not 60
             mc.options.enableVsync().set(false);
             inactivity[0] = mc.options.inactivityFpsLimit().get();
             mc.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);
