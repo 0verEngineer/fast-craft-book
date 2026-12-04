@@ -4,14 +4,16 @@ import me.shedaniel.rei.api.client.registry.category.CategoryRegistry;
 import me.shedaniel.rei.api.client.registry.display.DisplayRegistry;
 import me.shedaniel.rei.api.common.display.Display;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
-import org.overengineer.fastcraftbook.index.CategoryHashes;
+import org.overengineer.fastcraftbook.index.CategoryHashing;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.viewer.ExtractionLoop;
 import org.overengineer.fastcraftbook.viewer.ExtractionStats;
 import org.overengineer.fastcraftbook.viewer.ItemNameHashes;
 import org.overengineer.fastcraftbook.viewer.IndexCacheStore;
+import org.overengineer.fastcraftbook.viewer.IngredientMemo;
 import org.overengineer.fastcraftbook.viewer.ItemVariants;
 import org.overengineer.fastcraftbook.viewer.RecipeSnapshot;
 
@@ -60,33 +62,47 @@ final class ReiSnapshot implements RecipeSnapshot {
     }
 
     @Override
-    public CategoryHashes hashCategories(ItemNameHashes items) {
-        CategoryHashes.Builder b = new CategoryHashes.Builder();
-        for (ReiRecipeExtractor.CategoryRecipes cr : categories) {
-            b.begin(cr.uid(), cr.displays().size());
-            for (int pos = 0; pos < cr.displays().size(); pos++) {
-                Display d = cr.displays().get(pos);
-                String key = ReiRecipeExtractor.key(cr.uid(), d);
-                long element;
-                if (key != null) {
-                    element = CategoryHashes.hash(key);
-                    RecipeHolder<?> backing = null;
-                    try {
-                        backing = ReiRecipeExtractor.backing(d, cr.origins().get(pos));
-                    } catch (RuntimeException | LinkageError ignored) {
-                        // no vanilla object
-                    }
-                    if (backing != null) {
-                        element = element * 31 + IndexCacheStore.contentHash(backing.value(), registries, items, extractor.memo());
-                    }
-                } else {
-                    element = CategoryHashes.hash("#" + pos + ":" + d.getClass().getName());
-                }
-                b.recipe(pos, key, element);
+    public CategoryHashing.@Nullable Result hashCategories(ItemNameHashes items, CategoryHashing.Options options) {
+        IngredientMemo memo = extractor.memo();
+        return CategoryHashing.compute(new CategoryHashing.Source<Recipe<?>>() {
+            @Override
+            public int categories() {
+                return categories.size();
             }
-            b.end();
-        }
-        return b.build();
+
+            @Override
+            public String uid(int c) {
+                return categories.get(c).uid();
+            }
+
+            @Override
+            public int count(int c) {
+                return categories.get(c).displays().size();
+            }
+
+            @Override
+            public @Nullable String key(int c, int pos) {
+                ReiRecipeExtractor.CategoryRecipes cr = categories.get(c);
+                return ReiRecipeExtractor.key(cr.uid(), cr.displays().get(pos));
+            }
+
+            @Override
+            public @Nullable Recipe<?> content(int c, int pos) {
+                ReiRecipeExtractor.CategoryRecipes cr = categories.get(c);
+                RecipeHolder<?> backing = null;
+                try {
+                    backing = ReiRecipeExtractor.backing(cr.displays().get(pos), cr.origins().get(pos));
+                } catch (RuntimeException | LinkageError ignored) {
+                    // no vanilla object
+                }
+                return backing == null ? null : backing.value();
+            }
+
+            @Override
+            public String unnamed(int c, int pos) {
+                return categories.get(c).displays().get(pos).getClass().getName();
+            }
+        }, recipe -> IndexCacheStore.contentHash(recipe, registries, items, memo), options);
     }
 
     @Override

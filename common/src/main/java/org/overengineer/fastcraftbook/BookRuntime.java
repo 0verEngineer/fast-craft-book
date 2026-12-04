@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.RegistryAccess;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.index.CategoryHashes;
+import org.overengineer.fastcraftbook.index.CategoryHashing;
 import org.overengineer.fastcraftbook.index.ClientThreadSlices;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.state.CraftabilityState;
@@ -265,7 +266,11 @@ public final class BookRuntime {
             long hashNanos = 0;
             if (cached != null) {
                 long h0 = System.nanoTime();
-                hashes = hashCategories(snapshot, items, mainThread, stale, tItems - t0, tGlobal - tItems, h0);
+                hashes = hashCategories(snapshot, items, mainThread, stale, gen, tItems - t0, tGlobal - tItems, h0);
+                if (hashes == null) {
+                    superseded();
+                    return;
+                }
                 hashNanos = System.nanoTime() - h0;
             }
             RecipeIndex index = snapshot.build(() -> generation.get() != gen, BookRuntime::runSliced,
@@ -316,8 +321,8 @@ public final class BookRuntime {
             if (save && hashes == null) {
                 // no file was there: the hashes are only needed for the one to be written, the book is usable already
                 long h0 = System.nanoTime();
-                hashes = hashCategories(snapshot, items, mainThread, stale, tItems - t0, tGlobal - tItems, h0);
-                save = generation.get() == gen; // a restart came while hashing
+                hashes = hashCategories(snapshot, items, mainThread, stale, gen, tItems - t0, tGlobal - tItems, h0);
+                save = hashes != null && generation.get() == gen; // a restart came while hashing
             }
             if (save) {
                 long s0 = System.nanoTime();
@@ -348,14 +353,29 @@ public final class BookRuntime {
         }
     }
 
-    /** Index thread: the per-category hashes with the salts that make categories look changed. */
-    private static CategoryHashes hashCategories(RecipeSnapshot snapshot, ItemNameHashes items, java.util.Set<String> mainThread,
-                                                 @Nullable String stale, long itemsNanos, long globalNanos, long startNanos) {
-        CategoryHashes hashes = snapshot.hashCategories(items);
+    /**
+     * Index thread: the per-category hashes with the salts that make categories look changed, or null if the
+     * build was superseded while hashing. The content hashes run on up to {@link CategoryHashing#MAX_THREADS}
+     * worker threads, except those of the categories that are read on the client thread.
+     */
+    private static @Nullable CategoryHashes hashCategories(RecipeSnapshot snapshot, ItemNameHashes items,
+                                                           java.util.Set<String> mainThread, @Nullable String stale, int gen,
+                                                           long itemsNanos, long globalNanos, long startNanos) {
+        int threads = CategoryHashing.defaultThreads();
+        CategoryHashing.Result result = snapshot.hashCategories(items,
+                new CategoryHashing.Options(threads, mainThread, () -> generation.get() != gen));
+        if (result == null) {
+            return null;
+        }
+        CategoryHashes hashes = result.hashes();
         if (Diagnostics.debug()) {
-            Diagnostics.debug("index key parts: items={}ms (names, translated names) global={}ms (mods, tags) categories={}ms; "
-                            + "slowest to hash: {}", Diagnostics.ms(itemsNanos), Diagnostics.ms(globalNanos),
-                    Diagnostics.ms(System.nanoTime() - startNanos), hashes.slowest(5));
+            Diagnostics.debug("index key parts: items={}ms (names, translated names) global={}ms (mods, tags) categories={}ms "
+                            + "({} threads); slowest to hash: {}", Diagnostics.ms(itemsNanos), Diagnostics.ms(globalNanos),
+                    Diagnostics.ms(System.nanoTime() - startNanos), threads, hashes.slowest(5));
+            if (result.failed() > 0) {
+                Diagnostics.debug("{} recipe(s) threw while their content was hashed (counted as read errors by the build)",
+                        result.failed());
+            }
         }
         for (String uid : mainThread) {
             hashes.saltClientThread(uid);
