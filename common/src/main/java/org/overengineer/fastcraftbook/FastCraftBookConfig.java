@@ -13,9 +13,9 @@ import net.minecraftforge.common.ForgeConfigSpec;
  *       working fullscreen mode.</li>
  *   <li>{@code recipeViewerEnabled}, {@code queryScope}, {@code pageFlipDirection},
  *       {@code recipeViewerRowLimit}, {@code recipeViewerColumnLimit} - the built-in viewer is
- *       replaced by JEI (plan 7.7).</li>
+ *       replaced by the recipe viewer (JEI, EMI or REI).</li>
  *   <li>{@code hideConfigTips}, {@code hideConfigTitleBand}, {@code hideConfigSideText} - cosmetics
- *       of brbe's own config screen; we use NeoForge's config screen.</li>
+ *       of brbe's own config screen; the loader's config screen is used (on Fabric the one of Forge Config API Port).</li>
  * </ul>
  */
 public final class FastCraftBookConfig {
@@ -126,7 +126,7 @@ public final class FastCraftBookConfig {
                 .defineEnum("recipeViewer", RecipeViewerChoice.AUTO);
         INCLUDE_HIDDEN_RECIPES = b.comment("Include recipes that are hidden in JEI.")
                 .define("includeHiddenRecipes", true);
-        COUNT_NETWORK_STORAGE = b.comment("In AE2 and Refined Storage terminals with a crafting grid, also count the items",
+        COUNT_NETWORK_STORAGE = b.comment("In AE2, Refined Storage and Mekanism QIO terminals with a crafting grid, also count the items",
                         "stored in the network (they are taken from there when you click a recipe).")
                 .define("countNetworkStorage", true);
         MAIN_THREAD_CATEGORIES = b.comment("JEI recipe categories (uid, e.g. 'somemod:some_category') whose recipe layouts are read",
