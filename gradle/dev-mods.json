@@ -284,6 +284,11 @@
         }
       ]
     },
-    "gaps": {}
+    "gaps": {},
+    "modGaps": {
+      "ae2": "AE2 has no Fabric build for Minecraft 1.21.1 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)",
+      "mekanism": "Mekanism has no Fabric build for Minecraft 1.21.1 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)",
+      "sophisticated": "Sophisticated Storage and Backpacks has no Fabric build for Minecraft 1.21.1 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)"
+    }
   }
 }

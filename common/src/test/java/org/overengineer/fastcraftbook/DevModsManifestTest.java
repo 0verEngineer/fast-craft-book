@@ -127,6 +127,41 @@ class DevModsManifestTest {
         }
     }
 
+    /**
+     * The storage mods the book has adapters for. A loader's {@code storage} group either has each of them or lists it under
+     * {@code modGaps} with the reason; a gap for a mod the group does load is stale.
+     */
+    @Test
+    void everyKnownStorageModIsLoadedOrAModGap() throws IOException {
+        Map<String, String> known = new java.util.LinkedHashMap<>();
+        known.put("ae2", "appliedenergistics2");
+        known.put("refinedstorage", "refinedstorage-");
+        known.put("mekanism", "mekanism");
+        known.put("sophisticated", "sophisticatedstorage");
+        known.put("travelersbackpack", "travelersbackpack");
+        JsonObject manifest = manifest();
+        for (String loader : loaders()) {
+            JsonObject spec = manifest.getAsJsonObject(loader);
+            JsonObject gaps = spec.has("gaps") ? spec.getAsJsonObject("gaps") : new JsonObject();
+            JsonObject modGaps = spec.has("modGaps") ? spec.getAsJsonObject("modGaps") : new JsonObject();
+            for (String g : modGaps.keySet()) {
+                assertTrue(known.containsKey(g), loader + "/modGaps/" + g + ": not a storage mod of this test (" + known.keySet() + ")");
+            }
+            if (gaps.has("storage")) {
+                continue; // the whole group is a gap
+            }
+            List<String> files = new ArrayList<>();
+            for (JsonElement e : spec.getAsJsonObject("groups").getAsJsonArray("storage")) {
+                files.add(e.getAsJsonObject().get("file").getAsString().toLowerCase(java.util.Locale.ROOT));
+            }
+            for (Map.Entry<String, String> mod : known.entrySet()) {
+                boolean loaded = files.stream().anyMatch(f -> f.contains(mod.getValue()));
+                assertTrue(loaded ^ modGaps.has(mod.getKey()), loader + ": " + mod.getKey()
+                        + (loaded ? " is loaded, its modGaps entry is stale" : " is neither in the storage group nor a modGaps entry with a reason"));
+            }
+        }
+    }
+
     @Test
     void everyEntryHasAnOfficialCoordinateAndItsHashes() throws IOException {
         JsonObject manifest = manifest();
