@@ -7,7 +7,6 @@ import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
-import org.lwjgl.glfw.GLFW;
 import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.feature.CycleLock;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
@@ -25,10 +24,10 @@ final class InputTests {
     private InputTests() {
     }
 
-    private static final int SHIFT = GLFW.GLFW_MOD_SHIFT;
+    private static final int SHIFT = InputConstants.MOD_SHIFT;
 
     private static boolean key(Minecraft mc, int key, int mods) {
-        return DevHooks.get().key(mc.gui.screen(), key, GLFW.glfwGetKeyScancode(key), mods);
+        return DevHooks.get().key(mc.gui.screen(), key, 0, mods);
     }
 
     private static BookPanel panel() {
@@ -100,17 +99,17 @@ final class InputTests {
         s.run("input: F8 and Shift+F8", mc -> {
             BookPanel p = panel();
             s.check(p.debugIsActive() && !p.isFullscreenForTest(), "input: the book starts open and not fullscreen");
-            boolean c1 = key(mc, GLFW.GLFW_KEY_F8, 0);
+            boolean c1 = key(mc, InputConstants.KEY_F8, 0);
             s.check(c1 && !p.debugIsActive(), "input: F8 closes the book (cancelled " + c1 + ")");
-            boolean c2 = key(mc, GLFW.GLFW_KEY_F8, 0);
+            boolean c2 = key(mc, InputConstants.KEY_F8, 0);
             s.check(c2 && p.debugIsActive() && !p.isFullscreenForTest(), "input: F8 opens it again");
-            boolean c3 = key(mc, GLFW.GLFW_KEY_F8, SHIFT);
+            boolean c3 = key(mc, InputConstants.KEY_F8, SHIFT);
             s.check(c3 && p.isFullscreenForTest(), "input: Shift+F8 goes fullscreen (not just the plain toggle)");
-            boolean c4 = key(mc, GLFW.GLFW_KEY_ESCAPE, 0);
+            boolean c4 = key(mc, InputConstants.KEY_ESCAPE, 0);
             s.check(c4 && !p.isFullscreenForTest() && mc.gui.screen() instanceof CraftingScreen,
                     "input: Escape leaves fullscreen and does not close the screen");
-            key(mc, GLFW.GLFW_KEY_F8, SHIFT);
-            boolean c5 = key(mc, GLFW.GLFW_KEY_F8, SHIFT);
+            key(mc, InputConstants.KEY_F8, SHIFT);
+            boolean c5 = key(mc, InputConstants.KEY_F8, SHIFT);
             s.check(c5 && !p.isFullscreenForTest(), "input: Shift+F8 leaves fullscreen again");
         });
         s.sleep(2);
@@ -126,7 +125,7 @@ final class InputTests {
             DevTest.click(mc, box[0], box[1], InputConstants.MOUSE_BUTTON_RIGHT);
             s.check(p.debugSearchText().isEmpty() && p.debugSearchFocused(),
                     "input: a right click into the search field clears it and focuses it ('" + p.debugSearchText() + "')");
-            key(mc, GLFW.GLFW_KEY_ESCAPE, 0);
+            key(mc, InputConstants.KEY_ESCAPE, 0);
             s.check(!p.debugSearchFocused(), "input: Escape leaves the search field");
         });
         s.sleep(2);
@@ -298,7 +297,7 @@ final class InputTests {
             return;
         }
         for (int k = 0; k < 2; k++) {
-            int key = k == 0 ? GLFW.GLFW_KEY_R : GLFW.GLFW_KEY_U;
+            int key = k == 0 ? InputConstants.KEY_R : InputConstants.KEY_U;
             String name = k == 0 ? "R (recipe)" : "U (usages)";
             s.run("input: hover an entry for " + name, mc -> {
                 host[0] = mc.gui.screen();
