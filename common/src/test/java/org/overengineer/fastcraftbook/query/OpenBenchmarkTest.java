@@ -8,6 +8,7 @@ import org.overengineer.fastcraftbook.testutil.SyntheticRecipes;
 
 import java.util.Random;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -62,6 +63,12 @@ class OpenBenchmarkTest {
         }
         System.out.printf("open@283k: total=%.3fms build=%.3fms candidates=%d verified=%d%n",
                 best, bestBuild, candidates, verifiedChecks);
-        assertTrue(best < 1000);
+        // deterministic sizes first (the generator and the inventory are seeded): the open must stay O(inventory) and
+        // verify the first page only, whatever the machine's speed
+        assertEquals(2366, candidates, "type-level candidates of the seeded inventory");
+        assertTrue(verifiedChecks > 0 && verifiedChecks <= 100, "exact checks for one page: " + verifiedChecks);
+        // the target is 5 ms; the measured value is ~3.7 ms on the development machine. Ten times that catches a
+        // regression to something that scales with the recipes without flickering on a slow CI runner.
+        assertTrue(best < 40, "open took " + best + " ms (target 5 ms, measured ~3.7 ms)");
     }
 }

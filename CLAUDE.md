@@ -328,6 +328,11 @@ shows a hint and the log one warning line.
 
 ## Crafting intermediates (`query/IntermediatePlanner`, `feature/ChainCrafter`)
 
+Planners are kept per (station universe, grid fit) in `query/PlannerCache` (the last three): switching between inventory and
+crafting table must not rebuild them (measured in ATM10: `open` 6.2 to 3.3 ms). `BookList` plans the whole "via intermediates" queue
+for the positions asked for; a per-frame budget for it was tried (M27) and measured worse in the real pack (the unchecked
+entries are drawn with exact checks every frame), so it is not in.
+
 Cheap part: a second `CraftabilityState` fed with "reachable" types (inventory plus results of
 the station's candidate recipes, level by level) gives the middle section of `BookList`. Exact
 part: a greedy plan on a simulated inventory (journal + undo), cached per recipe per counts
