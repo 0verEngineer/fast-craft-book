@@ -223,8 +223,9 @@ class CachedRecipesTest {
         assertEquals(6, idx.recipeResultItem[1]);
         assertEquals("h2", idx.recipeHandle[2]);
         // the unnamed recipe must stay at its saved position
+        RecipeIndexBuilder other = new RecipeIndexBuilder();
         assertEquals(-1, new CachedRecipes(cached, saved, old -> old).addCategory(0, new String[]{null, "c|dup", "c|dup"},
-                new RecipeIndexBuilder().category("c"), new RecipeIndexBuilder(), pos -> pos, new int[3]));
+                other.category("c"), other, pos -> pos, new int[3]));
     }
 
     @Test

@@ -32,6 +32,9 @@
   counting nothing; the report no longer shows `Index build failed{}` and a failing debug log closes its file.
 - Brewing: the bottles are placed one at a time like the ingredient, so a mod that makes potions stackable does not
   leave the rest on the cursor.
+- Multi-step crafting: a water bottle (or another component variant) counted twice in the planner of intermediates, once as
+  "any potion" and once as "a water bottle", so a recipe that needed both was offered as craftable via intermediates
+  with a single bottle and the chain then stopped halfway. The planner now takes a variant stack out of both counts.
 
 ### Disk cache and index thread
 

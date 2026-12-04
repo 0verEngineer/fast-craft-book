@@ -52,6 +52,15 @@ final class Scenario {
         });
     }
 
+    /**
+     * Waits until {@code condition} holds, at most {@code ticks}; running out of time is not a failure here (the check
+     * after it says what was expected). For states that only arrive with real recipes, which the synthetic run lacks.
+     */
+    Scenario waitUpTo(String name, int ticks, Predicate<Minecraft> condition) {
+        int[] n = {0};
+        return step(name, ticks + 2, mc -> condition.test(mc) || ++n[0] >= ticks);
+    }
+
     private final java.util.Queue<String> asyncFailures = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
     /** A failure found off the client thread (the server's steps): reported as FAIL on the next tick. */
