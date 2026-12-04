@@ -180,7 +180,14 @@ Release jars: `build/libs/fast-craft-book-<loader>-26.2-<mod_version>.jar`.
   the computer.
 - `-PdevtestScenario=robust` runs only the checks of `RobustnessTests` (host text field, search key modes, category
   row, click without an index) at the crafting table; `fps` only the frame time measurement; `language` only the
-  language switch (`LanguageTests`: the index has the new language's names after the resource reload).
+  language switch (`LanguageTests`: the index has the new language's names after the resource reload); `input` only
+  `InputTests`.
+- `InputTests` sends keys, the mouse wheel and clicks through the loader's own screen events (`DevHooks.key`, `scroll`,
+  `click`, `type`: NeoForge `ClientHooks.onScreen*Pre`, Fabric's per-screen events), so a listener that is no longer
+  registered fails a check (shown once by detaching the key and scroll listeners). Keys the real keyboard decides
+  (Shift for "as many sets as possible", the cycle lock key) have test overrides (`BookPanel.debugShift`,
+  `CycleLock.debugLocked`); the buttons of the header and footer have `debug*` points. Waiting for an outcome uses
+  `s.step(name, timeout, condition)` (or `s.waitUpTo` where the synthetic run never reaches it), not a fixed `sleep`.
 - The search key (`Keys.FOCUS_SEARCH`, option `searchFocus`): mode BOTH lets the key go on to the viewer (which focuses
   its own field; REI also gets `focusSearch()`), consumes every typed character in the book and passes the text on
   to the viewer's field; keys are matched on the event's own modifier bits (`Platform.keyMatches(.., modifiers)`),

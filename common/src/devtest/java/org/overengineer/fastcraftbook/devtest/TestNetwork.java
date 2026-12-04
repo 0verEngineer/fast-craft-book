@@ -112,8 +112,12 @@ abstract class TestNetwork {
         return true;
     }
 
-    /** Sets the terminal's own search, if it has one the adapter must not depend on. */
-    void filterView(Minecraft mc, String query) {
+    /**
+     * Sets the terminal's own search, if it has one the adapter must not depend on. Returns the number of entries the
+     * terminal's own view shows afterwards, -1 if this terminal has no search to set (a storage whose slots are menu slots).
+     */
+    int filterView(Minecraft mc, String query) {
+        return -1;
     }
 
     BlockPos base(ServerPlayer player) {

@@ -18,7 +18,13 @@ public final class CycleLock {
     private CycleLock() {
     }
 
+    /** Test hook: pretends the key is (not) held; null = the real keyboard. */
+    public static Boolean debugLocked;
+
     public static boolean isLocked() {
+        if (debugLocked != null) {
+            return debugLocked;
+        }
         Minecraft mc = Minecraft.getInstance();
         InputConstants.Key key = org.overengineer.fastcraftbook.platform.Platform.get().boundKey(Keys.CYCLE_LOCK);
         if (key.getType() != InputConstants.Type.KEYSYM || key.getValue() == InputConstants.UNKNOWN.getValue()) {

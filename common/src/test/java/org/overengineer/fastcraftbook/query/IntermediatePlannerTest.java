@@ -193,4 +193,37 @@ class IntermediatePlannerTest {
         inv(leather, 4, chest, 1, silk, 1);
         assertFalse(pl.canCraft(6), "one silk gives only 2 of the 4 string");
     }
+
+    /**
+     * N3: the inventory reports a water bottle under its variant id and under the plain item id. A recipe that wants
+     * "any potion" and "a water bottle" must not be planned with one bottle serving both (the exact matcher already
+     * knows this, the planner's simulated inventory must too).
+     */
+    @Test
+    void aVariantStackIsNotUsedAsPlainItemAndAsVariantInOnePlan() {
+        final int potion = 10, want = 11, water = 15;
+        RecipeIndexBuilder b = new RecipeIndexBuilder();
+        int c = b.category("c");
+        b.add(r(c, PLANK, 4, "plank", new int[]{LOG}));                                       // 0
+        b.add(r(c, STICK, 4, "stick", new int[]{PLANK}, new int[]{PLANK}));                    // 1
+        b.add(r(c, want, 1, "want", new int[]{potion}, new int[]{water}, new int[]{STICK}));   // 2
+        idx = b.build(20);
+        st = new CraftabilityState(idx);
+        int[] base = new int[20 - water];
+        java.util.Arrays.fill(base, -1);
+        base[0] = potion;
+        m = new ExactMatcher(st, water, base);
+
+        inv(potion, 1, water, 1, PLANK, 2); // one water bottle, and the sticks have to be crafted first
+        IntermediatePlanner pl = planner(2);
+        assertNull(pl.plan(2, 1), "one water bottle cannot be both 'any potion' and the water bottle");
+        assertFalse(pl.canCraft(2));
+
+        inv(potion, 2, water, 2, PLANK, 2); // two water bottles
+        assertNotNull(pl.plan(2, 1), "with two bottles the plan works");
+        assertTrue(pl.canCraft(2));
+
+        inv(potion, 2, water, 1, PLANK, 2); // a water bottle and another potion
+        assertNotNull(pl.plan(2, 1), "a water bottle and another potion work");
+    }
 }
