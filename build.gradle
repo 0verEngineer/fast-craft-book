@@ -336,6 +336,21 @@ ext.verifyReleaseJar = { Project p, String descriptor ->
         }
     }
     p.tasks.named('check').configure { dependsOn 'verifyReleaseJar' }
+
+    // The loaders' jars all land in the root build/libs, where `clean` of a loader module does not reach and every old
+    // version stayed (26 jars once): before a jar is built, the other versions of this loader's jars (and their .sha256)
+    // go, so build/libs holds what was built last and a stale jar cannot be copied into a pack by mistake.
+    p.tasks.named('remapJar').configure { task ->
+        def libs = rootProject.layout.buildDirectory.dir('libs')
+        def prefix = "${p.base.archivesName.get()}-${minecraft_version}-".toString()
+        def current = verifyJarName
+        task.doFirst {
+            def dir = libs.get().asFile
+            if (dir.isDirectory()) dir.listFiles().findAll {
+                it.name.startsWith(prefix) && it.name != current && it.name != current + '.sha256' && (it.name.endsWith('.jar') || it.name.endsWith('.jar.sha256'))
+            }.each { it.delete() }
+        }
+    }
 }
 
 // runTestClient: what a run may and may not depend on, and when it counts as failed.
@@ -358,11 +373,13 @@ ext.verifyReleaseJar = { Project p, String descriptor ->
 // mod's config and state files (config/fastcraftbook-client.toml, fastcraftbook-state.json), so a run does not depend
 // on what earlier runs left (blocks, dropped items, a full inventory, options, favorites). -PkeepWorld keeps all of it
 // (to look into a failure); it stays until the next run starts. The index cache is kept on purpose.
-ext.devtestWatchdog = { Project p, String runDir ->
-    def log = rootProject.file("${runDir}/logs/latest.log")
-    def result = rootProject.file("${runDir}/fcb-devtest.log")
-    def world = rootProject.file("${runDir}/saves/fcb-test")
-    def configDir = rootProject.file("${runDir}/config")
+ext.devtestWatchdog = { Project p ->
+    // the run directory is the one of the loader's testClient run configuration (loom { runs { testClient { runDir } } })
+    def runDir = p.file(p.loom.runs.getByName('testClient').runDir).canonicalFile
+    def log = new File(runDir, 'logs/latest.log')
+    def result = new File(runDir, 'fcb-devtest.log')
+    def world = new File(runDir, 'saves/fcb-test')
+    def configDir = new File(runDir, 'config')
     def keepWorld = providers.gradleProperty('keepWorld').isPresent()
     long timeoutMillis = (providers.gradleProperty('devtestTimeout').getOrElse('60') as long) * 60_000L
     def stopWatchdog = new java.util.concurrent.atomic.AtomicBoolean(false)
