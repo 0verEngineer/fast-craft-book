@@ -165,4 +165,4 @@ tasks.named('jar', Jar).configure {
 }
 
 rootProject.ext.verifyReleaseJar(project, 'fabric.mod.json')
-rootProject.ext.devtestWatchdog(project, 'run-test-fabric')
+rootProject.ext.devtestWatchdog(project)
