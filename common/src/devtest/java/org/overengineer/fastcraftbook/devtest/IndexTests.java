@@ -127,6 +127,9 @@ final class IndexTests {
                             + " cached, read " + r.read() + ", " + String.format(java.util.Locale.ROOT, "%.1f", r.millis())
                             + " ms)");
             s.check(fingerprint(idx, BookRuntime.variants()) == fresh[0], "the cached index is the same as the fresh one");
+            long workers = Thread.getAllStackTraces().keySet().stream()
+                    .filter(t -> t.getName().startsWith("FastCraftBook-Hash-") && t.isAlive()).count();
+            s.check(workers == 0, "no hash worker thread is left after the builds (" + workers + ")");
             // cached variants stay in their saved form; a stack is matched by encoding it
             ItemStack water = waterBottle();
             int v = BookRuntime.variants().variantOf(water);
