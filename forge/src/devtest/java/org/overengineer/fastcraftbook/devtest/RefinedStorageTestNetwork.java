@@ -111,16 +111,17 @@ final class RefinedStorageTestNetwork extends TestNetwork {
     }
 
     /**
-     * The grid's own search replaces the stacks its screen shows (the view's filtered list); the book reads the unfiltered
-     * map. A search is emulated by emptying that list.
+     * The grid's own search: its screen filters the view's stacks by the text of its search field; the book reads the
+     * unfiltered map. The text is set like typing it, the view sorted again.
      */
     @Override
     int filterView(net.minecraft.client.Minecraft mc, String query) {
-        if (!(mc.screen instanceof com.refinedmods.refinedstorage.screen.grid.GridScreen screen) || screen.getView() == null) {
+        if (!(mc.screen instanceof com.refinedmods.refinedstorage.screen.grid.GridScreen screen) || screen.getView() == null
+                || screen.getSearchField() == null) {
             return -1;
         }
-        var view = screen.getView();
-        view.setStacks(query.isEmpty() ? new java.util.ArrayList<>(view.getAllStacks()) : new java.util.ArrayList<>());
-        return view.getStacks().size();
+        screen.getSearchField().setValue(query);
+        screen.getView().forceSort();
+        return screen.getView().getStacks().size();
     }
 }

@@ -93,4 +93,16 @@ final class Ae2TestNetwork extends TestNetwork {
     Direction terminalFace() {
         return Direction.NORTH;
     }
+
+    /** The terminal's own search: the book must still see every item, not just the matches. */
+    @Override
+    int filterView(net.minecraft.client.Minecraft mc, String query) {
+        if (mc.player.containerMenu instanceof appeng.menu.me.common.MEStorageMenu menu
+                && menu.getClientRepo() instanceof appeng.client.gui.me.common.Repo repo) {
+            repo.setSearchString(query);
+            repo.updateView();
+            return repo.size();
+        }
+        return -1;
+    }
 }
