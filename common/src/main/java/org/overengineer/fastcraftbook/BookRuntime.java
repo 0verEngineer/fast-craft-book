@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.RegistryAccess;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.index.CategoryHashes;
+import org.overengineer.fastcraftbook.index.ClientThreadSlices;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.state.CraftabilityState;
 import org.overengineer.fastcraftbook.state.ExactMatcher;
@@ -327,59 +328,16 @@ public final class BookRuntime {
         }
     }
 
-    // work the index thread hands to the client thread, one slice per tick (see runSliced)
-    private static volatile java.util.function.@Nullable BooleanSupplier slicedStep;
-    private static volatile java.util.concurrent.@Nullable CompletableFuture<Boolean> slicedDone;
+    // work the index thread hands to the client thread, one slice per tick
+    private static final ClientThreadSlices slices = new ClientThreadSlices();
 
-    /**
-     * Index thread: runs {@code step} once per client tick until it returns true and waits for
-     * that. False if the build was cancelled (viewer restart, disconnect) meanwhile.
-     */
     private static boolean runSliced(java.util.function.BooleanSupplier step, java.util.function.BooleanSupplier cancelled) {
-        java.util.concurrent.CompletableFuture<Boolean> done = new java.util.concurrent.CompletableFuture<>();
-        slicedDone = done;
-        slicedStep = step;
-        try {
-            while (true) {
-                try {
-                    return done.get(100, java.util.concurrent.TimeUnit.MILLISECONDS);
-                } catch (java.util.concurrent.TimeoutException e) {
-                    if (cancelled.getAsBoolean()) {
-                        return false;
-                    }
-                }
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return false;
-        } catch (java.util.concurrent.ExecutionException e) {
-            // recipes that throw are skipped inside the step; this is a bug in the loop itself
-            throw new IllegalStateException("Reading recipes on the client thread failed", e.getCause());
-        } finally {
-            slicedStep = null;
-        }
-    }
-
-    private static void runSlice() {
-        java.util.function.BooleanSupplier step = slicedStep;
-        java.util.concurrent.CompletableFuture<Boolean> done = slicedDone;
-        if (step == null || done == null || done.isDone()) {
-            return;
-        }
-        try {
-            if (step.getAsBoolean()) {
-                slicedStep = null;
-                done.complete(true);
-            }
-        } catch (Throwable t) {
-            slicedStep = null;
-            done.completeExceptionally(t);
-        }
+        return slices.run(step, cancelled);
     }
 
     /** Client tick: adopt a freshly published index and feed inventory changes into the state. */
     public static void tick(Minecraft mc) {
-        runSlice();
+        slices.tick();
         Viewers.tick();
         RecipeViewer source = Viewers.source();
         if (source != lastSource) {

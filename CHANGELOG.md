@@ -44,6 +44,11 @@
 - "Regenerate recipe data" could be undone by a build that had already passed its checks: it wrote its cache file after
   the regeneration cleared the directory, and the new build loaded it. A build checks that it is still current before it
   writes, and two builds with the same key no longer write one temporary file.
+- Two index builds that overlapped (a rebuild starting within about 100 ms of the previous one, in a small pack or on a
+  cache hit) shared one pair of fields for the work handed to the client thread: the older build could delete the newer
+  one's work, which then waited forever with no index until the next rebuild, or the newer build's recipes were read
+  by the older build's step and stored without the categories that should have been read on the client thread. The
+  work and its result are now one object per build and the older build only removes its own.
 
 ### Test client (development only, not in the release jar)
 
