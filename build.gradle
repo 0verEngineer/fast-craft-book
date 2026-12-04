@@ -259,14 +259,17 @@ ext.verifyReleaseJar = { Project p, String descriptor ->
                     if (f.isFile() && f.name.endsWith('.class')) devNames << root.toPath().relativize(f.toPath()).toString().replace('\\', '/')
                 }
             }
+            // only the descriptor of this loader (and the access widener, a Fabric file): a neoforge.mods.toml in a Fabric
+            // jar, or the other way round, would be a leftover of the wrong build
+            def loaderFiles = descriptor == 'fabric.mod.json' ? [descriptor, 'fastcraftbook.accesswidener'] : [descriptor]
             def allowed = [
-                    ~/^META-INF\/(MANIFEST\.MF|mods\.toml)$/,
-                    ~/^(fabric\.mod\.json|fastcraftbook\.accesswidener)$/,
+                    ~/^META-INF\/MANIFEST\.MF$/,
                     ~/^(pack\.mcmeta|LICENSE_fastcraftbook|fastcraftbook\.png)$/,
                     ~/^org\/overengineer\/fastcraftbook\/.+\.class$/,
                     ~/^assets\/fastcraftbook\/.+\.(json|png|png\.mcmeta|txt)$/,
             ]
             def text = null
+            def expandedFiles = [:]   // texts of the files that must not keep a ${...} placeholder
             def count = 0
             def classes = 0
             new java.util.zip.ZipFile(jarFile).withCloseable { zip ->
@@ -275,11 +278,17 @@ ext.verifyReleaseJar = { Project p, String descriptor ->
                     count++
                     def n = e.name
                     if (n.endsWith('.class')) classes++
-                    if (!allowed.any { n ==~ it }) problems << "not allowed in the jar: ${n}".toString()
+                    if (!loaderFiles.contains(n) && !allowed.any { n ==~ it }) problems << "not allowed in the jar: ${n}".toString()
                     if (n.startsWith('org/overengineer/fastcraftbook/devtest/') || devNames.contains(n)) problems << "devtest class: ${n}".toString()
                     if (e.size > 2L * 1024 * 1024) problems << "bigger than 2 MB: ${n} (${e.size} bytes)".toString()
                     if (n == descriptor) text = zip.getInputStream(e).getText('UTF-8')
+                    if (n == 'pack.mcmeta' || n == 'assets/fastcraftbook/build.json') expandedFiles[n] = zip.getInputStream(e).getText('UTF-8')
                 }
+            }
+            ['pack.mcmeta', 'assets/fastcraftbook/build.json'].each { n ->
+                def t = expandedFiles[n]
+                if (t == null) problems << "${n} missing".toString()
+                else if (t.contains('${')) problems << "${n} has an unexpanded placeholder".toString()
             }
             if (text == null) problems << "${descriptor} missing".toString()
             else {
