@@ -33,6 +33,18 @@
 - Brewing: the bottles are placed one at a time like the ingredient, so a mod that makes potions stackable does not
   leave the rest on the cursor.
 
+### Disk cache and index thread
+
+- A damaged cache file that still parsed (garbage behind a valid header, for example after a full disk or a crash)
+  made the index build fail, and since the file and its key stayed, every following start failed the same way until
+  "regenerate recipe data" was used; a garbage length could even end in an `OutOfMemoryError`. The cache file now ends
+  in a CRC-32 and lengths are checked against what is left; a file that fails to read, or a build that fails while
+  using it, deletes the file, writes one warning and builds once without it. Left-over `.tmp` files of a crashed write
+  are cleaned up. The cache prefix is `fcb-cache-9`, so the first start builds the index once.
+- "Regenerate recipe data" could be undone by a build that had already passed its checks: it wrote its cache file after
+  the regeneration cleared the directory, and the new build loaded it. A build checks that it is still current before it
+  writes, and two builds with the same key no longer write one temporary file.
+
 ### Test client (development only, not in the release jar)
 
 - A run of the in-game test client could report `RESULT OK` for a run that never finished (the old `fcb-devtest.log`

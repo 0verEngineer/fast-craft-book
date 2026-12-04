@@ -30,8 +30,11 @@ public final class IndexDiskCache {
     private IndexDiskCache() {
     }
 
+    /** Writes the index; the last four bytes of the file are the CRC-32 of everything before them. */
     public static void write(OutputStream raw, String key, RecipeIndex idx, byte[] extra) throws IOException {
-        DataOutputStream out = new DataOutputStream(new BufferedOutputStream(raw, 1 << 16));
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+        DataOutputStream out = new DataOutputStream(new BufferedOutputStream(
+                new java.util.zip.CheckedOutputStream(raw, crc), 1 << 16));
         out.writeInt(MAGIC);
         out.writeInt(VERSION);
         out.writeUTF(key);
@@ -72,6 +75,7 @@ public final class IndexDiskCache {
         out.writeInt(extra.length);
         out.write(extra);
         out.flush();
+        new DataOutputStream(raw).writeInt((int) crc.getValue()); // not part of the checksum
     }
 
     /** Result of {@link #read}: the index plus the caller's extra payload. */
@@ -98,6 +102,16 @@ public final class IndexDiskCache {
         if (!fileKey.equals(key)) {
             return null;
         }
+        // a file that parses but holds garbage would fail later and on every start: check it first
+        if (buf.limit() - buf.position() < 4) {
+            throw new IllegalStateException("damaged cache file: truncated");
+        }
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+        crc.update(buf.array(), buf.arrayOffset(), buf.limit() - 4);
+        if ((int) crc.getValue() != buf.getInt(buf.limit() - 4)) {
+            throw new IllegalStateException("damaged cache file: checksum mismatch");
+        }
+        buf.limit(buf.limit() - 4);
         int itemCount = buf.getInt();
         int[] itemIngOffsets = ints(buf);
         int[] itemIngValues = ints(buf);

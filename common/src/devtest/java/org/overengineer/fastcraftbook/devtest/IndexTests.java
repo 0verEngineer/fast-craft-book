@@ -148,7 +148,39 @@ final class IndexTests {
                     "a changed category is read again, the others come from the cache (read " + r.read() + ", "
                             + r.reused() + "/" + idx.categoryCount() + " cached)");
             s.check(fingerprint(idx, BookRuntime.variants()) == fresh[0], "and the index is still the same");
+            // damage the file in the middle: the next build must not trust it
+            s.check(damageCacheFile(), "a cache file was damaged for the next check");
         });
+        rebuild(s, "cache: rebuild with a damaged file", false);
+        s.run("cache: a damaged file is discarded", mc -> {
+            RecipeIndex idx = BookRuntime.index();
+            BookRuntime.BuildReport r = BookRuntime.lastBuild;
+            s.log("cache: after damage " + r);
+            s.check(r.reused() == 0 && r.saved(),
+                    "a damaged cache file is not used and the file is written again ("
+                            + r.reused() + "/" + idx.categoryCount() + " cached)");
+            s.check(fingerprint(idx, BookRuntime.variants()) == fresh[0], "and the index is still the same");
+            s.check(org.overengineer.fastcraftbook.Diagnostics.recentWarnings().stream().anyMatch(w -> w.contains("cache file discarded")),
+                    "with one warning line");
+        });
+    }
+
+    /** Flips a byte in the middle of the newest cache file; false if there is none. */
+    private static boolean damageCacheFile() {
+        java.nio.file.Path dir = org.overengineer.fastcraftbook.platform.Platform.get().gameDir().resolve("fastcraftbook").resolve("cache");
+        try (var files = java.nio.file.Files.list(dir)) {
+            java.nio.file.Path newest = files.filter(p -> p.toString().endsWith(".bin"))
+                    .max(java.util.Comparator.comparingLong(p -> p.toFile().lastModified())).orElse(null);
+            if (newest == null) {
+                return false;
+            }
+            byte[] bytes = java.nio.file.Files.readAllBytes(newest);
+            bytes[bytes.length / 2] ^= 0x55;
+            java.nio.file.Files.write(newest, bytes);
+            return true;
+        } catch (java.io.IOException e) {
+            return false;
+        }
     }
 
     /**

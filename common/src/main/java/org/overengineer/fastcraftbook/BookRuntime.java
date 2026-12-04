@@ -233,10 +233,13 @@ public final class BookRuntime {
 
     private static void build(int gen, RecipeViewer source, RecipeSnapshot snapshot, RegistryAccess access, String language,
                               boolean includeHidden) {
+        String key = null;
+        boolean fromCache = false;
+        boolean adopted = false;
         try {
             long t0 = System.nanoTime();
             ItemNameHashes items = new ItemNameHashes();
-            String key = IndexCacheStore.key(source.id(), language, includeHidden, items);
+            key = IndexCacheStore.key(source.id(), language, includeHidden, items);
             CategoryHashes hashes = snapshot.hashCategories(items);
             String stale = IndexCacheStore.debugStaleCategory;
             if (stale != null) {
@@ -245,6 +248,7 @@ public final class BookRuntime {
             long tKey = System.nanoTime();
             IndexCacheStore.Loaded cached = IndexCacheStore.load(key, snapshot.variants(), access);
             long tLoad = System.nanoTime();
+            fromCache = cached != null;
             RecipeIndex index = snapshot.build(() -> generation.get() != gen, BookRuntime::runSliced,
                     cached == null ? null : cached.reuse(snapshot, hashes));
             long total = System.nanoTime() - t0;
@@ -284,13 +288,27 @@ public final class BookRuntime {
                 Diagnostics.warn(failures);
             }
             published = new Published(gen, index, snapshot.variants(), source);
-            boolean save = cached == null || !cached.coversExactly(stats);
+            adopted = true;
+            // not after "regenerate" or a restart: the build that came since must not find this file
+            boolean save = (cached == null || !cached.coversExactly(stats)) && generation.get() == gen;
             if (save) {
-                IndexCacheStore.save(key, index, snapshot.sourcePositions(), snapshot.variants(), hashes, access);
+                IndexCacheStore.save(key, index, snapshot.sourcePositions(), snapshot.variants(), hashes, access,
+                        () -> generation.get() == gen);
             }
             lastBuild = new BuildReport(gen, recipes, stats.reusedCategories, List.copyOf(stats.readCategories), stats.failed,
                     save, (System.nanoTime() - t0) / 1e6);
         } catch (Throwable t) {
+            if (fromCache && !adopted && key != null && generation.get() == gen) {
+                // taking recipes from the file failed (damaged contents that still parse): without this
+                // the same file would fail every start. Delete it and build once without it.
+                IndexCacheStore.discard(key, "the build failed while using it: " + t);
+                Minecraft.getInstance().execute(() -> {
+                    if (generation.get() == gen) {
+                        scheduleRebuild();
+                    }
+                });
+                return;
+            }
             Diagnostics.error("Index build failed", t);
         }
     }

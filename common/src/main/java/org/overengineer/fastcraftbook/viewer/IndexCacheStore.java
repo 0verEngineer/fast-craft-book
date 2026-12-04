@@ -61,6 +61,10 @@ public final class IndexCacheStore {
     /** Marks a variant that could not be serialized. */
     private static final String UNSAVED = "fcb:unsaved";
     private static final int EXTRA_FORMAT = 1;
+    /** Upper bound for the item registry size read from a file. */
+    private static final int MAX_ITEM_IDS = 1 << 22;
+    /** A temp file this old is left over from a crashed write. */
+    private static final long STALE_TMP_MILLIS = 10 * 60 * 1000L;
     /** In-game test: a category uid that looks changed to the next builds. */
     public static volatile @Nullable String debugStaleCategory;
 
@@ -74,7 +78,7 @@ public final class IndexCacheStore {
     /** Background thread: the global part of the key (everything not covered per category). */
     public static String key(String viewer, String language, boolean includeHidden, ItemNameHashes items) {
         Hasher md = new Hasher();
-        md.add("fcb-cache-8|" + Platform.get().loader() + "|" + SharedConstants.getCurrentVersion().getName() + "|" + language
+        md.add("fcb-cache-9|" + Platform.get().loader() + "|" + SharedConstants.getCurrentVersion().getName() + "|" + language
                 + "|" + includeHidden + "|" + viewer);
         // items by name, order-independent: numeric ids may change between starts
         md.addLong(items.setHash());
@@ -204,9 +208,16 @@ public final class IndexCacheStore {
                 return null;
             }
             int oldBase = data.readInt();
-            int[] plain = new int[Math.max(0, oldBase)];
+            // lengths are checked against what is left (a garbage length must not become an OutOfMemoryError)
+            if (oldBase < 0 || oldBase > MAX_ITEM_IDS) {
+                throw new IllegalStateException("damaged cache file: item id count " + oldBase);
+            }
+            int[] plain = new int[oldBase];
             Arrays.fill(plain, -1);
             int names = data.readInt();
+            if (names < 0 || (long) names * 6 > data.available()) { // an id and a name of at least two bytes each
+                throw new IllegalStateException("damaged cache file: name count " + names);
+            }
             int[] nameIds = new int[names];
             String[] nameValues = new String[names];
             for (int i = 0; i < names; i++) {
@@ -216,6 +227,9 @@ public final class IndexCacheStore {
             int cats = data.readInt();
             if (cats != idx.categoryCount()) {
                 return null;
+            }
+            if ((long) cats * 22 > data.available()) { // uid (2+), two hashes and a count
+                throw new IllegalStateException("damaged cache file: category count " + cats);
             }
             String[] uids = new String[cats];
             long[] hashA = new long[cats];
@@ -233,6 +247,9 @@ public final class IndexCacheStore {
             int n = data.readInt();
             if (n != idx.recipeCount) {
                 return null;
+            }
+            if ((long) n * 4 > data.available()) {
+                throw new IllegalStateException("damaged cache file: recipe count " + n);
             }
             int[] positions = new int[n];
             for (int i = 0; i < n; i++) {
@@ -270,16 +287,28 @@ public final class IndexCacheStore {
             }
             return new Loaded(new CachedRecipes(idx, positions, remap), uids, hashA, hashB, counts, t1 - t0, t2 - t1, t3 - t2);
         } catch (IOException | RuntimeException e) {
-            if (Diagnostics.debug()) {
-                Diagnostics.debug("index cache unreadable, rebuilding", e);
-            }
+            // the file matched the key but cannot be read (damaged): it would fail the same way at every start
+            discard(key, "unreadable: " + e);
             return null;
         }
     }
 
+    /**
+     * Deletes the cache file of {@code key} that cannot be used (damaged contents, or a build that failed
+     * while taking recipes from it), so that the next build starts without it. One warning line.
+     */
+    public static void discard(String key, String why) {
+        try {
+            Files.deleteIfExists(dir().resolve(key + ".bin"));
+        } catch (IOException e) {
+            // still reported below; the next build tries the same file again
+        }
+        Diagnostics.warn("Index cache file discarded ({}), the index is built without it", why);
+    }
+
     /** Background thread. Failures are ignored (the cache is an optimization). */
     public static void save(String key, RecipeIndex index, int[] sourcePositions, ItemVariants variants, CategoryHashes hashes,
-                            RegistryAccess registries) {
+                            RegistryAccess registries, java.util.function.BooleanSupplier stillCurrent) {
         try {
             Path dir = dir();
             Files.createDirectories(dir);
@@ -364,9 +393,15 @@ public final class IndexCacheStore {
             NbtIo.write(tag, extra);
             extra.flush();
 
-            Path tmp = dir.resolve(key + ".tmp");
+            // a name of its own: two builds with the same key must not write one file
+            Path tmp = dir.resolve(key + "." + java.util.UUID.randomUUID().toString().substring(0, 8) + ".tmp");
             try (OutputStream out = Files.newOutputStream(tmp)) {
                 IndexDiskCache.write(out, key, index, extraBytes.toByteArray());
+            }
+            if (!stillCurrent.getAsBoolean()) {
+                // "regenerate" or a restart came meanwhile: its build must not find this file
+                Files.deleteIfExists(tmp);
+                return;
             }
             Files.move(tmp, dir.resolve(key + ".bin"), StandardCopyOption.REPLACE_EXISTING);
             prune(dir);
@@ -399,6 +434,13 @@ public final class IndexCacheStore {
                     .toList();
             for (int i = KEEP_FILES; i < bins.size(); i++) {
                 Files.deleteIfExists(bins.get(i));
+            }
+        }
+        try (Stream<Path> files = Files.list(dir)) {
+            // temp files of a write that never finished (crash); a recent one may belong to a build running now
+            long limit = System.currentTimeMillis() - STALE_TMP_MILLIS;
+            for (Path p : files.filter(f -> f.toString().endsWith(".tmp") && modified(f) < limit).toList()) {
+                Files.deleteIfExists(p);
             }
         }
     }
