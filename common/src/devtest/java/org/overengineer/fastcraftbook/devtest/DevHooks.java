@@ -23,6 +23,15 @@ interface DevHooks {
      */
     boolean key(Screen screen, int key, int scan, int modifiers);
 
+    /**
+     * A mouse wheel step through the loader's screen event path (positive = up), then the screen itself if nothing
+     * cancelled it. NeoForge reads the position from the game's mouse (hover first). True if cancelled.
+     */
+    boolean scroll(Screen screen, double x, double y, double deltaY);
+
+    /** A mouse release through the loader's screen event path, then the screen. True if cancelled. */
+    boolean release(Screen screen, double x, double y, int button);
+
     /** Storage test networks for the storage mods of this loader that are loaded. */
     List<Supplier<TestNetwork>> storageNetworks();
 
