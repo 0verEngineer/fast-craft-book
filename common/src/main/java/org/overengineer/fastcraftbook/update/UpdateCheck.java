@@ -7,10 +7,12 @@ import com.google.gson.JsonParser;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +34,12 @@ public final class UpdateCheck {
     public static final String GITHUB_RELEASES = "https://api.github.com/repos/0verEngineer/fast-craft-book/releases?per_page=100";
     /** GitHub pages followed at most (100 releases each, about 8 versions of 12 combinations per page). */
     public static final int MAX_PAGES = 3;
+    /** Release pages and downloads become chat links, so they must point into this repository. */
+    public static final String TRUSTED_PREFIX = "https://github.com/0verEngineer/fast-craft-book/";
+    /** Pages of GitHub's API that {@code Link: rel="next"} may lead to. */
+    private static final String API_PREFIX = "https://api.github.com/";
+    /** The answer of one page is read up to this size (100 releases are about a megabyte at most). */
+    static final int MAX_BODY_BYTES = 8 * 1024 * 1024;
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
     static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
     private static final Pattern NEXT = Pattern.compile("<([^>]+)>\\s*;\\s*rel=\"next\"");
@@ -89,11 +97,11 @@ public final class UpdateCheck {
      * no personal data, only the mod and its version). Blocks; call it off the render thread.
      */
     public static Source github(String installedVersion) {
+        HttpClient client = HttpClient.newBuilder() // one per check, shared by its pages
+                .connectTimeout(CONNECT_TIMEOUT)
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .build();
         return url -> {
-            HttpClient client = HttpClient.newBuilder()
-                    .connectTimeout(CONNECT_TIMEOUT)
-                    .followRedirects(HttpClient.Redirect.NORMAL)
-                    .build();
             HttpRequest request = HttpRequest.newBuilder(URI.create(url))
                     .timeout(REQUEST_TIMEOUT)
                     .header("User-Agent", "FastCraftBook-UpdateCheck/" + installedVersion)
@@ -101,18 +109,30 @@ public final class UpdateCheck {
                     .header("X-GitHub-Api-Version", "2022-11-28")
                     .GET()
                     .build();
-            HttpResponse<String> r = client.send(request, HttpResponse.BodyHandlers.ofString());
-            return new Response(r.statusCode(), r.body(), nextPage(r.headers().firstValue("Link").orElse(null)));
+            HttpResponse<InputStream> r = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            try (InputStream in = r.body()) {
+                byte[] body = in.readNBytes(MAX_BODY_BYTES + 1);
+                if (body.length > MAX_BODY_BYTES) {
+                    throw new IOException("answer larger than " + MAX_BODY_BYTES + " bytes");
+                }
+                return new Response(r.statusCode(), new String(body, StandardCharsets.UTF_8),
+                        nextPage(r.headers().firstValue("Link").orElse(null)));
+            }
         };
     }
 
-    /** The {@code rel="next"} link of GitHub's {@code Link} header (https only), or null. */
+    /** True for a link into this repository on github.com (GitHub encodes the {@code +} of a tag as {@code %2B}). */
+    public static boolean trusted(@Nullable String url) {
+        return url != null && url.startsWith(TRUSTED_PREFIX);
+    }
+
+    /** The {@code rel="next"} link of GitHub's {@code Link} header (a page of api.github.com only), or null. */
     public static @Nullable String nextPage(@Nullable String linkHeader) {
         if (linkHeader == null) {
             return null;
         }
         Matcher m = NEXT.matcher(linkHeader);
-        return m.find() && m.group(1).startsWith("https://") ? m.group(1) : null;
+        return m.find() && m.group(1).startsWith(API_PREFIX) ? m.group(1) : null;
     }
 
     /**
@@ -207,7 +227,7 @@ public final class UpdateCheck {
         SemVer best = null;
         Release bestRelease = null;
         for (Release r : releases) {
-            if (r.draft() || !r.url().startsWith("https://")) {
+            if (r.draft() || !trusted(r.url())) {
                 continue;
             }
             SemVer v = versionOf(r.tag(), combination);
@@ -236,7 +256,7 @@ public final class UpdateCheck {
     static @Nullable String jarUrl(Release r, String combination, String version) {
         String name = jarName(combination, version);
         for (Asset a : r.assets()) {
-            if (a.name().equals(name) && a.url().startsWith("https://")) {
+            if (a.name().equals(name) && trusted(a.url())) {
                 return a.url();
             }
         }
