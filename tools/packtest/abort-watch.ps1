@@ -1,4 +1,4 @@
-# Watches one pack-test login: kills OUR game (javaw/java from packtest\polymc\instances\<id>) as soon as the
+# Watches one pack-test login: kills OUR game (javaw/java started from the resolved packtest\polymc\instances\<id>) as soon as the
 # window guard reports that a window of ours was on the primary monitor (moved) or took the foreground.
 # With -Probe it also ends the game once the title screen is reached and the window checks passed.
 # Usage: powershell -File abort-watch.ps1 -Instance atm9 -Run p1 [-Probe]
@@ -8,14 +8,17 @@ param(
     [switch]$Probe,
     [int]$Minutes = 45
 )
-$pt = if ($env:FCB_PACKTEST) { $env:FCB_PACKTEST } else { Resolve-Path "$PSScriptRoot\..\..\packtest" }
+$pt = (Resolve-Path $(if ($env:FCB_PACKTEST) { $env:FCB_PACKTEST } else { "$PSScriptRoot\..\..\packtest" })).Path
+# the same resolved instance copy as run-pack.ps1: only game processes started from this path are killed
+$inst = (Resolve-Path "$pt\polymc\instances\$Instance" -ErrorAction Stop).Path
+if (-not $inst.StartsWith("$pt\polymc\instances\", [StringComparison]::OrdinalIgnoreCase)) { throw "$inst is not an instance copy under $pt\polymc\instances" }
 $out = "$pt\results\$Instance-run$Run"
 $log = "$out\abort-watch.log"
 New-Item -ItemType Directory -Force $out | Out-Null
 function Kill-Ours([string]$why) {
     "$(Get-Date -Format o) $why" | Out-File -Append -Encoding utf8 $log
     Get-CimInstance Win32_Process -Filter "Name='java.exe' or Name='javaw.exe'" |
-        Where-Object { $_.CommandLine -match [regex]::Escape("packtest\polymc\instances\$Instance") } |
+        Where-Object { $_.CommandLine -match [regex]::Escape("$inst\") } |
         ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; "$(Get-Date -Format o) killed $($_.ProcessId)" | Out-File -Append -Encoding utf8 $log }
 }
 Add-Type -AssemblyName System.Windows.Forms
