@@ -35,10 +35,13 @@ contain `packtest`, the scripts refuse other folders and only touch processes st
   (compile check of M28, no pack run).
 - `prepare_instance.py <instance> <fcb jar> <driver jar> [java] [--fresh]`: puts the jars into the
   copy, sets JVM arguments (`-Dfastcraftbook.diag=true -Dfastcraftbook.devtest=pack`), sound off,
-  no pause on lost focus, disables Crash Assistant; `--fresh` deletes the index cache and the world.
-- `launch.py <instance> [--timeout-min N] [--log file]`: starts the instance like PolyMC would
-  (offline account, `javaw`, no console), kills it after the timeout.
-- `run-pack.ps1 -Instance <id> -Run <n> [-TimeoutMinutes 40]`: one unattended login: starts
+  no pause on lost focus, disables Crash Assistant; it also sets a 1600x900 window, render and simulation distance 6,
+  fullscreen off, no onboarding screen and `earlyWindowControl = false` in `config/fml.toml` (the window comes from
+  Minecraft, where the driver's mixin keeps it hidden); `--fresh` deletes the index cache and the world.
+- `launch.py <instance> [--dry] [--timeout-min N] [--log file]`: starts the instance like PolyMC would
+  (offline account, `javaw`, no console), kills it after the timeout (default 60 minutes); `--dry` only writes the
+  command line to `launch-cmd.txt` in the instance and starts nothing.
+- `run-pack.ps1 -Instance <id> -Run <n> [-TimeoutMinutes 60]`: one unattended login (default 60 minutes): starts
   `window-guard.ps1`, then `launch.py`, waits, collects everything into `results/<id>-run<n>/`.
 - `window-guard.ps1`: keeps the windows of processes from the work folder off the primary monitor
   (or off the desktop without a secondary one) and logs any foreground theft.
@@ -55,7 +58,7 @@ cd packtest\src-<mc>; .\gradlew :neoforge:packDriverJar     # Forge 1.20.1: :for
 # copy the driver jar (src-<mc>/build/packdriver) and the release jar into packtest\jars
 
 python -I tools\packtest\prepare_instance.py packtest\polymc\instances\<id> packtest\jars\<fcb jar> packtest\jars\fcb-pack-driver-<mc>.jar [javaw] --fresh
-powershell -ExecutionPolicy Bypass -File tools\packtest\run-pack.ps1 -Instance <id> -Run 1 -TimeoutMinutes 40
+powershell -ExecutionPolicy Bypass -File tools\packtest\run-pack.ps1 -Instance <id> -Run 1 -TimeoutMinutes 40   # the default is 60
 powershell -ExecutionPolicy Bypass -File tools\packtest\run-pack.ps1 -Instance <id> -Run 2 -TimeoutMinutes 40   # cache load
 ```
 

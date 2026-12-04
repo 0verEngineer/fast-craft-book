@@ -1,10 +1,13 @@
 package org.overengineer.fastcraftbook;
 
+import org.overengineer.fastcraftbook.platform.Platform;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.helpers.FormattingTuple;
 import org.slf4j.helpers.MessageFormatter;
 
+import java.io.File;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -170,7 +173,7 @@ public final class Diagnostics {
 
     private static void remember(String kind, String format, Object[] args) {
         FormattingTuple ft = MessageFormatter.arrayFormat(format, args);
-        String text = ft.getMessage() + (ft.getThrowable() != null ? " (" + ft.getThrowable() + ")" : "");
+        String text = scrub(ft.getMessage() + (ft.getThrowable() != null ? " (" + ft.getThrowable() + ")" : ""));
         synchronized (WARNINGS) {
             if (WARNINGS.size() == MAX_WARNINGS) {
                 WARNINGS.removeFirst();
@@ -180,6 +183,38 @@ public final class Diagnostics {
         if (level >= DEBUG) {
             debugLine(kind, ft.getThrowable() == null ? ft.getMessage() : ft.getMessage() + "\n" + DebugLog.stackTrace(ft.getThrowable()));
         }
+    }
+
+    /**
+     * A path as it goes into a log line: relative to the game directory with forward slashes, else
+     * the file name only. The diagnostics report is pasted into public bug reports, and an absolute
+     * path carries the user name of the account.
+     */
+    public static String path(Path p) {
+        Path abs = p.toAbsolutePath().normalize();
+        if (Platform.installed()) {
+            Path game = Platform.get().gameDir().toAbsolutePath().normalize();
+            if (abs.startsWith(game)) {
+                return game.relativize(abs).toString().replace(File.separatorChar, '/');
+            }
+        }
+        Path name = abs.getFileName();
+        return name == null ? "" : name.toString();
+    }
+
+    /**
+     * What an exception message may still carry: absolute paths of the game directory and the home
+     * directory are replaced, so the report holds no user name.
+     */
+    static String scrub(String text) {
+        for (String[] r : new String[][]{{Platform.installed() ? Platform.get().gameDir().toAbsolutePath().normalize().toString() : null, "<game dir>"},
+                {System.getProperty("user.home"), "<home>"}}) {
+            if (r[0] != null && !r[0].isEmpty()) {
+                text = text.replace(r[0], r[1]);
+                text = text.replace(r[0].replace(File.separatorChar, '/'), r[1]);
+            }
+        }
+        return text;
     }
 
     /** The last warnings and errors of this session, oldest first (at most 20). */

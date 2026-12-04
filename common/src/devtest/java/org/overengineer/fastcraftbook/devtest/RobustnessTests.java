@@ -124,7 +124,7 @@ final class RobustnessTests {
             BookPanel p = Scenarios.panel();
             p.debugRefresh();
             int recipe = p.debugEntryRecipe(0);
-            ChainCrafter.start((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.gui.screen(), List.of(new IntermediatePlanner.Step(recipe, 1)), false, false);
+            ChainCrafter.start((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.gui.screen(), List.of(new IntermediatePlanner.Step(recipe, 1)), false, false, new int[0]);
             s.check(ChainCrafter.running(), "a chain is running");
             int[] c = p.debugCellCenter(0);
             DevTest.click(mc, c[0], c[1], DevTest.LEFT);

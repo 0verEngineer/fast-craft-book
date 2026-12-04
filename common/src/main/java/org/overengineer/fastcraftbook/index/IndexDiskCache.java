@@ -18,8 +18,8 @@ import java.util.Map;
  *
  * <p>Everything except the opaque handles is written; handles are supplied again on load by
  * the caller, which maps recipes back to its freshly enumerated JEI recipe objects. Whether a
- * cache file is still valid is decided by the caller through the {@code key} (a hash over all
- * recipe ids, mod versions, item registry and language).
+ * cache file is still valid is decided by the caller through the {@code key} (a hash over
+ * mod versions, item registry, language, tags and the recipe viewer) and per category by the category hashes.
  *
  * <p>Headless. Arrays are written in bulk through byte buffers to keep load times low.
  */

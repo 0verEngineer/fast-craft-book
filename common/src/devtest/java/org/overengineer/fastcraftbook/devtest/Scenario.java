@@ -129,10 +129,6 @@ final class Scenario {
         log("screenshot fcb-" + name + ".png");
     }
 
-    boolean finished() {
-        return finished;
-    }
-
     void tick(Minecraft mc) {
         if (finished) {
             return;
