@@ -23,7 +23,7 @@ public final class DiagnosticsReport {
     private static final Set<String> MODS = Set.of("fastcraftbook", "minecraft", "neoforge", "forge", "fabricloader",
             "fabric-api", "forgeconfigapiport", "modmenu", "jei", "emi", "roughlyenoughitems", "jeioptimizations", "ae2",
             "ae2jeiintegration", "refinedstorage", "mekanism", "sophisticatedcore", "sophisticatedstorage",
-            "sophisticatedbackpacks");
+            "sophisticatedbackpacks", "travelersbackpack");
 
     /** Where the settings button puts the report; the in-game test swaps it so the user's clipboard stays untouched. */
     public static Consumer<String> clipboard = text -> Minecraft.getInstance().keyboardHandler.setClipboard(text);
