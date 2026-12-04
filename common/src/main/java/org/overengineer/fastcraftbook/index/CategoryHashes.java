@@ -22,14 +22,18 @@ public final class CategoryHashes {
     private final int[] counts;
     private final String[][] keys;
     private final boolean[] duplicate;
+    /** Time spent hashing each category (diagnostics only). */
+    private final long[] nanos;
 
-    private CategoryHashes(String[] uids, long[] a, long[] b, int[] counts, String[][] keys, boolean[] duplicate) {
+    private CategoryHashes(String[] uids, long[] a, long[] b, int[] counts, String[][] keys, boolean[] duplicate,
+                           long[] nanos) {
         this.uids = uids;
         this.a = a;
         this.b = b;
         this.counts = counts;
         this.keys = keys;
         this.duplicate = duplicate;
+        this.nanos = nanos;
     }
 
     public int size() {
@@ -50,6 +54,24 @@ public final class CategoryHashes {
 
     public int count(int category) {
         return counts[category];
+    }
+
+    /**
+     * The {@code n} categories that took longest to hash, as "uid recipes ms" (diagnostics, one line).
+     */
+    public String slowest(int n) {
+        Integer[] order = new Integer[uids.length];
+        for (int c = 0; c < order.length; c++) {
+            order[c] = c;
+        }
+        java.util.Arrays.sort(order, (x, y) -> Long.compare(nanos[y], nanos[x]));
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < Math.min(n, order.length); i++) {
+            int c = order[i];
+            sb.append(i == 0 ? "" : ", ").append(uids[c]).append(' ').append(counts[c]).append(" recipes ")
+                    .append(String.format(java.util.Locale.ROOT, "%.1f", nanos[c] / 1e6)).append("ms");
+        }
+        return sb.toString();
     }
 
     /** Per position the recipe's key (as the index stores it) or null for a recipe without a name. */
@@ -112,6 +134,8 @@ public final class CategoryHashes {
         private final List<String> uids = new ArrayList<>();
         private final List<long[]> sums = new ArrayList<>();
         private final List<String[]> keys = new ArrayList<>();
+        private final List<Long> nanos = new ArrayList<>();
+        private long started;
         private String[] current;
         private long sumA;
         private long sumB;
@@ -123,6 +147,7 @@ public final class CategoryHashes {
             keys.add(current);
             sumA = 0;
             sumB = 0;
+            started = System.nanoTime();
         }
 
         /** One recipe of the current category: its key (or null) and its element hash. */
@@ -134,6 +159,7 @@ public final class CategoryHashes {
 
         public void end() {
             sums.add(new long[]{sumA, sumB});
+            nanos.add(System.nanoTime() - started);
         }
 
         public CategoryHashes build() {
@@ -142,18 +168,21 @@ public final class CategoryHashes {
             long[] b = new long[n];
             int[] counts = new int[n];
             boolean[] duplicate = new boolean[n];
+            long[] took = new long[n];
             Map<String, Integer> seen = new HashMap<>();
             for (int c = 0; c < n; c++) {
                 a[c] = sums.get(c)[0];
                 b[c] = sums.get(c)[1];
                 counts[c] = keys.get(c).length;
+                took[c] = nanos.get(c);
                 Integer other = seen.putIfAbsent(uids.get(c), c);
                 if (other != null) {
                     duplicate[c] = true;
                     duplicate[other] = true;
                 }
             }
-            return new CategoryHashes(uids.toArray(new String[0]), a, b, counts, keys.toArray(new String[0][]), duplicate);
+            return new CategoryHashes(uids.toArray(new String[0]), a, b, counts, keys.toArray(new String[0][]), duplicate,
+                    took);
         }
     }
 }
