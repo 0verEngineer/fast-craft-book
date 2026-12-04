@@ -34,6 +34,15 @@ public final class PersistentState {
         public Set<String> pins = new LinkedHashSet<>();
         /** brbe behaviour: pinyin search is switched on the first time a zh_* language is used. */
         public boolean pinyinDefaulted;
+
+        /** A hand-edited or damaged file can hold nulls (Gson keeps them): drop them, or opening a screen throws. */
+        void sanitize() {
+            positions.values().removeIf(java.util.Objects::isNull);
+            positions.values().forEach(p -> {
+                if (p.tab == null) p.tab = "";
+            });
+            pins.removeIf(java.util.Objects::isNull);
+        }
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -61,6 +70,7 @@ public final class PersistentState {
                 if (d != null) {
                     if (d.positions == null) d.positions = new HashMap<>();
                     if (d.pins == null) d.pins = new LinkedHashSet<>();
+                    d.sanitize();
                     return d;
                 }
             } catch (IOException | RuntimeException e) {
