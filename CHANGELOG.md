@@ -53,6 +53,9 @@
   you listed because it gives wrong data off the client thread came back unchanged from the cache after a restart,
   until "regenerate recipe data". The category's cache hash now depends on the option, and a change of the option
   rebuilds the index at once; only the listed (or no longer listed) category is read again, the rest comes from the cache.
+- After leaving a world, `/reload` or a server change, the search, the pinyin matcher and the storage network counts
+  kept the whole old recipe index (and the recipe objects of the old viewer) in memory until something replaced them.
+  They are released with the index now.
 
 ### Test client (development only, not in the release jar)
 

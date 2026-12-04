@@ -118,6 +118,13 @@ public final class BookRuntime {
         return networkCounts;
     }
 
+    /** Forgets the counts (and the state they were made for) of the previous index. */
+    private static void dropNetworkCounts() {
+        networkCountsState = null;
+        networkCounts = new int[0];
+        networkCountsVersion = -1;
+    }
+
     /** Called (client thread) whenever a new index became active. */
     public static void addIndexListener(Runnable r) {
         indexListeners.add(r);
@@ -176,6 +183,7 @@ public final class BookRuntime {
         viewer = null;
         state = null;
         matcher = null;
+        dropNetworkCounts();
         watcher.reset();
         indexListeners.forEach(Runnable::run);
     }
@@ -382,6 +390,7 @@ public final class BookRuntime {
             viewer = pub.viewer();
             state = new CraftabilityState(idx);
             matcher = new ExactMatcher(state, variants.firstId(), variants.baseItems());
+            dropNetworkCounts();
             watcher.reset();
             indexListeners.forEach(Runnable::run);
         }
