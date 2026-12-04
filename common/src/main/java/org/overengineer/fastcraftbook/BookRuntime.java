@@ -252,8 +252,15 @@ public final class BookRuntime {
         try {
             long t0 = System.nanoTime();
             ItemNameHashes items = new ItemNameHashes();
+            long tItems = System.nanoTime();
             key = IndexCacheStore.key(source.id(), language, includeHidden, items);
+            long tGlobal = System.nanoTime();
             CategoryHashes hashes = snapshot.hashCategories(items);
+            if (Diagnostics.debug()) {
+                Diagnostics.debug("index key parts: items={}ms (names, translated names) global={}ms (mods, tags) categories={}ms; "
+                                + "slowest to hash: {}", Diagnostics.ms(tItems - t0), Diagnostics.ms(tGlobal - tItems),
+                        Diagnostics.ms(System.nanoTime() - tGlobal), hashes.slowest(5));
+            }
             for (String uid : mainThread) {
                 hashes.saltClientThread(uid);
             }
@@ -289,6 +296,9 @@ public final class BookRuntime {
                 Diagnostics.info("Index built: recipes={} ingredients={} categories={} idx.build={}ms ({}) idx.memory={}MB{}{}",
                         recipes, index.ingredientCount, index.categoryCount(), Diagnostics.ms(total), snapshot.buildTimings(),
                         memory, snapshot.buildStats(recipes), source.id().equals("jei") ? "" : " viewer=" + source.id());
+            }
+            if (Diagnostics.debug()) {
+                Diagnostics.debug("index build parts: slowest categories read: {}", stats.slowestReads(8));
             }
             if (Diagnostics.trace()) {
                 for (String c : stats.readCategories) {
