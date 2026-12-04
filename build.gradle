@@ -306,9 +306,10 @@ ext.verifyReleaseJar = { Project p, String descriptor ->
                     if (n == 'pack.mcmeta' || n == 'assets/fastcraftbook/build.json') expandedFiles[n] = zip.getInputStream(e).getText('UTF-8')
                 }
             }
+            // build.json is in every jar; pack.mcmeta only where the loader has one (not in Fabric jars of every version)
             ['pack.mcmeta', 'assets/fastcraftbook/build.json'].each { n ->
                 def t = expandedFiles[n]
-                if (t == null) problems << "${n} missing".toString()
+                if (t == null) { if (n.endsWith('build.json')) problems << "${n} missing".toString() }
                 else if (t.contains('${')) problems << "${n} has an unexpanded placeholder".toString()
             }
             if (text == null) problems << "${descriptor} missing".toString()
