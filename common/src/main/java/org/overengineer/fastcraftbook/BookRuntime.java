@@ -255,23 +255,19 @@ public final class BookRuntime {
             long tItems = System.nanoTime();
             key = IndexCacheStore.key(source.id(), language, includeHidden, items);
             long tGlobal = System.nanoTime();
-            CategoryHashes hashes = snapshot.hashCategories(items);
-            if (Diagnostics.debug()) {
-                Diagnostics.debug("index key parts: items={}ms (names, translated names) global={}ms (mods, tags) categories={}ms; "
-                                + "slowest to hash: {}", Diagnostics.ms(tItems - t0), Diagnostics.ms(tGlobal - tItems),
-                        Diagnostics.ms(System.nanoTime() - tGlobal), hashes.slowest(5));
-            }
-            for (String uid : mainThread) {
-                hashes.saltClientThread(uid);
-            }
+            // the salt of the in-game test is read before the build, like the other inputs
             String stale = IndexCacheStore.debugStaleCategory;
-            if (stale != null) {
-                hashes.salt(stale);
-            }
-            long tKey = System.nanoTime();
             IndexCacheStore.Loaded cached = IndexCacheStore.load(key, snapshot.variants(), access);
-            long tLoad = System.nanoTime();
             fromCache = cached != null;
+            // With a file the per-category hashes decide what is taken from it, so they come first. Without one
+            // nothing is compared: the index is built and published first, the hashes (and the file) follow.
+            CategoryHashes hashes = null;
+            long hashNanos = 0;
+            if (cached != null) {
+                long h0 = System.nanoTime();
+                hashes = hashCategories(snapshot, items, mainThread, stale, tItems - t0, tGlobal - tItems, h0);
+                hashNanos = System.nanoTime() - h0;
+            }
             RecipeIndex index = snapshot.build(() -> generation.get() != gen, BookRuntime::runSliced,
                     cached == null ? null : cached.reuse(snapshot, hashes));
             long total = System.nanoTime() - t0;
@@ -288,7 +284,7 @@ public final class BookRuntime {
                                 + "idx.cacheload={}ms (key={} read={} parse={} remap={} assemble={} extract={}) idx.memory={}MB{}",
                         recipes, index.ingredientCount, index.categoryCount(), stats.reusedCategories,
                         stats.readCategories.size(), readList(stats.readCategories), Diagnostics.ms(total),
-                        Diagnostics.ms(tKey - t0), Diagnostics.ms(cached.readNanos), Diagnostics.ms(cached.parseNanos),
+                        Diagnostics.ms(tGlobal - t0 + hashNanos), Diagnostics.ms(cached.readNanos), Diagnostics.ms(cached.parseNanos),
                         Diagnostics.ms(cached.remapNanos), Diagnostics.ms(stats.buildNanos),
                         Diagnostics.ms(stats.extractNanos), memory, source.id().equals("jei") ? "" : " viewer=" + source.id());
             } else {
@@ -317,9 +313,20 @@ public final class BookRuntime {
             adopted = true;
             // not after "regenerate" or a restart: the build that came since must not find this file
             boolean save = (cached == null || !cached.coversExactly(stats)) && generation.get() == gen;
+            if (save && hashes == null) {
+                // no file was there: the hashes are only needed for the one to be written, the book is usable already
+                long h0 = System.nanoTime();
+                hashes = hashCategories(snapshot, items, mainThread, stale, tItems - t0, tGlobal - tItems, h0);
+                save = generation.get() == gen; // a restart came while hashing
+            }
             if (save) {
+                long s0 = System.nanoTime();
                 IndexCacheStore.save(key, index, snapshot.sourcePositions(), snapshot.variants(), hashes, access,
                         () -> generation.get() == gen);
+                if (Diagnostics.debug()) {
+                    Diagnostics.debug("index cache saved in {}ms{}", Diagnostics.ms(System.nanoTime() - s0),
+                            cached == null ? " (hashes and file after the index was published)" : "");
+                }
             }
             lastBuild = new BuildReport(gen, recipes, stats.reusedCategories, List.copyOf(stats.readCategories), stats.failed,
                     save, (System.nanoTime() - t0) / 1e6);
@@ -337,6 +344,24 @@ public final class BookRuntime {
             }
             Diagnostics.error("Index build failed", t);
         }
+    }
+
+    /** Index thread: the per-category hashes with the salts that make categories look changed. */
+    private static CategoryHashes hashCategories(RecipeSnapshot snapshot, ItemNameHashes items, java.util.Set<String> mainThread,
+                                                 @Nullable String stale, long itemsNanos, long globalNanos, long startNanos) {
+        CategoryHashes hashes = snapshot.hashCategories(items);
+        if (Diagnostics.debug()) {
+            Diagnostics.debug("index key parts: items={}ms (names, translated names) global={}ms (mods, tags) categories={}ms; "
+                            + "slowest to hash: {}", Diagnostics.ms(itemsNanos), Diagnostics.ms(globalNanos),
+                    Diagnostics.ms(System.nanoTime() - startNanos), hashes.slowest(5));
+        }
+        for (String uid : mainThread) {
+            hashes.saltClientThread(uid);
+        }
+        if (stale != null) {
+            hashes.salt(stale);
+        }
+        return hashes;
     }
 
     /** " [a, b, c, ...]" for the categories read again next to a cache load (at most 5 named). */
