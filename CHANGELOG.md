@@ -62,6 +62,9 @@
   reload took exactly that file from the cache. The book now waits for the reload to end and rebuilds when the loaded
   language itself changed (a resource pack with language files counts too), and the cache key contains a hash of the
   items' translated names.
+- The categories of a station were remembered per menu class. A mod that uses one menu class for several machines with
+  different menu types (and recipe viewer handlers per type) showed the first machine's recipes at all of them until
+  the index changed. They are remembered per menu class and menu type now.
 
 ### Test client (development only, not in the release jar)
 
