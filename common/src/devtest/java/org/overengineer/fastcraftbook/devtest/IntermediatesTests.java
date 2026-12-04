@@ -82,7 +82,7 @@ final class IntermediatesTests {
         });
         s.waitUpTo(n + ": the craft is done", 300, mc -> {
             var inv = mc.player.getInventory();
-            return inv.countItem(Items.PHANTOM_MEMBRANE) == 0 && countItem(inv, targetId) > 0;
+            return inv.countItem(Items.PHANTOM_MEMBRANE) == 0 && countNamed(mc, target) > 0;
         });
         s.run(n + ": result", mc -> {
             var inv = mc.player.getInventory();
@@ -123,14 +123,17 @@ final class IntermediatesTests {
         return -1;
     }
 
-    private static int countItem(net.minecraft.world.entity.player.Inventory inv, int item) {
-        int made = 0;
-        for (var stack : inv.items) {
-            if (!stack.isEmpty() && BuiltInRegistries.ITEM.getId(stack.getItem()) == item) {
-                made += stack.getCount();
+    /** How many of the item with this registry name ("minecraft:leather") the client's inventory holds. */
+    private static int countNamed(net.minecraft.client.Minecraft mc, String name) {
+        var inv = mc.player.getInventory();
+        int n = 0;
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            var stack = inv.getItem(i);
+            if (!stack.isEmpty() && BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(name)) {
+                n += stack.getCount();
             }
         }
-        return made;
+        return n;
     }
 
     /** Whether the client's inventory holds everything of the {@code give} arguments ("minecraft:leather 4"). */
@@ -138,8 +141,7 @@ final class IntermediatesTests {
         for (String g : give) {
             String[] parts = g.split(" ");
             int want = parts.length > 1 ? Integer.parseInt(parts[1]) : 1;
-            int id = BuiltInRegistries.ITEM.getId(BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(parts[0])));
-            if (countItem(mc.player.getInventory(), id) < want) {
+            if (countNamed(mc, parts[0]) < want) {
                 return false;
             }
         }
