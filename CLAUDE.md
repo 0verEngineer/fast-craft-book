@@ -69,6 +69,16 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
   problem cases. Silent corruption off-thread remains an accepted, documented risk. A recipe whose
   data throws while it is read (on either thread) is skipped and counted, one warning line per
   build (`viewer/ExtractionLoop`, shared by all viewers); it must never cost the whole index.
+  The content hash of the per-category disk cache key (`index/CategoryHashing`) runs on up to four daemon worker
+  threads (`min(4, cores - 1)`, named `FastCraftBook-Hash-n`, joined before it returns, cancelled with the build's
+  generation); the keys, the backing-recipe lookups and the recipes of `mainThreadCategories` stay on the index
+  thread. The hash does not depend on the thread count (JUnit `CategoryHashingTest`); a recipe whose content throws
+  there gets the same fallback element as before and is counted in one DEBUG line (the extraction warns about it).
+  Per build, `IngredientMemo` (a `SlowCallMemo`, identity based, first call >= 1 ms only) shares the slow
+  ingredient lookups between that hash and the extraction and is dropped by `RecipeSnapshot.finish()`.
+  The hashes are computed before the build also when there is no file: hashing first is faster (the hash pass
+  pays the slow ingredient lookups once, the extraction finds them in the memo; ATM10 `idx.build` 7.0 s when
+  hashing after the publish, 4.5 s before). The file is written after the publish.
 
 ## Performance targets (from the original brief)
 

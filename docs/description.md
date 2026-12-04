@@ -16,8 +16,8 @@ The previous recipe books asked every recipe collection "can I craft this?" on e
 pack like ATM10 that took about 8 seconds each time. Fast Craft Book asks the other way round:
 which recipes are touched by the few dozen item types you carry?
 
-- **One-time index build in the background.** About nine seconds for ~283,000 recipes, while you
-  play. It is cached on disk, so later starts load it in about three seconds, also in the background.
+- **One-time index build in the background.** About five seconds for ~283,000 recipes, while you
+  play. It is cached on disk, so later starts load it in about two seconds, also in the background.
 - **Opening the book costs milliseconds.** Opening, paging and updating after an inventory change
   depend on what you carry, not on how many recipes the pack has.
 - **Search as you type** with the syntax of your recipe viewer: names, `@mod` (name or id),
