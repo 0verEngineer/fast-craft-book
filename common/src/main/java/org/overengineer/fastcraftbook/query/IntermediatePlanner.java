@@ -184,11 +184,6 @@ public final class IntermediatePlanner {
         return depth > 0 && !state.isCandidate(recipe) && reach.isCandidate(recipe);
     }
 
-    /** Candidate via intermediates, including recipes that are type-candidates but lack amounts. */
-    public boolean mayNeedIntermediates(int recipe) {
-        return depth > 0 && reach.isCandidate(recipe);
-    }
-
     // ------------------------------------------------------------------ exact plans
 
     /** Exact: craftable here via intermediates (and not directly). Cached until the counts change. */
