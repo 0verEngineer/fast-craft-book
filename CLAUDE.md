@@ -41,10 +41,15 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
   `if (Diagnostics.debug())` before building any text. The previous mod logged ~180k lines per
   session; that is the thing to avoid.
 - **The disk cache must cover everything baked into the index.** Global key
-  (`IndexCacheStore.key`, a change rebuilds everything): loader, game version, language,
-  includeHidden, the recipe viewer, the set of item names, mod versions, tag contents. Per category
-  (a change reads that category again, the others come from the cache): the viewer's
-  `RecipeSnapshot.hashCategories`, recipe names and recipe-manager contents, order-independent.
+  (`IndexCacheStore.key`, a change rebuilds everything): loader, game version, language, the item
+  names as translated now (resource packs), includeHidden, the recipe viewer, the set of item names,
+  mod versions, tag contents. Per category (a change reads that category again, the others come from
+  the cache): the viewer's `RecipeSnapshot.hashCategories`, recipe names and recipe-manager contents,
+  order-independent, salted for the categories of the option `mainThreadCategories`. The file ends in
+  a CRC-32; a file that fails to read, or a build that fails while using it, is deleted with one warning
+  and the index is built without it (`IndexCacheStore.discard`). A build only writes the file while its
+  generation is still current. Known gap: a recipe class that does not expose its ingredients is hashed
+  by name only (a changed recipe under the same id is not seen).
   Items are stored and hashed by registry name, never by numeric id (ids change between starts in
   some packs). If you bake something new into the index, hash it too (globally if it affects every
   category), and bump the `fcb-cache-N` prefix when the format changes.
@@ -176,7 +181,8 @@ Release jars: `build/libs/fast-craft-book-<loader>-26.3-<mod_version>.jar`.
   `DiagnosticsReport.clipboard` for a capture: never touch the real clipboard of the person at
   the computer.
 - `-PdevtestScenario=robust` runs only the checks of `RobustnessTests` (host text field, search key modes, category
-  row, click without an index) at the crafting table; `fps` only the frame time measurement.
+  row, click without an index) at the crafting table; `fps` only the frame time measurement; `language` only the
+  language switch (`LanguageTests`: the index has the new language's names after the resource reload).
 - The search key (`Keys.FOCUS_SEARCH`, option `searchFocus`): mode BOTH lets the key go on to the viewer (which focuses
   its own field; REI also gets `focusSearch()`), consumes every typed character in the book and passes the text on
   to the viewer's field; keys are matched on the event's own modifier bits (`Platform.keyMatches(.., modifiers)`),

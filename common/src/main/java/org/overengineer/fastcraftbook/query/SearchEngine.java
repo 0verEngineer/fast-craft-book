@@ -103,6 +103,18 @@ public final class SearchEngine {
         lastQuery = null; // the mod ordinals stay: they belong to their index
     }
 
+    /**
+     * The index changed or is gone: also forget the old index (kept by {@link #invalidate} so that its
+     * mod ordinals survive a settings change), so that it can be freed.
+     */
+    public void releaseIndex() {
+        invalidate();
+        lastIndex = null;
+        modIndex = null;
+        recipeMod = null;
+        modIds = null;
+    }
+
     /** True if the last search had a term whose items were not available yet (see {@link ItemLookup}). */
     public boolean lastPending() {
         return lastPending;
