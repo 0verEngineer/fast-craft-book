@@ -326,6 +326,9 @@ ext.verifyReleaseJar = { Project p, String descriptor ->
                 if (text.contains('${')) problems << "${descriptor} has an unexpanded placeholder".toString()
                 def idPattern = descriptor.endsWith('.json') ? "\"id\": \"${verifyModId}\"" : "modId=\"${verifyModId}\""
                 if (!text.contains(idPattern)) problems << "${descriptor} does not declare ${verifyModId}".toString()
+                if (descriptor == 'fabric.mod.json' && !(text =~ /"breaks"\s*:\s*\{[^}]*"jei"\s*:\s*"</)) {
+                    problems << "${descriptor} has no \"breaks\" entry for old recipe viewers (jei_range and the others of gradle.properties)".toString()
+                }
             }
             def expected = verifyExpected.getOrElse('')
             if (!expected.isEmpty() && expected != verifyVersion) {

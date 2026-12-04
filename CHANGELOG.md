@@ -109,6 +109,16 @@
   preferred own recipe, the cascade, the extraction counters and the state file. The pack-test driver builds on every
   branch (an SDL window variant for 26.3).
 
+### Fabric: old recipe viewers and Forge Config API Port
+
+- Fabric did not check the version of the recipe viewers, so a too old JEI, EMI or REI loaded and then failed with a
+  log line or an exception deep inside the book, while NeoForge and Forge refused to start. `fabric.mod.json` now has a
+  `breaks` entry for each viewer, made from the same version ranges as the NeoForge / Forge descriptor, and Fabric
+  Loader stops at startup with its message naming the mod and the version.
+- The Fabric jar demanded exactly the Forge Config API Port version the book is built with. It now asks only for the
+  oldest one that has the config API the book uses (21.1.2 on 1.21.1; the first build for the Minecraft version
+  elsewhere), so players with an older build are no longer turned away for nothing.
+
 ## [0.2.12-beta.1] - 2026-11-30
 
 ### Update check

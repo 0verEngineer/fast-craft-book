@@ -110,6 +110,20 @@ dependencies {
 // storage mods of the set with a Fabric build for 1.21.1.
 rootProject.ext.devMods(project, 'modLocalRuntime')
 
+// Recipe viewers older than the ranges the book supports (jei_range, emi_range, rei_range of gradle.properties, the same
+// ones as the NeoForge / Forge descriptor, "[19.52,)" = 19.52 or newer) make Fabric Loader stop at startup with its
+// "incompatible mods" screen, naming the mod and the version it conflicts with, instead of a log line later.
+// emi_range is only set where the book has an EMI backend.
+def fabricBelow = { String key ->
+    def range = findProperty(key)
+    if (range == null) return null
+    def m = range.toString() =~ /^\[([^,\]]+),\)$/
+    if (!m.matches()) throw new GradleException("${key}=${range} is not a range like [19.52,) (the lower bound only); fabric.mod.json \"breaks\" is made from it")
+    return "<${m.group(1)}".toString()
+}
+def fabricBreaks = [jei: fabricBelow('jei_range'), emi: fabricBelow('emi_range'), roughlyenoughitems: fabricBelow('rei_range')]
+        .findAll { it.value != null }
+
 def replaceProperties = [
         mod_id     : mod_id,
         mod_name   : mod_name,
@@ -119,7 +133,8 @@ def replaceProperties = [
         mod_description: mod_description,
         fabric_minecraft_range: fabric_minecraft_range,
         java_version: java_version,
-        forgeconfigapiport_version: forgeconfigapiport_version,
+        forgeconfigapiport_min: forgeconfigapiport_min,
+        fabric_breaks: groovy.json.JsonOutput.toJson(fabricBreaks),
 ]
 
 tasks.named('processResources', ProcessResources).configure {

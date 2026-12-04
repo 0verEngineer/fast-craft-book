@@ -89,8 +89,13 @@ the same features and gets every fix; each one is built from its own branch.
 | 26.2 | 25 | NeoForge 26.2, Fabric | JEI 30.30+, REI 26.2 | AE2 26.2 (alpha), Sophisticated Storage, Traveler's Backpack | Traveler's Backpack | `26.2` |
 | 26.3 | 25 | NeoForge 26.3, Fabric | JEI 31+, REI 26.3 | AE2 26.3 (alpha), Sophisticated Storage, Traveler's Backpack | Traveler's Backpack | `26.3` |
 
-- **Fabric** needs Fabric Loader 0.16 or newer, Fabric API and Forge Config API Port (the version for that
-  Minecraft version). From 1.21.1 on, Mod Menu shows the settings.
+- **Fabric** needs Fabric Loader 0.16 or newer, Fabric API and Forge Config API Port (21.1.2 or newer for 1.21.1; the
+  newest version of the Minecraft version is the one the book is tested with). From 1.21.1 on, Mod Menu shows the
+  settings.
+- **Too old recipe viewers** (older than the versions in the table) stop the start with the loader's own message that
+  names the mod and the version: on NeoForge / Forge as an unmet optional dependency, on Fabric as a conflict
+  (`breaks` in `fabric.mod.json`, made from the same version ranges). Without this the book would fail later with a
+  log line. No viewer at all is fine (the book then shows a hint).
 - **1.20.1** has no generic settings screen (neither Forge nor Forge Config API Port 8 has one): the options are in
   `config/fastcraftbook-client.toml` and are picked up when the file is saved. The gear button opens a small screen
   of the book with a button for that file, the log level, "Recipe data: Regenerate" and "Diagnostics: Copy to
