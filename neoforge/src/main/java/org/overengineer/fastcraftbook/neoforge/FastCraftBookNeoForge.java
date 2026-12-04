@@ -18,7 +18,7 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 import org.overengineer.fastcraftbook.FastCraftBookClient;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
-import org.overengineer.fastcraftbook.command.PageSoundCommand;
+import org.overengineer.fastcraftbook.command.FastCraftBookCommand;
 import org.overengineer.fastcraftbook.platform.Platform;
 import org.overengineer.fastcraftbook.ui.BookController;
 import org.overengineer.fastcraftbook.ui.Keys;
@@ -41,7 +41,7 @@ public final class FastCraftBookNeoForge {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> FastCraftBookClient.tick());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> FastCraftBookClient.loggingOut());
         NeoForge.EVENT_BUS.addListener((RegisterClientCommandsEvent e) -> e.getDispatcher().register(
-                PageSoundCommand.<CommandSourceStack>build((s, msg) -> s.sendSuccess(() -> msg, false),
+                FastCraftBookCommand.<CommandSourceStack>build((s, msg) -> s.sendSuccess(() -> msg, false),
                         CommandSourceStack::sendFailure)));
 
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post e) -> BookController.onInit(e.getScreen()));

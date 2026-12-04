@@ -15,17 +15,18 @@ import org.overengineer.fastcraftbook.ui.PageAnimation;
 import java.util.function.BiConsumer;
 
 /**
- * {@code /fastcraftbook set pagesound <id>} (plan 7.6, equivalent of brbe's
+ * The {@code /fastcraftbook} command: {@code set pagesound <id>} (plan 7.6, equivalent of brbe's
  * {@code /brbe set pagesound}). Client-side command; the id is validated against the sounds the
  * client knows (including resource-pack sounds) and played once as a preview.
- * {@code /fastcraftbook set pagesound default} restores the default. {@code /fastcraftbook diag}
+ * {@code /fastcraftbook set pagesound default} restores the default, {@code get pagesound} shows the
+ * current one. {@code /fastcraftbook diag}
  * writes the diagnostics report ({@link DiagnosticsReport}) to the chat and the log.
  *
  * <p>Generic over the command source: NeoForge's client commands use {@code CommandSourceStack},
  * Fabric's their own source; the loader module passes how to answer.
  */
-public final class PageSoundCommand {
-    private PageSoundCommand() {
+public final class FastCraftBookCommand {
+    private FastCraftBookCommand() {
     }
 
     /**
