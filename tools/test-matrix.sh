@@ -67,7 +67,7 @@ for c in "${combos[@]}"; do
     result=$(tail -1 "$out/$name.log")
     say "$name: $(grep -c '^PASS' "$out/$name.log") PASS, $result"
     [ "$result" = "RESULT OK" ] || fail=1
-    grep '^FAIL\|STARTUP' "$out/$name.log" | head -8 | tee -a "$out/summary.txt"
+    grep '^FAIL' "$out/$name.log" | head -8 | tee -a "$out/summary.txt"
   else
     say "$name: NO LOG (timeout or crash), see $out/$name.txt"
     tail -5 "$out/$name.txt"

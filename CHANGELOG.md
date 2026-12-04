@@ -108,6 +108,29 @@
   preferred own recipe, the cascade, the extraction counters and the state file. The pack-test driver builds on every
   branch (an SDL window variant for 26.3).
 
+### Fabric: old recipe viewers and Forge Config API Port
+
+- Fabric did not check the version of the recipe viewers, so a too old JEI, EMI or REI loaded and then failed with a
+  log line or an exception deep inside the book, while NeoForge and Forge refused to start. `fabric.mod.json` now has a
+  `breaks` entry for each viewer, made from the same version ranges as the NeoForge / Forge descriptor, and Fabric
+  Loader stops at startup with its message naming the mod and the version.
+- The Fabric jar demanded exactly the Forge Config API Port version the book is built with. It now asks only for the
+  oldest one that has the config API the book uses (26.1.3, the first build that declares Minecraft 26.1.2), so players with an older build are no longer turned away for nothing.
+
+### Release workflow and build (development only)
+
+- The release workflow is split into a read-only build job and a publish job. Only the publish job has write access and
+  sees the CurseForge token (in the `with:` of the two upload steps only; a small step tells whether it is set), it
+  runs no Gradle, and the two release actions are pinned to a commit. The tag check also fails when the tagged commit is
+  not on the branch of its Minecraft version, and no longer ends silently on a missing property.
+- CI runs for changes to `docs/description.md` (only the gallery screenshots stay out of the path filter).
+- `verifyReleaseJar` accepts only the descriptor of its own loader, checks `pack.mcmeta` and `build.json` for
+  unexpanded placeholders, and on Fabric that the `breaks` entry is there. The root `build/libs` no longer keeps every
+  old version of a loader's jar. The mods' own Maven groups come only from their author's repository.
+- On Fabric, a plain `build` no longer downloads and remaps the dev runtime mods; they are added when `runClient`,
+  `runTestClient` or `verifyDevMods` is asked for. `update_manifest.py` refreshes the file names of Modrinth mods.
+- The pack-test scripts only touch the resolved instance copy under `packtest/`.
+
 ## [0.2.12-beta.1] - 2026-11-30
 
 ### Update check
