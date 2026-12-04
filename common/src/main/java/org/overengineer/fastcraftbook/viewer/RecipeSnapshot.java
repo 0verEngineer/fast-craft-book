@@ -43,6 +43,13 @@ public interface RecipeSnapshot {
     /** The variant table the index is built with (filled by {@link #build}). */
     ItemVariants variants();
 
+    /**
+     * Index thread, after the build and the cache file are done (also when the build failed or was superseded):
+     * drops what only lived for this build (the slow-ingredient memo).
+     */
+    default void finish() {
+    }
+
     /** Counters of the snapshot and the build. */
     ExtractionStats stats();
 
