@@ -28,8 +28,13 @@ import java.util.Map;
  * matches) while the index thread may still write the cache file: all access is synchronized.
  */
 public final class ItemVariants {
-    /** Remembered misses of {@link #variantOf} before the memory is cleared (damaged tools differ by damage). */
-    private static final int MAX_MISSES = 4096;
+    /**
+     * Remembered misses of {@link #variantOf} before the oldest quarter is forgotten (damaged tools and enchanted
+     * books differ per stack). A miss costs ~2.5 us to encode again, ~0.3 us to remember: a network of 12,000
+     * distinct component stacks cost 29 ms per 5-tick query with the old limit of 4096 (cleared completely when
+     * full), about 4 ms when all of them are remembered.
+     */
+    private static final int MAX_MISSES = 16384;
 
     private final int base = BuiltInRegistries.ITEM.size();
     /** Known stacks (count 1) -> variant id. */
@@ -37,7 +42,7 @@ public final class ItemVariants {
     /** Saved form -> variant id: every variant from the cache, and new ones while a cache is used. */
     private final Map<Tag, Integer> byForm = new HashMap<>();
     /** Stacks known not to be a variant (only while some cached variants are not decoded). */
-    private final Map<Key, Boolean> misses = new HashMap<>();
+    private final Map<Key, Boolean> misses = new java.util.LinkedHashMap<>();
     private ItemStack[] stacks = new ItemStack[16];
     private Tag[] forms = new Tag[16];
     private int[] baseItems = new int[16];
@@ -119,7 +124,7 @@ public final class ItemVariants {
         Integer cached = form == null ? null : byForm.get(form);
         if (cached == null || stacks[cached - base] != null) {
             if (misses.size() >= MAX_MISSES) {
-                misses.clear();
+                forgetOldestMisses();
             }
             misses.put(new Key(one), Boolean.TRUE);
             return -1;
@@ -127,6 +132,28 @@ public final class ItemVariants {
         matched(cached, one);
         ids.put(new Key(one), cached);
         return cached;
+    }
+
+    /** Drops the oldest quarter of the remembered misses (insertion order), not all of them. */
+    private void forgetOldestMisses() {
+        var it = misses.keySet().iterator();
+        for (int n = MAX_MISSES / 4; n > 0 && it.hasNext(); n--) {
+            it.next();
+            it.remove();
+        }
+    }
+
+    /** An item with cached variants not matched to a stack yet, or null (in-game test). */
+    public synchronized @Nullable net.minecraft.world.item.Item anUndecodedItem() {
+        for (int id : undecoded.keySet()) {
+            return BuiltInRegistries.ITEM.byId(id);
+        }
+        return null;
+    }
+
+    /** Remembered misses (in-game test). */
+    public synchronized int missCount() {
+        return misses.size();
     }
 
     /** Id of the first variant (= item registry size). */

@@ -53,7 +53,7 @@ final class PackDump {
         } catch (Exception e) {
             return "dump failed: " + e;
         }
-        return out.toString() + timings(mc);
+        return out.toString() + timings(mc) + PackDumpExtra.run(mc);
     }
 
     /*TIMINGS*/

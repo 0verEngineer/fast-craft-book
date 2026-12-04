@@ -104,6 +104,7 @@ public final class ExtractionLoop {
                 continue;
             }
             int count = reader.recipeCount(ci);
+            long c0 = System.nanoTime();
             for (int pos = 0; pos < count; pos++) {
                 if ((pos & 1023) == 0 && cancelled.getAsBoolean()) {
                     return null;
@@ -116,6 +117,7 @@ public final class ExtractionLoop {
                     break;
                 }
             }
+            stats.readTimes.put(uid, new long[]{System.nanoTime() - c0, count});
         }
         if (!deferred.isEmpty() && clientThread != null) {
             int[] at = {0, deferred.get(0)[2]};
