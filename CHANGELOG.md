@@ -49,6 +49,10 @@
   one's work, which then waited forever with no index until the next rebuild, or the newer build's recipes were read
   by the older build's step and stored without the categories that should have been read on the client thread. The
   work and its result are now one object per build and the older build only removes its own.
+- The option `mainThreadCategories` was not part of the disk cache and a change did not rebuild the index: a category
+  you listed because it gives wrong data off the client thread came back unchanged from the cache after a restart,
+  until "regenerate recipe data". The category's cache hash now depends on the option, and a change of the option
+  rebuilds the index at once; only the listed (or no longer listed) category is read again, the rest comes from the cache.
 
 ### Test client (development only, not in the release jar)
 

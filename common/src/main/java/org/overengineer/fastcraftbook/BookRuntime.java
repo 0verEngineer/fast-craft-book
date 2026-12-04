@@ -41,6 +41,7 @@ public final class BookRuntime {
     // what the current build was made with; a change needs a new index (client thread)
     private static @Nullable String builtLanguage;
     private static boolean builtHidden;
+    private static java.util.Set<String> builtMainThread = java.util.Set.of();
     private static @Nullable RecipeViewer builtViewer;
     /** Source viewer whose recipes are still coming in ({@link RecipeViewer#recipesComplete}). */
     private static @Nullable RecipeViewer waitingFor;
@@ -198,7 +199,8 @@ public final class BookRuntime {
                 : mc.getConnection() != null ? mc.getConnection().registryAccess() : RegistryAccess.EMPTY;
         int gen = generation.incrementAndGet();
         long c0 = System.nanoTime();
-        java.util.Set<String> clientThreadCategories = FastCraftBookConfig.mainThreadCategories();
+        java.util.Set<String> configured = FastCraftBookConfig.mainThreadCategories();
+        java.util.Set<String> clientThreadCategories = configured;
         if (!debugClientThreadCategories.isEmpty()) {
             clientThreadCategories = new java.util.HashSet<>(clientThreadCategories);
             clientThreadCategories.addAll(debugClientThreadCategories);
@@ -212,8 +214,9 @@ public final class BookRuntime {
         boolean hidden = FastCraftBookConfig.includeHiddenRecipes();
         builtLanguage = language;
         builtHidden = hidden;
+        builtMainThread = configured;
         builtViewer = source;
-        Thread thread = new Thread(() -> build(gen, source, snapshot, access, language, hidden), "FastCraftBook-Index");
+        Thread thread = new Thread(() -> build(gen, source, snapshot, access, language, hidden, configured), "FastCraftBook-Index");
         thread.setDaemon(true);
         thread.setPriority(Thread.NORM_PRIORITY - 1);
         thread.start();
@@ -233,7 +236,7 @@ public final class BookRuntime {
     public static volatile java.util.Set<String> debugClientThreadCategories = java.util.Set.of();
 
     private static void build(int gen, RecipeViewer source, RecipeSnapshot snapshot, RegistryAccess access, String language,
-                              boolean includeHidden) {
+                              boolean includeHidden, java.util.Set<String> mainThread) {
         String key = null;
         boolean fromCache = false;
         boolean adopted = false;
@@ -242,6 +245,9 @@ public final class BookRuntime {
             ItemNameHashes items = new ItemNameHashes();
             key = IndexCacheStore.key(source.id(), language, includeHidden, items);
             CategoryHashes hashes = snapshot.hashCategories(items);
+            for (String uid : mainThread) {
+                hashes.saltClientThread(uid);
+            }
             String stale = IndexCacheStore.debugStaleCategory;
             if (stale != null) {
                 hashes.salt(stale);
@@ -358,9 +364,11 @@ public final class BookRuntime {
             }
         }
         if (source != null && builtViewer != null && (builtViewer != source || builtLanguage != null
-                && (!builtLanguage.equals(mc.options.languageCode) || builtHidden != FastCraftBookConfig.includeHiddenRecipes()))) {
+                && (!builtLanguage.equals(mc.options.languageCode) || builtHidden != FastCraftBookConfig.includeHiddenRecipes()
+                || !builtMainThread.equals(FastCraftBookConfig.mainThreadCategories())))) {
             // search names are localized; hidden recipes are part of the index; the source viewer
-            // changed (config, or the preferred one came up after another)
+            // changed (config, or the preferred one came up after another); categories read on the
+            // client thread changed (only those are read again, the others come from the cache)
             scheduleRebuild();
         }
         Published pub = published;

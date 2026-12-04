@@ -3,6 +3,7 @@ package org.overengineer.fastcraftbook.devtest;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.overengineer.fastcraftbook.BookRuntime;
+import org.overengineer.fastcraftbook.FastCraftBookConfig;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.viewer.IndexCacheStore;
 import org.overengineer.fastcraftbook.viewer.ItemVariants;
@@ -33,6 +34,7 @@ final class IndexTests {
         });
         rebuild(s, "broken recipe: rebuild without it", true);
         cache(s);
+        mainThreadOption(s);
     }
 
     /**
@@ -162,6 +164,57 @@ final class IndexTests {
             s.check(fingerprint(idx, BookRuntime.variants()) == fresh[0], "and the index is still the same");
             s.check(org.overengineer.fastcraftbook.Diagnostics.recentWarnings().stream().anyMatch(w -> w.contains("cache file discarded")),
                     "with one warning line");
+        });
+    }
+
+    /**
+     * The option mainThreadCategories is part of the cache: listing a category (or removing it again)
+     * rebuilds the index by itself, and only that category is read again, the others come from the cache.
+     */
+    private static void mainThreadOption(Scenario s) {
+        String[] uid = {null};
+        RecipeIndex[] old = {null};
+        int[] gen = {0};
+        s.run("main thread option: list a category", mc -> {
+            RecipeIndex idx = BookRuntime.index();
+            for (int c = 0; c < idx.categoryCount() && uid[0] == null; c++) {
+                if (STALE.contains(idx.categoryUid[c])) {
+                    uid[0] = idx.categoryUid[c];
+                }
+            }
+            if (uid[0] == null) {
+                uid[0] = idx.categoryUid[idx.categoryCount() - 1];
+            }
+            old[0] = idx;
+            gen[0] = BookRuntime.lastBuild.generation();
+            FastCraftBookConfig.setValue(FastCraftBookConfig.MAIN_THREAD_CATEGORIES, List.of(uid[0]));
+        });
+        s.step("main thread option: rebuilt by itself", 20 * 60, mc -> {
+            BookRuntime.BuildReport last = BookRuntime.lastBuild;
+            return BookRuntime.index() != null && BookRuntime.index() != old[0] && last != null && last.generation() > gen[0];
+        });
+        s.run("main thread option: only that category was read", mc -> {
+            RecipeIndex idx = BookRuntime.index();
+            BookRuntime.BuildReport r = BookRuntime.lastBuild;
+            s.log("main thread option: listed " + r);
+            s.check(r.read().equals(List.of(uid[0])) && r.reused() == idx.categoryCount() - 1,
+                    "a category listed in mainThreadCategories is read again, the others come from the cache (read "
+                            + r.read() + ", " + r.reused() + "/" + idx.categoryCount() + " cached)");
+            old[0] = idx;
+            gen[0] = r.generation();
+            FastCraftBookConfig.setValue(FastCraftBookConfig.MAIN_THREAD_CATEGORIES, List.of());
+        });
+        s.step("main thread option: rebuilt after removing it", 20 * 60, mc -> {
+            BookRuntime.BuildReport last = BookRuntime.lastBuild;
+            return BookRuntime.index() != null && BookRuntime.index() != old[0] && last != null && last.generation() > gen[0];
+        });
+        s.run("main thread option: removed", mc -> {
+            RecipeIndex idx = BookRuntime.index();
+            BookRuntime.BuildReport r = BookRuntime.lastBuild;
+            s.log("main thread option: removed " + r);
+            s.check(r.read().equals(List.of(uid[0])) && r.reused() == idx.categoryCount() - 1,
+                    "and removed again, only that category is read again (read " + r.read() + ", " + r.reused() + "/"
+                            + idx.categoryCount() + " cached)");
         });
     }
 
