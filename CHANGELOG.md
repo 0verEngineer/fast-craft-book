@@ -66,6 +66,21 @@
   different menu types (and recipe viewer handlers per type) showed the first machine's recipes at all of them until
   the index changed. They are remembered per menu class and menu type now.
 
+### Performance
+
+- Switching between the inventory and a crafting table (or any other pair of stations with intermediates) rebuilt the
+  planner for crafting intermediates every time: a producer map over the station's recipes, a second craftability state
+  and a few arrays the size of the index. The last three planners are kept now. Measured in ATM10 (287k recipes, Minecraft 1.21.1), ten
+  alternating opens of inventory and crafting table: average `open` 6.2 ms to 3.3 ms, `open.list` 4.2 ms to 1.4 ms.
+- A storage network with thousands of distinct component stacks (enchanted books, damaged tools) was queried
+  with a memory of 4,096 remembered "not a variant" stacks that was cleared completely when full, so every query
+  of such a network encoded most stacks again. 12,000 distinct stacks cost 29 ms per query in ATM10; the oldest quarter
+  of 16,384 remembered stacks is forgotten now instead, and the same query takes about 5.5 ms.
+- With `logLevel = DEBUG` the debug log has two lines per index build that say where the time went: the cache key (item
+  names, mods and tags, categories) with the five categories that took longest to hash, and the eight that took
+  longest to read. In ATM10 one category, `minecraft:crafting`, is 2.5 to 2.9 s of the 2.7 to 3.1 s cache key and
+  3.2 s of the 5.9 s extraction (107 recipes of one mod need ~21 ms each to list their ingredients).
+
 ### Test client (development only, not in the release jar)
 
 - A run of the in-game test client could report `RESULT OK` for a run that never finished (the old `fcb-devtest.log`
@@ -78,6 +93,9 @@
   expected one instead of skipping the craft checks, and a server step that throws or a server barrier that is missed
   is a FAIL line.
 - `tools/test-matrix.txt` covers more of the supported setups (Forge without a viewer and with JEI and REI; Fabric with JEI and EMI).
+- The matrix also runs the test client with 280,000 synthetic JEI recipes (`-Psynthetic=280000`), so the in-game timing checks
+  run at pack size, and the headless open benchmark checks its sizes (candidates, exact checks for one page) and a time
+  limit of ten times the measured value instead of one second.
 
 ## [0.2.12-beta.1] - 2026-11-30
 

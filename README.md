@@ -211,8 +211,10 @@ Index loaded from cache: recipes=... cached=... read=... idx.cacheload=...ms ...
 - `DEBUG`: also aggregated timings every 30 seconds (average/maximum and count per field, see the table), which
   recipe viewer the book reads from and why, the station found for each type of screen (categories, transfer or
   not), why a clicked recipe was not transferred, why instant craft or intermediate crafting stopped, the storage
-  adapter of a terminal and its number of item types, changed config values and a few lifecycle lines (viewer
-  runtime available or restarting, index build discarded, waiting for JEI/EMI Optimizations).
+  adapter of a terminal and its number of item types, changed config values, a few lifecycle lines (viewer
+  runtime available or restarting, index build discarded, waiting for JEI/EMI Optimizations), and per index build
+  where the time went: the cache key (item names, mods and tags, the categories) with the five categories that took
+  longest to hash, and the eight that took longest to read.
 - `TRACE`: also a line per category read during an index build, per screen opened and per transfer, the same line
   at most once per 10 seconds.
 
