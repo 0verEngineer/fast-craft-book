@@ -132,6 +132,20 @@ final class IndexTests {
             }
             s.check(v >= BookRuntime.variants().firstId() && used && BookRuntime.variants().stack(v) != null,
                     "a water bottle is matched to its cached variant (" + v + ")");
+            // N4: a big network of distinct component stacks of such an item must not make the miss memory forget everything
+            var undecoded = BookRuntime.variants().anUndecodedItem();
+            if (undecoded == null) {
+                s.log("SKIP N4 (no item with undecoded cached variants)");
+            } else {
+                for (int i = 0; i < 6000; i++) {
+                    ItemStack named = new ItemStack(undecoded);
+                    named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                            net.minecraft.network.chat.Component.literal("fcb n4 #" + i));
+                    BookRuntime.variants().variantOf(named);
+                }
+                int kept = BookRuntime.variants().missCount();
+                s.check(kept == 6000, "6000 distinct stacks that are no variant are all remembered (" + kept + ")");
+            }
             for (int c = 0; c < idx.categoryCount() && stale[0] == null; c++) {
                 if (STALE.contains(idx.categoryUid[c])) {
                     stale[0] = idx.categoryUid[c];
