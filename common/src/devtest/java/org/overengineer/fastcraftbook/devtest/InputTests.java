@@ -57,13 +57,8 @@ final class InputTests {
         hostSlotKeys(s);
         headerButtons(s);
         viewerKeys(s);
-        // the shift click left a filled grid: close and open the table again, the next checks start with an empty one
-        s.run("input: close the table", mc -> mc.player.closeContainer());
-        s.step("input: table closed", 40, mc -> mc.gui.screen() == null);
-        s.run("input: reopen the table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
-        s.step("input: crafting screen again", 100, mc -> mc.gui.screen() instanceof CraftingScreen && panel() != null
-                && panel().debugListSize() > 0);
-        s.sleep(5);
+        // the transfers left a filled grid: the checks after these start with an empty one
+        reopenTable(s, "end");
     }
 
     // ---- the wheel and the pager's arrows
@@ -180,10 +175,28 @@ final class InputTests {
     // ---- Shift+click: as many as possible
 
     private static void shiftClick(Scenario s) {
-        int[] pos = {-1};
         int[] max = {0};
-        s.run("input: search chest", mc -> panel().debugSearch("chest"));
-        s.step("input: chest listed", 60, mc -> {
+        int[] one = {0};
+        chestTransfer(s, "shift", true, max);
+        chestTransfer(s, "plain", false, one);
+        s.run("input: shift click checks", mc -> {
+            s.checkReal(one[0] == 8 && max[0] > one[0],
+                    "input: Shift+click transfers more than one set of chests, a plain click one (" + max[0] + " vs " + one[0] + ")");
+            DevTest.hover(mc, -100, -100);
+            panel().debugSearch("");
+        });
+        s.sleep(2);
+    }
+
+    /**
+     * A fresh table (a transfer into a grid that is filled already behaves differently in each recipe viewer), the chest
+     * entry clicked with or without Shift; {@code sum} gets the item count of the grid once it stopped changing.
+     */
+    private static void chestTransfer(Scenario s, String label, boolean shift, int[] sum) {
+        int[] pos = {-1};
+        reopenTable(s, label);
+        s.run("input: search chest (" + label + ")", mc -> panel().debugSearch("chest"));
+        s.step("input: chest listed (" + label + ")", 60, mc -> {
             BookPanel p = panel();
             RecipeIndex idx = BookRuntime.index();
             pos[0] = -1;
@@ -195,30 +208,39 @@ final class InputTests {
             }
             return pos[0] >= 0 && pos[0] < p.debugPageSize();
         });
-        s.run("input: shift click", mc -> {
+        s.run("input: " + label + " click", mc -> {
             BookPanel p = panel();
-            BookPanel.debugShift = true;
+            BookPanel.debugShift = shift;
             int[] c = p.debugCellCenter(pos[0]);
             DevTest.click(mc, c[0], c[1], DevTest.LEFT);
             BookPanel.debugShift = null;
         });
-        s.step("input: the grid is filled", 60, mc -> gridSum(mc) > 0);
-        s.run("input: plain click", mc -> {
-            max[0] = gridSum(mc);
-            BookPanel p = panel();
-            int[] c = p.debugCellCenter(pos[0]);
-            DevTest.click(mc, c[0], c[1], DevTest.LEFT);
+        int[] last = {-1, 0};
+        s.step("input: the grid is filled (" + label + ")", 100, mc -> {
+            int now = gridSum(mc);
+            if (now > 0 && now == last[0]) {
+                if (++last[1] >= 4) { // the same for four ticks: the transfer has arrived completely
+                    sum[0] = now;
+                    return true;
+                }
+            } else {
+                last[0] = now;
+                last[1] = 0;
+            }
+            return false;
         });
-        s.step("input: the grid holds one set", 60, mc -> gridSum(mc) < max[0]);
-        s.run("input: shift click checks", mc -> {
-            int one = gridSum(mc);
-            s.checkReal(one == 8 && max[0] > one,
-                    "input: Shift+click transfers more than one set of chests, a plain click one (" + max[0] + " vs " + one + ")");
-            DevTest.hover(mc, -100, -100);
-            panel().debugSearch("");
-        });
-        s.sleep(2);
     }
+
+    /** Closes the crafting table and opens it again: an empty grid, no search, the same list. */
+    private static void reopenTable(Scenario s, String what) {
+        s.run("input: close the table (" + what + ")", mc -> mc.player.closeContainer());
+        s.step("input: table closed (" + what + ")", 40, mc -> mc.gui.screen() == null);
+        s.run("input: reopen the table (" + what + ")", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
+        s.step("input: crafting screen again (" + what + ")", 100, mc -> mc.gui.screen() instanceof CraftingScreen && panel() != null
+                && panel().debugListSize() > 0);
+        s.sleep(5);
+    }
+
 
     // ---- keys that act on the slot under the mouse
 
