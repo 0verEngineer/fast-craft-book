@@ -427,7 +427,7 @@ public final class IndexCacheStore {
                 Files.deleteIfExists(p);
             }
         } catch (IOException e) {
-            Diagnostics.warn("Could not delete the index cache in {}: {}", dir, e.toString());
+            Diagnostics.warn("Could not delete the index cache in {}: {}", Diagnostics.path(dir), e.toString());
         }
     }
 
