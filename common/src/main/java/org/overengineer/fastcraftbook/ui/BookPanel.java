@@ -1953,7 +1953,7 @@ public final class BookPanel {
         if (idx == null || button != GLFW.GLFW_MOUSE_BUTTON_LEFT || !station.transfer()) {
             return; // no transfer here: the tooltip says why
         }
-        boolean max = Screen.hasShiftDown();
+        boolean max = debugShift != null ? debugShift : Screen.hasShiftDown();
         ChainCrafter.stop(); // a plain click replaces a running chain: its next step would overwrite this transfer
         if (startChain(idx, recipe, max)) {
             return;
@@ -2480,6 +2480,30 @@ public final class BookPanel {
 
     public void debugSearch(String text) {
         search.setValue(text);
+    }
+
+    /** Test hook: pretends Shift is (not) held for the click that asks for as many sets as possible; null = the real key. */
+    public static Boolean debugShift;
+
+    /** Centre of the pager's arrow (-1 previous, 1 next). */
+    public int[] debugPagerArrow(int dir) {
+        int fy = footerY + 2;
+        return new int[]{dir < 0 ? x + PAD + 6 : x + PAD + 16 + pagerTextWidth() + 4 + 6, fy + 8};
+    }
+
+    /** Centre of the book button (beside the host screen when closed, top left of the panel when open). */
+    public int[] debugToggleCenter() {
+        return new int[]{toggleX() + TOGGLE_W / 2, toggleY() + 9};
+    }
+
+    /** Centre of the fullscreen button in the panel's header. */
+    public int[] debugFullscreenButton() {
+        return new int[]{x + w - PAD - 12 + 6, y + PAD + 3 + 6};
+    }
+
+    /** Centre of the settings button in the panel's header, or null when the option settingsButton is off. */
+    public int[] debugSettingsButton() {
+        return bool(SETTINGS_BUTTON) ? new int[]{x + w - PAD - 12 - 14 + 6, y + PAD + 3 + 6} : null;
     }
 
     public void debugSetOpen(boolean open) {

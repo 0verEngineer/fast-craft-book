@@ -74,6 +74,24 @@ public final class FabricDevTest implements ClientModInitializer, DevHooks {
     }
 
     @Override
+    public boolean scroll(Screen screen, double x, double y, double deltaY) {
+        if (!ScreenMouseEvents.allowMouseScroll(screen).invoker().allowMouseScroll(screen, x, y, 0, deltaY)) {
+            return true;
+        }
+        screen.mouseScrolled(x, y, 0, deltaY);
+        return false;
+    }
+
+    @Override
+    public boolean release(Screen screen, double x, double y, int button) {
+        if (!ScreenMouseEvents.allowMouseRelease(screen).invoker().allowMouseRelease(screen, x, y, button)) {
+            return true;
+        }
+        screen.mouseReleased(x, y, button);
+        return false;
+    }
+
+    @Override
     public List<Supplier<TestNetwork>> storageNetworks() {
         List<Supplier<TestNetwork>> out = new ArrayList<>();
         // of the storage mods the test uses, Refined Storage and Traveler's Backpack have a Fabric build for 1.21.1

@@ -49,6 +49,25 @@ final class NeoForgeDevTest implements DevHooks {
     }
 
     @Override
+    public boolean scroll(Screen screen, double x, double y, double deltaY) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (ClientHooks.onScreenMouseScrollPre(mc.mouseHandler, screen, 0, deltaY)) {
+            return true;
+        }
+        screen.mouseScrolled(x, y, 0, deltaY);
+        return false;
+    }
+
+    @Override
+    public boolean release(Screen screen, double x, double y, int button) {
+        if (ClientHooks.onScreenMouseReleasedPre(screen, x, y, button)) {
+            return true;
+        }
+        screen.mouseReleased(x, y, button);
+        return false;
+    }
+
+    @Override
     public List<Supplier<TestNetwork>> storageNetworks() {
         List<Supplier<TestNetwork>> out = new ArrayList<>();
         Platform p = Platform.get();
