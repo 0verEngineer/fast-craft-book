@@ -28,7 +28,7 @@ final class InputTests {
     private static final int SHIFT = GLFW.GLFW_MOD_SHIFT;
 
     private static boolean key(Minecraft mc, int key, int mods) {
-        return DevHooks.get().key(mc.screen, key, GLFW.glfwGetKeyScancode(key), mods);
+        return DevHooks.get().key(mc.gui.screen(), key, GLFW.glfwGetKeyScancode(key), mods);
     }
 
     private static BookPanel panel() {
@@ -37,7 +37,7 @@ final class InputTests {
 
     private static boolean wheel(Minecraft mc, int[] at, double deltaY) {
         DevTest.hover(mc, at[0], at[1]);
-        return DevHooks.get().scroll(mc.screen, at[0], at[1], deltaY);
+        return DevHooks.get().scroll(mc.gui.screen(), at[0], at[1], deltaY);
     }
 
     private static int gridSum(Minecraft mc) {
@@ -60,9 +60,9 @@ final class InputTests {
         viewerKeys(s);
         // the shift click left a filled grid: close and open the table again, the next checks start with an empty one
         s.run("input: close the table", mc -> mc.player.closeContainer());
-        s.step("input: table closed", 40, mc -> mc.screen == null);
+        s.step("input: table closed", 40, mc -> mc.gui.screen() == null);
         s.run("input: reopen the table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
-        s.step("input: crafting screen again", 100, mc -> mc.screen instanceof CraftingScreen && panel() != null
+        s.step("input: crafting screen again", 100, mc -> mc.gui.screen() instanceof CraftingScreen && panel() != null
                 && panel().debugListSize() > 0);
         s.sleep(5);
     }
@@ -82,7 +82,7 @@ final class InputTests {
             boolean up = wheel(mc, cell, 1);
             s.check(up && p.debugPage() == 0, "input: the wheel up turns back (page " + p.debugPage() + ")");
             // a wheel step away from the book is not the book's
-            int[] away = {mc.screen.width / 2, mc.screen.height / 2};
+            int[] away = {mc.gui.screen().width / 2, mc.gui.screen().height / 2};
             boolean elsewhere = wheel(mc, away, -1);
             s.check(!elsewhere && p.debugPage() == 0, "input: the wheel over the host screen does not turn the book's page");
             DevTest.click(mc, p.debugPagerArrow(1)[0], p.debugPagerArrow(1)[1], DevTest.LEFT);
@@ -107,7 +107,7 @@ final class InputTests {
             boolean c3 = key(mc, GLFW.GLFW_KEY_F8, SHIFT);
             s.check(c3 && p.isFullscreenForTest(), "input: Shift+F8 goes fullscreen (not just the plain toggle)");
             boolean c4 = key(mc, GLFW.GLFW_KEY_ESCAPE, 0);
-            s.check(c4 && !p.isFullscreenForTest() && mc.screen instanceof CraftingScreen,
+            s.check(c4 && !p.isFullscreenForTest() && mc.gui.screen() instanceof CraftingScreen,
                     "input: Escape leaves fullscreen and does not close the screen");
             key(mc, GLFW.GLFW_KEY_F8, SHIFT);
             boolean c5 = key(mc, GLFW.GLFW_KEY_F8, SHIFT);
@@ -162,12 +162,12 @@ final class InputTests {
             CycleLock.debugLocked = true;
             try {
                 shown[0] = p.debugDisplayedRecipe(pos[0]); // the first read while locked freezes the rotation
-                boolean consumed = DevHooks.get().scroll(mc.screen, c[0], c[1], -1);
+                boolean consumed = DevHooks.get().scroll(mc.gui.screen(), c[0], c[1], -1);
                 int after = p.debugDisplayedRecipe(pos[0]);
                 s.check(consumed && after != shown[0] && p.debugPage() == page,
                         "input: with the lock key held the wheel steps through the alternatives, not the pages (" + shown[0]
                                 + " -> " + after + ")");
-                DevHooks.get().scroll(mc.screen, c[0], c[1], 1);
+                DevHooks.get().scroll(mc.gui.screen(), c[0], c[1], 1);
                 s.check(p.debugDisplayedRecipe(pos[0]) == shown[0], "input: the wheel back returns to the first alternative");
             } finally {
                 CycleLock.debugLocked = null;
@@ -273,19 +273,19 @@ final class InputTests {
         Screen[] host = {null};
         s.run("input: gear", mc -> {
             BookPanel p = panel();
-            host[0] = mc.screen;
+            host[0] = mc.gui.screen();
             int[] g = p.debugSettingsButton();
             s.check(g != null, "input: the settings button is shown");
             if (g != null) {
                 DevTest.click(mc, g[0], g[1], DevTest.LEFT);
             }
         });
-        s.step("input: the settings screen opens", 60, mc -> mc.screen != null && mc.screen != host[0]);
+        s.step("input: the settings screen opens", 60, mc -> mc.gui.screen() != null && mc.gui.screen() != host[0]);
         s.run("input: back to the crafting table", mc -> {
-            s.check(!(mc.screen instanceof CraftingScreen), "input: the gear opens the settings screen (" + mc.screen + ")");
-            mc.setScreen(host[0]);
+            s.check(!(mc.gui.screen() instanceof CraftingScreen), "input: the gear opens the settings screen (" + mc.gui.screen() + ")");
+            mc.gui.setScreen(host[0]);
         });
-        s.step("input: the book is back", 100, mc -> mc.screen == host[0] && panel() != null && panel().debugListSize() > 0);
+        s.step("input: the book is back", 100, mc -> mc.gui.screen() == host[0] && panel() != null && panel().debugListSize() > 0);
         s.sleep(3);
     }
 
@@ -301,24 +301,24 @@ final class InputTests {
             int key = k == 0 ? GLFW.GLFW_KEY_R : GLFW.GLFW_KEY_U;
             String name = k == 0 ? "R (recipe)" : "U (usages)";
             s.run("input: hover an entry for " + name, mc -> {
-                host[0] = mc.screen;
+                host[0] = mc.gui.screen();
                 int[] c = panel().debugCellCenter(0);
                 DevTest.hover(mc, c[0], c[1]);
             });
             s.step("input: the hover is seen for " + name, 60, mc -> panel().debugHoveredRecipe() >= 0);
             s.run("input: " + name, mc -> {
                 boolean consumed = key(mc, key, 0);
-                s.log("  [input] " + name + " consumed=" + consumed + " screen=" + mc.screen);
+                s.log("  [input] " + name + " consumed=" + consumed + " screen=" + mc.gui.screen());
             });
-            s.step("input: the viewer opens its screen for " + name, 60, mc -> mc.screen != host[0]);
+            s.step("input: the viewer opens its screen for " + name, 60, mc -> mc.gui.screen() != host[0]);
             s.run("input: back from " + name, mc -> {
-                s.check(mc.screen != null && !(mc.screen instanceof CraftingScreen),
-                        "input: " + name + " over an entry opens the viewer's screen (" + (mc.screen == null ? null : mc.screen.getClass().getSimpleName()) + ")");
+                s.check(mc.gui.screen() != null && !(mc.gui.screen() instanceof CraftingScreen),
+                        "input: " + name + " over an entry opens the viewer's screen (" + (mc.gui.screen() == null ? null : mc.gui.screen().getClass().getSimpleName()) + ")");
                 DevTest.hover(mc, -100, -100);
-                mc.setScreen(host[0]);
+                mc.gui.setScreen(host[0]);
             });
             s.step("input: the book is back after " + name, 100,
-                    mc -> mc.screen == host[0] && panel() != null && panel().debugListSize() > 0);
+                    mc -> mc.gui.screen() == host[0] && panel() != null && panel().debugListSize() > 0);
             s.sleep(3);
         }
     }
@@ -326,7 +326,7 @@ final class InputTests {
     /** The scenario {@code -PdevtestScenario=input}: only these checks, at the crafting table. */
     static void scenario(Scenario s) {
         s.run("open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
-        s.step("crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && panel() != null && panel().debugListSize() > 0);
+        s.step("crafting screen", 100, mc -> mc.gui.screen() instanceof CraftingScreen && panel() != null && panel().debugListSize() > 0);
         s.sleep(10);
         add(s);
     }

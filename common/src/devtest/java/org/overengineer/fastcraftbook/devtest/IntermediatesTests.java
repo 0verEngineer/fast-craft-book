@@ -45,7 +45,7 @@ final class IntermediatesTests {
             mc.player.closeContainer();
             FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, true);
         });
-        s.step(n + ": screen closed", 40, mc -> mc.screen == null);
+        s.step(n + ": screen closed", 40, mc -> mc.gui.screen() == null);
         s.run(n + ": inventory", mc -> {
             cmd(mc, "clear @p");
             for (String g : give) {
@@ -156,7 +156,7 @@ final class IntermediatesTests {
             mc.player.closeContainer();
             FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, instant);
         });
-        s.step(n + ": screen closed", 40, mc -> mc.screen == null);
+        s.step(n + ": screen closed", 40, mc -> mc.gui.screen() == null);
         s.run(n + ": inventory", mc -> {
             cmd(mc, "clear @p");
             cmd(mc, "give @p minecraft:oak_log 1");
