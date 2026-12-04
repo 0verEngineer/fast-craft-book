@@ -123,6 +123,8 @@ final class SearchTests {
             s.checkCleanList(idFound, "'&minecraft:torch' finds the torch by its id (" + p.debugListSize() + idDetail + ")");
             p.debugSearch("%combat sword");
             s.check(all(p, r -> name(r).contains("sword")), "'%combat sword' finds swords of the combat tab (" + p.debugListSize() + ")");
+            p.debugSearch("%\"building blocks\" sword");
+            s.check(p.debugListSize() == 0, "'%\"building blocks\" sword' finds nothing: the tab filter really filters (" + p.debugListSize() + ")");
             p.debugSearch("");
             FastCraftBookConfig.setValue(FastCraftBookConfig.ID_SEARCH_MODE, SearchQuery.Mode.DISABLED);
             FastCraftBookConfig.setValue(FastCraftBookConfig.TAB_SEARCH_MODE, SearchQuery.Mode.DISABLED);
@@ -136,6 +138,7 @@ final class SearchTests {
             RecipeViewer v = Viewers.lookup();
             String text = v == null ? null : v.searchText();
             syncable[0] = text != null;
+            s.check(v == null || text != null, "search sync: " + (v == null ? "no viewer" : v.id()) + " has a search field the book can read");
             if (text == null) {
                 s.log("SKIP search sync (" + (v == null ? "no viewer" : v.id()) + " has no search field here)");
                 return;

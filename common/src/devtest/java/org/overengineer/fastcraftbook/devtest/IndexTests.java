@@ -50,9 +50,13 @@ final class IndexTests {
         s.run("broken recipe: rebuild with throwing ingredients" + where, mc -> {
             RecipeIndex idx = BookRuntime.index();
             int broken = count(idx, BROKEN_ID.toString());
-            if (!DevTest.jeiSource() || broken == 0 && !brokenVanilla) {
+            if (!DevTest.jeiSource()) {
                 s.log("SKIP broken recipe" + where + " (" + BROKEN_ID + " comes from the JEI test plugin; the index comes from "
                         + BookRuntime.viewer().id() + ")");
+                return;
+            }
+            if (broken == 0 && !brokenVanilla) { // the test plugin's recipe is not in the index: the check below would pass vacuously
+                s.check(false, "broken recipe" + where + ": the test recipe " + BROKEN_ID + " is in the index before the rebuild");
                 return;
             }
             old[0] = idx;

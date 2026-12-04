@@ -118,9 +118,11 @@ final class QioTestNetwork extends TestNetwork {
 
     /** The dashboard's own search: the book must still see every item, not just the matches. */
     @Override
-    void filterView(Minecraft mc, String query) {
+    int filterView(Minecraft mc, String query) {
         if (mc.player.containerMenu instanceof QIOItemViewerContainer qio) {
             qio.updateSearch(query);
+            return qio.getQIOItemList().size();
         }
+        return -1;
     }
 }
