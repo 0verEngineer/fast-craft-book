@@ -246,7 +246,8 @@ required.
 The index is cached in `fastcraftbook/cache/`, per recipe category: at the next start the
 categories whose recipes are unchanged come from the cache (`cached=`), changed and new ones are
 read from the recipe viewer again (`read=`). A change of mods, items, tags or the language
-rebuilds it completely. "Recipe data: Regenerate" next to the diagnostics button deletes the
+rebuilds it completely (the language counts once the resource reload has finished). A cache file
+that cannot be read is deleted with one warning line and the index is built without it. "Recipe data: Regenerate" next to the diagnostics button deletes the
 cache and builds the index again by hand. A recipe whose data throws while it is read is left
 out, with one warning line naming a few of them.
 
