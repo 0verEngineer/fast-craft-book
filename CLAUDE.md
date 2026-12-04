@@ -19,7 +19,8 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
 ## Invariants that must not break
 
 - **Client only.** `@Mod(dist = Dist.CLIENT)`, `displayTest="IGNORE_ALL_VERSION"`. Nothing may
-  require the mod on the server.
+  require the mod on the server. (NeoForge's loader never reads `displayTest`, checked in FML 4.0.45,
+  10.0.36, 11.0.16 and 12.0.16; the line is harmless and stays as documentation. Forge 1.20.1 reads it.)
 - **No mixins.** Everything goes through loader events (NeoForge `ScreenEvent.*`, Fabric API
   screen events, ticks, network events). The host screen is never moved or modified. One accepted
   exception (decided 2026-11-16): on Fabric, `CharForwarder` adds an invisible zero-size widget to
@@ -32,7 +33,14 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
   builds are O(station recipes) with one bitmap test each and run only on item-type changes;
   exact checks are lazy (visible page only).
 - **Quiet logs.** `latest.log` gets one info line per index build or cache load, plus warnings
-  (`Diagnostics.warn`, which also keeps the last 20 for the diagnostics report). Everything else
+  (`Diagnostics.warn`, which also keeps the last 20 for the diagnostics report). These INFO lines
+  exist besides the index line, all rare and each worth being there: "Recipe data regenerated on request"
+  (the user pressed the button), "Debug log: <path>" (once per session, only when the debug log is on, path
+  relative to the game directory), the note about categories moved to the client thread (after a build that
+  had some), and the whole report of `/fastcraftbook diag` (asked for). Do not add more. Paths in warnings
+  and info lines go through `Diagnostics.path` (relative to the game directory), and the remembered warnings
+  of the report are scrubbed of the game and home directory: the report is pasted into public issues.
+  Everything else
   goes through the `logLevel` option (NORMAL/DEBUG/TRACE, effective immediately;
   `-Dfastcraftbook.diag=true` forces at least DEBUG) and only into
   `logs/fastcraftbook-debug.log` (`DebugLog`), never into `latest.log`. DEBUG: aggregated lines
@@ -65,7 +73,9 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
 ## Performance targets (from the original brief)
 
 Measured in the real pack with `-Dfastcraftbook.diag=true` (or `logLevel = DEBUG`); the timing
-lines are in `logs/fastcraftbook-debug.log`:
+lines are in `logs/fastcraftbook-debug.log`. `idx.build`, `idx.cacheload` and `idx.memory` are in the
+index line of `latest.log`; `casc.full` is logged only by the unit benchmark (`CraftabilityStateTest`) and
+the test client (`V3` and the storage `perf:` lines), not in a real pack:
 
 | field | target | | field | target |
 |---|---|---|---|---|
@@ -110,7 +120,7 @@ tests"): a fresh clone runs the whole matrix without anything copied by hand. Ke
 - The matrix of a branch is `tools/test-matrix.txt`; add a combination there when a new runtime
   setup (viewer, storage, flag) is supported.
 
-Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
+Release jars: `build/libs/fast-craft-book-<loader>-<mc>-<mod_version>.jar` (e.g. `fast-craft-book-neoforge-1.21.1-0.2.13-beta.1.jar`).
 
 **Do not call a UI or behaviour change done before `runTestClient` ends with `RESULT OK`.**
 
@@ -128,8 +138,10 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
   `BookController.on*` hooks (a hook returning true = cancel the event).
 - Viewer backends stay in common, compiled against the loader-neutral APIs (JEI common API,
   `emi-xplat`, REI api); only REI's `@REIPluginClient` class is NeoForge-specific
-  (`neoforge/ReiIntegration`). The storage adapters import NeoForge-only mods and live in
-  `neoforge/compat`.
+  (`neoforge/ReiIntegration`). The storage adapters that import loader-specific mods live in
+  `neoforge/compat` (AE2, Mekanism QIO, Sophisticated, Traveler's Backpack) and `fabric/compat`
+  (Traveler's Backpack); Refined Storage 2's adapter is in `common/compat` (`compileOnly` in
+  `common/build.gradle`).
 - Dev runtime mods (from `gradle/dev-mods.json`) go into `localRuntime` on NeoForge, not
   `modLocalRuntime`: NeoForge 1.21 mods are in Mojang names already, Loom's mod remapping undid
   JEI's relocated packages, and FML unpacks nested jars (jar-in-jar) itself only for unremapped mods.
@@ -143,8 +155,8 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
   entrypoints in `fabric.mod.json` (`jei_mod_plugin`, `emi`, `rei_client` -> common classes). No
   event for typed characters: `CharForwarder`, an invisible zero-size child widget of container
   screens, receives them while focused (a click into the book focuses it); it is the one place the
-  host screen gets something added. No drag event: the host sees drags after a press the book
-  consumed, harmless. `loom.ignoreDependencyLoomVersionValidation` in `fabric/gradle.properties`:
+  host screen gets something added. No drag event on this version: the host sees drags after a press the
+  book consumed, harmless. `loom.ignoreDependencyLoomVersionValidation` in `fabric/gradle.properties`:
   JEI's Fabric jars are built with a newer Fabric Loom than Architectury Loom's base.
   `fabric.mod.json` gets `breaks` for too old viewers from `jei_range` / `emi_range` / `rei_range` (the same
   properties as the NeoForge descriptor, `fabric/build.gradle`) and asks for `forgeconfigapiport_min`, the
@@ -164,7 +176,8 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
   `diag:` line, `RESULT OK` or `RESULT n FAILURE(S)`), screenshots in `run-test/screenshots/`.
   Look at the screenshots for visual changes; the log alone does not show rendering bugs.
 - **It must not disturb the person at the computer** (`BackgroundWindow.java`): the window moves
-  to a secondary monitor, or is minimized without one (`-PdevtestWindow=minimize|keep`), never
+  to a secondary monitor, or is parked off the desktop without one (not minimized: a minimized window has
+  size 0 and the scenario's hover cannot work; `-PdevtestWindow=minimize|keep` picks the other modes), never
   grabs the mouse, and keeps running unfocused. Keep it that way when touching it. It also sets
   the master volume to 0 and GUI scale 2 (`DevTest.testOptions`), so more of the book is in the
   screenshots.
@@ -173,6 +186,10 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
   check NORMAL, and switches it on again. The copy diagnostics check swaps
   `DiagnosticsReport.clipboard` for a capture: never touch the real clipboard of the person at
   the computer.
+- `-PdevtestScenario=<name>` runs one part of the scenario (names below; a misspelled one fails). `-Pjfr=<file>`
+  records the run with Java Flight Recorder (for profiling, e.g. with `fps`). `./gradlew :neoforge:runClient` and
+  `:fabric:runClient` start a normal client with the dev mods in `run/` and `run-fabric/` (git-ignored). The
+  matrix script's per-run time limit is `FCB_MATRIX_TIMEOUT` (seconds, default 1800).
 - `-PdevtestScenario=robust` runs only the checks of `RobustnessTests` (host text field, search key modes, category
   row, click without an index) at the crafting table; `fps` only the frame time measurement; `language` only the
   language switch (`LanguageTests`: the index has the new language's names after the resource reload); `input` only
@@ -210,8 +227,8 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
   Traveler's: as its open key does), checks counting, transfer, instant craft (where the result goes:
   networks and full storages into the inventory, a backpack with room into itself, Traveler's with its
   switch off into the inventory first) and that
-  the book follows a change in the network, and logs the performance with ~2,600 network item
-  types. `-PstorageOnly=<name>` runs one of them (`ae2`, `refinedstorage`, `qio`, `sophisticated`,
+  the book follows a change in the network, and logs the performance with 1,800 to 2,800 network item
+  types (`perf:` lines). `-PstorageOnly=<name>` runs one of them (`ae2`, `refinedstorage`, `qio`, `sophisticated`,
   `backpack`, `travelers`; Fabric: `refinedstorage`, `travelers`). AE2's JEI transfer handlers come from AE2 JEI
   Integration (CurseMaven, group `storage-jei` of `gradle/dev-mods.json`).
   Classes that import a storage mod must only be loaded when the mod is present.
@@ -253,9 +270,9 @@ instance.
 ## Storage networks (`compat/`)
 
 AE2, Refined Storage, Mekanism, Sophisticated Core and Traveler's Backpack are `compileOnly` (Modrinth
-maven, version ids in `gradle.properties`). Their adapters (`Ae2Stock`, `RefinedStorageStock`,
-`MekanismQioStock`, `SophisticatedStock`, `TravelersBackpackStock` in `neoforge/compat` and
-`fabric/compat`) are created only when the mod is loaded (`StorageNetworks`, through
+maven, version ids in `gradle.properties`). Their adapters (`Ae2Stock`, `MekanismQioStock`, `SophisticatedStock`
+and `TravelersBackpackStock` in `neoforge/compat`, `TravelersBackpackStock` in `fabric/compat`,
+`RefinedStorageStock` in `common/compat`) are created only when the mod is loaded (`StorageNetworks`, through
 `Platform.storageAdapters`). Never reference their classes from code that runs without the mod. The
 adapters only give access (slots, result slot, the mod's switch); what the book does with it is common
 code.
@@ -273,8 +290,10 @@ code.
   unless all of it fits): in a storage that is not a network into its own slots first
   (`resultStorageSlots`, Sophisticated: its "shift click into storage" setting decides the order,
   `resultsToStorageFirst`; Traveler's: its "shift click into backpack" switch, off by default), then
-  the player inventory; a network terminal's result never goes into the network. It stops if the
-  result slot does not give the result out (`mayPickup`): the place clicks would pick up stacks.
+  the player inventory; a network terminal's result never goes into the network. It stops if a vanilla
+  `ResultSlot` does not give the result out (`mayPickup`: Traveler's Backpack with its crafting tab closed):
+  the place clicks would pick up stacks. Result slots of their own class (AE2's terminal) refuse vanilla
+  pickups and handle the click themselves, so they are not asked.
 - `TravelersBackpackStock` (Traveler's Backpack 10.x and newer; 9.x on 1.20.1 is not supported): the
   storage is the menu's `BACKPACK_INV_START..END`, the result its `CRAFTING_RESULT` (adapter first in
   `findResultSlot`: the stonecutter upgrade has a result slot too). Its result can only be taken while
@@ -373,7 +392,7 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
 - Z-order inside the panel: the side panel draws at +100 (`panelZ`, fullscreen +400), low enough
   that its content stays below other mods' tooltips (+400) and the item on the cursor (+232 +
   item); at +300 its icons showed through JEI's tooltips. Grid items reach about
-  +160 above that and their count text +200. The alternatives popup sits `POPUP_Z` (300) above
+  +160 above that, their count text and the markers +200 (up to about +210 in all). The alternatives popup sits `POPUP_Z` (300) above
   the panel and the tooltip above the popup. Overlays drawn on top of items need a higher z or
   `RenderType.guiOverlay()`.
 - Drawing cost: vanilla's `renderItem` flushes per item and nine-sliced sprites (the book
@@ -408,8 +427,10 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
 - Every user-visible change gets a CHANGELOG entry in the top version section, describing the
   problem and the fix. The top section must be `## [<mod_version>] - <date>`: `releaseNotes`
   and the release workflow use it.
-- CI (`.github/workflows/build.yml`): build, unit tests, jar check, CurseForge description test on
-  every push to a release branch and on pull requests (by hand: optionally one loader). The in-game test is not in CI (needs a GPU): run it locally.
+- CI (`.github/workflows/build.yml`): build, unit tests, jar check (`verifyReleaseJar`), `releaseNotes`, CurseForge
+  description test on every push to a release branch and on pull requests, except pushes that only change
+  `docs/images/gallery/**` (`paths-ignore`; by hand: optionally one loader). The in-game test is not in CI (needs a
+  GPU): run it locally.
 - Release: the step-by-step notes are in a local `RELEASING.md` (not committed, listed in
   `.git/info/exclude`; the public facts are here and in the header of `release.yml`). Published on
   GitHub and CurseForge only (no Modrinth). One tag per loader and Minecraft version,
@@ -443,6 +464,8 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
 
 - `tools/icon.py` draws the icon (pixel art, 32x32 scaled to 512x512) into
   `common/src/main/resources/fastcraftbook.png` (mod list logo, `logoFile`) and `docs/images/icon.png`.
+- `tools/sprites.py` draws the GUI sprites (switches, tabs, buttons) into
+  `common/src/main/resources/assets/fastcraftbook/textures/gui/sprites/`; run it with `python -I` after changing one.
 - `docs/images/gallery/` holds screenshots from the in-game test (`run-test/screenshots/`) for the
   project page; refresh them from a `runTestClient -Pstorage` run when the UI changes.
 
