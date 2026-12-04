@@ -39,7 +39,8 @@ public final class BookRuntime {
     private static ItemVariants variants = new ItemVariants();
     private static final AtomicInteger generation = new AtomicInteger();
     // what the current build was made with; a change needs a new index (client thread)
-    private static @Nullable String builtLanguage;
+    /** The {@code Language} the build started with; vanilla swaps it when a resource reload ends. */
+    private static net.minecraft.locale.@Nullable Language builtLanguage;
     private static boolean builtHidden;
     private static java.util.Set<String> builtMainThread = java.util.Set.of();
     private static @Nullable RecipeViewer builtViewer;
@@ -220,7 +221,7 @@ public final class BookRuntime {
         }
         String language = mc.options.languageCode;
         boolean hidden = FastCraftBookConfig.includeHiddenRecipes();
-        builtLanguage = language;
+        builtLanguage = net.minecraft.locale.Language.getInstance();
         builtHidden = hidden;
         builtMainThread = configured;
         builtViewer = source;
@@ -371,9 +372,12 @@ public final class BookRuntime {
                 scheduleRebuild();
             }
         }
-        if (source != null && builtViewer != null && (builtViewer != source || builtLanguage != null
-                && (!builtLanguage.equals(mc.options.languageCode) || builtHidden != FastCraftBookConfig.includeHiddenRecipes()
-                || !builtMainThread.equals(FastCraftBookConfig.mainThreadCategories())))) {
+        if (source != null && builtViewer != null && (builtViewer != source || builtHidden != FastCraftBookConfig.includeHiddenRecipes()
+                || !builtMainThread.equals(FastCraftBookConfig.mainThreadCategories())
+                // vanilla sets the language option at once but swaps Language when the reload ends: the
+                // names of a build that ran in between are the old ones (resource packs with language files too)
+                || builtLanguage != null && !(mc.getOverlay() instanceof net.minecraft.client.gui.screens.LoadingOverlay)
+                && builtLanguage != net.minecraft.locale.Language.getInstance())) {
             // search names are localized; hidden recipes are part of the index; the source viewer
             // changed (config, or the preferred one came up after another); categories read on the
             // client thread changed (only those are read again, the others come from the cache)
