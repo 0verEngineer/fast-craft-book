@@ -32,8 +32,9 @@
     "minecraft": "${fabric_minecraft_range}",
     "java": ">=${java_version}",
     "fabric-api": "*",
-    "forgeconfigapiport": ">=${forgeconfigapiport_version}"
+    "forgeconfigapiport": ">=${forgeconfigapiport_min}"
   },
+  "breaks": ${fabric_breaks},
   "suggests": {
     "jei": "*",
     "emi": "*",
