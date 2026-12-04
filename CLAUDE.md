@@ -99,6 +99,7 @@ class path nor in the dev mod a second time (see `neoforge/build.gradle`).
 
 ```
 ./gradlew build                      # jar + unit tests + verifyReleaseJar
+./gradlew verifyReleaseJar -PexpectedVersion=<version>   # as the release workflow runs it: the descriptor must say <version>
 ./gradlew test                       # headless tests, incl. benchmarks (open, search, cache reuse at 283k
                                      # recipes; cascade, disk cache load at 100k)
 ./gradlew runTestClient              # automated in-game scenario (see below)
