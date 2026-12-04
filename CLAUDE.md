@@ -170,7 +170,8 @@ Release jars: `build/libs/fast-craft-book-<loader>-1.21.11-<mod_version>.jar`.
   `DiagnosticsReport.clipboard` for a capture: never touch the real clipboard of the person at
   the computer.
 - `-PdevtestScenario=robust` runs only the checks of `RobustnessTests` (host text field, search key modes, category
-  row, click without an index) at the crafting table; `fps` only the frame time measurement.
+  row, click without an index) at the crafting table; `fps` only the frame time measurement; `language` only the
+  language switch (`LanguageTests`: the index has the new language's names after the resource reload).
 - The search key (`Keys.FOCUS_SEARCH`, option `searchFocus`): mode BOTH lets the key go on to the viewer (which focuses
   its own field; REI also gets `focusSearch()`), consumes every typed character in the book and passes the text on
   to the viewer's field; keys are matched on the event's own modifier bits (`Platform.keyMatches(.., modifiers)`),
