@@ -227,7 +227,10 @@ Release jar: `build/libs/fast-craft-book-1.21.1-<mod_version>.jar`.
   the book follows a change in the network, and logs the performance with ~2,600 network item
   types. `-PstorageOnly=<name>` runs one of them. AE2 and Refined Storage 1.12 bring their JEI
   support themselves (group `storage-jei` of `gradle/dev-mods.json` is empty here).
-  Classes that import a storage mod must only be loaded when the mod is present.
+  Classes that import a storage mod must only be loaded when the mod is present. There is no scenario for
+  Sophisticated Backpacks on this branch (master has `SophisticatedBackpackTest`): its crafting upgrade lives outside
+  `menu.slots` and the instant craft that scenario checks is not supported here (documented in M28, 2026-12-04); Sophisticated
+  Storage (the barrel) covers the slot counting and transfer of a storage that is not a network.
 - Every run starts with a new test world and without the mod's own files: `runTestClient` deletes `saves/fcb-test`,
   `config/fastcraftbook-*` (options, state, favorites) and the old `fcb-devtest.log` first (root `build.gradle`, next
   to the watchdog); `-PkeepWorld` keeps the world and the config files. `TestNetwork.clear`
