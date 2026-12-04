@@ -33,6 +33,39 @@
 - Brewing: the bottles are placed one at a time like the ingredient, so a mod that makes potions stackable does not
   leave the rest on the cursor.
 
+### Disk cache and index thread
+
+- A damaged cache file that still parsed (garbage behind a valid header, for example after a full disk or a crash)
+  made the index build fail, and since the file and its key stayed, every following start failed the same way until
+  "regenerate recipe data" was used; a garbage length could even end in an `OutOfMemoryError`. The cache file now ends
+  in a CRC-32 and lengths are checked against what is left; a file that fails to read, or a build that fails while
+  using it, deletes the file, writes one warning and builds once without it. Left-over `.tmp` files of a crashed write
+  are cleaned up. The cache prefix is `fcb-cache-9`, so the first start builds the index once.
+- "Regenerate recipe data" could be undone by a build that had already passed its checks: it wrote its cache file after
+  the regeneration cleared the directory, and the new build loaded it. A build checks that it is still current before it
+  writes, and two builds with the same key no longer write one temporary file.
+- Two index builds that overlapped (a rebuild starting within about 100 ms of the previous one, in a small pack or on a
+  cache hit) shared one pair of fields for the work handed to the client thread: the older build could delete the newer
+  one's work, which then waited forever with no index until the next rebuild, or the newer build's recipes were read
+  by the older build's step and stored without the categories that should have been read on the client thread. The
+  work and its result are now one object per build and the older build only removes its own.
+- The option `mainThreadCategories` was not part of the disk cache and a change did not rebuild the index: a category
+  you listed because it gives wrong data off the client thread came back unchanged from the cache after a restart,
+  until "regenerate recipe data". The category's cache hash now depends on the option, and a change of the option
+  rebuilds the index at once; only the listed (or no longer listed) category is read again, the rest comes from the cache.
+- After leaving a world, `/reload` or a server change, the search, the pinyin matcher and the storage network counts
+  kept the whole old recipe index (and the recipe objects of the old viewer) in memory until something replaced them.
+  They are released with the index now.
+- Switching the language in a world: the search names of the recipes stayed in the old language until "regenerate recipe
+  data". Vanilla sets the language option at once and swaps the language only when the resource reload ends; the book
+  built the index in between with the old names and stored it under the new language, and the rebuild after the
+  reload took exactly that file from the cache. The book now waits for the reload to end and rebuilds when the loaded
+  language itself changed (a resource pack with language files counts too), and the cache key contains a hash of the
+  items' translated names.
+- The categories of a station were remembered per menu class. A mod that uses one menu class for several machines with
+  different menu types (and recipe viewer handlers per type) showed the first machine's recipes at all of them until
+  the index changed. They are remembered per menu class and menu type now.
+
 ### Test client (development only, not in the release jar)
 
 - A run of the in-game test client could report `RESULT OK` for a run that never finished (the old `fcb-devtest.log`

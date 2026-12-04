@@ -174,7 +174,8 @@ public final class BookPanel {
     public static void onIndexChanged() {
         planner = null;
         ITEM_SEARCH.clear();
-        SEARCH.invalidate();
+        SEARCH.releaseIndex();
+        PinyinSearch.release();
         universeIndex = null;
         UNIVERSES.clear();
         RecipePreference.clear();

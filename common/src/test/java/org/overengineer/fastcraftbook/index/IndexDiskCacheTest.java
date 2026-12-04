@@ -58,8 +58,41 @@ class IndexDiskCacheTest {
         byte[] data = bytes.toByteArray();
         // magic, version, key (u16 length + "k"), item count, then the first array length
         java.nio.ByteBuffer.wrap(data).putInt(4 + 4 + 2 + 1 + 4, 0x7FFFFFF0);
+        fixChecksum(data); // so that the length check, not the checksum, has to catch it
         assertThrows(IllegalStateException.class,
                 () -> IndexDiskCache.read(new ByteArrayInputStream(data), "k", (r, c, e) -> true));
+    }
+
+    private static void fixChecksum(byte[] data) {
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+        crc.update(data, 0, data.length - 4);
+        java.nio.ByteBuffer.wrap(data).putInt(data.length - 4, (int) crc.getValue());
+    }
+
+    @Test
+    void garbageBehindAValidHeaderIsRejectedByTheChecksum() throws Exception {
+        RecipeIndex idx = new SyntheticRecipes(9, 2000, 500).index;
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        IndexDiskCache.write(bytes, "k", idx, new byte[]{1, 2, 3});
+        byte[] good = bytes.toByteArray();
+        assertNotNull(IndexDiskCache.read(new ByteArrayInputStream(good), "k", (r, c, e) -> true));
+        // valid magic, version and key, then noise of the same length
+        byte[] garbage = good.clone();
+        java.util.Random rnd = new java.util.Random(1);
+        for (int i = 4 + 4 + 2 + 1; i < garbage.length; i++) {
+            garbage[i] = (byte) rnd.nextInt();
+        }
+        assertThrows(IllegalStateException.class,
+                () -> IndexDiskCache.read(new ByteArrayInputStream(garbage), "k", (r, c, e) -> true));
+        // one flipped byte in the middle
+        byte[] flipped = good.clone();
+        flipped[flipped.length / 2] ^= 0x40;
+        assertThrows(IllegalStateException.class,
+                () -> IndexDiskCache.read(new ByteArrayInputStream(flipped), "k", (r, c, e) -> true));
+        // a file cut short
+        byte[] cut = Arrays.copyOf(good, good.length - 100);
+        assertThrows(RuntimeException.class,
+                () -> IndexDiskCache.read(new ByteArrayInputStream(cut), "k", (r, c, e) -> true));
     }
 
     @Test

@@ -29,7 +29,7 @@ final class Scenarios {
     }
 
     /** The values of -PdevtestScenario: anything else is a typo and fails instead of running the default. */
-    private static final java.util.List<String> NAMES = java.util.List.of("default", "fps", "robust");
+    private static final java.util.List<String> NAMES = java.util.List.of("default", "fps", "robust", "language");
 
     static Scenario create(String name) {
         if (!NAMES.contains(name)) {
@@ -63,6 +63,10 @@ final class Scenarios {
             FpsTests.add(s);
             return s;
         }
+        if (name.equals("language")) { // -PdevtestScenario=language: only the language switch checks
+            LanguageTests.add(s);
+            return s;
+        }
         if (name.equals("robust")) { // -PdevtestScenario=robust: only the M25 checks at the crafting table
             phase0(s);
             s.run("open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
@@ -75,6 +79,7 @@ final class Scenarios {
         ViewerTests.source(s);
         ViewerTests.deferredRecipes(s);
         IndexTests.add(s);
+        LanguageTests.add(s);
         SettingsTests.add(s);
         LoggingTests.add(s);
         s.run("render-thread-only category", mc -> {

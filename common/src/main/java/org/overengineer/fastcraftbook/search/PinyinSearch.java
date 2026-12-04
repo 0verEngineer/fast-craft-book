@@ -63,6 +63,17 @@ public final class PinyinSearch {
         engine.setExtraNameMatcher(t == null ? null : new Matcher(t, index));
     }
 
+    /** The index changed or is gone: drop the matcher that holds the old one (installed again on the next frame). */
+    public static void release() {
+        SearchEngine engine = installedEngine;
+        installed = false;
+        installedIndex = null;
+        installedEngine = null;
+        if (engine != null) {
+            engine.setExtraNameMatcher(null);
+        }
+    }
+
     private static boolean installed;
     private static @Nullable RecipeIndex installedIndex;
     private static @Nullable SearchEngine installedEngine;

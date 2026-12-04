@@ -14,7 +14,7 @@ import java.util.Map;
  * craftable at a station exactly when JEI has a transfer handler for (menu, category). This
  * picks up the AE2 terminal and every other mod GUI with JEI integration automatically.
  *
- * <p>The answer is cached per menu class (a few hundred handler lookups, once). The cache is
+ * <p>The answer is cached per menu class and menu type (a few hundred handler lookups, once). The cache is
  * dropped whenever the index changes.
  */
 public final class StationResolver {
@@ -39,7 +39,11 @@ public final class StationResolver {
         }
     }
 
-    private static final Map<Class<?>, Station> CACHE = new HashMap<>();
+    /** A menu class can serve several machines with different menu types (and handlers per type). */
+    private record MenuKey(Class<?> menuClass, @org.jetbrains.annotations.Nullable Object type) {
+    }
+
+    private static final Map<MenuKey, Station> CACHE = new HashMap<>();
     private static RecipeIndex cachedFor;
 
     private StationResolver() {
@@ -57,7 +61,8 @@ public final class StationResolver {
             CACHE.clear();
             cachedFor = idx;
         }
-        Station cached = CACHE.get(menu.getClass());
+        MenuKey cacheKey = new MenuKey(menu.getClass(), menuType(menu));
+        Station cached = CACHE.get(cacheKey);
         if (cached != null) {
             if (org.overengineer.fastcraftbook.Diagnostics.trace()) {
                 org.overengineer.fastcraftbook.Diagnostics.traceThrottled("station " + menu.getClass().getName(),
@@ -91,7 +96,7 @@ public final class StationResolver {
             }
         }
         Station s = new Station(java.util.Arrays.copyOf(cats, n), grid, transfer);
-        CACHE.put(menu.getClass(), s);
+        CACHE.put(cacheKey, s);
         if (org.overengineer.fastcraftbook.Diagnostics.debug()) {
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < n; i++) {
@@ -101,6 +106,15 @@ public final class StationResolver {
                     menu.getClass().getSimpleName(), menu.getClass().getName(), n, sb, transfer ? "" : " (no transfer)", grid);
         }
         return s;
+    }
+
+    /** The menu's type, or null for a menu without one (the player's inventory menu throws). */
+    private static Object menuType(AbstractContainerMenu menu) {
+        try {
+            return menu.getType();
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     public static void clear() {

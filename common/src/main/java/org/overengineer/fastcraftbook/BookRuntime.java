@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.RegistryAccess;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.index.CategoryHashes;
+import org.overengineer.fastcraftbook.index.ClientThreadSlices;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.state.CraftabilityState;
 import org.overengineer.fastcraftbook.state.ExactMatcher;
@@ -38,8 +39,10 @@ public final class BookRuntime {
     private static ItemVariants variants = new ItemVariants();
     private static final AtomicInteger generation = new AtomicInteger();
     // what the current build was made with; a change needs a new index (client thread)
-    private static @Nullable String builtLanguage;
+    /** The {@code Language} the build started with; vanilla swaps it when a resource reload ends. */
+    private static net.minecraft.locale.@Nullable Language builtLanguage;
     private static boolean builtHidden;
+    private static java.util.Set<String> builtMainThread = java.util.Set.of();
     private static @Nullable RecipeViewer builtViewer;
     /** Source viewer whose recipes are still coming in ({@link RecipeViewer#recipesComplete}). */
     private static @Nullable RecipeViewer waitingFor;
@@ -116,6 +119,13 @@ public final class BookRuntime {
         return networkCounts;
     }
 
+    /** Forgets the counts (and the state they were made for) of the previous index. */
+    private static void dropNetworkCounts() {
+        networkCountsState = null;
+        networkCounts = new int[0];
+        networkCountsVersion = -1;
+    }
+
     /** Called (client thread) whenever a new index became active. */
     public static void addIndexListener(Runnable r) {
         indexListeners.add(r);
@@ -174,6 +184,7 @@ public final class BookRuntime {
         viewer = null;
         state = null;
         matcher = null;
+        dropNetworkCounts();
         watcher.reset();
         indexListeners.forEach(Runnable::run);
     }
@@ -197,7 +208,8 @@ public final class BookRuntime {
                 : mc.getConnection() != null ? mc.getConnection().registryAccess() : RegistryAccess.EMPTY;
         int gen = generation.incrementAndGet();
         long c0 = System.nanoTime();
-        java.util.Set<String> clientThreadCategories = FastCraftBookConfig.mainThreadCategories();
+        java.util.Set<String> configured = FastCraftBookConfig.mainThreadCategories();
+        java.util.Set<String> clientThreadCategories = configured;
         if (!debugClientThreadCategories.isEmpty()) {
             clientThreadCategories = new java.util.HashSet<>(clientThreadCategories);
             clientThreadCategories.addAll(debugClientThreadCategories);
@@ -209,10 +221,11 @@ public final class BookRuntime {
         }
         String language = mc.options.languageCode;
         boolean hidden = FastCraftBookConfig.includeHiddenRecipes();
-        builtLanguage = language;
+        builtLanguage = net.minecraft.locale.Language.getInstance();
         builtHidden = hidden;
+        builtMainThread = configured;
         builtViewer = source;
-        Thread thread = new Thread(() -> build(gen, source, snapshot, access, language, hidden), "FastCraftBook-Index");
+        Thread thread = new Thread(() -> build(gen, source, snapshot, access, language, hidden, configured), "FastCraftBook-Index");
         thread.setDaemon(true);
         thread.setPriority(Thread.NORM_PRIORITY - 1);
         thread.start();
@@ -232,12 +245,18 @@ public final class BookRuntime {
     public static volatile java.util.Set<String> debugClientThreadCategories = java.util.Set.of();
 
     private static void build(int gen, RecipeViewer source, RecipeSnapshot snapshot, RegistryAccess access, String language,
-                              boolean includeHidden) {
+                              boolean includeHidden, java.util.Set<String> mainThread) {
+        String key = null;
+        boolean fromCache = false;
+        boolean adopted = false;
         try {
             long t0 = System.nanoTime();
             ItemNameHashes items = new ItemNameHashes();
-            String key = IndexCacheStore.key(source.id(), language, includeHidden, items);
+            key = IndexCacheStore.key(source.id(), language, includeHidden, items);
             CategoryHashes hashes = snapshot.hashCategories(items);
+            for (String uid : mainThread) {
+                hashes.saltClientThread(uid);
+            }
             String stale = IndexCacheStore.debugStaleCategory;
             if (stale != null) {
                 hashes.salt(stale);
@@ -245,6 +264,7 @@ public final class BookRuntime {
             long tKey = System.nanoTime();
             IndexCacheStore.Loaded cached = IndexCacheStore.load(key, snapshot.variants(), access);
             long tLoad = System.nanoTime();
+            fromCache = cached != null;
             RecipeIndex index = snapshot.build(() -> generation.get() != gen, BookRuntime::runSliced,
                     cached == null ? null : cached.reuse(snapshot, hashes));
             long total = System.nanoTime() - t0;
@@ -284,13 +304,27 @@ public final class BookRuntime {
                 Diagnostics.warn(failures);
             }
             published = new Published(gen, index, snapshot.variants(), source);
-            boolean save = cached == null || !cached.coversExactly(stats);
+            adopted = true;
+            // not after "regenerate" or a restart: the build that came since must not find this file
+            boolean save = (cached == null || !cached.coversExactly(stats)) && generation.get() == gen;
             if (save) {
-                IndexCacheStore.save(key, index, snapshot.sourcePositions(), snapshot.variants(), hashes, access);
+                IndexCacheStore.save(key, index, snapshot.sourcePositions(), snapshot.variants(), hashes, access,
+                        () -> generation.get() == gen);
             }
             lastBuild = new BuildReport(gen, recipes, stats.reusedCategories, List.copyOf(stats.readCategories), stats.failed,
                     save, (System.nanoTime() - t0) / 1e6);
         } catch (Throwable t) {
+            if (fromCache && !adopted && key != null && generation.get() == gen) {
+                // taking recipes from the file failed (damaged contents that still parse): without this
+                // the same file would fail every start. Delete it and build once without it.
+                IndexCacheStore.discard(key, "the build failed while using it: " + t);
+                Minecraft.getInstance().execute(() -> {
+                    if (generation.get() == gen) {
+                        scheduleRebuild();
+                    }
+                });
+                return;
+            }
             Diagnostics.error("Index build failed", t);
         }
     }
@@ -309,59 +343,16 @@ public final class BookRuntime {
         }
     }
 
-    // work the index thread hands to the client thread, one slice per tick (see runSliced)
-    private static volatile java.util.function.@Nullable BooleanSupplier slicedStep;
-    private static volatile java.util.concurrent.@Nullable CompletableFuture<Boolean> slicedDone;
+    // work the index thread hands to the client thread, one slice per tick
+    private static final ClientThreadSlices slices = new ClientThreadSlices();
 
-    /**
-     * Index thread: runs {@code step} once per client tick until it returns true and waits for
-     * that. False if the build was cancelled (viewer restart, disconnect) meanwhile.
-     */
     private static boolean runSliced(java.util.function.BooleanSupplier step, java.util.function.BooleanSupplier cancelled) {
-        java.util.concurrent.CompletableFuture<Boolean> done = new java.util.concurrent.CompletableFuture<>();
-        slicedDone = done;
-        slicedStep = step;
-        try {
-            while (true) {
-                try {
-                    return done.get(100, java.util.concurrent.TimeUnit.MILLISECONDS);
-                } catch (java.util.concurrent.TimeoutException e) {
-                    if (cancelled.getAsBoolean()) {
-                        return false;
-                    }
-                }
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return false;
-        } catch (java.util.concurrent.ExecutionException e) {
-            // recipes that throw are skipped inside the step; this is a bug in the loop itself
-            throw new IllegalStateException("Reading recipes on the client thread failed", e.getCause());
-        } finally {
-            slicedStep = null;
-        }
-    }
-
-    private static void runSlice() {
-        java.util.function.BooleanSupplier step = slicedStep;
-        java.util.concurrent.CompletableFuture<Boolean> done = slicedDone;
-        if (step == null || done == null || done.isDone()) {
-            return;
-        }
-        try {
-            if (step.getAsBoolean()) {
-                slicedStep = null;
-                done.complete(true);
-            }
-        } catch (Throwable t) {
-            slicedStep = null;
-            done.completeExceptionally(t);
-        }
+        return slices.run(step, cancelled);
     }
 
     /** Client tick: adopt a freshly published index and feed inventory changes into the state. */
     public static void tick(Minecraft mc) {
-        runSlice();
+        slices.tick();
         Viewers.tick();
         RecipeViewer source = Viewers.source();
         if (source != lastSource) {
@@ -381,10 +372,15 @@ public final class BookRuntime {
                 scheduleRebuild();
             }
         }
-        if (source != null && builtViewer != null && (builtViewer != source || builtLanguage != null
-                && (!builtLanguage.equals(mc.options.languageCode) || builtHidden != FastCraftBookConfig.includeHiddenRecipes()))) {
+        if (source != null && builtViewer != null && (builtViewer != source || builtHidden != FastCraftBookConfig.includeHiddenRecipes()
+                || !builtMainThread.equals(FastCraftBookConfig.mainThreadCategories())
+                // vanilla sets the language option at once but swaps Language when the reload ends: the
+                // names of a build that ran in between are the old ones (resource packs with language files too)
+                || builtLanguage != null && !(mc.getOverlay() instanceof net.minecraft.client.gui.screens.LoadingOverlay)
+                && builtLanguage != net.minecraft.locale.Language.getInstance())) {
             // search names are localized; hidden recipes are part of the index; the source viewer
-            // changed (config, or the preferred one came up after another)
+            // changed (config, or the preferred one came up after another); categories read on the
+            // client thread changed (only those are read again, the others come from the cache)
             scheduleRebuild();
         }
         Published pub = published;
@@ -398,6 +394,7 @@ public final class BookRuntime {
             viewer = pub.viewer();
             state = new CraftabilityState(idx);
             matcher = new ExactMatcher(state, variants.firstId(), variants.baseItems());
+            dropNetworkCounts();
             watcher.reset();
             indexListeners.forEach(Runnable::run);
         }
