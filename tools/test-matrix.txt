@@ -1,7 +1,7 @@
 # The in-game test matrix of this branch (Minecraft 1.20.1), run by tools/test-matrix.sh.
 # <loader> <viewer> [more Gradle arguments]; viewer as for -Pviewer (jei, emi, rei, jei+rei, none, ...)
 # EMI is tested on Fabric only (its mixins do not apply in the Forge dev runtime).
-# Not in the matrix: -Psynthetic=280000 (pack-sized load, a long run of its own), -Pstorage with emi or rei.
+# Not in the matrix: -Pstorage with emi or rei.
 forge jei
 forge rei
 forge none
@@ -12,3 +12,5 @@ fabric rei
 fabric jei+emi
 forge jei -Pstorage
 fabric jei -Pstorage
+# pack-sized load (280k synthetic JEI recipes): the in-game timing checks (open, page, search, cascade) at pack size; a long run
+forge jei -Psynthetic=280000
