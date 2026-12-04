@@ -76,6 +76,19 @@ public final class CategoryHashes {
         }
     }
 
+    /**
+     * Marks a category as read on the client thread (config {@code mainThreadCategories}): the same
+     * recipes can give other data there, so the hash differs from a background read's, and adding or
+     * removing the category from the option makes only this category read again.
+     */
+    public void saltClientThread(String uid) {
+        for (int c = 0; c < uids.length; c++) {
+            if (uids[c].equals(uid)) {
+                b[c] ^= 0x2545F4914F6CDD1DL;
+            }
+        }
+    }
+
     /** Spreads a value's bits (murmur3 finalizer), so that sums of many values stay well distributed. */
     public static long mix(long h) {
         h ^= h >>> 33;
