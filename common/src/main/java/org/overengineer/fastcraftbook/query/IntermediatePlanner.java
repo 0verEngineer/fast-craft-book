@@ -93,6 +93,11 @@ public final class IntermediatePlanner {
         return st == state && universe == stationRecipes && fitsMask == fits;
     }
 
+    /** True if this planner works on the given craftability state (the state of one index). */
+    public boolean usesState(CraftabilityState st) {
+        return st == state;
+    }
+
     public void setDepth(int depth) {
         this.depth = Math.max(0, depth);
     }
