@@ -16,7 +16,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.neoforged.fml.config.ModConfig;
 import org.overengineer.fastcraftbook.FastCraftBookClient;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
-import org.overengineer.fastcraftbook.command.PageSoundCommand;
+import org.overengineer.fastcraftbook.command.FastCraftBookCommand;
 import org.overengineer.fastcraftbook.platform.Platform;
 import org.overengineer.fastcraftbook.ui.BookController;
 import org.overengineer.fastcraftbook.ui.Keys;
@@ -38,7 +38,7 @@ public final class FastCraftBookFabric implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> FastCraftBookClient.tick());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> FastCraftBookClient.loggingOut());
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(
-                PageSoundCommand.<FabricClientCommandSource>build(FabricClientCommandSource::sendFeedback,
+                FastCraftBookCommand.<FabricClientCommandSource>build(FabricClientCommandSource::sendFeedback,
                         FabricClientCommandSource::sendError)));
 
         ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> {

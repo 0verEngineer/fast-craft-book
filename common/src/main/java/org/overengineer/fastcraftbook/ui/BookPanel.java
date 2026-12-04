@@ -86,7 +86,7 @@ public final class BookPanel {
     private int searchBoxX;
     private int searchBoxY;
     private int searchBoxW = 80;
-    private static final int SWITCH_W = 26; // vanilla's filter switch, also the instant craft switch
+    private static final int SWITCH_W = 26; // width of the filter switch and the instant craft switch (own sprites, OWN_SWITCH_*)
     private static final int SWITCH_COMPACT_W = 16; // the footer of a narrow panel has no room for more
     private static final Identifier OWN_SWITCH_ON = ownSprite("switch_enabled");
     private static final Identifier OWN_SWITCH_ON_HL = ownSprite("switch_enabled_highlighted");
@@ -304,10 +304,6 @@ public final class BookPanel {
 
     AbstractContainerScreen<?> screen() {
         return screen;
-    }
-
-    boolean isFullscreen() {
-        return fullscreen;
     }
 
     void setFullscreen(boolean fs) {
@@ -1392,14 +1388,15 @@ public final class BookPanel {
         if (len == 1) {
             return l.member(e, 0);
         }
-        if (via && !CycleLock.isLocked()) {
+        boolean locked = CycleLock.lockedAtStep(); // sampled by CycleLock.step() just before: one key query per frame
+        if (via && !locked) {
             for (int k = 0; k < len; k++) {
                 if (l.isRecipeViaIntermediates(l.member(e, k))) {
                     return l.member(e, k);
                 }
             }
         }
-        if (craftable && !CycleLock.isLocked()) {
+        if (craftable && !locked) {
             return preferredCraftable(l, e);
         }
         if (craftable) {

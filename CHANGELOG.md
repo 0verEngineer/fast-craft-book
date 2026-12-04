@@ -35,6 +35,10 @@
 - Multi-step crafting: a water bottle (or another component variant) counted twice in the planner of intermediates, once as
   "any potion" and once as "a water bottle", so a recipe that needed both was offered as craftable via intermediates
   with a single bottle and the chain then stopped halfway. The planner now takes a variant stack out of both counts.
+- Instant craft stopped in AE2's crafting terminal. The check added in 0.2.11 (stop when the result slot does not give the
+  result out, which is what Traveler's Backpack's result slot does while its crafting tab is closed) asked every result
+  slot, but AE2's slot refuses vanilla pickups and crafts through its own click handling. The check now applies to
+  vanilla result slots only and leaves result slots of a mod's own class to their screen.
 
 ### Disk cache and index thread
 
@@ -84,6 +88,22 @@
   longest to read. In ATM10 one category, `minecraft:crafting`, is 2.5 to 2.9 s of the 2.7 to 3.1 s cache key and
   3.2 s of the 5.9 s extraction (107 recipes of one mod need ~21 ms each to list their ingredients).
 
+- The key of the alternatives lock (Left Alt by default) was read from the keyboard once per cell of the grid in every
+  frame; it is read once per frame now.
+
+### Update check, diagnostics and texts
+
+- The update message only offers links into this repository (`https://github.com/0verEngineer/fast-craft-book/`): a release
+  page or a download link anywhere else is ignored (no update, or an update without the direct link), and the next page
+  of the release list must stay on `api.github.com`. The answer of a page is read up to 8 MB, and one HTTP client
+  serves all pages of a check.
+- Warnings and the `Debug log:` line showed absolute paths (`C:\Users\<name>\...`), and the diagnostics report, which is
+  made for public bug reports, copies the last warnings. Paths in log lines are now relative to the game directory, and the
+  report replaces the game directory and the home directory inside exception messages.
+- The diagnostics report lists the version of Traveler's Backpack.
+- The keys "Show recipe" and "Show usages" no longer say "in JEI" (they open whichever recipe viewer is active), and the tooltip
+  of "Count storage network items" names Mekanism QIO next to AE2 and Refined Storage. English and German.
+
 ### Test client (development only, not in the release jar)
 
 - A run of the in-game test client could report `RESULT OK` for a run that never finished (the old `fcb-devtest.log`
@@ -107,6 +127,9 @@
   waits for the expected state. New headless tests cover the packages that must stay free of Minecraft imports, the
   preferred own recipe, the cascade, the extraction counters and the state file. The pack-test driver builds on every
   branch (an SDL window variant for 26.3).
+- The storage mods the test client cannot load on a branch or loader (no build of the mod for that Minecraft version or
+  loader) are recorded with their reason as `modGaps` in `gradle/dev-mods.json`, empty storage groups are `gaps` with a
+  reason, and `DevModsManifestTest` fails when a storage mod is neither loaded nor listed (or listed although it loads).
 
 ### Fabric: old recipe viewers and Forge Config API Port
 
@@ -116,6 +139,15 @@
   Loader stops at startup with its message naming the mod and the version.
 - The Fabric jar demanded exactly the Forge Config API Port version the book is built with. It now asks only for the
   oldest one that has the config API the book uses (26.1.3, the first build that declares Minecraft 26.1.2), so players with an older build are no longer turned away for nothing.
+
+### Code and documentation cleanup (development only)
+
+- README, CLAUDE.md and the mod page match the code again: the log lines at the normal level, where the storage adapters
+  live, which packages are headless, the jar names, the CI triggers, the test client flags, the Java version Gradle needs
+  (21), the index build and cache load times measured in ATM10, `/fastcraftbook get pagesound`, and the requirement
+  tables per version. The mod page is the same text on every branch; what 1.20.1 lacks is listed under the table.
+- About 30 unused methods, fields and overloads were removed, `PageSoundCommand` (which also holds `diag` and `get`) is now
+  `FastCraftBookCommand`, and outdated comments were corrected.
 
 ### Release workflow and build (development only)
 

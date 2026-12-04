@@ -12,8 +12,9 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Instant craft (plan 7.2), modelled on brbe's InstantCraftingManager: after a recipe click the
- * next update of the result slot is answered with a QUICK_MOVE (shift click) on that slot, which
- * moves the result into the inventory.
+ * next update of the result slot is answered by taking the result: a QUICK_MOVE (shift click)
+ * on that slot, or in storage terminals and storages without Shift one craft that is picked up
+ * and put down slot by slot ({@link #takeResult}).
  *
  * <p>Aborts without doing anything if the result does not match the clicked recipe or the
  * container changed meanwhile. Never touches the index or the candidate set; the resulting

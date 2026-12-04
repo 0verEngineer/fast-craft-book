@@ -94,12 +94,15 @@
           "sha1": "8f7202d23e98afc79063570a52da30cd5810164a",
           "sha256": "00fd84c8e6164836b9e8b190d545b49a9cb288792984268e13acb776aa5018d1"
         }
-      ],
-      "storage-rei": []
+      ]
     },
     "gaps": {
       "emi": "no EMI build for Minecraft 26.1.2",
-      "storage-emi": "no EMI build for Minecraft 26.1.2"
+      "storage-emi": "no EMI build for Minecraft 26.1.2",
+      "storage-rei": "no storage mod of the set needs a separate REI integration on this branch (the ones it has bring their own viewer support)"
+    },
+    "modGaps": {
+      "mekanism": "no Mekanism build for Minecraft 26.1.2 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)"
     }
   },
   "fabric": {
@@ -183,12 +186,17 @@
           "sha1": "bae27cd33e0e5fd2f688476b081ecd2b757e2c9c",
           "sha256": "b597c27820697507699fa21f91c91ac6c28dd4af2c9ffceb3488e8d4f2e56a79"
         }
-      ],
-      "storage-rei": []
+      ]
     },
     "gaps": {
       "emi": "no EMI build for Minecraft 26.1.2",
-      "storage-emi": "no EMI build for Minecraft 26.1.2"
+      "storage-emi": "no EMI build for Minecraft 26.1.2",
+      "storage-rei": "no storage mod of the set needs a separate REI integration on this branch (the ones it has bring their own viewer support)"
+    },
+    "modGaps": {
+      "ae2": "AE2 has no Fabric build for Minecraft 26.1.2 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)",
+      "mekanism": "no Mekanism build for Minecraft 26.1.2 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)",
+      "sophisticated": "Sophisticated Storage and Backpacks has no Fabric build for Minecraft 26.1.2 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)"
     }
   }
 }

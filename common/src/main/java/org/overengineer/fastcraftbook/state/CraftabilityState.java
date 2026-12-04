@@ -176,11 +176,6 @@ public final class CraftabilityState {
         return countsVersion;
     }
 
-    /** Read-only view of the candidate bitmap. */
-    public long[] candidateBits() {
-        return candidates;
-    }
-
     public enum Change {
         NONE, COUNTS, TYPES
     }

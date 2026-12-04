@@ -88,10 +88,6 @@ public final class SearchEngine {
         return syntax;
     }
 
-    public Mode mode(Field f) {
-        return modes[f.ordinal()];
-    }
-
     public SearchQuery parse(String raw) {
         return SearchQuery.parse(raw, syntax, modes);
     }
@@ -118,10 +114,6 @@ public final class SearchEngine {
     /** True if the last search had a term whose items were not available yet (see {@link ItemLookup}). */
     public boolean lastPending() {
         return lastPending;
-    }
-
-    public static String normalize(String query) {
-        return SearchQuery.normalize(query);
     }
 
     /**
