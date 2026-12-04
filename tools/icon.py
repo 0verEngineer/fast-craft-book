@@ -1,6 +1,6 @@
 """Draws the Fast Craft Book icon: a green recipe book with a golden lightning bolt (pixel art).
 
-Usage: python tools/icon.py            (needs Pillow)
+Usage: python -I tools/icon.py            (needs Pillow)
 Writes common/src/main/resources/fastcraftbook.png (512x512, in-game mod list logo) and
 docs/images/icon.png (512x512, project icon) from a 32x32 drawing scaled with nearest neighbour.
 """

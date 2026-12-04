@@ -134,7 +134,7 @@ ext.devMods = { Project p, String configuration ->
             }
             if (!problems.isEmpty()) {
                 throw new GradleException("dev mods: ${problems.size()} file(s) are not the pinned ones, stopped " +
-                        '(after a version change in gradle.properties: python tools/devmods/update_manifest.py):\n  ' + problems.join('\n  '))
+                        '(after a version change in gradle.properties: python -I tools/devmods/update_manifest.py):\n  ' + problems.join('\n  '))
             }
             p.logger.lifecycle("verifyDevMods: ${entries.size()} file(s) of ${loader} ${wanted} match gradle/dev-mods.json")
         }
