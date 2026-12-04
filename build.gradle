@@ -341,7 +341,7 @@ ext.verifyReleaseJar = { Project p, String descriptor ->
     // The loaders' jars all land in the root build/libs, where `clean` of a loader module does not reach and every old
     // version stayed (26 jars once): before a jar is built, the other versions of this loader's jars (and their .sha256)
     // go, so build/libs holds what was built last and a stale jar cannot be copied into a pack by mistake.
-    p.tasks.named('remapJar').configure { task ->
+    p.tasks.named('shadowJar').configure { task ->
         def libs = rootProject.layout.buildDirectory.dir('libs')
         def prefix = "${p.base.archivesName.get()}-${minecraft_version}-".toString()
         def current = verifyJarName
