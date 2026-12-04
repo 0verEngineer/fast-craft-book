@@ -98,4 +98,28 @@ final class RefinedStorageTestNetwork extends TestNetwork {
     Direction terminalFace() {
         return Direction.NORTH;
     }
+
+    private com.refinedmods.refinedstorage.api.resource.repository.ResourceRepositoryFilter<
+            com.refinedmods.refinedstorage.common.api.grid.view.GridResource> savedFilter;
+
+    /** The grid's own search: its view list shows nothing for a query that matches nothing; the book reads the backing list. */
+    @Override
+    int filterView(net.minecraft.client.Minecraft mc, String query) {
+        if (!(mc.player.containerMenu instanceof com.refinedmods.refinedstorage.common.grid.AbstractGridContainerMenu grid)) {
+            return -1;
+        }
+        var repository = grid.getRepository();
+        if (query.isEmpty()) {
+            if (savedFilter != null) {
+                repository.setFilterAndSort(savedFilter);
+                savedFilter = null;
+            }
+        } else {
+            var previous = repository.setFilterAndSort((repo, resource) -> false);
+            if (savedFilter == null) {
+                savedFilter = previous;
+            }
+        }
+        return repository.getViewList().size();
+    }
 }

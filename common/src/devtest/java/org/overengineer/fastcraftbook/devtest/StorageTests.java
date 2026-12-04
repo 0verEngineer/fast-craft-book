@@ -68,7 +68,7 @@ final class StorageTests {
         if (!only.isEmpty() && !only.equals(n)) {
             return;
         }
-        int[] types = {0};
+        var types = new java.util.concurrent.atomic.AtomicInteger(); // written on the server thread, read on the client thread
         int[] pos = {-1};
         s.run(n + ": close screen", mc -> {
             mc.player.closeContainer();
@@ -81,7 +81,7 @@ final class StorageTests {
         s.run(n + ": prepare", mc -> server(mc, (p, level) -> net.prepare(p, level, net.base(p))));
         s.sleep(20);
         s.run(n + ": fill network", mc -> server(mc, (p, level) ->
-                types[0] = net.fill(p, level, net.base(p), TestNetwork.allItems())));
+                types.set(net.fill(p, level, net.base(p), TestNetwork.allItems()))));
         s.sleep(20);
         s.run(n + ": open terminal", mc -> server(mc, (p, level) -> net.open(p, level, net.base(p))));
         s.step(n + ": terminal screen", 200, mc -> Scenarios.panel() != null && Scenarios.panel().debugListSize() > 0
@@ -93,15 +93,20 @@ final class StorageTests {
             BookPanel p = Scenarios.panel();
             CraftabilityState st = BookRuntime.state();
             int minTypes = net.minTypes();
-            s.check(types[0] > minTypes, n + ": network filled (" + types[0] + " item types)");
+            s.check(types.get() > minTypes, n + ": network filled (" + types.get() + " item types)");
             s.check(p.debugIsActive(), n + ": book active next to the crafting terminal");
             s.check(Scenarios.categories(p).contains("minecraft:crafting"), n + ": crafting terminal shows crafting");
             s.log(n + ": present types=" + st.presentSize() + " candidates=" + st.candidateCount()
                     + " list=" + p.debugListSize() + " screen=" + mc.screen.getClass().getSimpleName());
             s.check(st.presentSize() > minTypes, n + ": the network's items are counted (" + st.presentSize() + " types)");
             measure(s, mc, n, p);
-            net.filterView(mc, "zzzz");
+            int hidden = net.filterView(mc, "zzzz");
+            if (net.isNetwork()) { // the filter must have had an effect, or the check below says nothing
+                s.check(hidden >= 0 && hidden < minTypes, n + ": the terminal's own search hides the items from its own view ("
+                        + hidden + " shown)");
+            }
             NetworkStock stock = StorageNetworks.forMenu(mc.player.containerMenu);
+            s.check(stock != null, n + ": a storage adapter handles the terminal");
             if (stock != null) {
                 long[] seen = {0};
                 stock.forEach(mc.player.containerMenu, (stack, amount) -> seen[0]++);
@@ -215,10 +220,10 @@ final class StorageTests {
             s.check(before[0], n + ": end crystal craftable (ghast tear only in the network)");
             Scenarios.panel().debugSearch("");
         });
-        long[] taken = {0};
+        var taken = new java.util.concurrent.atomic.AtomicLong();
         s.run(n + ": take the ghast tears out", mc -> {
             mc.player.closeContainer();
-            server(mc, (p, level) -> taken[0] = net.extractAll(level, net.base(p), Items.GHAST_TEAR));
+            server(mc, (p, level) -> taken.set(net.extractAll(level, net.base(p), Items.GHAST_TEAR)));
         });
         s.sleep(5);
         s.run(n + ": reopen terminal", mc -> server(mc, (p, level) -> net.open(p, level, net.base(p))));
@@ -230,8 +235,8 @@ final class StorageTests {
         s.sleep(10);
         s.run(n + ": book follows the network", mc -> {
             boolean now = craftable(Scenarios.panel(), Items.END_CRYSTAL);
-            s.check(before[0] && taken[0] > 0 && !now, n + ": without ghast tears in the network the end crystal is no longer craftable ("
-                    + taken[0] + " taken out)");
+            s.check(before[0] && taken.get() > 0 && !now, n + ": without ghast tears in the network the end crystal is no longer craftable ("
+                    + taken.get() + " taken out)");
             Scenarios.panel().debugSearch("");
         });
         // the test inventory has few free slots: the next network's instant craft needs one
