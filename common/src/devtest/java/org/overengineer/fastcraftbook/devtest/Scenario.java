@@ -61,6 +61,20 @@ final class Scenario {
         return step(name, ticks + 2, mc -> condition.test(mc) || ++n[0] >= ticks);
     }
 
+    /**
+     * Waits until the game rendered {@code frames} more frames, whatever the tick rate (a busy machine renders fewer
+     * frames per tick): for checks that read what a frame drew after a hover or a switch.
+     */
+    Scenario waitFrames(int frames) {
+        long[] start = {-1};
+        return step("wait for " + frames + " frames", 400, mc -> {
+            if (start[0] < 0) {
+                start[0] = DevTest.frames;
+            }
+            return DevTest.frames - start[0] >= frames;
+        });
+    }
+
     private final java.util.Queue<String> asyncFailures = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
     /** A failure found off the client thread (the server's steps): reported as FAIL on the next tick. */
