@@ -296,7 +296,13 @@ public final class ExactMatcher {
         return base >= 0 && idx.ingredientContainsItem(ing, base);
     }
 
-    private int variantBaseOf(int item) {
+    /** True if the item ids contain component variants (a water bottle). */
+    public boolean hasVariants() {
+        return variantBase.length > 0;
+    }
+
+    /** The plain item a component variant id belongs to, -1 for any other id. */
+    public int variantBaseOf(int item) {
         int v = item - firstVariant;
         return v >= 0 && v < variantBase.length ? variantBase[v] : -1;
     }
