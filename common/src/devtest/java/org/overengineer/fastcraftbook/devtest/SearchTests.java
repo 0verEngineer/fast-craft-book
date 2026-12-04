@@ -126,7 +126,7 @@ final class SearchTests {
                 p.debugSearch("&minecraft:torch");
                 idDetail += "/" + p.debugListSize();
             }
-            s.check(idFound, "'&minecraft:torch' finds the torch by its id (" + p.debugListSize() + idDetail + ")");
+            s.checkCleanList(idFound, "'&minecraft:torch' finds the torch by its id (" + p.debugListSize() + idDetail + ")");
             p.debugSearch("%combat sword");
             s.check(all(p, r -> name(r).contains("sword")), "'%combat sword' finds swords of the combat tab (" + p.debugListSize() + ")");
             p.debugSearch("");
