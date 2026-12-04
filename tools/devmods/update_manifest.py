@@ -5,7 +5,8 @@ Usage (from the repository root, or with the root as argument):
 
 For every entry it expands ${name} from gradle.properties, downloads the file from its official source (Modrinth Maven,
 CurseMaven, or the maven repositories of build.gradle), and writes size, sha1 and sha256 back. "file" (the file name at
-the source) is filled in when it is missing: for Modrinth from its API, otherwise <artifact>-<version>.jar.
+the source) is refreshed for Modrinth entries from its API (it follows a changed version id); for the others it is
+filled in when missing as <artifact>-<version>.jar.
 --check only compares and exits with 1 on a difference (nothing is written).
 
 To add a mod: add {"file": ..., "maven": "<coordinate>"} to the group of each loader that needs it, run this script, run
@@ -108,10 +109,12 @@ def main():
                 coord = expand(e['maven'], props)
                 url, data = fetch(coord)
                 new = {'size': len(data), 'sha1': hashlib.sha1(data).hexdigest(), 'sha256': hashlib.sha256(data).hexdigest()}
-                if not e.get('file'):
-                    _, artifact, version = coord.split(':')
-                    e['file'] = (modrinth_filename(version) if coord.startswith('maven.modrinth:') else None) \
-                        or f'{artifact}-{version}.jar'
+                _, artifact, version = coord.split(':')
+                if coord.startswith('maven.modrinth:'):
+                    # the file name behind a version id changes with the id: always ask, keep the old one only offline
+                    e['file'] = modrinth_filename(version) or e.get('file') or f'{artifact}-{version}.jar'
+                elif not e.get('file'):
+                    e['file'] = f'{artifact}-{version}.jar'
                 changed = [k for k in new if e.get(k) != new[k]]
                 if changed:
                     diffs += 1

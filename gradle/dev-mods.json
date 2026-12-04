@@ -112,7 +112,7 @@
         },
         {
           "file": "ae2jeiintegration-1.2.1.jar",
-          "maven": "curse.maven:ae2jeiintegration-1074338:7727898",
+          "maven": "curse.maven:ae2jeiintegration-1074338:${ae2jeiintegration_curse_file}",
           "size": 91710,
           "sha1": "e99898b3e9c32bf6ac757e7ad50247746622cdfc",
           "sha256": "2989c5d762d3f14a58b4db6519daaff81e719dff3445a2b39328948ac23e548b"
