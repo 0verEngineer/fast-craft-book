@@ -64,13 +64,18 @@
           "sha1": "d04c74bbe469f0b4f9d161c4d78e99fbaa5408de",
           "sha256": "758c74ca9959dfc5272f560b4ce7bf5cbc1dbf0d6b9e7d4862e0db539f9a4df8"
         }
-      ],
-      "storage-jei": [],
-      "storage-rei": []
+      ]
     },
     "gaps": {
       "emi": "no EMI build for Minecraft 1.21.11",
-      "storage-emi": "no EMI build for Minecraft 1.21.11"
+      "storage-emi": "no EMI build for Minecraft 1.21.11",
+      "storage-jei": "no storage mod of the set needs a separate JEI integration on this branch (the ones it has bring their own viewer support)",
+      "storage-rei": "no storage mod of the set needs a separate REI integration on this branch (the ones it has bring their own viewer support)"
+    },
+    "modGaps": {
+      "ae2": "no AE2 build for Minecraft 1.21.11 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)",
+      "refinedstorage": "no Refined Storage build for Minecraft 1.21.11 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)",
+      "mekanism": "no Mekanism build for Minecraft 1.21.11 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)"
     }
   },
   "fabric": {
@@ -145,6 +150,12 @@
       "storage-jei": "Traveler's Backpack, the only storage mod of the set with a Fabric build for 1.21.11, brings its recipe viewer support itself",
       "storage-emi": "no EMI build for Minecraft 1.21.11",
       "storage-rei": "Traveler's Backpack, the only storage mod of the set with a Fabric build for 1.21.11, brings its recipe viewer support itself"
+    },
+    "modGaps": {
+      "ae2": "no AE2 build for Minecraft 1.21.11 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)",
+      "refinedstorage": "no Refined Storage build for Minecraft 1.21.11 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)",
+      "mekanism": "no Mekanism build for Minecraft 1.21.11 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)",
+      "sophisticated": "Sophisticated Storage and Backpacks has no Fabric build for Minecraft 1.21.11 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)"
     }
   }
 }
