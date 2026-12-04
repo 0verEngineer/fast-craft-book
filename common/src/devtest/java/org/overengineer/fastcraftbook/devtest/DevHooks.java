@@ -17,6 +17,12 @@ interface DevHooks {
     /** A typed character through the loader's screen event path, then the screen itself. */
     void type(Screen screen, char c);
 
+    /**
+     * A key press through the loader's screen event path, then the screen itself if nothing cancelled it.
+     * True if the event was cancelled (consumed by the book or another mod).
+     */
+    boolean key(Screen screen, int key, int scan, int modifiers);
+
     /** Storage test networks for the storage mods of this loader that are loaded. */
     List<Supplier<TestNetwork>> storageNetworks();
 

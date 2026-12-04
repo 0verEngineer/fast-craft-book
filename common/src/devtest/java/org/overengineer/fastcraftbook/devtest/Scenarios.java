@@ -29,7 +29,7 @@ final class Scenarios {
     }
 
     /** The values of -PdevtestScenario: anything else is a typo and fails instead of running the default. */
-    private static final java.util.List<String> NAMES = java.util.List.of("default", "fps");
+    private static final java.util.List<String> NAMES = java.util.List.of("default", "fps", "robust");
 
     static Scenario create(String name) {
         if (!NAMES.contains(name)) {
@@ -61,6 +61,14 @@ final class Scenarios {
         if (name.equals("fps")) { // -PdevtestScenario=fps: only the frame time measurement
             phase0(s);
             FpsTests.add(s);
+            return s;
+        }
+        if (name.equals("robust")) { // -PdevtestScenario=robust: only the M25 checks at the crafting table
+            phase0(s);
+            s.run("open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
+            s.step("crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && panel() != null && panel().debugListSize() > 0);
+            s.sleep(10);
+            RobustnessTests.add(s);
             return s;
         }
         s.run("empty inventory", mc -> DevTest.logCandidates(s, "V3 empty inventory"));
@@ -290,6 +298,7 @@ final class Scenarios {
         SearchTests.add(s);
         FavoriteTests.add(s);
         SwitchTests.add(s);
+        RobustnessTests.add(s);
         s.run("fullscreen", mc -> panel().debugSetFullscreen(true));
         s.sleep(5);
         s.run("fullscreen shot", mc -> s.screenshot(mc, "crafting-fullscreen"));
