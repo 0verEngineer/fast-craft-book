@@ -21,7 +21,8 @@ cd "$(dirname "$0")/../.."
 
 LATEST_TARGET="neoforge-1.21.1"
 
-prop() { grep "^$1=" gradle.properties | head -1 | cut -d= -f2- | tr -d '\r'; }
+# "|| true": a missing property is an empty value for the check below (its error message), not a silent exit (pipefail)
+prop() { { grep "^$1=" gradle.properties || true; } | head -1 | cut -d= -f2- | tr -d '\r'; }
 fail() { echo "::error::$1"; exit 1; }
 
 version=$(prop mod_version)
@@ -34,7 +35,7 @@ examples=$(printf "v$version+%s-$mc " "${loaders[@]}")
 
 if [ "${IS_TAG:-false}" = true ]; then
   tag=${GITHUB_REF_NAME:?GITHUB_REF_NAME is not set}
-  if [[ ! "$tag" =~ ^v([^+]+)\+([a-z]+)-([0-9][0-9A-Za-z.\-]*)$ ]]; then
+  if [[ ! "$tag" =~ ^v([^+]+)\+([a-z]+)-([0-9][0-9A-Za-z.-]*)$ ]]; then
     fail "tag $tag is not v<mod_version>+<loader>-<minecraft_version>; for this commit: ${examples% }"
   fi
   tag_version=${BASH_REMATCH[1]}
@@ -42,6 +43,14 @@ if [ "${IS_TAG:-false}" = true ]; then
   tag_mc=${BASH_REMATCH[3]}
   [ "$tag_version" = "$version" ] || fail "tag $tag: mod version $tag_version is not mod_version $version of gradle.properties"
   [ "$tag_mc" = "$mc" ] || fail "tag $tag: Minecraft $tag_mc, but this commit builds Minecraft $mc (tag the branch of Minecraft $tag_mc)"
+  # the tagged commit must be on the branch of its Minecraft version (master for 1.21.1, else a branch of that name): a
+  # tag on a feature branch or a stale commit would release something the branch never had
+  if [ "$mc" = 1.21.1 ]; then branch=master; else branch=$mc; fi
+  git fetch --quiet --no-tags origin "+refs/heads/$branch:refs/remotes/origin/$branch" \
+    || git rev-parse --verify --quiet "refs/remotes/origin/$branch" > /dev/null \
+    || fail "tag $tag: could not fetch branch $branch to check that the tagged commit is on it"
+  git merge-base --is-ancestor HEAD "refs/remotes/origin/$branch" \
+    || fail "tag $tag: the tagged commit $(git rev-parse --short HEAD) is not on branch $branch (a release comes from the branch of its Minecraft version)"
 else
   loader=${INPUT_LOADER:-primary}
   if [ "$loader" = primary ]; then loader=${loaders[0]}; fi
@@ -50,7 +59,7 @@ fi
 
 case " ${loaders[*]} " in
   *" $loader "*) ;;
-  *) fail "tag $tag: this branch (Minecraft $mc) builds ${platforms/,/ and }, not $loader" ;;
+  *) fail "tag $tag: this branch (Minecraft $mc) builds ${platforms//,/ and }, not $loader" ;;
 esac
 [ -d "$loader" ] || fail "loader module $loader/ is missing in this checkout"
 
