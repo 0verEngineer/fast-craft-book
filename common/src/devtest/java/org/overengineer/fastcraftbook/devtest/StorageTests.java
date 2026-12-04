@@ -107,7 +107,9 @@ final class StorageTests {
                         + hidden + " shown)");
             }
             NetworkStock stock = StorageNetworks.forMenu(mc.player.containerMenu);
-            s.check(stock != null, n + ": a storage adapter handles the terminal");
+            if (net.isNetwork()) { // a storage whose slots are menu slots has no network adapter
+                s.check(stock != null, n + ": a network adapter handles the terminal");
+            }
             if (stock != null) {
                 long[] seen = {0};
                 stock.forEach(mc.player.containerMenu, (stack, amount) -> seen[0]++);
