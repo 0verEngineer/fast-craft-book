@@ -25,7 +25,7 @@ final class SwitchTests {
             BookPanel.debugHideTooltip = true; // the hover tooltip would cover the switch next to the mouse
             Scenarios.panel().debugSetFullscreen(true);
         });
-        s.sleep(5);
+        s.waitFrames(4);
         s.run("switches: fullscreen footer", mc -> {
             BookPanel p = Scenarios.panel();
             int[] fb = p.debugFooterButtons();
@@ -41,20 +41,20 @@ final class SwitchTests {
                 FastCraftBookConfig.set(FastCraftBookConfig.CRAFTABLE_ONLY_ENABLED, on);
                 FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, on);
             });
-            s.sleep(4);
+            s.waitFrames(4);
             s.run("switches: " + state + " compare", mc -> {
                 int diff = differing(mark(mc, LEFT), mark(mc, RIGHT));
                 s.check(diff == 0, "switches " + state + ": both marks drawn alike (" + diff + " pixels differ)");
                 s.screenshot(mc, "switches-" + state);
                 hoverSwitch(mc, LEFT);
             });
-            s.sleep(3);
+            s.waitFrames(3);
             s.run("switches: " + state + " hover left", mc -> {
                 hovered[LEFT] = mark(mc, LEFT);
                 s.screenshot(mc, "switches-" + state + "-hover");
                 hoverSwitch(mc, RIGHT);
             });
-            s.sleep(3);
+            s.waitFrames(3);
             s.run("switches: " + state + " hover right", mc -> {
                 hovered[RIGHT] = mark(mc, RIGHT);
                 int diff = differing(hovered[LEFT], hovered[RIGHT]);
