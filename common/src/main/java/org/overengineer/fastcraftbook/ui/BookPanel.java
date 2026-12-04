@@ -30,6 +30,7 @@ import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.feature.ChainCrafter;
 import org.overengineer.fastcraftbook.query.BookList;
 import org.overengineer.fastcraftbook.query.IntermediatePlanner;
+import org.overengineer.fastcraftbook.query.PlannerCache;
 import org.overengineer.fastcraftbook.query.RecipePreference;
 import org.overengineer.fastcraftbook.query.SearchEngine;
 import org.overengineer.fastcraftbook.query.StationResolver;
@@ -121,7 +122,9 @@ public final class BookPanel {
         ITEM_SEARCH.tick(mc);
     }
 
-    // intermediates at the station of the open screen (shared: rebuilding the producer map costs O(station recipes))
+    // intermediates at the station of the open screen (shared: rebuilding the producer map costs O(station recipes));
+    // the last three are kept, so that switching between the inventory and a crafting table does not rebuild
+    private static final PlannerCache PLANNERS = new PlannerCache(3);
     private static IntermediatePlanner planner;
 
     private IntermediatePlanner plannerFor(RecipeIndex idx, CraftabilityState st) {
@@ -131,11 +134,7 @@ public final class BookPanel {
         }
         int[] stationUniverse = universeOf(idx, station.categories());
         long[] fitsMask = station.grid() == StationResolver.Grid.SMALL ? idx.fits2x2 : null;
-        if (planner == null || !planner.isFor(st, stationUniverse, fitsMask)) {
-            planner = new IntermediatePlanner(idx, st, BookRuntime.matcher(), stationUniverse, fitsMask, depth);
-        }
-        planner.setDepth(depth);
-        planner.refresh();
+        planner = PLANNERS.get(idx, st, BookRuntime.matcher(), stationUniverse, fitsMask, depth);
         return planner;
     }
 
@@ -151,6 +150,7 @@ public final class BookPanel {
     /** New index (also after /reload or joining another server): tag contents may differ. */
     public static void onIndexChanged() {
         planner = null;
+        PLANNERS.clear();
         ITEM_SEARCH.clear();
         SEARCH.releaseIndex();
         PinyinSearch.release();
