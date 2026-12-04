@@ -343,6 +343,8 @@ public final class BookRuntime {
                 return;
             }
             Diagnostics.error("Index build failed", t);
+        } finally {
+            snapshot.finish();
         }
     }
 

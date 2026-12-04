@@ -18,6 +18,7 @@ import org.overengineer.fastcraftbook.index.RecipeInput;
 import org.overengineer.fastcraftbook.viewer.ExtractionLoop;
 import org.overengineer.fastcraftbook.viewer.ExtractionStats;
 import org.overengineer.fastcraftbook.viewer.ItemVariants;
+import org.overengineer.fastcraftbook.viewer.IngredientMemo;
 import org.overengineer.fastcraftbook.viewer.RecipeInputs;
 import org.overengineer.fastcraftbook.viewer.RecipeSnapshot;
 
@@ -58,6 +59,11 @@ final class ReiRecipeExtractor {
 
     ReiRecipeExtractor(RegistryAccess registryAccess) {
         this.inputs = new RecipeInputs(registryAccess);
+    }
+
+    /** The slow-ingredient memo of this build (the content hash uses it too). */
+    IngredientMemo memo() {
+        return inputs.memo;
     }
 
     /**

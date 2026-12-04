@@ -45,7 +45,7 @@ final class JeiSnapshot implements RecipeSnapshot {
                 if (key != null) {
                     element = CategoryHashes.hash(key);
                     if (recipe instanceof Recipe<?> holder) {
-                        element = element * 31 + IndexCacheStore.contentHash(holder, registries, items);
+                        element = element * 31 + IndexCacheStore.contentHash(holder, registries, items, extractor.memo());
                     }
                 } else {
                     // unnamed recipes are identified by position and class only
@@ -56,6 +56,11 @@ final class JeiSnapshot implements RecipeSnapshot {
             b.end();
         }
         return b.build();
+    }
+
+    @Override
+    public void finish() {
+        extractor.memo().clear();
     }
 
     @Override

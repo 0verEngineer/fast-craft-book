@@ -70,6 +70,11 @@ public final class JeiRecipeExtractor {
         this.clientThreadCategoryUids = clientThreadCategories;
     }
 
+    /** The slow-ingredient memo of this build (the content hash uses it too). */
+    public org.overengineer.fastcraftbook.viewer.IngredientMemo memo() {
+        return inputs.memo;
+    }
+
     /** Client thread: enumerate categories and recipes (cheap, no per-recipe work). */
     public List<CategoryRecipes> collect() {
         long t0 = System.nanoTime();

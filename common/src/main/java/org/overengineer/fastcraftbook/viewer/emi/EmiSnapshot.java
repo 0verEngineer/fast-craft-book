@@ -68,7 +68,7 @@ final class EmiSnapshot implements RecipeSnapshot {
                         // no vanilla object
                     }
                     if (backing != null) {
-                        element = element * 31 + IndexCacheStore.contentHash(backing, registries, items);
+                        element = element * 31 + IndexCacheStore.contentHash(backing, registries, items, extractor.memo());
                     }
                 } else {
                     element = CategoryHashes.hash("#" + pos + ":" + recipe.getClass().getName());
@@ -78,6 +78,11 @@ final class EmiSnapshot implements RecipeSnapshot {
             b.end();
         }
         return b.build();
+    }
+
+    @Override
+    public void finish() {
+        extractor.memo().clear();
     }
 
     @Override

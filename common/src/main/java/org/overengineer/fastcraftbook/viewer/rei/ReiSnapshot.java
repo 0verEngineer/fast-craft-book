@@ -77,7 +77,7 @@ final class ReiSnapshot implements RecipeSnapshot {
                         // no vanilla object
                     }
                     if (backing != null) {
-                        element = element * 31 + IndexCacheStore.contentHash(backing, registries, items);
+                        element = element * 31 + IndexCacheStore.contentHash(backing, registries, items, extractor.memo());
                     }
                 } else {
                     element = CategoryHashes.hash("#" + pos + ":" + d.getClass().getName());
@@ -87,6 +87,11 @@ final class ReiSnapshot implements RecipeSnapshot {
             b.end();
         }
         return b.build();
+    }
+
+    @Override
+    public void finish() {
+        extractor.memo().clear();
     }
 
     @Override
