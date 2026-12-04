@@ -39,6 +39,7 @@ final class FpsTests {
         measure(s, "fullscreen", mc -> BookPanel.debugBatching(true));
         s.run("fps: reset", mc -> Scenarios.panel().debugSetFullscreen(false));
         s.run("fps: done", mc -> {
+            BookPanel.debugBatching(true); // a step in between that threw would have left it off
             mc.options.framerateLimit().set(limit[0]);
             mc.options.enableVsync().set(vsync[0]);
             mc.getWindow().updateVsync(vsync[0]);
