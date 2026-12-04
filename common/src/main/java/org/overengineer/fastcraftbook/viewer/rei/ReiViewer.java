@@ -30,7 +30,7 @@ import java.util.Set;
 /**
  * REI as recipe source and transfer/lookup target. Category handles are REI's
  * {@link CategoryRegistry.CategoryConfiguration}s, recipe handles {@link Display}s. Only loaded
- * through {@link ReiIntegration}, i.e. when REI is present.
+ * through {@link ReiPlugin}, i.e. when REI is present.
  */
 public final class ReiViewer implements RecipeViewer {
     public static final ReiViewer INSTANCE = new ReiViewer();

@@ -85,7 +85,7 @@ public final class BookPanel {
     private int searchBoxX;
     private int searchBoxY;
     private int searchBoxW = 80;
-    private static final int SWITCH_W = 26; // vanilla's filter switch, also the instant craft switch
+    private static final int SWITCH_W = 26; // width of the filter switch and the instant craft switch (own sprites, OWN_SWITCH_*)
     private static final int SWITCH_COMPACT_W = 16; // the footer of a narrow panel has no room for more
     private static final ResourceLocation OWN_SWITCH_ON = ownSprite("switch_enabled");
     private static final ResourceLocation OWN_SWITCH_ON_HL = ownSprite("switch_enabled_highlighted");
