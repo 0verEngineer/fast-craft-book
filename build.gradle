@@ -39,13 +39,37 @@ subprojects {
 
     repositories {
         mavenCentral()
-        maven { url = 'https://maven.parchmentmc.org' }
-        maven { url = 'https://maven.blamejared.com/' }
-        maven { url = 'https://maven.terraformersmc.com/releases/' }
-        maven { url = 'https://maven.shedaniel.me/' }
+        // The mods' own groups come only from their author's maven (exclusiveContent): nobody can slip a same-named
+        // artifact in through Maven Central or another repository, and a repository is not asked for what it does not
+        // have. A new group of one of these repositories goes into its filter, or it will not resolve.
+        exclusiveContent {
+            forRepository { maven { url = 'https://maven.parchmentmc.org' } }
+            filter { includeGroup 'org.parchmentmc.data' }
+        }
+        exclusiveContent {
+            forRepository { maven { url = 'https://maven.blamejared.com/' } }
+            filter {
+                includeGroup 'mezz.jei'
+                includeGroup 'net.mezzdev.config'
+            }
+        }
+        exclusiveContent {
+            forRepository { maven { url = 'https://maven.terraformersmc.com/releases/' } }
+            filter {
+                includeGroup 'dev.emi'
+                includeGroup 'com.terraformersmc'
+            }
+        }
+        exclusiveContent {
+            forRepository { maven { url = 'https://maven.shedaniel.me/' } }
+            filter { includeGroupAndSubgroups 'me.shedaniel' }
+        }
+        exclusiveContent {
+            forRepository { maven { url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/' } }
+            filter { includeGroup 'fuzs.forgeconfigapiport' }
+        }
         maven { url = 'https://maven.minecraftforge.net/' }
         maven { url = 'https://maven.neoforged.net/releases' }
-        maven { url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/' }
         // optional integrations, pinned Modrinth version ids
         exclusiveContent {
             forRepository { maven { url = 'https://api.modrinth.com/maven' } }
