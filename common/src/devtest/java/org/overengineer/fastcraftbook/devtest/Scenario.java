@@ -81,6 +81,18 @@ final class Scenario {
         }
     }
 
+    /**
+     * A check about what the book lists or sorts for one real item: 280,000 synthetic recipes with random results
+     * put about 190 recipes under every item, so such a check only holds without them (the timing checks run both ways).
+     */
+    void checkCleanList(boolean ok, String what) {
+        if (SYNTHETIC) {
+            log("SKIP " + what + " (synthetic recipes crowd the list)");
+        } else {
+            check(ok, what);
+        }
+    }
+
     void check(boolean ok, String what) {
         if (!ok) {
             failures++;
