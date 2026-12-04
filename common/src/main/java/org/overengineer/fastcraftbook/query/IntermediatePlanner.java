@@ -356,7 +356,41 @@ public final class IntermediatePlanner {
         }
         int t = Math.min(a, amount);
         setAvail(item, a - t);
+        if (matcher.hasVariants()) {
+            takeVariantShare(item, a, t);
+        }
         return amount - t;
+    }
+
+    /**
+     * The inventory counts a variant stack (a water bottle) under its variant id and under the plain item: taking from
+     * one must take from the other, or one bottle would serve "any potion" and "a water bottle" in the same plan.
+     * A plain item takes the stacks that are no known variant first, like {@code ExactMatcher.capacity}.
+     */
+    private void takeVariantShare(int item, int availBefore, int taken) {
+        int base = matcher.variantBaseOf(item);
+        if (base >= 0) {
+            if (base < avail.length) {
+                setAvail(base, Math.max(0, availOf(base) - taken));
+            }
+            return;
+        }
+        int plainOnly = availBefore;
+        for (int p = 0; p < state.presentSize(); p++) {
+            int variant = state.presentItem(p);
+            if (variant != item && variant < avail.length && matcher.variantBaseOf(variant) == item) {
+                plainOnly -= availOf(variant);
+            }
+        }
+        int spill = taken - Math.max(0, plainOnly);
+        for (int p = 0; p < state.presentSize() && spill > 0; p++) {
+            int variant = state.presentItem(p);
+            if (variant != item && variant < avail.length && matcher.variantBaseOf(variant) == item) {
+                int d = Math.min(availOf(variant), spill);
+                setAvail(variant, availOf(variant) - d);
+                spill -= d;
+            }
+        }
     }
 
     /**
