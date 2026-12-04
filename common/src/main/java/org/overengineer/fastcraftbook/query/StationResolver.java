@@ -11,8 +11,10 @@ import java.util.Map;
 
 /**
  * Which recipes belong to the open screen (plan 6.1). No hard-coded screen list: a category is
- * craftable at a station exactly when JEI has a transfer handler for (menu, category). This
- * picks up the AE2 terminal and every other mod GUI with JEI integration automatically.
+ * craftable at a station when the recipe viewer (JEI, EMI or REI) has a transfer handler for
+ * (menu, category); a storage terminal without any handler still lists crafting, without
+ * transfer. This picks up the AE2 terminal and every other mod GUI with a viewer integration
+ * automatically.
  *
  * <p>The answer is cached per menu class and menu type (a few hundred handler lookups, once). The cache is
  * dropped whenever the index changes.
