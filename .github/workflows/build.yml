@@ -9,13 +9,14 @@ name: Build
 # (fix-search)"; a call from release.yml runs under the release's name
 run-name: "Build ${{ github.event_name == 'pull_request' && format('PR #{0} ({1})', github.event.number, github.head_ref) || github.ref_name }}${{ (inputs.loader != '' && inputs.loader != 'all') && format(' ({0})', inputs.loader) || '' }}"
 
+# docs/description.md is checked (CurseForge description test); only the gallery screenshots are not
 on:
   push:
     branches: [master, "1.20.1", "1.21.11", "26.1.2", "26.2", "26.3"]
-    paths-ignore: ["README.md", "CLAUDE.md", "docs/**", "LICENSE", ".gitignore", ".gitattributes"]
+    paths-ignore: ["README.md", "CLAUDE.md", "docs/images/gallery/**", "LICENSE", ".gitignore", ".gitattributes"]
   pull_request:
     branches: [master, "1.20.1", "1.21.11", "26.1.2", "26.2", "26.3"]
-    paths-ignore: ["README.md", "CLAUDE.md", "docs/**", "LICENSE", ".gitignore", ".gitattributes"]
+    paths-ignore: ["README.md", "CLAUDE.md", "docs/images/gallery/**", "LICENSE", ".gitignore", ".gitattributes"]
   workflow_dispatch:
     inputs:
       loader:
@@ -59,7 +60,8 @@ jobs:
       - name: Java version of this branch
         id: java
         run: |
-          java=$(grep '^java_version=' gradle.properties | cut -d= -f2 | tr -d '\r')
+          # "|| true": no java_version falls back to 21 below instead of ending the step silently (pipefail)
+          java=$({ grep '^java_version=' gradle.properties || true; } | cut -d= -f2 | tr -d '\r')
           echo "version=${java:-21}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Java

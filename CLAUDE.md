@@ -110,7 +110,10 @@ tests"): a fresh clone runs the whole matrix without anything copied by hand. Ke
   every run. No local jar folders, no jars in the repository, no mirrors. A group that cannot be
   tested on a branch (no build of the mod for that version) is a `gaps` entry with the reason; a
   single mod the branch does not support while its group stays (Traveler's Backpack on 1.20.1) is a
-  `modGaps` entry of the loader with the reason.
+  `modGaps` entry of the loader with the reason. On Fabric (Loom remaps `modLocalRuntime` while the
+  project is configured) the entries are only added when `runClient`, `runTestClient` or `verifyDevMods`
+  is among the requested tasks, so a plain `build` downloads none of them; start Fabric runs through
+  Gradle, not an IDE-only run configuration.
   `DevModsManifestTest` checks all of this headless.
 - New flags that switch on mods get a group in `devModsGroups` (dev-mods.gradle) and the test.
 - The matrix of a branch is `tools/test-matrix.txt`; add a combination there when a new runtime
@@ -151,6 +154,9 @@ Release jars: `build/libs/fast-craft-book-<loader>-26.2-<mod_version>.jar`.
   host screen gets something added. No drag event: the host sees drags after a press the book
   consumed, harmless. `loom.ignoreDependencyLoomVersionValidation` in `fabric/gradle.properties`:
   JEI's Fabric jars are built with a newer Fabric Loom than Architectury Loom's base.
+  `fabric.mod.json` gets `breaks` for too old viewers from `jei_range` / `emi_range` / `rei_range` (the same
+  properties as the NeoForge descriptor, `fabric/build.gradle`) and asks for `forgeconfigapiport_min`, the
+  real minimum, not the build version `forgeconfigapiport_version`.
 - Run directories: `run-test/` (NeoForge) and `run-test-fabric/`; always name the project
   (`./gradlew :neoforge:runTestClient`, `:fabric:runTestClient`), a bare `runTestClient` runs both.
 
@@ -449,9 +455,15 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
   A tag runs `release.yml` (the same file on every branch): its first job, `tools/ci/release_tag.sh`
   (runnable locally: `IS_TAG=true GITHUB_REF_NAME=<tag> tools/ci/release_tag.sh`), fails before the
   tests when the version, the Minecraft version or the loader (`enabled_platforms`) does not match
-  the tagged commit; then build and tests of that loader, its jar built again and checked, a GitHub
-  release "Fast Craft Book <version> for <loader> <mc>" with that jar, and the CurseForge upload of
-  that one file once `CURSEFORGE_TOKEN` / `CURSEFORGE_PROJECT_ID` are set. Only a full release (no
+  the tagged commit or the commit is not on the branch of its Minecraft version (master for 1.21.1);
+  then build and tests of that loader, job `build` (read-only, no secrets: its jar built again and
+  checked, notes, description, handed on as an artifact) and job `publish` (the only one with
+  `contents: write` and the CurseForge token, which is only in the `with:` of the two upload steps; no
+  Gradle there; `softprops/action-gh-release` and `Kir-Antipov/mc-publish` pinned to commit SHAs, update
+  them by hand and keep the version in the comment): a GitHub release "Fast Craft Book <version> for
+  <loader> <mc>" with that jar, and the CurseForge upload of that one file (path never run yet: the
+  project does not exist; test with one tag or a throw-away repository first) once `CURSEFORGE_TOKEN` /
+  `CURSEFORGE_PROJECT_ID` are set. Only a full release (no
   pre-release suffix) of NeoForge 1.21.1, the main target, becomes GitHub's "latest release"
   (`LATEST_TARGET` in `release_tag.sh`); pre-releases never do. A re-run updates the existing GitHub
   release (`overwrite_files`). Started by hand (Actions > Release > Run workflow, branch and loader)
