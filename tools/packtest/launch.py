@@ -95,7 +95,8 @@ def cfg_read(p):
 
 def main():
     inst = pathlib.Path(sys.argv[1]).resolve()
-    assert 'packtest' in str(inst)
+    if not inst.is_relative_to(PT.resolve()):
+        raise SystemExit(f'{inst} is not under {PT.resolve()}: the launcher only starts instance copies in packtest/')
     dry = '--dry' in sys.argv
     timeout = int(sys.argv[sys.argv.index('--timeout-min') + 1]) if '--timeout-min' in sys.argv else 60
     log = sys.argv[sys.argv.index('--log') + 1] if '--log' in sys.argv else str(inst / 'launch-output.log')
