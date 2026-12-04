@@ -98,6 +98,15 @@
 - The matrix also runs the test client with 280,000 synthetic JEI recipes (`-Psynthetic=280000`), so the in-game timing checks
   run at pack size, and the headless open benchmark checks its sizes (candidates, exact checks for one page) and a time
   limit of ten times the measured value instead of one second.
+- The test client sends keys, the mouse wheel and clicks through the loader's own screen events (`InputTests`,
+  `-PdevtestScenario=input`): F8, Shift+F8, Escape, the wheel and the pager arrows, the right click in the search field,
+  the cycle lock key with the wheel, Shift+click, the drop and swap keys over the book, the book, fullscreen and settings
+  buttons, R and U; a listener that is no longer registered fails them. Checks that passed without saying anything are
+  sharper (the terminal's own search must hide items, the first entries instead of the first one, the tab filter, the
+  brewing slots, search sync, the fullscreen and popup screenshots), a missing test recipe is a FAIL, and fixed waits became
+  waits for the expected state. New headless tests cover the packages that must stay free of Minecraft imports, the
+  preferred own recipe, the cascade, the extraction counters and the state file. The pack-test driver builds on every
+  branch (an SDL window variant for 26.3).
 
 ## [0.2.12-beta.1] - 2026-11-30
 
