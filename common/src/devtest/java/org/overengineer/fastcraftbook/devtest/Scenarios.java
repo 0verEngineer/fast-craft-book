@@ -66,7 +66,7 @@ final class Scenarios {
         if (name.equals("robust")) { // -PdevtestScenario=robust: only the M25 checks at the crafting table
             phase0(s);
             s.run("open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
-            s.step("crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && panel() != null && panel().debugListSize() > 0);
+            s.step("crafting screen", 100, mc -> mc.gui.screen() instanceof CraftingScreen && panel() != null && panel().debugListSize() > 0);
             s.sleep(10);
             RobustnessTests.add(s);
             return s;

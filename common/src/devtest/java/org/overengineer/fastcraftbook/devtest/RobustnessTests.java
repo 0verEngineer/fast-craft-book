@@ -35,12 +35,12 @@ final class RobustnessTests {
     private static final int CTRL = GLFW.GLFW_MOD_CONTROL;
 
     private static boolean key(Minecraft mc, int key, int mods) {
-        return DevHooks.get().key(mc.screen, key, GLFW.glfwGetKeyScancode(key), mods);
+        return DevHooks.get().key(mc.gui.screen(), key, GLFW.glfwGetKeyScancode(key), mods);
     }
 
     private static void type(Minecraft mc, String text) {
         for (char c : text.toCharArray()) {
-            DevHooks.get().type(mc.screen, c);
+            DevHooks.get().type(mc.gui.screen(), c);
         }
     }
 
@@ -99,14 +99,14 @@ final class RobustnessTests {
             int before = FavoriteManager.favoriteItems(BookRuntime.index()).length;
             EditBox box = new EditBox(mc.font, 0, 0, 60, 14, Component.empty());
             box.setFocused(true);
-            mc.screen.setFocused(box);
+            mc.gui.screen().setFocused(box);
             boolean favKey = key(mc, GLFW.GLFW_KEY_A, 0);
             boolean hotbar = key(mc, GLFW.GLFW_KEY_1, 0);
             s.check(FavoriteManager.favoriteItems(BookRuntime.index()).length == before && !favKey,
                     "typing A into a host text field does not favorite the hovered entry");
             s.check(!hotbar, "typing 1 into a host text field is not swallowed by the book");
             box.setFocused(false);
-            mc.screen.setFocused(null);
+            mc.gui.screen().setFocused(null);
             boolean favKey2 = key(mc, GLFW.GLFW_KEY_A, 0);
             s.check(favKey2 && FavoriteManager.favoriteItems(BookRuntime.index()).length == before + 1,
                     "without the text field, A favorites the hovered entry (the check above is not vacuous)");
@@ -124,7 +124,7 @@ final class RobustnessTests {
             BookPanel p = Scenarios.panel();
             p.debugRefresh();
             int recipe = p.debugEntryRecipe(0);
-            ChainCrafter.start((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.screen, List.of(new IntermediatePlanner.Step(recipe, 1)), false, false);
+            ChainCrafter.start((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.gui.screen(), List.of(new IntermediatePlanner.Step(recipe, 1)), false, false);
             s.check(ChainCrafter.running(), "a chain is running");
             int[] c = p.debugCellCenter(0);
             DevTest.click(mc, c[0], c[1], DevTest.LEFT);
@@ -155,7 +155,7 @@ final class RobustnessTests {
             s.run("robust: " + m + " Ctrl+F", mc -> {
                 BookPanel p = Scenarios.panel();
                 s.check(!p.debugSearchFocused(), m + ": the book's field starts without focus");
-                mc.screen.setFocused(null); // an earlier click into the book left Fabric's forwarder focused
+                mc.gui.screen().setFocused(null); // an earlier click into the book left Fabric's forwarder focused
                 consumed[0] = key(mc, GLFW.GLFW_KEY_F, CTRL); // no click before: Fabric must hand the characters on its own
                 focusedAfterKey[0] = p.debugSearchFocused();
                 focusedAfterKey[1] = viewerFocused();
@@ -290,7 +290,7 @@ final class RobustnessTests {
             DevTest.closeContainer(mc);
         });
         s.run("robust: open the crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
-        s.step("robust: crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
+        s.step("robust: crafting screen", 100, mc -> mc.gui.screen() instanceof CraftingScreen && Scenarios.panel() != null
                 && Scenarios.panel().debugListSize() > 0);
         s.sleep(5);
         s.run("robust: the row overflows, nothing hidden is clickable", mc -> {
@@ -316,7 +316,7 @@ final class RobustnessTests {
             }
             int[] c0 = p.debugCategoryCell(-1);
             for (int i = 0; i < n[0] + 3; i++) {
-                BookController.onScroll(mc.screen, c0[0], c0[1], -1.0); // the mouse wheel over the row
+                BookController.onScroll(mc.gui.screen(), c0[0], c0[1], -1.0); // the mouse wheel over the row
             }
             s.check(p.debugCategoryCell(n[0] - 1) != null, "the wheel scrolls the last category into view (scroll "
                     + p.debugCategoryScroll() + ")");
@@ -331,7 +331,7 @@ final class RobustnessTests {
         s.sleep(3);
         s.run("robust: close with the last category selected", mc -> DevTest.closeContainer(mc));
         s.run("robust: reopen", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
-        s.step("robust: crafting screen again", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
+        s.step("robust: crafting screen again", 100, mc -> mc.gui.screen() instanceof CraftingScreen && Scenarios.panel() != null
                 && Scenarios.panel().debugListSize() >= 0);
         s.sleep(5);
         s.run("robust: the selected category is in view on open", mc -> {
@@ -357,7 +357,7 @@ final class RobustnessTests {
             DevTest.closeContainer(mc);
         });
         s.run("robust: reopen the crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
-        s.step("robust: crafting screen at the end", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
+        s.step("robust: crafting screen at the end", 100, mc -> mc.gui.screen() instanceof CraftingScreen && Scenarios.panel() != null
                 && Scenarios.panel().debugListSize() > 0);
         s.sleep(5);
         s.run("robust: back to the real station", mc -> {
