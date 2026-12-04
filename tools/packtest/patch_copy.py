@@ -18,10 +18,19 @@ loader = sys.argv[2]
 assert 'packtest' in str(copy.resolve()), 'only for copies in packtest/'
 here = pathlib.Path(__file__).resolve().parent
 dt = copy / 'common/src/devtest/java/org/overengineer/fastcraftbook/devtest'
-shutil.copy(here / 'PackScenario.java', dt / 'PackScenario.java')
-shutil.copy(here / 'PackWindow.java', dt / 'PackWindow.java')
+# the version's test harness decides which variant of the driver's few version-specific parts fits
+harness_window = (dt / 'BackgroundWindow.java').read_text(encoding='utf-8')
+sdl = 'org.lwjgl.sdl' in harness_window  # 26.3: SDL3 window, no GLFW
+scenario = (here / 'PackScenario.java').read_text(encoding='utf-8')
+if 'mc.gui.setScreen' in (dt / 'DevTest.java').read_text(encoding='utf-8'):
+    # 26.2 and newer: the screen lives in Minecraft.gui
+    scenario = re.sub(r'\bmc\.setScreen\(', 'mc.gui.setScreen(', scenario)
+    scenario = re.sub(r'\bmc\.screen\b', 'mc.gui.screen()', scenario)
+(dt / 'PackScenario.java').write_text(scenario, encoding='utf-8')
+shutil.copy(here / ('PackWindow-sdl.java' if sdl else 'PackWindow.java'), dt / 'PackWindow.java')
 (dt / 'mixin').mkdir(exist_ok=True)
-shutil.copy(here / ('WindowMixin-forge.java' if loader == 'forge' else 'WindowMixin.java'), dt / 'mixin' / 'WindowMixin.java')
+mixin = 'WindowMixin-sdl.java' if sdl else 'WindowMixin-forge.java' if loader == 'forge' else 'WindowMixin.java'
+shutil.copy(here / mixin, dt / 'mixin' / 'WindowMixin.java')
 res = copy / loader / 'src/devtest/resources'
 shutil.copy(here / 'fcbpack.mixins.json', res / 'fcbpack.mixins.json')
 
@@ -46,7 +55,8 @@ else:
         return handle instanceof net.minecraft.world.item.crafting.Recipe<?> h ? IndexCacheStore.contentHash(h, ra''' + names + ''') : 0;
     }'''
 # split of the cache-load 'key' step (items by name, global key incl. tags, JEI registry names, content hashes)
-if names and 'contentHash(holder.value()' in snap:
+if names and 'contentHash(holder.value()' in snap and copy.name.endswith('1.21.1'):
+    # the Recipe API (getIngredients, getResultItem) this reads is 1.21.1's: a stub elsewhere
     tm = '''@SuppressWarnings({"unchecked", "rawtypes"})
     static String timings(Minecraft mc) {
         RecipeIndex idx = BookRuntime.index();
