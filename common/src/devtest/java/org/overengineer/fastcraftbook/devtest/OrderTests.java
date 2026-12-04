@@ -131,9 +131,9 @@ final class OrderTests {
                     lost++;
                 }
             }
-            s.check(lost > 0, "gold recipes on the first entries are no longer craftable (" + lost + ")");
+            s.checkCleanList(lost > 0, "gold recipes on the first entries are no longer craftable (" + lost + ")");
             s.check(moved == 0, "no entry moved while the screen is open (" + moved + " of " + n + ")");
-            s.check(!craftablePrefix(p, n), "used up entries stay between the craftable ones");
+            s.checkCleanList(!craftablePrefix(p, n), "used up entries stay between the craftable ones");
         });
         sortButton(s);
         s.run("order: stableOrder off", mc -> FastCraftBookConfig.set(FastCraftBookConfig.STABLE_ORDER, false));
@@ -219,7 +219,7 @@ final class OrderTests {
                 for (int i = 0; i < firstOther; i++) {
                     onTop |= p.debugEntryRecipe(i) == favorite[0];
                 }
-                s.check(onTop, "the favorite stays on top after sorting (" + name(idx, favorite[0]) + ", "
+                s.checkCleanList(onTop, "the favorite stays on top after sorting (" + name(idx, favorite[0]) + ", "
                         + firstOther + " favorites)");
                 FavoriteManager.toggle(idx, favorite[0]);
             } else {

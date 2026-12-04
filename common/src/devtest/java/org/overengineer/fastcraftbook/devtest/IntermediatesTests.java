@@ -127,8 +127,8 @@ final class IntermediatesTests {
                     break;
                 }
             }
-            s.check(pos[0] >= 0, n + ": torch listed");
-            s.check(pos[0] >= 0 && !p.debugEntryCraftable(pos[0]) && p.debugEntryViaIntermediates(pos[0]),
+            s.checkCleanList(pos[0] >= 0, n + ": torch listed");
+            s.checkCleanList(pos[0] >= 0 && !p.debugEntryCraftable(pos[0]) && p.debugEntryViaIntermediates(pos[0]),
                     n + ": torch craftable via intermediates (log -> planks -> sticks)");
             if (!instant) {
                 s.screenshot(mc, "intermediates");
