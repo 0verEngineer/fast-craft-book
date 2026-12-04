@@ -29,8 +29,8 @@ final class LanguageTests {
             mc.reloadResourcePacks();
         });
         s.step("language " + code + ": reload done", 20 * 180, mc -> {
-            sawOverlay[0] |= mc.getOverlay() != null;
-            return sawOverlay[0] && mc.getOverlay() == null;
+            sawOverlay[0] |= mc.gui.overlay() != null;
+            return sawOverlay[0] && mc.gui.overlay() == null;
         });
         // the rebuild after the reload (viewer restart, or the book's own language check) needs a moment
         s.step("language " + code + ": index settled", 20 * 120, mc -> BookRuntime.index() != null && ++settle[0] >= 20 * 8);

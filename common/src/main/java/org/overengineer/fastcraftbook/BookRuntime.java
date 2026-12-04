@@ -376,7 +376,7 @@ public final class BookRuntime {
                 || !builtMainThread.equals(FastCraftBookConfig.mainThreadCategories())
                 // vanilla sets the language option at once but swaps Language when the reload ends: the
                 // names of a build that ran in between are the old ones (resource packs with language files too)
-                || builtLanguage != null && !(mc.getOverlay() instanceof net.minecraft.client.gui.screens.LoadingOverlay)
+                || builtLanguage != null && !(mc.gui.overlay() instanceof net.minecraft.client.gui.screens.LoadingOverlay)
                 && builtLanguage != net.minecraft.locale.Language.getInstance())) {
             // search names are localized; hidden recipes are part of the index; the source viewer
             // changed (config, or the preferred one came up after another); categories read on the
