@@ -56,6 +56,12 @@
 - After leaving a world, `/reload` or a server change, the search, the pinyin matcher and the storage network counts
   kept the whole old recipe index (and the recipe objects of the old viewer) in memory until something replaced them.
   They are released with the index now.
+- Switching the language in a world: the search names of the recipes stayed in the old language until "regenerate recipe
+  data". Vanilla sets the language option at once and swaps the language only when the resource reload ends; the book
+  built the index in between with the old names and stored it under the new language, and the rebuild after the
+  reload took exactly that file from the cache. The book now waits for the reload to end and rebuilds when the loaded
+  language itself changed (a resource pack with language files counts too), and the cache key contains a hash of the
+  items' translated names.
 
 ### Test client (development only, not in the release jar)
 
