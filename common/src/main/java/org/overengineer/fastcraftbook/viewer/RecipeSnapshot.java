@@ -2,7 +2,7 @@ package org.overengineer.fastcraftbook.viewer;
 
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.Diagnostics;
-import org.overengineer.fastcraftbook.index.CategoryHashes;
+import org.overengineer.fastcraftbook.index.CategoryHashing;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 
 import java.util.Locale;
@@ -26,9 +26,10 @@ public interface RecipeSnapshot {
     /**
      * Index thread: per category an order-independent hash over everything about its recipes
      * that is baked into the index (recipe names and, where known, their content, items by
-     * registry name) and per position the recipe's key, for the per-category disk cache.
+     * registry name) and per position the recipe's key, for the per-category disk cache. The content
+     * hashes are spread over worker threads ({@link CategoryHashing}); null if cancelled meanwhile.
      */
-    CategoryHashes hashCategories(ItemNameHashes items);
+    CategoryHashing.@Nullable Result hashCategories(ItemNameHashes items, CategoryHashing.Options options);
 
     /**
      * Index thread: builds the index, or null as soon as {@code cancelled} says the result is
