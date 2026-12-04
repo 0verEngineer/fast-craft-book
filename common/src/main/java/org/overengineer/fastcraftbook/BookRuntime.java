@@ -260,19 +260,18 @@ public final class BookRuntime {
             String stale = IndexCacheStore.debugStaleCategory;
             IndexCacheStore.Loaded cached = IndexCacheStore.load(key, snapshot.variants(), access);
             fromCache = cached != null;
-            // With a file the per-category hashes decide what is taken from it, so they come first. Without one
-            // nothing is compared: the index is built and published first, the hashes (and the file) follow.
-            CategoryHashes hashes = null;
-            long hashNanos = 0;
-            if (cached != null) {
-                long h0 = System.nanoTime();
-                hashes = hashCategories(snapshot, items, mainThread, stale, gen, tItems - t0, tGlobal - tItems, h0);
-                if (hashes == null) {
-                    superseded();
-                    return;
-                }
-                hashNanos = System.nanoTime() - h0;
+            // The hashes come before the build also without a file (where nothing is compared with them): they
+            // are needed for the file to be written anyway, and hashing is what makes the build cheaper. Measured in
+            // ATM10 (idx.build): hashing after the publish 7.0 s, before 4.5 s, because the hash pass (parallel,
+            // see CategoryHashing) is where the slow ingredient lookups are paid once, and the extraction then
+            // finds them in the build's IngredientMemo instead of paying them again (2.3 s there).
+            long h0 = System.nanoTime();
+            CategoryHashes hashes = hashCategories(snapshot, items, mainThread, stale, gen, tItems - t0, tGlobal - tItems, h0);
+            if (hashes == null) {
+                superseded();
+                return;
             }
+            long hashNanos = System.nanoTime() - h0;
             RecipeIndex index = snapshot.build(() -> generation.get() != gen, BookRuntime::runSliced,
                     cached == null ? null : cached.reuse(snapshot, hashes));
             long total = System.nanoTime() - t0;
@@ -318,19 +317,12 @@ public final class BookRuntime {
             adopted = true;
             // not after "regenerate" or a restart: the build that came since must not find this file
             boolean save = (cached == null || !cached.coversExactly(stats)) && generation.get() == gen;
-            if (save && hashes == null) {
-                // no file was there: the hashes are only needed for the one to be written, the book is usable already
-                long h0 = System.nanoTime();
-                hashes = hashCategories(snapshot, items, mainThread, stale, gen, tItems - t0, tGlobal - tItems, h0);
-                save = hashes != null && generation.get() == gen; // a restart came while hashing
-            }
             if (save) {
                 long s0 = System.nanoTime();
                 IndexCacheStore.save(key, index, snapshot.sourcePositions(), snapshot.variants(), hashes, access,
                         () -> generation.get() == gen);
                 if (Diagnostics.debug()) {
-                    Diagnostics.debug("index cache saved in {}ms{}", Diagnostics.ms(System.nanoTime() - s0),
-                            cached == null ? " (hashes and file after the index was published)" : "");
+                    Diagnostics.debug("index cache saved in {}ms", Diagnostics.ms(System.nanoTime() - s0));
                 }
             }
             lastBuild = new BuildReport(gen, recipes, stats.reusedCategories, List.copyOf(stats.readCategories), stats.failed,
