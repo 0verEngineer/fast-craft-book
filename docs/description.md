@@ -33,13 +33,15 @@ which recipes are touched by the few dozen item types you carry?
 - **The result you get.** Recipes whose result depends on the ingredients (furniture in the wood
   it is made of) show the variant your items make.
 - **Instant craft.** A switch makes a click craft the recipe and put the result into your
-  inventory; Shift crafts as many as possible.
+  inventory (in a backpack or storage with a crafting upgrade into the storage itself first, until it
+  is full, where the upgrade is set that way); Shift crafts as many as possible.
 - **Crafting intermediates.** Missing planks or sticks? If they can be crafted here from what you
   have, the recipe gets a violet frame and a click crafts the intermediates first
   (configurable depth, default 2 levels).
 - **Storage networks.** In AE2 terminals, Refined Storage grids and Mekanism QIO dashboards the
   items in the network count too, and a click takes the ingredients from there. Sophisticated
-  Storage chests and backpacks with a crafting upgrade count their contents as well (which of these mods exist
+  Storage chests and backpacks and Traveler's Backpack backpacks with a crafting upgrade count their contents
+  as well (which of these mods exist
   depends on the Minecraft version and loader, see below).
 - **Machines.** Items in a furnace's input and output slots count; results can be used right away.
 - **Alternatives** of the same result are grouped; the item's own recipe is preferred over extra
