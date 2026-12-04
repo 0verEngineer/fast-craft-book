@@ -127,6 +127,9 @@
   waits for the expected state. New headless tests cover the packages that must stay free of Minecraft imports, the
   preferred own recipe, the cascade, the extraction counters and the state file. The pack-test driver builds on every
   branch (an SDL window variant for 26.3).
+- The storage mods the test client cannot load on a branch or loader (no build of the mod for that Minecraft version or
+  loader) are recorded with their reason as `modGaps` in `gradle/dev-mods.json`, empty storage groups are `gaps` with a
+  reason, and `DevModsManifestTest` fails when a storage mod is neither loaded nor listed (or listed although it loads).
 
 ### Fabric: old recipe viewers and Forge Config API Port
 
