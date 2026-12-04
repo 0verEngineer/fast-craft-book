@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.2.13-beta.1] - 2026-12-03
+## [0.2.13-beta.1] - 2026-12-04
 
 ### Robustness of the book
 
