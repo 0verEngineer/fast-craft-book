@@ -18,7 +18,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import org.overengineer.fastcraftbook.FastCraftBookClient;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
-import org.overengineer.fastcraftbook.command.PageSoundCommand;
+import org.overengineer.fastcraftbook.command.FastCraftBookCommand;
 import org.overengineer.fastcraftbook.platform.Platform;
 import org.overengineer.fastcraftbook.ui.BookController;
 import org.overengineer.fastcraftbook.ui.Keys;
@@ -57,7 +57,7 @@ public final class FastCraftBookForge {
             });
             bus.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> FastCraftBookClient.loggingOut());
             bus.addListener((RegisterClientCommandsEvent e) -> e.getDispatcher().register(
-                    PageSoundCommand.<CommandSourceStack>build((s, msg) -> s.sendSuccess(() -> msg, false),
+                    FastCraftBookCommand.<CommandSourceStack>build((s, msg) -> s.sendSuccess(() -> msg, false),
                             CommandSourceStack::sendFailure)));
 
             bus.addListener((ScreenEvent.Init.Post e) -> BookController.onInit(e.getScreen()));
