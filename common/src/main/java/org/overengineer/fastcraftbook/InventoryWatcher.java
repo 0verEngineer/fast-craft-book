@@ -116,12 +116,6 @@ public final class InventoryWatcher {
         }
     }
 
-    /** Forces the next tick to rescan (e.g. after a screen opened). */
-    public void invalidate() {
-        lastHash = Long.MIN_VALUE;
-        pollIn = 0;
-    }
-
     /** Changes whenever the network part of the counts changed. */
     public int networkVersion() {
         return netVersion;

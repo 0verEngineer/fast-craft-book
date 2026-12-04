@@ -93,11 +93,6 @@ public final class ForgeDevTest implements DevHooks {
         return out;
     }
 
-    @Override
-    public boolean measuresBook() {
-        return true;
-    }
-
     @Mod.EventBusSubscriber(modid = "fastcraftbook_devtest", value = Dist.CLIENT)
     static final class Events {
         private Events() {

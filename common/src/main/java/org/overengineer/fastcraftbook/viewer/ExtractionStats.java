@@ -19,7 +19,7 @@ public final class ExtractionStats {
     public int failedCategories;
     public final List<String> failedExamples = new ArrayList<>();
     /** Categories taken from the disk cache, and their recipes. */
-    public int reusedCategories, reusedRecipes;
+    public int reusedCategories;
     /** Categories read from the viewer in this build. */
     public final List<String> readCategories = new ArrayList<>();
     public long collectNanos, extractNanos, buildNanos;

@@ -90,18 +90,6 @@ public final class SearchQuery {
         return alternatives.isEmpty();
     }
 
-    /** True if some term needs this field (as prefix, or as an unprefixed word with the field ENABLED). */
-    public boolean uses(Field field, Mode[] modes) {
-        for (Term[] alt : alternatives) {
-            for (Term t : alt) {
-                if (t.field() == field || (t.field() == null && modes[field.ordinal()] == Mode.ENABLED)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
     public static String normalize(String query) {
         return query == null ? "" : query.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
     }

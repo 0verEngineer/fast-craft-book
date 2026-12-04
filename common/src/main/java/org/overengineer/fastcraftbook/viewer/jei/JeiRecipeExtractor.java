@@ -56,11 +56,6 @@ public final class JeiRecipeExtractor {
 
     private final java.util.Set<String> clientThreadCategoryUids;
 
-    public JeiRecipeExtractor(IRecipeManager recipeManager, IFocusGroup emptyFocus, RegistryAccess registryAccess,
-                              boolean includeHidden) {
-        this(recipeManager, emptyFocus, registryAccess, includeHidden, java.util.Set.of());
-    }
-
     /**
      * @param clientThreadCategories category uids whose layouts are always read on the client
      *                               thread (known problem cases, config mainThreadCategories)
@@ -107,11 +102,6 @@ public final class JeiRecipeExtractor {
                 || uid.toString().equals("jei:information")
                 || uid.toString().equals("minecraft:fuel")
                 || uid.toString().equals("minecraft:compostable");
-    }
-
-    /** Background thread: build the index. */
-    public RecipeIndex build(List<CategoryRecipes> categories) {
-        return build(categories, () -> false, null, null);
     }
 
     /**
