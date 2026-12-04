@@ -12,6 +12,7 @@ import org.overengineer.fastcraftbook.Diagnostics;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
 import org.overengineer.fastcraftbook.compat.NetworkStock;
 import org.overengineer.fastcraftbook.compat.StorageNetworks;
+import org.overengineer.fastcraftbook.feature.ChainCrafter;
 import org.overengineer.fastcraftbook.feature.InstantCraftManager;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.state.CraftabilityState;
@@ -116,7 +117,7 @@ final class StorageTests {
             net.filterView(mc, "");
             p.debugSearch("beacon");
         });
-        s.sleep(3);
+        s.waitUpTo(n + ": beacon listed", 40, mc -> craftable(Scenarios.panel(), Items.BEACON));
         s.run(n + ": network-only recipe", mc -> {
             BookPanel p = Scenarios.panel();
             RecipeIndex idx = BookRuntime.index();
@@ -172,7 +173,8 @@ final class StorageTests {
                 DevTest.click(mc, c[0], c[1], DevTest.LEFT);
             }
         });
-        s.sleep(30);
+        s.waitUpTo(n + ": the instant craft is done", 100, mc -> !InstantCraftManager.armed() && !ChainCrafter.running()
+                && (!transfer[0] || BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BEACON)) > beacons[0]));
         s.run(n + ": instant craft result", mc -> {
             AbstractContainerMenu menu = mc.player.containerMenu;
             int now = BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BEACON));
@@ -240,7 +242,7 @@ final class StorageTests {
         s.run(n + ": after reopen", net::afterOpen);
         s.step(n + ": ready again", 100, net::craftingReady);
         s.run(n + ": search again", mc -> Scenarios.panel().debugSearch("end crystal"));
-        s.sleep(10);
+        s.waitUpTo(n + ": the end crystal is gone", 60, mc -> !craftable(Scenarios.panel(), Items.END_CRYSTAL));
         s.run(n + ": book follows the network", mc -> {
             boolean now = craftable(Scenarios.panel(), Items.END_CRYSTAL);
             s.check(before[0] && taken.get() > 0 && !now, n + ": without ghast tears in the network the end crystal is no longer craftable ("
@@ -314,7 +316,7 @@ final class StorageTests {
                 Scenarios.panel().debugSearch("blaze powder");
             }
         });
-        s.sleep(5);
+        s.waitUpTo(n + ": " + label + ": blaze powder listed", 40, mc -> !instant[0] || craftable(Scenarios.panel(), Items.BLAZE_POWDER));
         s.run(n + ": " + label + ": click", mc -> {
             if (!instant[0]) {
                 return;
@@ -335,7 +337,8 @@ final class StorageTests {
                 DevTest.click(mc, c[0], c[1], DevTest.LEFT);
             }
         });
-        s.sleep(30);
+        s.waitUpTo(n + ": " + label + ": the craft is done", 100, mc -> !instant[0] || !InstantCraftManager.armed() && !ChainCrafter.running());
+        s.sleep(2); // the server's answer to the last click
         s.run(n + ": " + label + ": result", mc -> {
             if (!instant[0]) {
                 s.log("SKIP " + n + ": " + label + " (no instant craft here)");

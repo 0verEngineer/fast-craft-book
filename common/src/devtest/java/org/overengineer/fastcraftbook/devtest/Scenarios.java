@@ -159,11 +159,12 @@ final class Scenarios {
                 cmd(mc, "give @p minecraft:" + it);
             }
         });
-        s.sleep(10);
+        s.step("realistic inventory arrived", 100, mc -> BookRuntime.state() != null && countInInventory(mc, id(Items.POTION)) >= 1
+                && BookRuntime.state().count(id(Items.POTION)) >= 1);
         s.run("V3 realistic", mc -> DevTest.logCandidates(s, "V3 realistic inventory"));
         s.run("V3 cascade timing", mc -> DevTest.measureCascade(s, mc));
         s.run("delta", mc -> cmd(mc, "give @p minecraft:blaze_rod 1"));
-        s.sleep(5);
+        s.step("delta counted", 60, mc -> BookRuntime.state() != null && BookRuntime.state().count(id(Items.BLAZE_ROD)) == 1);
         s.run("V3 delta", mc -> {
             CraftabilityState st = BookRuntime.state();
             s.check(st != null && st.count(id(Items.BLAZE_ROD)) == 1, "watcher picked up delta");
@@ -244,7 +245,11 @@ final class Scenarios {
             int[] c = p.debugCellCenter(0);
             DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
-        s.sleep(10);
+        s.waitUpTo("transfer done", 60, mc -> {
+            AbstractContainerMenu menu = mc.player.containerMenu;
+            for (int i = 1; i <= 9; i++) if (menu.getSlot(i).hasItem()) return true;
+            return false;
+        });
         s.run("transfer filled grid", mc -> {
             AbstractContainerMenu menu = mc.player.containerMenu;
             boolean any = false;
@@ -271,7 +276,8 @@ final class Scenarios {
             int[] c = p.debugCellCenter(0);
             DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
-        s.sleep(20);
+        s.waitUpTo("instant craft done", 80, mc -> countInInventory(mc, BookRuntime.index().recipeResultItem[clicked[0]]) > before[0]
+                && !mc.player.containerMenu.getSlot(0).hasItem());
         s.run("instant craft result", mc -> {
             int after = countInInventory(mc, BookRuntime.index().recipeResultItem[clicked[0]]);
             s.log("instant craft: result count " + before[0] + " -> " + after + " recipe=" + clicked[0] + " '"
@@ -429,7 +435,7 @@ final class Scenarios {
             int[] c = p.debugCellCenter(0);
             DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
-        s.sleep(10);
+        s.waitUpTo("furnace transfer done", 60, mc -> mc.player.containerMenu.getSlot(0).hasItem());
         s.run("furnace transfer", mc -> {
             s.check(mc.player.containerMenu.getSlot(0).hasItem(), "furnace input slot filled by transfer");
             mc.player.closeContainer();
@@ -447,7 +453,8 @@ final class Scenarios {
             int[] c = p.debugCellCenter(0);
             DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
-        s.sleep(10);
+        s.waitUpTo("brewing transfer done", 60, mc -> mc.player.containerMenu.getSlot(3).hasItem()
+                && mc.player.containerMenu.getSlot(0).hasItem());
         s.run("brewing transfer", mc -> {
             AbstractContainerMenu m = mc.player.containerMenu;
             s.check(m.getSlot(3).hasItem() && m.getSlot(0).hasItem(), "brewing stand: the ingredient slot and a bottle slot are filled by the transfer");
@@ -529,7 +536,11 @@ final class Scenarios {
             int[] c = p.debugCellCenter(pos[0]);
             DevTest.click(mc, c[0], c[1], DevTest.LEFT);
         });
-        s.sleep(10);
+        s.waitUpTo("stick transfer done", 60, mc -> {
+            AbstractContainerMenu menu = mc.player.containerMenu;
+            for (int i = 1; i <= 9; i++) if (menu.getSlot(i).hasItem()) return true;
+            return false;
+        });
         s.run("stick transfer", mc -> {
             AbstractContainerMenu menu = mc.player.containerMenu;
             boolean logs = false;
