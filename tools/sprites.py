@@ -1,6 +1,6 @@
 """Draws the GUI sprites of the book's own buttons (pixel art, same frame style as vanilla's recipe book filter).
 
-Usage: python tools/sprites.py         (needs Pillow)
+Usage: python -I tools/sprites.py         (needs Pillow)
 Writes common/src/main/resources/assets/fastcraftbook/textures/gui/sprites/:
 - switch_{enabled,disabled}[_highlighted].png: 26x16 frame of an on/off switch, stretched by GUI scaling
   (nine-slice, see the .png.mcmeta files) so the same sprite serves the compact 16 px button;

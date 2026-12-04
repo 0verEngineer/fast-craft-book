@@ -15,7 +15,9 @@ import sys
 
 copy = pathlib.Path(sys.argv[1])
 loader = sys.argv[2]
-assert 'packtest' in str(copy.resolve()), 'only for copies in packtest/'
+_packtest = pathlib.Path(__file__).resolve().parents[2] / 'packtest'
+if not copy.resolve().is_relative_to(_packtest.resolve()):
+    raise SystemExit(f'{copy.resolve()} is not under {_packtest.resolve()}: only for copies in packtest/')
 here = pathlib.Path(__file__).resolve().parent
 dt = copy / 'common/src/devtest/java/org/overengineer/fastcraftbook/devtest'
 # the version's test harness decides which variant of the driver's few version-specific parts fits
