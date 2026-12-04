@@ -23,6 +23,8 @@ import java.util.Locale;
  */
 public final class RecipeInputs {
     private final RegistryAccess registryAccess;
+    /** Slow {@code Ingredient.getItems()} results, shared with the content hash of the same build. */
+    public final IngredientMemo memo = new IngredientMemo();
 
     public RecipeInputs(RegistryAccess registryAccess) {
         this.registryAccess = registryAccess;
@@ -36,14 +38,14 @@ public final class RecipeInputs {
     }
 
     public @Nullable RecipeInput fromVanilla(Recipe<?> recipe, int catId, String key, Object handle, boolean fits2, boolean fits3) {
-        List<Ingredient> ingredients = recipe.getIngredients();
+        List<Ingredient> ingredients = memo.ingredients(recipe);
         List<int[]> slots = new ArrayList<>(ingredients.size());
         List<Boolean> always = new ArrayList<>(ingredients.size());
         for (Ingredient ingredient : ingredients) {
             if (ingredient.isEmpty()) {
                 continue; // blank position in a shaped recipe
             }
-            ItemStack[] items = ingredient.getItems();
+            ItemStack[] items = memo.items(ingredient);
             int[] ids = new int[items.length];
             for (int i = 0; i < items.length; i++) {
                 ids[i] = itemId(items[i]);
