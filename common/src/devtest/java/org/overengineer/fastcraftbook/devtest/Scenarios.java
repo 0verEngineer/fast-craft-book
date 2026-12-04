@@ -29,7 +29,7 @@ final class Scenarios {
     }
 
     /** The values of -PdevtestScenario: anything else is a typo and fails instead of running the default. */
-    private static final java.util.List<String> NAMES = java.util.List.of("default", "fps", "robust", "language");
+    private static final java.util.List<String> NAMES = java.util.List.of("default", "fps", "robust", "language", "input");
 
     static Scenario create(String name) {
         if (!NAMES.contains(name)) {
@@ -62,6 +62,11 @@ final class Scenarios {
         }
         if (name.equals("language")) { // -PdevtestScenario=language: only the language switch checks
             LanguageTests.add(s);
+            return s;
+        }
+        if (name.equals("input")) { // -PdevtestScenario=input: only the M28 input checks at the crafting table
+            phase0(s);
+            InputTests.scenario(s);
             return s;
         }
         if (name.equals("robust")) { // -PdevtestScenario=robust: only the M25 checks at the crafting table
@@ -301,6 +306,7 @@ final class Scenarios {
         FavoriteTests.add(s);
         SwitchTests.add(s);
         RobustnessTests.add(s);
+        InputTests.add(s);
         s.run("fullscreen", mc -> panel().debugSetFullscreen(true));
         s.sleep(5);
         s.run("fullscreen shot", mc -> s.screenshot(mc, "crafting-fullscreen"));

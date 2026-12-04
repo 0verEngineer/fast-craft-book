@@ -57,6 +57,24 @@ public final class ForgeDevTest implements DevHooks {
     }
 
     @Override
+    public boolean scroll(Screen screen, double x, double y, double deltaY) {
+        if (ForgeHooksClient.onScreenMouseScrollPre(net.minecraft.client.Minecraft.getInstance().mouseHandler, screen, deltaY)) {
+            return true;
+        }
+        screen.mouseScrolled(x, y, deltaY);
+        return false;
+    }
+
+    @Override
+    public boolean release(Screen screen, double x, double y, int button) {
+        if (ForgeHooksClient.onScreenMouseReleasedPre(screen, x, y, button)) {
+            return true;
+        }
+        screen.mouseReleased(x, y, button);
+        return false;
+    }
+
+    @Override
     public List<Supplier<TestNetwork>> storageNetworks() {
         List<Supplier<TestNetwork>> out = new ArrayList<>();
         Platform p = Platform.get();
