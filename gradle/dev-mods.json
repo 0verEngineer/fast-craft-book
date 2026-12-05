@@ -202,9 +202,9 @@
     },
     "modGaps": {
       "travelersbackpack": "Traveler's Backpack 9.x (the only line for 1.20.1) has a fixed built-in crafting grid and a different menu, not the crafting upgrade of 10.x and newer that the adapter supports; not supported on 1.20.1 (decided 2026-11-30)",
-      "refinedstorage": "Refined Storage has no Fabric build for Minecraft 1.20.1 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)",
-      "mekanism": "Mekanism has no Fabric build for Minecraft 1.20.1 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)",
-      "sophisticated": "Sophisticated Storage and Backpacks has no Fabric build for Minecraft 1.20.1 (checked on Modrinth, the source of this set, 2026-12-04; look again with every milestone)"
+      "refinedstorage": "Refined Storage has no Fabric build for Minecraft 1.20.1 (checked on Modrinth, the source of this set, 2026-12-05; look again with every milestone)",
+      "mekanism": "Mekanism has no Fabric build for Minecraft 1.20.1 (checked on Modrinth, the source of this set, 2026-12-05; look again with every milestone)",
+      "sophisticated": "Sophisticated Storage and Backpacks has no Fabric build for Minecraft 1.20.1 (checked on Modrinth, the source of this set, 2026-12-05; look again with every milestone)"
     }
   }
 }
