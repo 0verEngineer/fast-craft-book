@@ -5,7 +5,8 @@ Writes common/src/main/resources/assets/fastcraftbook/textures/gui/sprites/:
 - switch_{enabled,disabled}[_highlighted].png: 26x16 frame of an on/off switch, stretched by GUI scaling
   (nine-slice, see the .png.mcmeta files) so the same sprite serves the compact 16 px button;
 - switch_check.png / switch_cross.png: the on/off mark, drawn on top of the frame (the cross also marks
-  recipes that do not fit the 2x2 grid);
+  recipes that do not fit the 2x2 grid); switch_chain.png: the middle state of the instant craft switch
+  ("intermediates only"), two chevrons in the color of the intermediates border;
 - icon_close.png, icon_fullscreen.png, icon_settings.png: header buttons and the search field's clear button;
 - star.png: the favorites tab; star_small.png: the favorite mark in a cell, star_small_off.png: the clickable
   star of a cell that is not a favorite (option favoriteStar).
@@ -45,6 +46,14 @@ CROSS = [
     '..###..',
     '.##.##.',
     '##...##',
+]
+# instant craft, "intermediates only": craft on, but the last step is left to the player
+CHAIN = [
+    '#...#..',
+    '.#...#.',
+    '..#...#',
+    '.#...#.',
+    '#...#..',
 ]
 # small white icons for the header buttons and the search field, shadowed like font text
 CLOSE = [
@@ -98,6 +107,8 @@ GREY = (190, 190, 190, 255)
 GREY_D = (60, 60, 60, 255)
 WHITE = (255, 255, 255, 255)
 WHITE_SHADOW = (63, 63, 63, 255)
+PURPLE = (208, 168, 255, 255)
+PURPLE_D = (40, 16, 80, 255)
 GREEN = (128, 184, 71, 255)
 GREEN_D = (40, 80, 30, 255)
 RED = (180, 61, 44, 255)
@@ -150,6 +161,7 @@ def main():
         save(frame(*colors), name, nine_slice)
     save(mark(CHECK, GREEN, GREEN_D), 'switch_check')
     save(mark(CROSS, RED, RED_D), 'switch_cross')
+    save(mark(CHAIN, PURPLE, PURPLE_D), 'switch_chain')
     save(mark(CLOSE, WHITE, WHITE_SHADOW), 'icon_close')
     save(mark(FULLSCREEN, WHITE, WHITE_SHADOW), 'icon_fullscreen')
     save(mark(SETTINGS, WHITE, WHITE_SHADOW), 'icon_settings')

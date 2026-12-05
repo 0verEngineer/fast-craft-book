@@ -383,6 +383,12 @@ version, only for what is shown. `BookList` order: favorites (per result item, o
 queue" (front entries that failed + middle) split into via-intermediates and failed, then back.
 `ChainCrafter` runs a plan step by step (transfer one set, wait for the result, take it, check
 the count went up) and stops on anything unexpected.
+What a click starts depends on `instantCraft.mode` (M32): OFF only transfers the clicked recipe, for a
+via-intermediates recipe a one-step chain with the first missing intermediate (`BookPanel.startChain`);
+INTERMEDIATES crafts the intermediates and only transfers the last recipe (`takeLast` false); INSTANT also takes the
+result. `ConfigMigration` (no Minecraft classes) turns the old boolean `instantCraft.enabled` into `mode` in the file
+before the spec reads it. "Craftable only" with `craftableOnly.keepPlace`: `BookList.pinShown` moves the verified
+entries into the sticky lists on a counts-only change, so entries that stop being craftable stay in place (O(shown)).
 
 ## Update check (`update/`, `feature/UpdateNotifier`)
 
