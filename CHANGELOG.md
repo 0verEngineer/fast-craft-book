@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.18-beta.1] - 2026-12-05
+
+### Entries stay in place after crafting
+
+- With the stable order on (the default) and "craftable only" off, an entry that stopped being craftable by a
+  count change alone (an ingredient went from 2 to 1 while you crafted; no item type appeared or vanished) slid
+  behind the craftable entries, so the list reordered under the mouse after crafting. The entries shown as
+  craftable now stay where they are, drawn as not craftable, new craftable entries are appended behind them, and
+  reopening the screen or Sort orders the list again, like the "craftable only" option already did. Cost is
+  proportional to the entries shown, not to the recipes.
+
 ## [0.2.17-beta.1] - 2026-12-05
 
 ### Instant craft
