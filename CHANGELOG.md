@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.2.15-beta.1] - 2026-12-05
+
+### Instant craft
+
+- Instant craft in a storage terminal or backpack could leave a stack on the cursor. It chooses the slots for the
+  result from the client's copy of the menu; when the server's packets of the transfer were only partly applied
+  (a loaded machine), a slot that looked empty already held an item on the server, the click swapped, and the
+  server's correction left that item on the cursor (glass in Traveler's Backpack's beacon craft, once in a
+  while, found in the test client). A few ticks after the clicks the stray stack is now put down like a result
+  would be (storage first or inventory first, as the storage's switch says), and nothing is lost.
+
+### Test client (development only, not in the release jar)
+
+- Checks for fixes that had none: a recipe that throws while it is read is skipped, counted and named in exactly one
+  warning line with REI as well, not only with JEI (the REI test plugin registers one; new
+  `-PdevtestScenario=index` runs only the index checks); Sophisticated's "shift click into storage" switched off
+  sends an instant craft's result to the inventory first; Traveler's Backpack set down as a block and opened by a
+  right click (`-PstorageOnly=travelers-placed`); and an instant craft while Traveler's result slot refuses pickups
+  (crafting tab closed) moves nothing and leaves nothing on the cursor. There is no EMI build for this version.
+- The stray stack on the cursor (above) has a check that makes the stale slot on purpose.
+
+### Development runtime
+
+- The build uses Parchment mappings (2025.12.20), which now exist for 1.21.11.
+- Checked again on 2026-12-05: AE2, Refined Storage and Mekanism have no build for 1.21.11, EMI none after 1.21.1.
+  The reasons in `gradle/dev-mods.json` carry the new date.
+
 ## [0.2.14-beta.1] - 2026-12-05
 
 ### Loading times of the recipe index
