@@ -8,6 +8,10 @@ import net.minecraft.world.item.ItemStack;
 
 /** Traveler's Backpack on NeoForge: worn through its player attachment, opened like its open key does. */
 final class NeoForgeTravelersBackpackTest extends TravelersBackpackTest {
+    NeoForgeTravelersBackpackTest(boolean placed) {
+        super(placed);
+    }
+
     @Override
     void wear(ServerPlayer player, ItemStack backpack) {
         AttachmentUtils.equipBackpack(player, backpack);

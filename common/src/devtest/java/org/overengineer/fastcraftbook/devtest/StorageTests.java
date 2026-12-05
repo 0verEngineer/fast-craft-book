@@ -243,6 +243,7 @@ final class StorageTests {
                     + taken.get() + " taken out)");
             Scenarios.panel().debugSearch("");
         });
+        closedResultSlot(s, n, net);
         // the test inventory has few free slots: the next network's instant craft needs one
         s.run(n + ": clear beacons", mc -> {
             mc.player.closeContainer();
@@ -250,6 +251,116 @@ final class StorageTests {
             net.finish(mc);
         });
         s.sleep(3);
+    }
+
+    /**
+     * A result slot that does not give its result out (Traveler's Backpack with its crafting tab closed): instant craft
+     * must stop there. Its clicks would otherwise pick up the stacks of the slots the result was meant for. The recipe is
+     * transferred (tab open, result shown), the tab is closed, one craft is asked for through the same call instant
+     * craft uses: nothing may move and nothing may stay on the cursor.
+     */
+    private static void closedResultSlot(Scenario s, String n, TestNetwork net) {
+        if (!net.hasResultTab()) {
+            return;
+        }
+        String label = n + ": closed result slot: ";
+        int[] pos = {-1};
+        java.util.List<ItemStack> before = new java.util.ArrayList<>();
+        boolean[] ready = {false};
+        s.run(label + "search", mc -> {
+            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            // a stack of the result item in the storage and one in the inventory: the stacks instant craft would put the result
+            // onto, which its clicks would pick up if the result slot did not stop them (an empty slot as the target would not show it)
+            DevTest.cmd(mc, "clear @p minecraft:blaze_powder");
+            DevTest.cmd(mc, "give @p minecraft:blaze_powder 10");
+            if (net.resultsIntoStorage()) { // the storage comes first for results: its stack is the target
+                server(mc, (p, level) -> net.insert(p, new ItemStack(Items.BLAZE_POWDER, 10)));
+            }
+            Scenarios.panel().debugSearch("blaze powder");
+        });
+        s.waitUpTo(label + "blaze powder listed", 40, mc -> craftable(Scenarios.panel(), Items.BLAZE_POWDER));
+        s.run(label + "click", mc -> {
+            BookPanel p = Scenarios.panel();
+            RecipeIndex idx = BookRuntime.index();
+            for (int i = 0; i < Math.min(p.debugListSize(), 10); i++) {
+                int r = p.debugDisplayedRecipe(i);
+                if (idx.recipeResultItem[r] == BuiltInRegistries.ITEM.getId(Items.BLAZE_POWDER)
+                        && idx.categoryUid[idx.recipeCategoryId[r]].equals("minecraft:crafting") && p.debugEntryCraftable(i)) {
+                    pos[0] = i;
+                    break;
+                }
+            }
+            s.check(pos[0] >= 0, label + "blaze powder craftable");
+            if (pos[0] >= 0) {
+                int[] c = p.debugCellCenter(pos[0]);
+                DevTest.click(mc, c[0], c[1], DevTest.LEFT);
+            }
+        });
+        s.waitUpTo(label + "the result is shown", 60, mc -> resultIs(mc, Items.BLAZE_POWDER));
+        s.run(label + "close the tab", mc -> {
+            ready[0] = resultIs(mc, Items.BLAZE_POWDER);
+            s.check(ready[0], label + "the transfer put the blaze rod recipe's result into the result slot");
+            if (ready[0]) {
+                net.setResultTab(mc, false);
+            }
+        });
+        // the slot must really refuse now, or the check below would say nothing
+        s.waitUpTo(label + "the slot refuses", 60, mc -> !ready[0] || !resultMayBePicked(mc));
+        s.run(label + "ask for one craft", mc -> {
+            if (!ready[0]) {
+                return;
+            }
+            s.check(!resultMayBePicked(mc), label + "with the tab closed the result slot does not give its result out");
+            AbstractContainerMenu menu = mc.player.containerMenu;
+            before.clear();
+            for (net.minecraft.world.inventory.Slot slot : menu.slots) {
+                before.add(slot.getItem().copy());
+            }
+            s.log(label + "terminal=" + StorageNetworks.isTerminal(menu) + " inventory blaze powder " + inventoryStacks(mc, Items.BLAZE_POWDER)
+                    + " storage " + storageStacks(menu, Items.BLAZE_POWDER) + " carried " + menu.getCarried());
+            InstantCraftManager.takeResult(mc, menu, InstantCraftManager.findResultSlot(menu), false);
+        });
+        s.sleep(8); // the server's answers to whatever the clicks did
+        s.run(label + "nothing moved", mc -> {
+            if (!ready[0]) {
+                return;
+            }
+            AbstractContainerMenu menu = mc.player.containerMenu;
+            int result = InstantCraftManager.findResultSlot(menu);
+            java.util.List<String> changed = new java.util.ArrayList<>();
+            for (int i = 0; i < menu.slots.size() && i < before.size(); i++) {
+                ItemStack now = menu.slots.get(i).getItem();
+                if (i != result && !ItemStack.matches(now, before.get(i))) {
+                    changed.add("slot " + i + ": " + before.get(i) + " -> " + now);
+                }
+            }
+            s.check(menu.getCarried().isEmpty(), label + "nothing is left on the cursor (" + menu.getCarried() + ")");
+            s.check(changed.isEmpty(), label + "no stack moved (" + changed + ")");
+            // leave the screen as the next steps expect it: cursor empty, tab open again
+            if (!menu.getCarried().isEmpty()) {
+                mc.player.closeContainer();
+            } else {
+                net.setResultTab(mc, true);
+            }
+            DevTest.cmd(mc, "clear @p minecraft:blaze_powder");
+            if (net.resultsIntoStorage()) {
+                server(mc, (p, level) -> net.extractAll(level, net.base(p), Items.BLAZE_POWDER));
+            }
+            Scenarios.panel().debugSearch("");
+        });
+        s.sleep(5);
+    }
+
+    private static boolean resultIs(Minecraft mc, net.minecraft.world.item.Item item) {
+        AbstractContainerMenu menu = mc.player.containerMenu;
+        int slot = InstantCraftManager.findResultSlot(menu);
+        return slot >= 0 && menu.getSlot(slot).getItem().is(item);
+    }
+
+    private static boolean resultMayBePicked(Minecraft mc) {
+        AbstractContainerMenu menu = mc.player.containerMenu;
+        int slot = InstantCraftManager.findResultSlot(menu);
+        return slot >= 0 && menu.getSlot(slot).mayPickup(mc.player);
     }
 
     /**

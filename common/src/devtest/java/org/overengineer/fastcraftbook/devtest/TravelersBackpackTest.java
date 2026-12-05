@@ -1,6 +1,9 @@
 package org.overengineer.fastcraftbook.devtest;
 
 import com.tiviacz.travelersbackpack.inventory.menu.BackpackBaseMenu;
+import com.tiviacz.travelersbackpack.inventory.upgrades.crafting.CraftingUpgrade;
+import com.tiviacz.travelersbackpack.network.ServerboundActionTagPacket;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentType;
@@ -8,10 +11,14 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -22,6 +29,9 @@ import java.util.List;
  * Backpack; only wearing and opening differ between the loaders (the subclasses), the rest goes
  * through the backpack's menu on the server: its storage, upgrade slots and the upgrade's
  * "shift click into backpack" switch (off by default, switched on here, and off for one check).
+ *
+ * <p>Also placed: the same backpack set down as a block in front of the player and opened by a right click (its menu is
+ * the block entity's, the same class family), and with its crafting tab closed, where the result slot gives nothing out.
  */
 abstract class TravelersBackpackTest extends TestNetwork {
     private static final Item[] NEEDED = {Items.GLASS, Items.OBSIDIAN, Items.NETHER_STAR, Items.GHAST_TEAR, Items.ENDER_EYE,
@@ -29,8 +39,12 @@ abstract class TravelersBackpackTest extends TestNetwork {
     /** Other item types put in; the backpack keeps the rest of its slots empty. */
     private static final int OTHER_TYPES = 8;
 
-    TravelersBackpackTest() {
+    /** The backpack stands in the world as a block (opened by a right click) instead of being worn. */
+    private final boolean placed;
+
+    TravelersBackpackTest(boolean placed) {
         super(-4);
+        this.placed = placed;
     }
 
     /** Server thread: puts the backpack on the player's back. */
@@ -44,7 +58,7 @@ abstract class TravelersBackpackTest extends TestNetwork {
 
     @Override
     String name() {
-        return "travelers";
+        return placed ? "travelers-placed" : "travelers";
     }
 
     @Override
@@ -67,6 +81,20 @@ abstract class TravelersBackpackTest extends TestNetwork {
         return true;
     }
 
+    @Override
+    boolean hasResultTab() {
+        return !placed; // the worn backpack is enough for the tab: it is the same slot and the same menu class
+    }
+
+    /** The crafting upgrade's tab, opened and closed like its own button does (and like the book's transfer does). */
+    @Override
+    void setResultTab(Minecraft mc, boolean open) {
+        if (mc.player.containerMenu instanceof BackpackBaseMenu m) {
+            m.getWrapper().getUpgrade(CraftingUpgrade.class).ifPresent(c ->
+                    ServerboundActionTagPacket.create(ServerboundActionTagPacket.UPGRADE_TAB, c.getDataHolderSlot(), open, 0));
+        }
+    }
+
     private static Item item(String path) {
         return BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("travelersbackpack", path));
     }
@@ -74,7 +102,7 @@ abstract class TravelersBackpackTest extends TestNetwork {
     /** The backpack's menu on the server, opened if it is not. */
     private @Nullable BackpackBaseMenu menu(ServerPlayer player) {
         if (!(player.containerMenu instanceof BackpackBaseMenu)) {
-            openWorn(player);
+            open(player, player.serverLevel(), base(player));
         }
         return player.containerMenu instanceof BackpackBaseMenu m ? m : null;
     }
@@ -85,7 +113,33 @@ abstract class TravelersBackpackTest extends TestNetwork {
 
     @Override
     void build(ServerPlayer player, ServerLevel level, BlockPos base) {
-        wear(player, new ItemStack(item("standard")));
+        ItemStack backpack = new ItemStack(item("standard"));
+        if (!placed) {
+            wear(player, backpack);
+            return;
+        }
+        clear(level, base);
+        BlockPos ground = base.below();
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(ground).add(0, 0.5, 0), Direction.UP, ground, false);
+        // like a player: the backpack in the hand, a sneaking right click on the ground (a plain one puts it on the back)
+        net.minecraft.world.level.block.Block block = ((BlockItem) backpack.getItem()).getBlock(); // the stack is used up
+        ItemStack held = player.getMainHandItem().copy();
+        player.setItemInHand(InteractionHand.MAIN_HAND, backpack);
+        player.setShiftKeyDown(true);
+        player.setPose(net.minecraft.world.entity.Pose.CROUCHING); // Fabric's Traveler's asks isCrouching, which is the pose
+        var result = player.gameMode.useItemOn(player, level, backpack, InteractionHand.MAIN_HAND, hit);
+        player.setShiftKeyDown(false);
+        player.setPose(net.minecraft.world.entity.Pose.STANDING);
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        if (!level.getBlockState(base).is(block)) {
+            StringBuilder near = new StringBuilder();
+            for (BlockPos q : BlockPos.betweenClosed(base.offset(-2, -2, -2), base.offset(2, 2, 2))) {
+                if (level.getBlockState(q).is(block)) {
+                    near.append(q.toShortString()).append(' ');
+                }
+            }
+            throw new IllegalStateException("the backpack was not placed at " + base + " (found at " + near + "; " + level.getBlockState(base) + ", " + result + ")");
+        }
     }
 
     @Override
@@ -206,12 +260,20 @@ abstract class TravelersBackpackTest extends TestNetwork {
 
     @Override
     void open(ServerPlayer player, ServerLevel level, BlockPos base) {
-        openWorn(player);
+        if (placed) {
+            super.open(player, level, base); // the right click of a player
+        } else {
+            openWorn(player);
+        }
     }
 
     @Override
     void finish(net.minecraft.client.Minecraft mc) {
-        DevTest.onServer(mc, this::takeOff);
+        if (placed) {
+            DevTest.onServer(mc, p -> clear(p.serverLevel(), base(p)));
+        } else {
+            DevTest.onServer(mc, this::takeOff);
+        }
     }
 
     @Override

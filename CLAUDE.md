@@ -240,7 +240,7 @@ Release jars: `build/libs/fast-craft-book-<loader>-<mc>-<mod_version>.jar` (e.g.
   switch off into the inventory first) and that
   the book follows a change in the network, and logs the performance with 1,800 to 2,800 network item
   types (`perf:` lines). `-PstorageOnly=<name>` runs one of them (`ae2`, `refinedstorage`, `qio`, `sophisticated`,
-  `backpack`, `travelers`; Fabric: `refinedstorage`, `travelers`). AE2's JEI transfer handlers come from AE2 JEI
+  `backpack`, `travelers`, `travelers-placed`; Fabric: `refinedstorage`, `travelers`, `travelers-placed`). AE2's JEI transfer handlers come from AE2 JEI
   Integration (CurseMaven, group `storage-jei` of `gradle/dev-mods.json`).
   Classes that import a storage mod must only be loaded when the mod is present.
 - Every run starts with a new test world and without the mod's own files: `runTestClient` deletes `saves/fcb-test`,

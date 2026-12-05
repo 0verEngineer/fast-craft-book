@@ -7,6 +7,10 @@ import net.minecraft.world.item.ItemStack;
 
 /** Traveler's Backpack on Fabric: worn through its player component, opened like its open key does. */
 final class FabricTravelersBackpackTest extends TravelersBackpackTest {
+    FabricTravelersBackpackTest(boolean placed) {
+        super(placed);
+    }
+
     @Override
     void wear(ServerPlayer player, ItemStack backpack) {
         ComponentUtils.equipBackpack(player, backpack);

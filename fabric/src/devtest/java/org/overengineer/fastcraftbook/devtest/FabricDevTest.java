@@ -99,7 +99,8 @@ public final class FabricDevTest implements ClientModInitializer, DevHooks {
             out.add(() -> new RefinedStorageTestNetwork());
         }
         if (Platform.get().isModLoaded("travelersbackpack")) {
-            out.add(() -> new FabricTravelersBackpackTest());
+            out.add(() -> new FabricTravelersBackpackTest(false));
+            out.add(() -> new FabricTravelersBackpackTest(true));
         }
         return out;
     }
