@@ -1,0 +1,74 @@
+package org.overengineer.fastcraftbook.devtest;
+
+import me.shedaniel.rei.api.client.plugins.REIClientPlugin;
+import me.shedaniel.rei.api.client.registry.category.CategoryRegistry;
+import me.shedaniel.rei.api.client.registry.display.DisplayCategory;
+import me.shedaniel.rei.api.client.registry.display.DisplayRegistry;
+import me.shedaniel.rei.api.common.category.CategoryIdentifier;
+import me.shedaniel.rei.api.common.display.Display;
+import me.shedaniel.rei.api.common.entry.EntryIngredient;
+import me.shedaniel.rei.api.common.util.EntryIngredients;
+import me.shedaniel.rei.api.common.util.EntryStacks;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Items;
+import me.shedaniel.rei.api.client.gui.Renderer;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Dev only (loaded by REI only): a display in its own category whose origin, a vanilla recipe, throws when read, once
+ * the test switches {@link IndexTests#brokenVanilla} on. The index must skip it, count it and write one warning line
+ * ({@link IndexTests}); the JEI counterpart is the plugin in {@link SyntheticRecipesPlugin}.
+ */
+public class ReiBrokenRecipePlugin implements REIClientPlugin {
+    static final CategoryIdentifier<BrokenDisplay> ID = CategoryIdentifier.of("fcbtest", "broken");
+
+    @Override
+    public void registerCategories(CategoryRegistry registry) {
+        registry.add(new DisplayCategory<BrokenDisplay>() {
+            @Override
+            public CategoryIdentifier<? extends BrokenDisplay> getCategoryIdentifier() {
+                return ID;
+            }
+
+            @Override
+            public Component getTitle() {
+                return Component.literal("Broken recipe (test)");
+            }
+
+            @Override
+            public Renderer getIcon() {
+                return EntryStacks.of(Items.BARRIER);
+            }
+        });
+    }
+
+    @Override
+    public void registerDisplays(DisplayRegistry registry) {
+        registry.add(new BrokenDisplay(), BrokenRecipe.holder(IndexTests.BROKEN_VIEWER_ID));
+    }
+
+    static final class BrokenDisplay implements Display {
+        @Override
+        public List<EntryIngredient> getInputEntries() {
+            return List.of(EntryIngredients.of(Items.STRUCTURE_VOID));
+        }
+
+        @Override
+        public List<EntryIngredient> getOutputEntries() {
+            return List.of(EntryIngredients.of(Items.BARRIER));
+        }
+
+        @Override
+        public CategoryIdentifier<?> getCategoryIdentifier() {
+            return ID;
+        }
+
+        @Override
+        public Optional<ResourceLocation> getDisplayLocation() {
+            return Optional.of(IndexTests.BROKEN_VIEWER_ID);
+        }
+    }
+}

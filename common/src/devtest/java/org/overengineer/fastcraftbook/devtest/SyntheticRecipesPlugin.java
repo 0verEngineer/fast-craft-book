@@ -167,16 +167,6 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
      * {@link IndexTests#brokenVanilla} on, so JEI itself registers it normally.
      */
     private static void addBrokenVanillaRecipe(IRecipeRegistration registration) {
-        NonNullList<Ingredient> ings = NonNullList.of(Ingredient.EMPTY, Ingredient.of(Items.STRUCTURE_VOID));
-        ShapelessRecipe recipe = new ShapelessRecipe("", CraftingBookCategory.MISC, new ItemStack(Items.BARRIER), ings) {
-            @Override
-            public NonNullList<Ingredient> getIngredients() {
-                if (IndexTests.brokenVanilla) {
-                    throw new UnsupportedOperationException("Tag TagKey[minecraft:item / c:tools/knife] can't be dereferenced (test)");
-                }
-                return super.getIngredients();
-            }
-        };
-        registration.addRecipes(RecipeTypes.CRAFTING, List.of(new RecipeHolder<CraftingRecipe>(IndexTests.BROKEN_ID, recipe)));
+        registration.addRecipes(RecipeTypes.CRAFTING, List.of(BrokenRecipe.holder(IndexTests.BROKEN_ID)));
     }
 }
