@@ -158,6 +158,97 @@ final class OrderTests {
             cmd(mc, "clear @p");
         });
         s.sleep(5);
+        craftableOnlyKeep(s, true);
+        craftableOnlyKeep(s, false);
+    }
+
+    /**
+     * M32: with "craftable only" on, entries that stop being craftable while the screen is open (a count change: 6
+     * of 8 gold ingots are gone, the type stays) stay in place, drawn as not craftable, with the option keepPlace;
+     * without it they drop out and the following ones move up. Reopening applies the filter fully either way.
+     */
+    private static void craftableOnlyKeep(Scenario s, boolean keep) {
+        String n = "craftable only, keepPlace " + (keep ? "on" : "off");
+        int[] before = new int[LOOK];
+        int[] sizeBefore = {0};
+        s.run(n + ": inventory", mc -> {
+            DevTest.closeContainer(mc);
+            FastCraftBookConfig.set(FastCraftBookConfig.CRAFTABLE_ONLY_ENABLED, true);
+            FastCraftBookConfig.set(FastCraftBookConfig.CRAFTABLE_ONLY_KEEP_PLACE, keep);
+            cmd(mc, "clear @p");
+            cmd(mc, "give @p minecraft:gold_ingot 8");
+            cmd(mc, "give @p minecraft:stick 4");
+        });
+        s.step(n + ": inventory arrived", 600, mc -> {
+            var inv = mc.player.getInventory();
+            return inv.countItem(net.minecraft.world.item.Items.GOLD_INGOT) == 8 && inv.countItem(net.minecraft.world.item.Items.STICK) == 4
+                    && inv.countItem(net.minecraft.world.item.Items.COBBLESTONE) == 0;
+        });
+        s.sleep(5);
+        open(s, n + ": open crafting table");
+        s.run(n + ": list", mc -> {
+            BookPanel p = Scenarios.panel();
+            sizeBefore[0] = p.debugListSize();
+            for (int i = 0; i < Math.min(LOOK, sizeBefore[0]); i++) {
+                before[i] = p.debugEntryRecipe(i);
+            }
+            s.check(sizeBefore[0] >= 4, n + ": gold tools and nuggets are craftable (" + sizeBefore[0] + " entries)");
+            if (keep) {
+                s.screenshot(mc, "craftable-only-keep-before");
+            }
+            s.log("  " + n + ": types version " + BookRuntime.state().typesVersion() + ", counts version " + BookRuntime.state().countsVersion()
+                    + ", keepPlace " + FastCraftBookConfig.bool(FastCraftBookConfig.CRAFTABLE_ONLY_KEEP_PLACE)
+                    + ", stableOrder " + FastCraftBookConfig.bool(FastCraftBookConfig.STABLE_ORDER));
+            cmd(mc, "clear @p minecraft:gold_ingot 6"); // 2 left: the pickaxe and axe (3 gold) are out, the type stays
+        });
+        s.waitUpTo(n + ": gold used", 100, mc -> mc.player.getInventory().countItem(net.minecraft.world.item.Items.GOLD_INGOT) == 2);
+        s.sleep(10);
+        s.run(n + ": after the count change", mc -> {
+            BookPanel p = Scenarios.panel();
+            RecipeIndex idx = BookRuntime.index();
+            s.log("  " + n + ": types version " + BookRuntime.state().typesVersion() + ", counts version " + BookRuntime.state().countsVersion());
+            int now = p.debugListSize();
+            int n2 = Math.min(LOOK, Math.min(sizeBefore[0], now));
+            int moved = 0;
+            int notCraftable = 0;
+            for (int i = 0; i < n2; i++) {
+                int r = p.debugEntryRecipe(i);
+                if (r < 0 || idx.recipeResultItem[r] != idx.recipeResultItem[before[i]]) {
+                    moved++;
+                }
+                if (!p.debugEntryCraftable(i) && !p.debugEntryViaIntermediates(i)) {
+                    notCraftable++;
+                }
+                s.log("  " + n + " entry " + i + ": " + name(idx, r) + " craftable=" + p.debugEntryCraftable(i)
+                        + " via=" + p.debugEntryViaIntermediates(i));
+            }
+            if (keep) {
+                s.check(now == sizeBefore[0] && moved == 0 && notCraftable > 0,
+                        n + ": nothing dropped out or moved, " + notCraftable + " of " + now + " entries are not craftable any more"
+                                + " (" + sizeBefore[0] + " before, " + now + " now, " + moved + " moved)");
+                s.screenshot(mc, "craftable-only-keep");
+            } else {
+                s.check(now < sizeBefore[0] && notCraftable == 0,
+                        n + ": the entries that are not craftable any more dropped out (" + sizeBefore[0] + " before, " + now + " now)");
+            }
+            mc.player.closeContainer();
+        });
+        s.sleep(5);
+        open(s, n + ": reopen crafting table");
+        s.run(n + ": reopened", mc -> {
+            BookPanel p = Scenarios.panel();
+            int notCraftable = 0;
+            for (int i = 0; i < p.debugListSize(); i++) {
+                notCraftable += p.debugEntryCraftable(i) || p.debugEntryViaIntermediates(i) ? 0 : 1;
+            }
+            s.check(p.debugListSize() < sizeBefore[0] && notCraftable == 0,
+                    n + ": reopened, the filter applies fully again (" + p.debugListSize() + " entries, " + notCraftable + " not craftable)");
+            mc.player.closeContainer();
+            cmd(mc, "clear @p");
+            FastCraftBookConfig.set(FastCraftBookConfig.CRAFTABLE_ONLY_ENABLED, false);
+            FastCraftBookConfig.set(FastCraftBookConfig.CRAFTABLE_ONLY_KEEP_PLACE, true);
+        });
+        s.sleep(5);
     }
 
     /**
