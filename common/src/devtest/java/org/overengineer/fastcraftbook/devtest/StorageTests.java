@@ -510,7 +510,7 @@ final class StorageTests {
                 return;
             }
             net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen =
-                    (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.screen;
+                    (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.gui.screen();
             net.minecraft.world.inventory.Slot sl = mc.player.containerMenu.getSlot(slot[0]);
             int x = org.overengineer.fastcraftbook.platform.Platform.get().guiLeft(screen) + sl.x + 8;
             int y = org.overengineer.fastcraftbook.platform.Platform.get().guiTop(screen) + sl.y + 8;
