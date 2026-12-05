@@ -515,7 +515,8 @@ final class StorageTests {
             int x = org.overengineer.fastcraftbook.platform.Platform.get().guiLeft(screen) + sl.x + 8;
             int y = org.overengineer.fastcraftbook.platform.Platform.get().guiTop(screen) + sl.y + 8;
             DevTest.click(mc, x, y, DevTest.LEFT); // the loader's event (the book's hook), which only the loader's glue fires
-            screen.mouseClicked(x, y, DevTest.LEFT); // then the host screen picks the stack up
+            screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x, y,
+                    new net.minecraft.client.input.MouseButtonInfo(DevTest.LEFT, 0)), false); // then the host screen picks the stack up
         });
         // longer than the book's window (40 ticks after the clicks)
         int[] waited = {0};
