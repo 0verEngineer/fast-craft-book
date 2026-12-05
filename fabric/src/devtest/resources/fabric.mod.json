@@ -11,6 +11,9 @@
     ],
     "jei_mod_plugin": [
       "org.overengineer.fastcraftbook.devtest.SyntheticRecipesPlugin"
+    ],
+    "rei_client": [
+      "org.overengineer.fastcraftbook.devtest.ReiBrokenRecipePlugin"
     ]
   },
   "depends": {

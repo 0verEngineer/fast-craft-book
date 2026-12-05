@@ -249,7 +249,7 @@ Release jars: `build/libs/fast-craft-book-<loader>-26.1.2-<mod_version>.jar`.
   switch off into the inventory first) and that
   the book follows a change in the network, and logs the performance with 2,500 to 2,600 network item
   types. `-PstorageOnly=<name>` runs one of them (`ae2`, `refinedstorage`, `sophisticated`, `backpack`,
-  `travelers`; Fabric: `refinedstorage`, `travelers`). On 26.1.2 Mekanism has no build; AE2 brings
+  `travelers`, `travelers-placed`; Fabric: `refinedstorage`, `travelers`, `travelers-placed`). On 26.1.2 Mekanism has no build; AE2 brings
   its JEI transfer itself, Refined Storage gets its JEI integration (group `storage-jei`).
   Classes that import a storage mod must only be loaded when the mod is present.
 - Every run starts with a new test world and without the mod's own files: `runTestClient` deletes `saves/fcb-test`,

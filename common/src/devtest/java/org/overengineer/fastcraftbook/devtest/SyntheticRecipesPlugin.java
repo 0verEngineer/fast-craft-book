@@ -170,42 +170,6 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
      * {@link IndexTests#brokenVanilla} on, so JEI itself registers it normally.
      */
     private static void addBrokenVanillaRecipe(IRecipeRegistration registration) {
-        // placementInfo() is final and cached since 26.1: the ingredient itself throws, like the
-        // placeholder tag in Aquaculture's recipes
-        TagKey<Item> knife = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "tools/knife"));
-        net.minecraft.core.HolderSet<Item> fragile = new net.minecraft.core.HolderSet.ListBacked<Item>() {
-            @Override
-            protected List<Holder<Item>> contents() {
-                if (IndexTests.brokenVanilla) {
-                    throw new UnsupportedOperationException("Tag TagKey[minecraft:item / c:tools/knife] can't be dereferenced (test)");
-                }
-                return List.of(Items.STRUCTURE_VOID.builtInRegistryHolder());
-            }
-
-            @Override
-            public boolean isBound() {
-                return true;
-            }
-
-            @Override
-            public com.mojang.datafixers.util.Either<TagKey<Item>, List<Holder<Item>>> unwrap() {
-                return com.mojang.datafixers.util.Either.left(knife);
-            }
-
-            @Override
-            public java.util.Optional<TagKey<Item>> unwrapKey() {
-                return java.util.Optional.of(knife);
-            }
-
-            @Override
-            public boolean contains(Holder<Item> value) {
-                return contents().contains(value);
-            }
-        };
-        ShapelessRecipe recipe = new ShapelessRecipe(new net.minecraft.world.item.crafting.Recipe.CommonInfo(true),
-                new net.minecraft.world.item.crafting.CraftingRecipe.CraftingBookInfo(CraftingBookCategory.MISC, ""),
-                new net.minecraft.world.item.ItemStackTemplate(Items.BARRIER, 1), List.of(Ingredient.of(fragile)));
-        registration.addRecipes(RecipeTypes.CRAFTING, List.of(new RecipeHolder<CraftingRecipe>(
-                net.minecraft.resources.ResourceKey.create(Registries.RECIPE, IndexTests.BROKEN_ID), recipe)));
+        registration.addRecipes(RecipeTypes.CRAFTING, List.of(BrokenRecipe.holder(IndexTests.BROKEN_ID)));
     }
 }

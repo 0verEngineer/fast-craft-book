@@ -276,7 +276,7 @@ This is the `26.1.2` branch: Minecraft 26.1.2, NeoForge and Fabric (Java 25). Th
 ./gradlew :fabric:runTestClient     # the same on Fabric, writes run-test-fabric/fcb-devtest.log
 ./gradlew :neoforge:runTestClient -Psynthetic=280000   # same with 280k extra JEI recipes (pack-sized load)
 ./gradlew :neoforge:runTestClient -Pstorage            # adds AE2, Refined Storage, Sophisticated Storage, Sophisticated Backpacks and Traveler's Backpack
-./gradlew :neoforge:runTestClient -Pstorage -PstorageOnly=ae2   # only one of them (ae2, refinedstorage, sophisticated, backpack, travelers)
+./gradlew :neoforge:runTestClient -Pstorage -PstorageOnly=ae2   # only one of them (ae2, refinedstorage, sophisticated, backpack, travelers, travelers-placed)
 ./gradlew :fabric:runTestClient -Pstorage              # adds Refined Storage and Traveler's Backpack (the ones with a Fabric build)
 ./gradlew :neoforge:runTestClient -Pviewer=rei         # with REI instead of JEI (also jei+rei, none)
 ./gradlew curseforgeDescription  # build/curseforge/description.md + .html from docs/description.md, links pinned to

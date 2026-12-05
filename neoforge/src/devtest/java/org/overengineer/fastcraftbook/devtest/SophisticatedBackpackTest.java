@@ -13,13 +13,14 @@ import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.IBackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModItems;
 import net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler;
+import net.p3pp3rf1y.sophisticatedcore.upgrades.crafting.CraftingUpgradeWrapper;
 
 import java.util.List;
 
 /**
  * Sophisticated Backpacks: a netherite backpack with a crafting upgrade in the player's off hand,
  * opened from there. Unlike the barrel it keeps empty slots, so crafted results go into the
- * backpack (its crafting upgrade's "shift click into storage" is on by default).
+ * backpack (its crafting upgrade's "shift click into storage" is on by default, and switched off for one check).
  */
 final class SophisticatedBackpackTest extends TestNetwork {
     private static final Item[] NEEDED = {Items.GLASS, Items.OBSIDIAN, Items.NETHER_STAR, Items.GHAST_TEAR, Items.ENDER_EYE,
@@ -44,6 +45,19 @@ final class SophisticatedBackpackTest extends TestNetwork {
     @Override
     boolean resultsIntoStorage() {
         return true;
+    }
+
+    @Override
+    boolean hasResultToggle() {
+        return true;
+    }
+
+    /** The crafting upgrade's own "shift click into storage" setting, as its button sets it. */
+    @Override
+    void setResultsToStorage(ServerPlayer player, boolean on) {
+        for (CraftingUpgradeWrapper crafting : backpack(player).getUpgradeHandler().getWrappersThatImplement(CraftingUpgradeWrapper.class)) {
+            crafting.setShiftClickIntoStorage(on);
+        }
     }
 
     @Override
