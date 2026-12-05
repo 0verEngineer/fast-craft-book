@@ -29,7 +29,7 @@ final class Scenarios {
     }
 
     /** The values of -PdevtestScenario: anything else is a typo and fails instead of running the default. */
-    private static final java.util.List<String> NAMES = java.util.List.of("default", "fps", "robust", "language", "input", "index");
+    private static final java.util.List<String> NAMES = java.util.List.of("default", "fps", "robust", "language", "input", "index", "order");
 
     static Scenario create(String name) {
         if (!NAMES.contains(name)) {
@@ -66,6 +66,10 @@ final class Scenarios {
         }
         if (name.equals("index")) { // -PdevtestScenario=index: only the index build checks (broken recipes, disk cache)
             IndexTests.add(s);
+            return s;
+        }
+        if (name.equals("order")) { // -PdevtestScenario=order: only the order and craftable only checks (M20, M32)
+            OrderTests.add(s);
             return s;
         }
         if (name.equals("input")) { // -PdevtestScenario=input: only the M28 input checks at the crafting table

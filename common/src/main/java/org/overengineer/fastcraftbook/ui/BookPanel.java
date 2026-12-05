@@ -449,6 +449,7 @@ public final class BookPanel {
         };
         req.merge = bool(ALTERNATIVE_MERGE_SAME_RESULT) && req.split != BookList.Split.FULL;
         req.craftableOnly = bool(CRAFTABLE_ONLY_ENABLED);
+        req.keepNotCraftable = bool(CRAFTABLE_ONLY_KEEP_PLACE);
         req.partition = bool(PARTIAL_CRAFTING_ENABLED) || req.craftableOnly;
         req.favoriteItems = FavoriteManager.favoriteItems(idx);
         req.sticky = bool(STABLE_ORDER) ? sticky : null;
