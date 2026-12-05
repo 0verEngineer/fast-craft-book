@@ -356,7 +356,7 @@ final class StorageTests {
      * The client's copy of a target slot is out of date (the server's packets of a transfer only partly applied on a loaded
      * machine): the slot looks empty, holds glass on the server, and the instant craft's click swaps. The glass that
      * the server's correction puts on the cursor must be put down again, and nothing may be lost. Made by putting glass into
-     * the first empty storage slot on the server and emptying that slot on the client only.
+     * the first empty storage slot on the server (the menu slot itself) and emptying that slot on the client only.
      */
     private static void staleTargetSlot(Scenario s, String n, TestNetwork net) {
         if (!net.resultsIntoStorage()) {
@@ -405,7 +405,8 @@ final class StorageTests {
             ready[0] &= slot[0] >= 0;
             if (ready[0]) {
                 glass[0] = countGlass(menu);
-                server(mc, (p, level) -> net.insert(p, new ItemStack(Items.GLASS, 1)));
+                int target = slot[0]; // the storage's own insert may merge or sort elsewhere: set the menu slot itself
+                server(mc, (p, level) -> p.containerMenu.getSlot(target).set(new ItemStack(Items.GLASS, 1)));
             }
         });
         s.waitUpTo(label + "the glass reaches the client", 40, mc -> !ready[0]
