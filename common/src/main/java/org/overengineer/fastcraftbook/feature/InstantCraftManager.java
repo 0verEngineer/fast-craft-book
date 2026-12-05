@@ -203,7 +203,7 @@ public final class InstantCraftManager {
         }
         recoverContainerId = -1;
         for (int target : targets) {
-            click(mc, menu, target, ClickType.PICKUP);
+            click(mc, menu, target, ContainerInput.PICKUP);
         }
     }
 
