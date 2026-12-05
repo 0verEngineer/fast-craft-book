@@ -30,6 +30,7 @@ public final class FastCraftBookFabric implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Platform.set(new FabricPlatform());
+        org.overengineer.fastcraftbook.ConfigMigration.migrateFile(Platform.get().configDir()); // instantCraft.enabled -> mode (M32)
         NeoForgeConfigRegistry.INSTANCE.register(FastCraftBookClient.MOD_ID, ModConfig.Type.CLIENT, FastCraftBookConfig.SPEC);
         NeoForgeModConfigEvents.reloading(FastCraftBookClient.MOD_ID).register(config -> FastCraftBookClient.configFileReloaded());
         FabricPlatform.registerConfigScreen();

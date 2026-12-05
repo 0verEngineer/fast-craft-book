@@ -93,6 +93,7 @@ public final class BookPanel {
     private static final ResourceLocation OWN_SWITCH_OFF_HL = ownSprite("switch_disabled_highlighted");
     private static final ResourceLocation SWITCH_CHECK = ownSprite("switch_check");
     private static final ResourceLocation SWITCH_CROSS = ownSprite("switch_cross");
+    private static final ResourceLocation SWITCH_CHAIN = ownSprite("switch_chain"); // instant craft: intermediates only
     // icons as sprites, not font glyphs: font mods and resource packs often lack vanilla's unifont fallback
     private static final ResourceLocation ICON_CLOSE = ownSprite("icon_close");
     private static final ResourceLocation ICON_FULLSCREEN = ownSprite("icon_fullscreen");
@@ -1616,19 +1617,28 @@ public final class BookPanel {
         if (fb[CRAFTABLE_X] >= 0) {
             boolean on = bool(CRAFTABLE_ONLY_ENABLED);
             boolean hover = in(mx, my, fb[CRAFTABLE_X], fy, fb[CRAFTABLE_W], 16);
-            drawSwitch(g, fb[CRAFTABLE_X], fy, fb[CRAFTABLE_W], on, hover, CRAFTABLE_ONLY_ICON);
+            drawSwitch(g, fb[CRAFTABLE_X], fy, fb[CRAFTABLE_W], on, hover, CRAFTABLE_ONLY_ICON,
+                    on ? SWITCH_CHECK : SWITCH_CROSS, on ? 9 : 8);
             if (hover) {
                 tooltip.add(Component.translatable(on ? "fastcraftbook.craftableOnly.on" : "fastcraftbook.craftableOnly.off"));
                 tooltip.add(Component.translatable("fastcraftbook.craftableOnly.explain").withStyle(ChatFormatting.GRAY));
             }
         }
         if (fb[INSTANT_X] >= 0) {
-            boolean on = bool(INSTANT_CRAFT_ENABLED);
+            InstantCraftMode mode = instantMode();
             boolean hover = in(mx, my, fb[INSTANT_X], fy, fb[INSTANT_W], 16);
-            drawSwitch(g, fb[INSTANT_X], fy, fb[INSTANT_W], on, hover, INSTANT_CRAFT_ICON);
+            drawSwitch(g, fb[INSTANT_X], fy, fb[INSTANT_W], mode != InstantCraftMode.OFF, hover, INSTANT_CRAFT_ICON,
+                    switch (mode) {
+                        case OFF -> SWITCH_CROSS;
+                        case INTERMEDIATES -> SWITCH_CHAIN;
+                        case INSTANT -> SWITCH_CHECK;
+                    }, mode == InstantCraftMode.INSTANT ? 9 : 8);
             if (hover) {
-                tooltip.add(Component.translatable(on ? "fastcraftbook.instant.on" : "fastcraftbook.instant.off"));
-                tooltip.add(Component.translatable("fastcraftbook.instant.explain").withStyle(ChatFormatting.GRAY));
+                String key = "fastcraftbook.instant." + mode.name().toLowerCase(java.util.Locale.ROOT);
+                tooltip.add(Component.translatable(key));
+                tooltip.add(Component.translatable(key + ".explain").withStyle(ChatFormatting.GRAY));
+                tooltip.add(Component.translatable("fastcraftbook.instant.click." + mode.next().name().toLowerCase(java.util.Locale.ROOT))
+                        .withStyle(ChatFormatting.DARK_GRAY));
             }
         }
     }
@@ -1640,7 +1650,8 @@ public final class BookPanel {
      * shadow and which has no check at all). Mark and frame are sprites, font glyphs for them are missing with
      * some font mods.
      */
-    private void drawSwitch(GuiGraphics g, int sx, int sy, int sw, boolean on, boolean hover, ItemStack icon) {
+    private void drawSwitch(GuiGraphics g, int sx, int sy, int sw, boolean on, boolean hover, ItemStack icon,
+                            ResourceLocation markSprite, int markW) {
         g.blitSprite(on ? (hover ? OWN_SWITCH_ON_HL : OWN_SWITCH_ON) : (hover ? OWN_SWITCH_OFF_HL : OWN_SWITCH_OFF),
                 sx, sy, sw, 16);
         boolean compact = sw < SWITCH_W;
@@ -1651,8 +1662,7 @@ public final class BookPanel {
         g.pose().popPose();
         g.pose().pushPose();
         g.pose().translate(0, 0, 200); // above the item (compact: drawn over its corner)
-        int markW = on ? 9 : 8;
-        g.blitSprite(on ? SWITCH_CHECK : SWITCH_CROSS, compact ? sx + sw - markW - 1 : sx + 2,
+        g.blitSprite(markSprite, compact ? sx + sw - markW - 1 : sx + 2,
                 compact ? sy + 16 - 7 : sy + 5, markW, 6);
         g.pose().popPose();
     }
@@ -1867,7 +1877,7 @@ public final class BookPanel {
             return true;
         }
         if (fb[INSTANT_X] >= 0 && in(mx, my, fb[INSTANT_X], fy, fb[INSTANT_W], 16)) {
-            FastCraftBookConfig.set(INSTANT_CRAFT_ENABLED, !bool(INSTANT_CRAFT_ENABLED));
+            FastCraftBookConfig.setValue(INSTANT_CRAFT_MODE, instantMode().next());
             return true;
         }
         if (in(mx, my, x + PAD, fy, 12, 17)) {
@@ -1959,15 +1969,15 @@ public final class BookPanel {
         if (outputs.length > 0 && list != null && list.isRecipeCraftable(recipe)) {
             // the recipe needs items from the station's output slots: move them out first (M03)
             GhostRecipeFiller.clear();
-            ChainCrafter.start(screen, List.of(new IntermediatePlanner.Step(recipe, 1)), bool(INSTANT_CRAFT_ENABLED), max,
-                    outputs);
+            ChainCrafter.start(screen, List.of(new IntermediatePlanner.Step(recipe, 1)),
+                    instantMode() == InstantCraftMode.INSTANT, max, outputs);
             rememberPosition();
             return;
         }
         TransferService.Result result = TransferService.transfer(screen, recipe, max, true);
         if (result == TransferService.Result.TRANSFERRED) {
             GhostRecipeFiller.clear();
-            if (bool(INSTANT_CRAFT_ENABLED)) {
+            if (instantMode() == InstantCraftMode.INSTANT) {
                 InstantCraftManager.arm(screen.getMenu(), idx.recipeResultItem[recipe], max);
             }
             if (fullscreen) {
@@ -2003,7 +2013,15 @@ public final class BookPanel {
         return java.util.Arrays.copyOf(out, n);
     }
 
-    /** A recipe craftable only via intermediates: craft them, then the recipe (M02). */
+    private static InstantCraftMode instantMode() {
+        return enumValue(INSTANT_CRAFT_MODE);
+    }
+
+    /**
+     * A recipe craftable only via intermediates (M02). Instant craft OFF: only the first missing intermediate's
+     * recipe goes into the grid, the player crafts it and clicks again (M32); INTERMEDIATES: the chain crafts
+     * the intermediates and puts the recipe into the grid; INSTANT: the recipe is crafted and taken too.
+     */
     private boolean startChain(RecipeIndex idx, int recipe, boolean max) {
         BookList l = list;
         IntermediatePlanner pl = planner;
@@ -2011,13 +2029,18 @@ public final class BookPanel {
                 || InstantCraftManager.findResultSlot(screen.getMenu()) < 0) {
             return false;
         }
-        int sets = max ? Math.max(1, pl.maxSets(recipe, 64)) : 1;
+        InstantCraftMode mode = instantMode();
+        int sets = max && mode != InstantCraftMode.OFF ? Math.max(1, pl.maxSets(recipe, 64)) : 1;
         List<IntermediatePlanner.Step> plan = pl.plan(recipe, sets);
         if (plan == null) {
             return false;
         }
+        if (mode == InstantCraftMode.OFF) {
+            // nothing is crafted for the player: the first missing intermediate waits in the grid (one set)
+            plan = List.of(new IntermediatePlanner.Step(plan.get(0).recipe(), 1));
+        }
         GhostRecipeFiller.clear();
-        ChainCrafter.start(screen, plan, bool(INSTANT_CRAFT_ENABLED), max, outputsFor(idx, plan));
+        ChainCrafter.start(screen, plan, mode == InstantCraftMode.INSTANT, max, outputsFor(idx, plan));
         if (fullscreen) {
             setFullscreen(false);
         }
