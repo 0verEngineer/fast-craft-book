@@ -165,7 +165,7 @@ final class StorageTests {
         });
         int[] beacons = {0};
         boolean[] instant = {false};
-        s.run(n + ": instant craft on", mc -> FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, true));
+        s.run(n + ": instant craft on", mc -> FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.INSTANT));
         s.sleep(5);
         s.run(n + ": instant craft click", mc -> {
             beacons[0] = BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BEACON));
@@ -183,7 +183,7 @@ final class StorageTests {
             if (!transfer[0]) {
                 s.check(now == beacons[0], n + ": without a handler instant craft crafts nothing (beacons " + beacons[0] + " -> "
                         + now + ")");
-                FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+                FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
                 return;
             }
             instant[0] = true;
@@ -208,7 +208,7 @@ final class StorageTests {
                         + " inv beacons=" + mc.player.getInventory().countItem(Items.BEACON) + " free=" + mc.player.getInventory().getFreeSlot());
                 s.screenshot(mc, n + "-instant");
             }
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
         });
         s.sleep(3);
         partialStack(s, n, net, instant);
@@ -269,7 +269,7 @@ final class StorageTests {
         java.util.List<ItemStack> before = new java.util.ArrayList<>();
         boolean[] ready = {false};
         s.run(label + "search", mc -> {
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
             // a stack of the result item in the storage and one in the inventory: the stacks instant craft would put the result
             // onto, which its clicks would pick up if the result slot did not stop them (an empty slot as the target would not show it)
             DevTest.cmd(mc, "clear @p minecraft:blaze_powder");
@@ -369,7 +369,7 @@ final class StorageTests {
         boolean[] ready = {false};
         boolean[] saw = {false};
         s.run(label + "search", mc -> {
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
             DevTest.cmd(mc, "clear @p minecraft:blaze_powder");
             Scenarios.panel().debugSearch("blaze powder");
         });
@@ -418,7 +418,7 @@ final class StorageTests {
             AbstractContainerMenu menu = mc.player.containerMenu;
             s.check(menu.getSlot(slot[0]).getItem().is(Items.GLASS), label + "the server put the glass into the slot the craft would use first");
             menu.getSlot(slot[0]).set(ItemStack.EMPTY); // only the client's copy: the server still holds the glass there
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, true);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.INSTANT);
             InstantCraftManager.takeResult(mc, menu, InstantCraftManager.findResultSlot(menu), false);
         });
         s.step(label + "the stray stack is put down", 80, mc -> {
@@ -438,7 +438,7 @@ final class StorageTests {
             s.check(menu.getCarried().isEmpty(), label + "the cursor is empty again (" + menu.getCarried() + ")");
             s.check(countGlass(menu) == glass[0] + 1, label + "the glass is in a slot again, none lost (" + countGlass(menu) + ", expected "
                     + (glass[0] + 1) + ")");
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
             DevTest.cmd(mc, "clear @p minecraft:blaze_powder");
             server(mc, (p, level) -> {
                 net.extractAll(level, net.base(p), Items.BLAZE_POWDER);
@@ -545,7 +545,7 @@ final class StorageTests {
             }
             DevTest.cmd(mc, "clear @p minecraft:beacon"); // free the slots the beacons took
             prepare.accept(mc);
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, true);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.INSTANT);
         });
         s.sleep(5);
         s.run(n + ": " + label + ": search", mc -> {
@@ -582,7 +582,7 @@ final class StorageTests {
                 return;
             }
             expect.accept(mc);
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
             DevTest.cmd(mc, "clear @p minecraft:blaze_powder");
             Scenarios.panel().debugSearch("");
         });

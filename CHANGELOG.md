@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.2.16-beta.1] - 2026-12-05
+
+### Instant craft switch with three states
+
+- With instant craft off, a click on a recipe that is only craftable via intermediates (violet frame) still crafted
+  the whole chain for you: planks, sticks, and so on, up to the recipe. Off was meant to craft nothing. The switch
+  at the bottom right now has three states, a click cycles through them, each with its own mark and tooltip:
+  **off** (red cross) puts only the clicked recipe into the crafting grid, and for a recipe that needs intermediates
+  the recipe of the *first missing intermediate* (you craft it yourself and click again; nothing is crafted for
+  you); **intermediates** (violet double chevron) crafts the intermediates and puts the recipe itself into the grid,
+  which is what "off" used to do; **instant** (green check) is the old "on": everything is crafted and the result
+  taken. Shift in terminals and storages works as before. The config key `instantCraft.enabled` became
+  `instantCraft.mode` (OFF, INTERMEDIATES, INSTANT); an old `enabled = true` is read as INSTANT, `false` as OFF
+  (the file is migrated before the config loads). New sprite `switch_chain` (`tools/sprites.py`).
+
+### Craftable only keeps used up entries in place
+
+- With "craftable only" on, an entry that was craftable and no longer is (the last ingredient used up while the
+  screen is open) dropped out of the list and the entries behind it moved up, so the page changed under the mouse
+  while you crafted; whether it did depended on whether the list had been rebuilt in between. New option
+  `craftableOnly.keepPlace` (default on, like `stableOrder`, which it needs): such entries, and favorites, stay where
+  they are, shown as not craftable, until the screen is reopened or the Sort button is pressed, which applies the
+  filter fully again; new craftable entries are appended. The entries are moved into the kept part when the counts
+  change, no rebuild of the list is needed (nothing O(recipes)). Off: the filter follows the inventory on every
+  change (entries that stop being craftable drop out, the order of the others stays).
+
+### Test client (development only, not in the release jar)
+
+- Scenario checks for all three instant craft states with a recipe via intermediates (what was crafted, what lies in
+  the grid, the second click), the click cycle and the marks of the switch, the migration of the old boolean (also
+  through the real config spec), and craftable only with and without `keepPlace` (position, not craftable marking,
+  reopening). New `-PdevtestScenario=order` runs only the order checks.
+
 ## [0.2.15-beta.1] - 2026-12-05
 
 ### Instant craft

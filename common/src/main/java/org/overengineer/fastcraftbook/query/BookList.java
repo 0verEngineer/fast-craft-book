@@ -53,6 +53,12 @@ public final class BookList {
          */
         public boolean craftableOnly;
         /**
+         * With {@link #craftableOnly} and a {@link #sticky} order: entries shown as craftable (directly or via
+         * intermediates) while the screen is open stay in place when they stop being craftable, until the
+         * sticky order is new (screen reopened, Sort). Without it the filter is applied on every change.
+         */
+        public boolean keepNotCraftable;
+        /**
          * Favorite result items (item ids) in the order they were added. All recipes of such an item
          * that pass the filters form one entry at the top, and are not listed again further down.
          */
@@ -76,6 +82,7 @@ public final class BookList {
             r.merge = merge;
             r.partition = partition;
             r.craftableOnly = craftableOnly;
+            r.keepNotCraftable = keepNotCraftable;
             r.favoriteItems = favoriteItems;
             r.favoritesOnly = favoritesOnly;
             r.sticky = sticky;
@@ -107,6 +114,22 @@ public final class BookList {
         // favorite items in the order they were first shown
         private int[] favorites = new int[0];
         private boolean favoritesKnown;
+        // favorite items shown in craftable only mode so far (they stay while the screen is open)
+        private int[] favoritesShown = new int[0];
+
+        boolean favoriteShown(int item) {
+            for (int f : favoritesShown) {
+                if (f == item) return true;
+            }
+            return false;
+        }
+
+        void favoriteWasShown(int item) {
+            if (!favoriteShown(item)) {
+                favoritesShown = Arrays.copyOf(favoritesShown, favoritesShown.length + 1);
+                favoritesShown[favoritesShown.length - 1] = item;
+            }
+        }
 
         int of(int recipe) {
             return recipe < rank.length ? rank[recipe] : 0;
@@ -132,6 +155,8 @@ public final class BookList {
 
     public static final int FLAG_FAVORITE = 1;
     public static final int FLAG_FRONT = 2;
+    /** Internal: the entry moved into the sticky lists after it was shown as craftable (craftable only, keepNotCraftable). */
+    private static final int FLAG_PINNED = 4;
 
     private final RecipeIndex index;
     private final CraftabilityState state;
@@ -139,6 +164,8 @@ public final class BookList {
 
     private long[] craftableMask;
     private boolean craftableOnly;
+    /** craftableOnly with keepNotCraftable and a sticky order: what was shown as craftable stays. */
+    private boolean keepShown;
     private StickyOrder sticky;
     private IntermediatePlanner intermediates;
 
@@ -168,6 +195,9 @@ public final class BookList {
     private int[] stickyFront = new int[0];
     private int[] stickyVia = new int[0];
     private int[] stickyFailed = new int[0];
+    // craftable only without keepNotCraftable: stickyFront / stickyVia are these two, minus what is not craftable now
+    private int[] stickyFrontBuilt = new int[0];
+    private int[] stickyViaBuilt = new int[0];
 
     // lazy verification of the front half
     private int[] verified = new int[0];
@@ -217,6 +247,7 @@ public final class BookList {
         this.craftableMask = req.craftableMask;
         this.craftableOnly = req.craftableOnly && req.partition;
         this.sticky = req.sticky;
+        this.keepShown = craftableOnly && req.keepNotCraftable && req.sticky != null;
         this.intermediates = req.partition ? req.intermediates : null;
         this.favoritesOnly = req.favoritesOnly;
         builtAtTypes = state.typesVersion();
@@ -257,6 +288,10 @@ public final class BookList {
         if (sticky != null && !sticky.isEmpty()) {
             extractSticky();
         }
+        stickyFrontBuilt = stickyFront;
+        stickyViaBuilt = stickyVia;
+        verifiedSize = 0; // a new build starts from nothing shown (resetVerification would pin these otherwise)
+        viaVerifiedSize = 0;
         resetVerification();
     }
 
@@ -322,6 +357,16 @@ public final class BookList {
             ok[i] = isEntryCraftable(favoriteAll[i]) || isEntryViaIntermediates(favoriteAll[i]);
         }
         StickyOrder so = sticky;
+        if (keepShown) {
+            // a favorite that was shown as craftable stays listed (as not craftable) while the screen is open
+            for (int i = 0; i < n; i++) {
+                if (ok[i]) {
+                    so.favoriteWasShown(favoriteItemOf[i]);
+                } else if (so.favoriteShown(favoriteItemOf[i])) {
+                    ok[i] = true;
+                }
+            }
+        }
         if (so != null && so.favoritesKnown) {
             boolean[] placed = new boolean[n];
             for (int item : so.favorites) {
@@ -621,7 +666,67 @@ public final class BookList {
         }
     }
 
+    /** Lowest sticky rank of an entry's recipes (0 = none was shown yet). */
+    private int rankOf(int entry) {
+        int best = 0;
+        int s = entryStart[entry];
+        for (int k = 0; k < entryLen[entry]; k++) {
+            int r = sticky.of(members[s + k]);
+            if (r > 0 && (best == 0 || r < best)) {
+                best = r;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Craftable only with keepNotCraftable, the inventory counts changed: the entries verified so far (all of
+     * them shown) move into the sticky lists, merged with the ones already there by rank, so they stay where they
+     * are when they are not craftable any more and the verification starts over for the others (newly craftable
+     * entries are appended, like a rebuild does). O(shown entries), no rebuild.
+     */
+    private void pinShown() {
+        stickyFront = pinned(stickyFront, verified, verifiedSize);
+        stickyVia = pinned(stickyVia, viaVerified, viaVerifiedSize);
+    }
+
+    private int[] pinned(int[] sticky, int[] shown, int shownSize) {
+        if (shownSize == 0) {
+            return sticky;
+        }
+        long[] keyed = new long[sticky.length + shownSize];
+        int n = 0;
+        for (int e : sticky) {
+            keyed[n++] = ((long) rankOf(e) << 32) | e;
+        }
+        for (int i = 0; i < shownSize; i++) {
+            int e = shown[i];
+            entryFlags[e] |= FLAG_PINNED;
+            keyed[n++] = ((long) rankOf(e) << 32) | e;
+        }
+        return byRank(keyed, n);
+    }
+
+    private int[] craftableOrVia(int[] entries) {
+        int[] out = new int[entries.length];
+        int n = 0;
+        for (int e : entries) {
+            if (isEntryCraftable(e) || isEntryViaIntermediates(e)) {
+                out[n++] = e;
+            }
+        }
+        return n == out.length ? out : Arrays.copyOf(out, n);
+    }
+
     private void resetVerification() {
+        if (craftableOnly && !keepShown) {
+            // the entries kept in their order only stay while they are craftable
+            stickyFront = craftableOrVia(stickyFrontBuilt);
+            stickyVia = craftableOrVia(stickyViaBuilt);
+        }
+        if (keepShown && (verifiedSize > 0 || viaVerifiedSize > 0)) {
+            pinShown();
+        }
         verifiedAtCounts = state.countsVersion();
         if (verified.length < frontSize) {
             verified = new int[frontSize];
@@ -658,6 +763,9 @@ public final class BookList {
         int total = demotedSize + middleSize;
         while (viaVerifiedSize < count && secondPointer < total) {
             int e = secondEntry(secondPointer++);
+            if ((entryFlags[e] & FLAG_PINNED) != 0) {
+                continue; // already listed in the sticky part
+            }
             if (isEntryViaIntermediates(e)) {
                 viaVerified[viaVerifiedSize++] = e;
                 rank(e, StickyOrder.VIA);
@@ -673,6 +781,9 @@ public final class BookList {
     private void verifyUpTo(int count) {
         while (verifiedSize < count && frontPointer < frontSize) {
             int e = front[frontPointer++];
+            if ((entryFlags[e] & FLAG_PINNED) != 0) {
+                continue; // already listed in the sticky part
+            }
             if (isEntryCraftable(e)) {
                 verified[verifiedSize++] = e;
                 rank(e, StickyOrder.CRAFTABLE);
