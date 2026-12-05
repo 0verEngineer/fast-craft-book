@@ -239,7 +239,7 @@ final class IntermediatesTests {
                 FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
             } else {
                 // the player crafts the planks (shift click on the result), the torch is one step less away
-                mc.gameMode.handleInventoryMouseClick(menu.containerId, 0, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE,
+                mc.gameMode.handleContainerInput(menu.containerId, 0, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE,
                         mc.player);
             }
         });
