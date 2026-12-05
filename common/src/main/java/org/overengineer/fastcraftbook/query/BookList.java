@@ -164,7 +164,10 @@ public final class BookList {
 
     private long[] craftableMask;
     private boolean craftableOnly;
-    /** craftableOnly with keepNotCraftable and a sticky order: what was shown as craftable stays. */
+    /**
+     * A sticky order and, with craftable only, keepNotCraftable: what was shown as craftable stays where it is
+     * on a count change (M32.6: without craftable only too).
+     */
     private boolean keepShown;
     private StickyOrder sticky;
     private IntermediatePlanner intermediates;
@@ -247,7 +250,7 @@ public final class BookList {
         this.craftableMask = req.craftableMask;
         this.craftableOnly = req.craftableOnly && req.partition;
         this.sticky = req.sticky;
-        this.keepShown = craftableOnly && req.keepNotCraftable && req.sticky != null;
+        this.keepShown = req.sticky != null && (!craftableOnly || req.keepNotCraftable);
         this.intermediates = req.partition ? req.intermediates : null;
         this.favoritesOnly = req.favoritesOnly;
         builtAtTypes = state.typesVersion();
@@ -688,6 +691,14 @@ public final class BookList {
     private void pinShown() {
         stickyFront = pinned(stickyFront, verified, verifiedSize);
         stickyVia = pinned(stickyVia, viaVerified, viaVerifiedSize);
+        if (!craftableOnly) {
+            // the rest of the list is shown too: the pinned entries must not be listed a second time
+            boolean[] taken = new boolean[entryCount];
+            for (int i = 0; i < verifiedSize; i++) taken[verified[i]] = true;
+            for (int i = 0; i < viaVerifiedSize; i++) taken[viaVerified[i]] = true;
+            frontSize = without(front, frontSize, taken);
+            middleSize = without(middle, middleSize, taken);
+        }
     }
 
     private int[] pinned(int[] sticky, int[] shown, int shownSize) {

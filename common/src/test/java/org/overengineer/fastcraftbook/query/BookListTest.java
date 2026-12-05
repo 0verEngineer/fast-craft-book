@@ -307,6 +307,40 @@ class BookListTest {
     }
 
     /**
+     * M32.6: without craftable only, an entry that stops being craftable by a count change alone (the type stays)
+     * keeps its place; it used to slide behind the craftable entries.
+     */
+    @Test
+    void stickyOrderKeepsEntryInPlaceOnCountChangeOnly() {
+        BookList.Request req = new BookList.Request();
+        req.categories = new int[]{crafting};
+        req.split = BookList.Split.FULL;
+        req.sticky = new BookList.StickyOrder();
+        int[] universe = BookList.universe(idx, req.categories);
+        BookList list = new BookList(idx, st, m);
+
+        inv(IRON, 2, STICK, 1, GOLD, 2);
+        list.build(req, universe);
+        List<List<Integer>> before = entries(list);
+        assertEquals(List.of(List.of(0), List.of(1), List.of(4)), before.subList(0, 3));
+
+        inv(IRON, 2, STICK, 1, GOLD, 1); // counts only: the gold sword (2 gold) is out
+        assertFalse(list.isStale());
+        List<List<Integer>> after = entries(list);
+        assertEquals(before, after, "nothing moves, no entry twice");
+        assertEquals(before.size(), list.size());
+        assertFalse(list.isEntryCraftable(list.entryAt(1)), "drawn as not craftable");
+
+        inv(IRON, 2, STICK, 1, GOLD, 2); // and back
+        assertEquals(before, entries(list));
+
+        req.sticky = new BookList.StickyOrder(); // reopened
+        inv(IRON, 2, STICK, 1, GOLD, 1);
+        list.build(req, universe);
+        assertEquals(List.of(List.of(0), List.of(4)), entries(list).subList(0, 2), "sorted again");
+    }
+
+    /**
      * M32: craftable only with keepNotCraftable. Entries shown as craftable stay where they are when a count
      * change (no rebuild) or a rebuild makes them not craftable; new craftable entries are appended; a new sticky
      * order (reopened, Sort) applies the filter fully again.
