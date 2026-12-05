@@ -160,10 +160,10 @@
         },
         {
           "maven": "net.mezzdev.config:mezz_config-${minecraft_version}-fabric:${mezzconfig_version}",
-          "file": "mezz_config-1.21.1-fabric-0.6.6.jar",
-          "size": 355974,
-          "sha1": "262e3ff07f947e0c1eaf1cf4769eb70cb1fef0aa",
-          "sha256": "e1280a5976bf3d8951aea0957ad6b117a76d78da5cc7147547577580ff30f741"
+          "file": "mezz_config-1.21.1-fabric-0.7.1.jar",
+          "size": 395153,
+          "sha1": "7a3b3633f06eba82842fa0adb42c7cf5af7b3c81",
+          "sha256": "46a524e3c5bd1bebfd886abfe8b8526e6edd011b123f267b91d892901972d19c"
         }
       ],
       "emi": [
