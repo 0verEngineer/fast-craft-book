@@ -44,7 +44,7 @@ final class PackScenario {
         s.sleep(20 * 30); // let JEI, chunk loading and the integrated server settle
         s.run("reset", mc -> {
             DevTest.cmd(mc, "clear @p");
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
             FastCraftBookConfig.set(FastCraftBookConfig.CRAFTABLE_ONLY_ENABLED, false);
             FastCraftBookConfig.SPEC.save();
         });

@@ -15,15 +15,17 @@ import static org.overengineer.fastcraftbook.devtest.DevTest.cmd;
 /**
  * Crafting intermediates (M02): with one oak log and one coal the torch is two levels away
  * (log -> planks -> sticks). It must be listed with the colored border, and a click must craft
- * planks and sticks and then fill the grid (instant craft off) or craft the torches (on).
+ * planks and sticks and then fill the grid (instant craft "intermediates") or craft the torches (instant); with the
+ * switch off (M32) nothing is crafted and the first missing intermediate, the planks, waits in the grid.
  */
 final class IntermediatesTests {
     private IntermediatesTests() {
     }
 
     static void add(Scenario s) {
-        run(s, false);
-        run(s, true);
+        run(s, Mode.INTERMEDIATES);
+        run(s, Mode.INSTANT);
+        run(s, Mode.OFF);
         // many producers for the intermediate: five string recipes from wool (devtest data, in the
         // minecraft namespace, so they are tried first) that cannot work, and phantom membrane -> 2
         // string (devtest data, a stand-in for a modded silk -> string recipe) that can
@@ -43,7 +45,7 @@ final class IntermediatesTests {
         int[] pos = {-1};
         s.run(n + ": reset", mc -> {
             mc.player.closeContainer();
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, true);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.INSTANT);
         });
         s.step(n + ": screen closed", 40, mc -> mc.screen == null);
         s.run(n + ": inventory", mc -> {
@@ -96,7 +98,7 @@ final class IntermediatesTests {
             s.checkReal(made > 0 && inv.countItem(Items.PHANTOM_MEMBRANE) == 0,
                     n + ": a click crafted string from all membranes and then the " + name + " (" + made + ")");
             Scenarios.panel().debugSearch("");
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
         });
         s.sleep(3);
     }
@@ -149,12 +151,20 @@ final class IntermediatesTests {
         return true;
     }
 
-    private static void run(Scenario s, boolean instant) {
-        String n = instant ? "intermediates (instant craft)" : "intermediates";
+    private enum Mode { OFF, INTERMEDIATES, INSTANT }
+
+    private static void run(Scenario s, Mode mode) {
+        boolean instant = mode == Mode.INSTANT;
+        String n = switch (mode) {
+            case OFF -> "intermediates (instant craft off)";
+            case INTERMEDIATES -> "intermediates (intermediates only)";
+            case INSTANT -> "intermediates (instant craft)";
+        };
         int[] pos = {-1};
         s.run(n + ": reset", mc -> {
             mc.player.closeContainer();
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, instant);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE,
+                    FastCraftBookConfig.InstantCraftMode.valueOf(mode.name()));
         });
         s.step(n + ": screen closed", 40, mc -> mc.screen == null);
         s.run(n + ": inventory", mc -> {
@@ -183,7 +193,7 @@ final class IntermediatesTests {
             s.checkCleanList(pos[0] >= 0, n + ": torch listed");
             s.checkCleanList(pos[0] >= 0 && !p.debugEntryCraftable(pos[0]) && p.debugEntryViaIntermediates(pos[0]),
                     n + ": torch craftable via intermediates (log -> planks -> sticks)");
-            if (!instant) {
+            if (mode == Mode.INTERMEDIATES) {
                 s.screenshot(mc, "intermediates");
             }
             if (pos[0] >= 0) {
@@ -193,6 +203,9 @@ final class IntermediatesTests {
         });
         s.waitUpTo(n + ": the craft is done", 200, mc -> {
             var inv = mc.player.getInventory();
+            if (mode == Mode.OFF) {
+                return mc.player.containerMenu.getSlot(0).getItem().is(Items.OAK_PLANKS);
+            }
             return instant ? inv.countItem(Items.TORCH) == 4 && inv.countItem(Items.OAK_LOG) == 0
                     : inv.countItem(Items.STICK) == 3 && mc.player.containerMenu.getSlot(0).getItem().is(Items.TORCH);
         });
@@ -205,15 +218,54 @@ final class IntermediatesTests {
             int torches = inv.countItem(Items.TORCH);
             s.log(n + ": logs=" + logs + " planks=" + planks + " sticks=" + sticks + " torches=" + torches
                     + " result slot=" + menu.getSlot(0).getItem());
-            if (instant) {
+            if (mode == Mode.OFF) {
+                int gridLogs = 0;
+                for (int i = 1; i <= 9; i++) {
+                    gridLogs += menu.getSlot(i).getItem().is(Items.OAK_LOG) ? menu.getSlot(i).getItem().getCount() : 0;
+                }
+                s.checkReal(gridLogs == 1 && logs == 0 && planks == 0 && sticks == 0 && torches == 0
+                                && menu.getSlot(0).getItem().is(Items.OAK_PLANKS),
+                        n + ": a click crafted nothing and put the first missing intermediate (planks from the log) into the grid"
+                                + " (grid logs " + gridLogs + ", planks " + planks + ", sticks " + sticks + ")");
+                s.screenshot(mc, "intermediates-off");
+            } else if (instant) {
                 s.checkReal(torches == 4 && logs == 0, n + ": a click crafted planks, sticks and 4 torches");
             } else {
                 s.checkReal(logs == 0 && planks == 2 && sticks == 3 && menu.getSlot(0).getItem().is(Items.TORCH),
                         n + ": a click crafted planks and sticks and put the torch into the grid");
             }
-            Scenarios.panel().debugSearch("");
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            if (mode != Mode.OFF) {
+                Scenarios.panel().debugSearch("");
+                FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
+            } else {
+                // the player crafts the planks (shift click on the result), the torch is one step less away
+                mc.gameMode.handleInventoryMouseClick(menu.containerId, 0, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE,
+                        mc.player);
+            }
         });
+        if (mode == Mode.OFF) {
+            s.waitUpTo(n + ": planks taken", 60, mc -> mc.player.getInventory().countItem(Items.OAK_PLANKS) == 4);
+            s.waitUpTo(n + ": torch listed again", 30, mc -> findTorch(Scenarios.panel()) >= 0
+                    && Scenarios.panel().debugEntryViaIntermediates(findTorch(Scenarios.panel())));
+            s.run(n + ": click again", mc -> {
+                BookPanel p = Scenarios.panel();
+                int i = findTorch(p);
+                s.checkCleanList(i >= 0 && p.debugEntryViaIntermediates(i), n + ": the torch is still via intermediates (planks -> sticks)");
+                if (i >= 0) {
+                    int[] c = p.debugCellCenter(i);
+                    DevTest.click(mc, c[0], c[1], DevTest.LEFT);
+                }
+            });
+            s.waitUpTo(n + ": sticks in the result", 100, mc -> mc.player.containerMenu.getSlot(0).getItem().is(Items.STICK));
+            s.run(n + ": second result", mc -> {
+                var inv = mc.player.getInventory();
+                s.checkReal(inv.countItem(Items.STICK) == 0 && inv.countItem(Items.TORCH) == 0
+                                && mc.player.containerMenu.getSlot(0).getItem().is(Items.STICK),
+                        n + ": the second click put the next intermediate (sticks) into the grid, still nothing crafted for us");
+                Scenarios.panel().debugSearch("");
+                FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
+            });
+        }
         s.sleep(3);
     }
 }

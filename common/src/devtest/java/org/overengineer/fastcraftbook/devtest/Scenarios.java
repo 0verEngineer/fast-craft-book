@@ -48,7 +48,7 @@ final class Scenarios {
         UpdateCheckTests.add(s);
         s.run("reset", mc -> {
             cmd(mc, "clear @p");
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
             FastCraftBookConfig.set(FastCraftBookConfig.CRAFTABLE_ONLY_ENABLED, false);
             // the 854x480 test window leaves no room for a side panel at the default side offset
             FastCraftBookConfig.PANEL_OFFSET_SIDE.set(2);
@@ -267,7 +267,7 @@ final class Scenarios {
         });
         int[] before = {0};
         s.run("instant craft on", mc -> {
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, true);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.INSTANT);
             mc.player.closeContainer();
         });
         s.run("reopen crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
@@ -288,7 +288,7 @@ final class Scenarios {
                     + BookRuntime.index().recipeSearchName[clicked[0]] + "' slot0=" + mc.player.containerMenu.getSlot(0).getItem());
             s.checkReal(after > before[0], "instant craft moved the result into the inventory");
             s.checkReal(!mc.player.containerMenu.getSlot(0).hasItem(), "result slot empty after instant craft");
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
         });
         s.run("perf", mc -> {
             BookPanel p = panel();
