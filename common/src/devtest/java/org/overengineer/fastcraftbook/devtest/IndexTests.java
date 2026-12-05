@@ -19,6 +19,8 @@ final class IndexTests {
     /** Read by the synthetic JEI plugin's broken recipe: its ingredients throw while this is set. */
     static volatile boolean brokenVanilla;
     static final Identifier BROKEN_ID = Identifier.fromNamespaceAndPath("fcbtest", "broken_vanilla");
+    /** The same recipe in the REI test plugin (its own category; {@link ReiBrokenRecipePlugin}). */
+    static final Identifier BROKEN_VIEWER_ID = Identifier.fromNamespaceAndPath("fcbtest", "broken_viewer");
     /** Furnace recipes: JEI 15 (1.20.1) names the category minecraft:furnace, the others minecraft:smelting. */
     private static final List<String> STALE = List.of("minecraft:smelting", "minecraft:furnace");
 
@@ -46,22 +48,28 @@ final class IndexTests {
         String where = clientThread ? " (crafting read on the client thread)" : "";
         int[] before = {-1};
         int[] gen = {0};
+        int[] warnings = {0};
         RecipeIndex[] old = {null};
+        String[] id = {null};
         s.run("broken recipe: rebuild with throwing ingredients" + where, mc -> {
             RecipeIndex idx = BookRuntime.index();
-            int broken = count(idx, BROKEN_ID.toString());
-            if (!DevTest.jeiSource()) {
-                s.log("SKIP broken recipe" + where + " (" + BROKEN_ID + " comes from the JEI test plugin; the index comes from "
-                        + BookRuntime.viewer().id() + ")");
+            String viewer = BookRuntime.viewer() == null ? "" : BookRuntime.viewer().id();
+            // each viewer has a test plugin with the recipe (JEI: SyntheticRecipesPlugin, REI: its own plugin; no EMI here)
+            id[0] = (viewer.equals("jei") ? BROKEN_ID : BROKEN_VIEWER_ID).toString();
+            if (!viewer.equals("jei") && !viewer.equals("emi") && !viewer.equals("rei")) {
+                s.log("SKIP broken recipe" + where + " (no test plugin for the viewer '" + viewer + "')");
                 return;
             }
+            int broken = count(idx, id[0]);
             if (broken == 0 && !brokenVanilla) { // the test plugin's recipe is not in the index: the check below would pass vacuously
-                s.check(false, "broken recipe" + where + ": the test recipe " + BROKEN_ID + " is in the index before the rebuild");
+                s.check(false, "broken recipe" + where + ": the test recipe " + id[0] + " is in the index before the rebuild ("
+                        + viewer + ")");
                 return;
             }
             old[0] = idx;
             BookRuntime.BuildReport last = BookRuntime.lastBuild;
             gen[0] = last == null ? 0 : last.generation();
+            warnings[0] = warningsAbout(id[0]);
             before[0] = idx.recipeCount + (brokenVanilla ? 1 : 0); // the second run starts without it
             brokenVanilla = true;
             BookRuntime.debugClientThreadCategories = clientThread ? Set.of("minecraft:crafting") : Set.of();
@@ -77,12 +85,26 @@ final class IndexTests {
             }
             RecipeIndex idx = BookRuntime.index();
             BookRuntime.BuildReport report = BookRuntime.lastBuild;
-            s.check(idx != null && idx.recipeCount == before[0] - 1 && count(idx, BROKEN_ID.toString()) == 0,
+            s.check(idx != null && idx.recipeCount == before[0] - 1 && count(idx, id[0]) == 0,
                     "a recipe whose ingredients throw is skipped, the rest is indexed" + where + " ("
-                            + (idx == null ? "no index" : idx.recipeCount + " of " + before[0]) + ")");
-            s.check(report != null && report.failed() == 1, "and counted for the warning line ("
-                    + (report == null ? "-" : report.failed()) + ")");
+                            + (idx == null ? "no index" : idx.recipeCount + " of " + before[0]) + ", "
+                            + BookRuntime.viewer().id() + ")");
+            s.check(report != null && report.failed() == 1, "and counted for the warning line (" + (report == null ? "-" : report.failed())
+                    + ")");
+            s.check(warningsAbout(id[0]) == warnings[0] + 1, "and named in exactly one new warning line of the build (" + (warningsAbout(id[0])
+                    - warnings[0]) + " new)");
         });
+    }
+
+    /** How many of the session's recent warnings are the "could not be read" line naming this recipe. */
+    private static int warningsAbout(String id) {
+        int n = 0;
+        for (String w : org.overengineer.fastcraftbook.Diagnostics.recentWarnings()) {
+            if (w.contains("could not be read from the recipe viewer") && w.contains("|" + id)) {
+                n++;
+            }
+        }
+        return n;
     }
 
     /** Builds again and waits for the result; {@code fresh}: without the disk cache. */
