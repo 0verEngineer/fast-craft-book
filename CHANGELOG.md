@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.2.15-beta.1] - 2026-12-05
+
+### Instant craft
+
+- Instant craft in a storage terminal or backpack could leave a stack on the cursor. It chooses the slots for the
+  result from the client's copy of the menu; when the server's packets of the transfer were only partly applied
+  (a loaded machine), a slot that looked empty already held an item on the server, the click swapped, and the
+  server's correction left that item on the cursor (glass in Traveler's Backpack's beacon craft, once in a
+  while, found in the test client). A few ticks after the clicks the stray stack is now put down like a result
+  would be (storage first or inventory first, as the storage's switch says), and nothing is lost.
+
+### Test client (development only, not in the release jar)
+
+- A recipe that throws while it is read is skipped, counted and named in exactly one warning line with EMI and REI
+  as well, not only with JEI (each viewer's test plugin registers one; new `-PdevtestScenario=index` runs only
+  the index checks). Seen failing once with the skip switched off. The checks for Sophisticated's switch,
+  Traveler's Backpack placed or with its tab closed and the stray stack on the cursor need a storage with room
+  and a result slot that this version's dev runtime does not have (no Sophisticated Backpacks scenario, no
+  Traveler's Backpack 10.x on 1.20.1).
+
+### Development runtime
+
+- Checked again on 2026-12-05: Refined Storage, Mekanism and Sophisticated Storage and Backpacks still have no Fabric
+  build for 1.20.1; the reasons in `gradle/dev-mods.json` carry the new date.
+
 ## [0.2.14-beta.1] - 2026-12-05
 
 ### Loading times of the recipe index
