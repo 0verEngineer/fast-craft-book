@@ -240,8 +240,8 @@ Release jars: `build/libs/fast-craft-book-<loader>-1.21.11-<mod_version>.jar`.
   networks and full storages into the inventory, a backpack with room into itself, Traveler's with its
   switch off into the inventory first) and that
   the book follows a change in the network, and logs the performance (`perf:` lines; the storages
-  of this version hold about 35 item types). `-PstorageOnly=<name>` runs one of them (`sophisticated`, `backpack`, `travelers`; Fabric:
-  `travelers`). On 1.21.11 only Sophisticated (NeoForge) and Traveler's Backpack (NeoForge and Fabric)
+  of this version hold about 35 item types). `-PstorageOnly=<name>` runs one of them (`sophisticated`, `backpack`, `travelers`, `travelers-placed`; Fabric:
+  `travelers`, `travelers-placed`). On 1.21.11 only Sophisticated (NeoForge) and Traveler's Backpack (NeoForge and Fabric)
   have a build; the other storage groups of `gradle/dev-mods.json` are empty or gaps.
   Classes that import a storage mod must only be loaded when the mod is present.
 - Every run starts with a new test world and without the mod's own files: `runTestClient` deletes `saves/fcb-test`,

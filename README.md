@@ -276,7 +276,7 @@ This is the `1.21.11` branch: Minecraft 1.21.11, NeoForge and Fabric (Java 21). 
 ./gradlew :fabric:runTestClient     # the same on Fabric, writes run-test-fabric/fcb-devtest.log
 ./gradlew :neoforge:runTestClient -Psynthetic=280000   # same with 280k extra JEI recipes (pack-sized load)
 ./gradlew :neoforge:runTestClient -Pstorage            # adds Sophisticated Storage, Sophisticated Backpacks and Traveler's Backpack
-./gradlew :neoforge:runTestClient -Pstorage -PstorageOnly=backpack   # only one of them (sophisticated, backpack, travelers)
+./gradlew :neoforge:runTestClient -Pstorage -PstorageOnly=backpack   # only one of them (sophisticated, backpack, travelers, travelers-placed)
 ./gradlew :fabric:runTestClient -Pstorage              # adds Traveler's Backpack (the only one with a Fabric build)
 ./gradlew :fabric:runTestClient -Pviewer=rei        # with REI instead of JEI (NeoForge: none; REI crashes in NeoForge's dev runtime)
 ./gradlew curseforgeDescription  # build/curseforge/description.md + .html from docs/description.md, links pinned to
