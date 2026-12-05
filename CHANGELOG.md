@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.17-beta.1] - 2026-12-05
+
+### Instant craft
+
+- A stack you picked up yourself right after an instant craft in a storage terminal or backpack could be put down
+  again by the book: the check that puts a stray stack left by the book's own clicks back (0.2.15) looked at whatever
+  was on the cursor during the two seconds after the craft. It now ends at the first mouse press or key press of the
+  player, so only what the craft's own clicks left is ever put down.
+
 ## [0.2.16-beta.1] - 2026-12-05
 
 ### Instant craft switch with three states
