@@ -49,8 +49,11 @@ right away (a click moves them into your inventory first). Fuel slots do not cou
 
 If a recipe misses ingredients that can be crafted at the same station from what you have, it
 is listed right after the craftable recipes with a violet frame, and its tooltip says what will
-be crafted first (default up to 2 levels: logs -> planks -> sticks -> torch). A click crafts the
-intermediates and then the recipe. Depth and frame color are in the config (`intermediates`).
+be crafted first (default up to 2 levels: logs -> planks -> sticks -> torch). What a click does
+depends on the state of the instant craft switch (below): with it off the first missing intermediate
+(planks, here) is put into the crafting grid and nothing is crafted for you; in the middle state the
+intermediates are crafted and the recipe itself is put into the grid; with instant craft on everything
+is crafted and the result taken. Depth and frame color are in the config (`intermediates`).
 
 ## Storage networks
 
@@ -137,9 +140,15 @@ always shows and crafts the same one: the item's own recipe (e.g. sticks from pl
 extra recipes a modpack adds (e.g. sticks from logs), otherwise the first craftable one;
 uncraftable groups rotate through their alternatives. A light slot means craftable, a red one not; an amber
 corner means you have some of the ingredients, a red cross that the recipe cannot be made at
-this station. The switch at the bottom right (crafting table) toggles **instant craft**: a click
-then crafts the recipe and moves the result into your inventory. The switch next to it (hopper)
-shows **craftable only**: just the recipes you can make right now with your inventory.
+this station. The switch at the bottom right (crafting table) is **instant craft** with three states, a
+click on it cycles through them (config `instantCraft.mode`): **off** (red cross): a click only puts the
+recipe into the crafting grid, and for a recipe that needs intermediates the recipe of the first missing
+intermediate, which you craft yourself before you click again; **intermediates** (violet double chevron):
+the intermediates are crafted for you and the recipe itself is put into the grid, you take the result;
+**instant** (green check): a click crafts everything and moves the result into your inventory. Shift in
+terminals and storages works as before. An older `instantCraft.enabled = true` becomes instant, false off.
+The switch next to it (hopper) shows **craftable only**: just the recipes you can make right now with
+your inventory.
 
 ### Favorites
 

@@ -30,6 +30,7 @@ public final class FastCraftBookFabric implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Platform.set(new FabricPlatform());
+        org.overengineer.fastcraftbook.ConfigMigration.migrateFile(Platform.get().configDir()); // instantCraft.enabled -> mode (M32)
         ForgeConfigRegistry.INSTANCE.register(FastCraftBookClient.MOD_ID, ModConfig.Type.CLIENT, FastCraftBookConfig.SPEC);
         ModConfigEvents.reloading(FastCraftBookClient.MOD_ID).register(config -> FastCraftBookClient.configFileReloaded());
         Keys.all().forEach(KeyBindingHelper::registerKeyBinding);

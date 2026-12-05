@@ -49,7 +49,7 @@ public final class FastCraftBookConfig {
     public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> MAIN_THREAD_CATEGORIES;
     public static final ForgeConfigSpec.IntValue INTERMEDIATES_DEPTH;
     public static final ForgeConfigSpec.ConfigValue<String> INTERMEDIATES_COLOR;
-    public static final ForgeConfigSpec.BooleanValue INSTANT_CRAFT_ENABLED;
+    public static final ForgeConfigSpec.EnumValue<InstantCraftMode> INSTANT_CRAFT_MODE;
     public static final ForgeConfigSpec.BooleanValue INSTANT_CRAFT_SHOW_BUTTON;
     public static final ForgeConfigSpec.BooleanValue CRAFTABLE_ONLY_ENABLED;
     public static final ForgeConfigSpec.BooleanValue CRAFTABLE_ONLY_SHOW_BUTTON;
@@ -165,10 +165,14 @@ public final class FastCraftBookConfig {
         b.pop();
 
         b.push("instantCraft");
-        INSTANT_CRAFT_ENABLED = b.comment("State of the instant craft switch at the bottom of the book.",
-                        "When on, clicking a recipe crafts it immediately and moves the result into your inventory.")
-                .translation("fastcraftbook.configuration.instantCraft.enabled")
-                .define("enabled", false);
+        INSTANT_CRAFT_MODE = b.comment("State of the instant craft switch at the bottom of the book (click: next state).",
+                        "OFF: a click only puts the recipe into the crafting grid; for a recipe that needs intermediates",
+                        "it puts the first missing intermediate's recipe there, and nothing is crafted for you.",
+                        "INTERMEDIATES: the intermediates are crafted for you, the recipe itself is only put into the grid.",
+                        "INSTANT: a click crafts everything, the recipe too, and moves the result into your inventory.",
+                        "An older 'enabled = true' in this section becomes INSTANT.")
+                .translation("fastcraftbook.configuration.instantCraft.mode")
+                .defineEnum("mode", InstantCraftMode.OFF);
         INSTANT_CRAFT_SHOW_BUTTON = b.comment("Show the instant craft switch at all.")
                 .translation("fastcraftbook.configuration.instantCraft.showButton")
                 .define("showButton", true);
@@ -419,6 +423,20 @@ public final class FastCraftBookConfig {
             }
         });
         return sb.length() == 0 ? null : sb.toString();
+    }
+
+    /** What a click on a recipe crafts for you (the switch at the bottom of the book, M32). */
+    public enum InstantCraftMode {
+        /** Only the clicked recipe (or the first missing intermediate's) goes into the grid. */
+        OFF,
+        /** The intermediates are crafted, the recipe itself is only put into the grid. */
+        INTERMEDIATES,
+        /** Everything is crafted and the result taken. */
+        INSTANT;
+
+        public InstantCraftMode next() {
+            return values()[(ordinal() + 1) % values().length];
+        }
     }
 
     public enum LogLevel {

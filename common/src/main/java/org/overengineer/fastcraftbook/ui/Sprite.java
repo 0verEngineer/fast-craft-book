@@ -52,6 +52,7 @@ public record Sprite(@Nullable ResourceLocation texture, int u, int v, int w, in
     static final Sprite OWN_SWITCH_OFF_HL = withBorder(own("switch_disabled_highlighted", 26, 16), 2);
     static final Sprite SWITCH_CHECK = own("switch_check", 9, 6);
     static final Sprite SWITCH_CROSS = own("switch_cross", 8, 6);
+    static final Sprite SWITCH_CHAIN = own("switch_chain", 8, 6);
     static final Sprite ICON_CLOSE = own("icon_close", 8, 8);
     static final Sprite ICON_FULLSCREEN = own("icon_fullscreen", 8, 8);
     static final Sprite ICON_SETTINGS = own("icon_settings", 8, 8);

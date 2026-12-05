@@ -32,12 +32,14 @@ which recipes are touched by the few dozen item types you carry?
 - **Craftable only.** A switch shows only what you can make right now.
 - **The result you get.** Recipes whose result depends on the ingredients (furniture in the wood
   it is made of) show the variant your items make.
-- **Instant craft.** A switch makes a click craft the recipe and put the result into your
-  inventory (in a backpack or storage with a crafting upgrade into the storage itself first, until it
-  is full, where the upgrade is set that way); Shift crafts as many as possible.
+- **Instant craft.** A switch with three states, cycled by a click: off (a click only puts the recipe into
+  the crafting grid), intermediates only (the intermediates are crafted, the recipe is put into the grid) and
+  instant (a click crafts the recipe and puts the result into your inventory; in a backpack or storage with a
+  crafting upgrade into the storage itself first, until it is full, where the upgrade is set that way); Shift
+  crafts as many as possible.
 - **Crafting intermediates.** Missing planks or sticks? If they can be crafted here from what you
-  have, the recipe gets a violet frame and a click crafts the intermediates first
-  (configurable depth, default 2 levels).
+  have, the recipe gets a violet frame and a click crafts the intermediates first or, with instant craft
+  off, puts the first missing intermediate into the grid (configurable depth, default 2 levels).
 - **Storage networks.** In AE2 terminals, Refined Storage grids and Mekanism QIO dashboards the
   items in the network count too, and a click takes the ingredients from there. Sophisticated
   Storage chests and backpacks and Traveler's Backpack backpacks with a crafting upgrade count their contents

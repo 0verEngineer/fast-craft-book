@@ -165,7 +165,7 @@ final class StorageTests {
         });
         int[] beacons = {0};
         boolean[] instant = {false};
-        s.run(n + ": instant craft on", mc -> FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, true));
+        s.run(n + ": instant craft on", mc -> FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.INSTANT));
         s.sleep(5);
         s.run(n + ": instant craft click", mc -> {
             beacons[0] = BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BEACON));
@@ -183,7 +183,7 @@ final class StorageTests {
             if (!transfer[0]) {
                 s.check(now == beacons[0], n + ": without a handler instant craft crafts nothing (beacons " + beacons[0] + " -> "
                         + now + ")");
-                FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+                FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
                 return;
             }
             if (n.equals("sophisticated")) {
@@ -191,7 +191,7 @@ final class StorageTests {
                 // throws on a click there (vanilla's doClick reads menu.slots); instant craft stops without a crash
                 s.log("SKIP sophisticated: instant craft (1.20.1, the crafting upgrade does not take clicks on its result"
                         + " slot through the menu; beacons " + beacons[0] + " -> " + now + ")");
-                FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+                FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
                 return;
             }
             instant[0] = true;
@@ -216,7 +216,7 @@ final class StorageTests {
                         + " inv beacons=" + mc.player.getInventory().countItem(Items.BEACON) + " free=" + mc.player.getInventory().getFreeSlot());
                 s.screenshot(mc, n + "-instant");
             }
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
         });
         s.sleep(3);
         partialStack(s, n, net, instant);
@@ -310,7 +310,7 @@ final class StorageTests {
             }
             DevTest.cmd(mc, "clear @p minecraft:beacon"); // free the slots the beacons took
             prepare.accept(mc);
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, true);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.INSTANT);
         });
         s.sleep(5);
         s.run(n + ": " + label + ": search", mc -> {
@@ -347,7 +347,7 @@ final class StorageTests {
                 return;
             }
             expect.accept(mc);
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
             DevTest.cmd(mc, "clear @p minecraft:blaze_powder");
             Scenarios.panel().debugSearch("");
         });

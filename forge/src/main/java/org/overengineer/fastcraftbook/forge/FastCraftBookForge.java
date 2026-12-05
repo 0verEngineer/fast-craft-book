@@ -40,6 +40,7 @@ public final class FastCraftBookForge {
         static void init() {
             IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
             Platform.set(new ForgePlatform());
+            org.overengineer.fastcraftbook.ConfigMigration.migrateFile(Platform.get().configDir()); // instantCraft.enabled -> mode (M32)
             ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, FastCraftBookConfig.SPEC);
             // Forge 1.20.1 has no generic config screen; the mod list's "Config" opens the book's own
             ModLoadingContext.get().registerExtensionPoint(net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory.class,
