@@ -100,6 +100,7 @@ public final class BookController {
 
     /** Before the screen handles a mouse press; true = consumed. */
     public static boolean onMousePressed(Screen screen, double mouseX, double mouseY, int button) {
+        org.overengineer.fastcraftbook.feature.InstantCraftManager.playerInput();
         BookPanel p = current(screen);
         pressConsumed = p != null && p.mouseClicked(mouseX, mouseY, button);
         return pressConsumed;
@@ -133,6 +134,7 @@ public final class BookController {
 
     /** Before the screen handles a key press; true = consumed. */
     public static boolean onKey(Screen screen, int keyCode, int scanCode, int modifiers) {
+        org.overengineer.fastcraftbook.feature.InstantCraftManager.playerInput();
         BookPanel p = current(screen);
         if (p != null && p.keyPressed(keyCode, scanCode, modifiers)) {
             return true;
