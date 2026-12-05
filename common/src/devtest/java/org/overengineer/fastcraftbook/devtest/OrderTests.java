@@ -160,6 +160,75 @@ final class OrderTests {
         s.sleep(5);
         craftableOnlyKeep(s, true);
         craftableOnlyKeep(s, false);
+        countChangeKeep(s);
+    }
+
+    /**
+     * M32.6: without "craftable only", an entry that stops being craftable by a count change alone (6 of 8 gold
+     * ingots are gone, the type stays) keeps its place, drawn as not craftable; it used to slide behind the
+     * craftable ones. Reopening sorts the list again.
+     */
+    private static void countChangeKeep(Scenario s) {
+        String n = "count change";
+        int[] before = new int[LOOK];
+        int[] sizeBefore = {0};
+        s.run(n + ": inventory", mc -> {
+            DevTest.closeContainer(mc);
+            cmd(mc, "clear @p");
+            cmd(mc, "give @p minecraft:gold_ingot 8");
+            cmd(mc, "give @p minecraft:stick 4");
+        });
+        s.step(n + ": inventory arrived", 600, mc -> {
+            var inv = mc.player.getInventory();
+            return inv.countItem(net.minecraft.world.item.Items.GOLD_INGOT) == 8 && inv.countItem(net.minecraft.world.item.Items.STICK) == 4
+                    && inv.countItem(net.minecraft.world.item.Items.COBBLESTONE) == 0;
+        });
+        s.sleep(5);
+        open(s, n + ": open crafting table");
+        s.run(n + ": list", mc -> {
+            BookPanel p = Scenarios.panel();
+            sizeBefore[0] = p.debugListSize();
+            int craftable = 0;
+            for (int i = 0; i < Math.min(LOOK, sizeBefore[0]); i++) {
+                before[i] = p.debugEntryRecipe(i);
+                craftable += p.debugEntryCraftable(i) ? 1 : 0;
+            }
+            s.check(craftable >= 4 && craftablePrefix(p, Math.min(LOOK, sizeBefore[0])),
+                    n + ": gold tools and nuggets are craftable first (" + craftable + ")");
+            cmd(mc, "clear @p minecraft:gold_ingot 6"); // 2 left: the pickaxe and axe (3 gold) are out, the type stays
+        });
+        s.waitUpTo(n + ": gold used", 100, mc -> mc.player.getInventory().countItem(net.minecraft.world.item.Items.GOLD_INGOT) == 2);
+        s.sleep(10);
+        s.run(n + ": after the count change", mc -> {
+            BookPanel p = Scenarios.panel();
+            RecipeIndex idx = BookRuntime.index();
+            int n2 = Math.min(LOOK, p.debugListSize());
+            int moved = 0;
+            int notCraftable = 0;
+            for (int i = 0; i < n2; i++) {
+                int r = p.debugEntryRecipe(i);
+                if (r < 0 || idx.recipeResultItem[r] != idx.recipeResultItem[before[i]]) {
+                    moved++;
+                }
+                if (!p.debugEntryCraftable(i)) {
+                    notCraftable++;
+                }
+            }
+            s.check(p.debugListSize() == sizeBefore[0], n + ": the list has the same size (" + sizeBefore[0] + " before, " + p.debugListSize() + " now)");
+            s.check(moved == 0 && notCraftable > 0 && !craftablePrefix(p, n2),
+                    n + ": no entry moved, the used up ones stay between the craftable ones (" + moved + " moved, "
+                            + notCraftable + " not craftable)");
+            mc.player.closeContainer();
+        });
+        s.sleep(5);
+        open(s, n + ": reopen crafting table");
+        s.run(n + ": reopened", mc -> {
+            BookPanel p = Scenarios.panel();
+            s.check(craftablePrefix(p, Math.min(LOOK, p.debugListSize())), n + ": reopened, craftable entries first again");
+            mc.player.closeContainer();
+            cmd(mc, "clear @p");
+        });
+        s.sleep(5);
     }
 
     /**
