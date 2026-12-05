@@ -67,6 +67,11 @@ public class ReiBrokenRecipePlugin implements REIClientPlugin {
         }
 
         @Override
+        public me.shedaniel.rei.api.common.display.@org.jetbrains.annotations.Nullable DisplaySerializer<? extends Display> getSerializer() {
+            return null;
+        }
+
+        @Override
         public Optional<Identifier> getDisplayLocation() {
             return Optional.of(IndexTests.BROKEN_VIEWER_ID);
         }

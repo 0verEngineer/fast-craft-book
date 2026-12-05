@@ -102,7 +102,7 @@ abstract class TravelersBackpackTest extends TestNetwork {
     /** The backpack's menu on the server, opened if it is not. */
     private @Nullable BackpackBaseMenu menu(ServerPlayer player) {
         if (!(player.containerMenu instanceof BackpackBaseMenu)) {
-            open(player, player.serverLevel(), base(player));
+            open(player, player.level(), base(player));
         }
         return player.containerMenu instanceof BackpackBaseMenu m ? m : null;
     }
@@ -270,7 +270,7 @@ abstract class TravelersBackpackTest extends TestNetwork {
     @Override
     void finish(net.minecraft.client.Minecraft mc) {
         if (placed) {
-            DevTest.onServer(mc, p -> clear(p.serverLevel(), base(p)));
+            DevTest.onServer(mc, p -> clear(p.level(), base(p)));
         } else {
             DevTest.onServer(mc, this::takeOff);
         }
