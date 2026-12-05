@@ -35,6 +35,9 @@ public final class InstantCraftManager {
     private static int recoverWait;
     private static int recoverLeft;
     private static int recoverSeen;
+    /** The result the clicks picked up and the stacks their target slots held on the client before them (for the log). */
+    private static ItemStack recoverResult = ItemStack.EMPTY;
+    private static final java.util.List<ItemStack> recoverTargetItems = new java.util.ArrayList<>();
 
     private InstantCraftManager() {
     }
@@ -151,6 +154,11 @@ public final class InstantCraftManager {
             }
             return; // no room: leave the result in the grid
         }
+        recoverResult = menu.getSlot(resultSlot).getItem().copy();
+        recoverTargetItems.clear();
+        for (int target : targets) {
+            recoverTargetItems.add(menu.getSlot(target).getItem().copy());
+        }
         click(mc, menu, resultSlot, ClickType.PICKUP);
         for (int target : targets) {
             click(mc, menu, target, ClickType.PICKUP); // a left click puts down as much as the stack takes
@@ -159,6 +167,19 @@ public final class InstantCraftManager {
         recoverWait = RECOVER_WAIT_TICKS;
         recoverLeft = RECOVER_WINDOW_TICKS;
         recoverSeen = 0;
+    }
+
+    /**
+     * The player pressed a mouse button or a key on a screen (a real event, not one of {@link #click}'s packets): whatever
+     * is on the cursor from now on may be theirs, so the cursor check of {@link #craftOnce} ends for good.
+     */
+    public static void playerInput() {
+        if (recoverContainerId >= 0) {
+            recoverContainerId = -1;
+            if (org.overengineer.fastcraftbook.Diagnostics.debug()) {
+                org.overengineer.fastcraftbook.Diagnostics.debug("instant craft: cursor check ended, the player gave input");
+            }
+        }
     }
 
     private static final int RECOVER_WAIT_TICKS = 4;
@@ -171,6 +192,10 @@ public final class InstantCraftManager {
      * Traveler's Backpack's beacon craft, once in a while). A few ticks after the clicks, once the server has answered,
      * that stack is put down like a result would be ({@link #targetSlots}); a stack that stays for two ticks is a
      * leftover, not something the player is carrying on purpose just after an instant craft.
+     *
+     * <p>Only for what the clicks themselves left: the cursor was empty before them, and any mouse press or key press of
+     * the player ends the check at once ({@link #playerInput}), so a stack the player picks up afterwards is never touched.
+     * (The leftover of a stale slot is an item the client never saw, so its origin cannot be compared with the slots.)
      */
     private static void recoverCursor(Minecraft mc) {
         if (recoverContainerId < 0) {
@@ -198,8 +223,11 @@ public final class InstantCraftManager {
         }
         int[] targets = targetSlots(menu, carried);
         if (org.overengineer.fastcraftbook.Diagnostics.debug()) {
-            org.overengineer.fastcraftbook.Diagnostics.debug("instant craft: {} was left on the cursor, put down into {}",
-                    BuiltInRegistries.ITEM.getKey(carried.getItem()), java.util.Arrays.toString(targets));
+            boolean known = ItemStack.isSameItem(carried, recoverResult)
+                    || recoverTargetItems.stream().anyMatch(t -> ItemStack.isSameItem(carried, t));
+            org.overengineer.fastcraftbook.Diagnostics.debug("instant craft: {} was left on the cursor, put down into {} ({})",
+                    BuiltInRegistries.ITEM.getKey(carried.getItem()), java.util.Arrays.toString(targets),
+                    known ? "the result or what a target slot held" : "an item the client never saw in a target slot");
         }
         recoverContainerId = -1;
         for (int target : targets) {
