@@ -89,6 +89,19 @@ abstract class TestNetwork {
         throw new UnsupportedOperationException(name());
     }
 
+    /**
+     * True if the storage's result slot can be made to refuse pickups from the client ({@link #setResultTab}): Traveler's
+     * Backpack gives the result out only while its crafting tab is open.
+     */
+    boolean hasResultTab() {
+        return false;
+    }
+
+    /** Client thread: opens or closes what the result slot depends on (only where {@link #hasResultTab}). */
+    void setResultTab(Minecraft mc, boolean open) {
+        throw new UnsupportedOperationException(name());
+    }
+
     /** Server thread: puts the stack into the storage (only where {@link #resultsIntoStorage}). */
     void insert(ServerPlayer player, ItemStack stack) {
         throw new UnsupportedOperationException(name());

@@ -250,8 +250,8 @@ Release jars: `build/libs/fast-craft-book-<loader>-26.2-<mod_version>.jar`.
   networks and full storages into the inventory, a backpack with room into itself, Traveler's with its
   switch off into the inventory first) and that
   the book follows a change in the network, and logs the performance with about 2,200 network item
-  types. `-PstorageOnly=<name>` runs one of them (`ae2`, `sophisticated`, `backpack`, `travelers`;
-  Fabric: `travelers`). On 26.2 Refined Storage and Mekanism have no build (the RS adapter is compiled
+  types. `-PstorageOnly=<name>` runs one of them (`ae2`, `sophisticated`, `backpack`, `travelers`, `travelers-placed`;
+  Fabric: `travelers`, `travelers-placed`). On 26.2 Refined Storage and Mekanism have no build (the RS adapter is compiled
   against 26.1.2's) and Fabric has only Traveler's Backpack of the storage mods; AE2 brings its
   JEI transfer itself.
   Classes that import a storage mod must only be loaded when the mod is present.
