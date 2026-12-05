@@ -251,6 +251,7 @@ final class StorageTests {
                     + taken.get() + " taken out)");
             Scenarios.panel().debugSearch("");
         });
+        playerPickup(s, n, net);
         // the test inventory has few free slots: the next network's instant craft needs one
         s.run(n + ": clear beacons", mc -> {
             mc.player.closeContainer();
@@ -258,6 +259,105 @@ final class StorageTests {
             net.finish(mc);
         });
         s.sleep(3);
+    }
+
+    /**
+     * A stack the player picks up right after an instant craft (a real click through the loader's event path, inside the
+     * book's cursor check window) is theirs: it must stay on the cursor, the book may only put down what its own clicks left.
+     */
+    private static void playerPickup(Scenario s, String n, TestNetwork net) {
+        if (!net.resultsIntoStorage()) {
+            return;
+        }
+        String label = n + ": player pickup: ";
+        int[] pos = {-1};
+        int[] slot = {-1};
+        boolean[] ready = {false};
+        boolean[] emptied = {false};
+        ItemStack[] picked = {ItemStack.EMPTY};
+        s.run(label + "search", mc -> {
+            DevTest.cmd(mc, "clear @p minecraft:blaze_powder");
+            Scenarios.panel().debugSearch("blaze powder");
+        });
+        s.waitUpTo(label + "blaze powder listed", 40, mc -> craftable(Scenarios.panel(), Items.BLAZE_POWDER));
+        s.run(label + "click", mc -> {
+            BookPanel p = Scenarios.panel();
+            RecipeIndex idx = BookRuntime.index();
+            for (int i = 0; i < Math.min(p.debugListSize(), 10); i++) {
+                int r = p.debugDisplayedRecipe(i);
+                if (idx.recipeResultItem[r] == BuiltInRegistries.ITEM.getId(Items.BLAZE_POWDER)
+                        && idx.categoryUid[idx.recipeCategoryId[r]].equals("minecraft:crafting") && p.debugEntryCraftable(i)) {
+                    pos[0] = i;
+                    break;
+                }
+            }
+            s.check(pos[0] >= 0, label + "blaze powder craftable");
+            if (pos[0] >= 0) {
+                int[] c = p.debugCellCenter(pos[0]);
+                DevTest.click(mc, c[0], c[1], DevTest.LEFT);
+            }
+        });
+        s.waitUpTo(label + "the result is shown", 60, mc -> resultIs(mc, Items.BLAZE_POWDER));
+        s.run(label + "craft once", mc -> {
+            AbstractContainerMenu menu = mc.player.containerMenu;
+            ready[0] = resultIs(mc, Items.BLAZE_POWDER);
+            for (int i = 0; i < menu.slots.size(); i++) {
+                net.minecraft.world.inventory.Slot sl = menu.slots.get(i);
+                if (slot[0] < 0 && sl.container instanceof net.minecraft.world.entity.player.Inventory && sl.getContainerSlot() < 36
+                        && !sl.getItem().isEmpty() && !sl.getItem().is(Items.BLAZE_POWDER)) {
+                    slot[0] = i;
+                }
+            }
+            s.check(ready[0] && slot[0] >= 0, label + "a result to take and a stack to pick up myself");
+            ready[0] &= slot[0] >= 0;
+            if (ready[0]) {
+                picked[0] = menu.getSlot(slot[0]).getItem().copy();
+                InstantCraftManager.takeResult(mc, menu, InstantCraftManager.findResultSlot(menu), false);
+            }
+        });
+        s.run(label + "pick up a stack with a real click", mc -> {
+            if (!ready[0]) {
+                return;
+            }
+            net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen =
+                    (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.screen;
+            net.minecraft.world.inventory.Slot sl = mc.player.containerMenu.getSlot(slot[0]);
+            int x = org.overengineer.fastcraftbook.platform.Platform.get().guiLeft(screen) + sl.x + 8;
+            int y = org.overengineer.fastcraftbook.platform.Platform.get().guiTop(screen) + sl.y + 8;
+            DevTest.click(mc, x, y, DevTest.LEFT); // the loader's event (the book's hook), which only the loader's glue fires
+            screen.mouseClicked(x, y, DevTest.LEFT); // then the host screen picks the stack up
+        });
+        // longer than the book's window (40 ticks after the clicks)
+        int[] waited = {0};
+        s.step(label + "the stack stays on the cursor", 60, mc -> {
+            if (!ready[0]) {
+                return true;
+            }
+            emptied[0] |= mc.player.containerMenu.getCarried().isEmpty();
+            return ++waited[0] >= 50; // always the full time: the book may act late in its window
+        });
+        s.run(label + "check, put it back", mc -> {
+            if (!ready[0]) {
+                return;
+            }
+            AbstractContainerMenu menu = mc.player.containerMenu;
+            s.check(!emptied[0] && ItemStack.isSameItem(menu.getCarried(), picked[0]),
+                    label + "the stack the player picked up stays on the cursor (" + menu.getCarried() + ", picked " + picked[0]
+                            + ", cursor was emptied: " + emptied[0] + ")");
+            if (!menu.getCarried().isEmpty()) {
+                mc.player.closeContainer(); // puts the stack back; the next step reopens what it needs
+            }
+            DevTest.cmd(mc, "clear @p minecraft:blaze_powder");
+            server(mc, (p, level) -> net.extractAll(level, net.base(p), Items.BLAZE_POWDER));
+            Scenarios.panel().debugSearch("");
+        });
+        s.sleep(5);
+    }
+
+    private static boolean resultIs(Minecraft mc, net.minecraft.world.item.Item item) {
+        AbstractContainerMenu menu = mc.player.containerMenu;
+        int slot = InstantCraftManager.findResultSlot(menu);
+        return slot >= 0 && menu.getSlot(slot).getItem().is(item);
     }
 
     /**
