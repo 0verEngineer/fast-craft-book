@@ -29,7 +29,7 @@ final class Scenarios {
     }
 
     /** The values of -PdevtestScenario: anything else is a typo and fails instead of running the default. */
-    private static final java.util.List<String> NAMES = java.util.List.of("default", "fps", "robust", "language", "input", "index");
+    private static final java.util.List<String> NAMES = java.util.List.of("default", "fps", "robust", "language", "input", "index", "order");
 
     static Scenario create(String name) {
         if (!NAMES.contains(name)) {
@@ -51,7 +51,7 @@ final class Scenarios {
             cmd(mc, "gamerule spawn_mobs false");
             cmd(mc, "gamerule send_command_feedback false"); // barrier commands, see DevTest.onServer
             cmd(mc, "clear @p");
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
             FastCraftBookConfig.set(FastCraftBookConfig.CRAFTABLE_ONLY_ENABLED, false);
             // the 854x480 test window leaves no room for a side panel at the default side offset
             FastCraftBookConfig.PANEL_OFFSET_SIDE.set(2);
@@ -69,6 +69,10 @@ final class Scenarios {
         }
         if (name.equals("index")) { // -PdevtestScenario=index: only the index build checks (broken recipes, disk cache)
             IndexTests.add(s);
+            return s;
+        }
+        if (name.equals("order")) { // -PdevtestScenario=order: only the order and craftable only checks (M20, M32)
+            OrderTests.add(s);
             return s;
         }
         if (name.equals("input")) { // -PdevtestScenario=input: only the M28 input checks at the crafting table
@@ -270,7 +274,7 @@ final class Scenarios {
         });
         int[] before = {0};
         s.run("instant craft on", mc -> {
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, true);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.INSTANT);
             mc.player.closeContainer();
         });
         s.run("reopen crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
@@ -291,7 +295,7 @@ final class Scenarios {
                     + BookRuntime.index().recipeSearchName[clicked[0]] + "' slot0=" + mc.player.containerMenu.getSlot(0).getItem());
             s.checkReal(after > before[0], "instant craft moved the result into the inventory");
             s.checkReal(!mc.player.containerMenu.getSlot(0).hasItem(), "result slot empty after instant craft");
-            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
         });
         s.run("perf", mc -> {
             BookPanel p = panel();

@@ -28,6 +28,7 @@ import org.overengineer.fastcraftbook.ui.Keys;
 public final class FastCraftBookNeoForge {
     public FastCraftBookNeoForge(IEventBus modBus, ModContainer container) {
         Platform.set(new NeoForgePlatform(container));
+        org.overengineer.fastcraftbook.ConfigMigration.migrateFile(Platform.get().configDir()); // instantCraft.enabled -> mode (M32)
         container.registerConfig(ModConfig.Type.CLIENT, FastCraftBookConfig.SPEC);
         container.registerExtensionPoint(IConfigScreenFactory.class,
                 (mod, parent) -> new ConfigurationScreen(mod, parent, BookConfigSection::new));
