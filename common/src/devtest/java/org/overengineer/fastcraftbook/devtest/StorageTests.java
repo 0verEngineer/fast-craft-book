@@ -281,7 +281,10 @@ final class StorageTests {
                     net.insert(p, new ItemStack(Items.BLAZE_POWDER, 63));
                     net.setResultsToStorage(p, false);
                 }));
-                s.sleep(5);
+                // the client's menu must show the switch off, or the check below would test the old setting
+                s.waitUpTo(n + ": the switch reaches the client", 40, mc -> !StorageNetworks.resultsToStorageFirst(mc.player.containerMenu));
+                s.run(n + ": the book reads the switch", mc -> s.check(!StorageNetworks.resultsToStorageFirst(mc.player.containerMenu),
+                        n + ": the storage's switch is off on the client"));
                 powderCase(s, n, "switch off", instant, mc -> DevTest.cmd(mc, "give @p minecraft:blaze_powder 63"), mc -> {
                     java.util.List<Integer> sto = storageStacks(mc.player.containerMenu, Items.BLAZE_POWDER);
                     java.util.List<Integer> inv = inventoryStacks(mc, Items.BLAZE_POWDER);
