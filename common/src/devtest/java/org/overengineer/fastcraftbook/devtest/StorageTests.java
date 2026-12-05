@@ -244,6 +244,7 @@ final class StorageTests {
             Scenarios.panel().debugSearch("");
         });
         closedResultSlot(s, n, net);
+        staleTargetSlot(s, n, net);
         // the test inventory has few free slots: the next network's instant craft needs one
         s.run(n + ": clear beacons", mc -> {
             mc.player.closeContainer();
@@ -349,6 +350,114 @@ final class StorageTests {
             Scenarios.panel().debugSearch("");
         });
         s.sleep(5);
+    }
+
+    /**
+     * The client's copy of a target slot is out of date (the server's packets of a transfer only partly applied on a loaded
+     * machine): the slot looks empty, holds glass on the server, and the instant craft's click swaps. The glass that
+     * the server's correction puts on the cursor must be put down again, and nothing may be lost. Made by putting glass into
+     * the first empty storage slot on the server and emptying that slot on the client only.
+     */
+    private static void staleTargetSlot(Scenario s, String n, TestNetwork net) {
+        if (!net.resultsIntoStorage()) {
+            return;
+        }
+        String label = n + ": stale target slot: ";
+        int[] pos = {-1};
+        int[] slot = {-1};
+        int[] glass = {0};
+        boolean[] ready = {false};
+        boolean[] saw = {false};
+        s.run(label + "search", mc -> {
+            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            DevTest.cmd(mc, "clear @p minecraft:blaze_powder");
+            Scenarios.panel().debugSearch("blaze powder");
+        });
+        s.waitUpTo(label + "blaze powder listed", 40, mc -> craftable(Scenarios.panel(), Items.BLAZE_POWDER));
+        s.run(label + "click", mc -> {
+            BookPanel p = Scenarios.panel();
+            RecipeIndex idx = BookRuntime.index();
+            for (int i = 0; i < Math.min(p.debugListSize(), 10); i++) {
+                int r = p.debugDisplayedRecipe(i);
+                if (idx.recipeResultItem[r] == BuiltInRegistries.ITEM.getId(Items.BLAZE_POWDER)
+                        && idx.categoryUid[idx.recipeCategoryId[r]].equals("minecraft:crafting") && p.debugEntryCraftable(i)) {
+                    pos[0] = i;
+                    break;
+                }
+            }
+            s.check(pos[0] >= 0, label + "blaze powder craftable");
+            if (pos[0] >= 0) {
+                int[] c = p.debugCellCenter(pos[0]);
+                DevTest.click(mc, c[0], c[1], DevTest.LEFT);
+            }
+        });
+        s.waitUpTo(label + "the result is shown", 60, mc -> resultIs(mc, Items.BLAZE_POWDER));
+        s.run(label + "glass into the first empty storage slot", mc -> {
+            ready[0] = resultIs(mc, Items.BLAZE_POWDER);
+            s.check(ready[0], label + "the transfer put the result into the result slot");
+            AbstractContainerMenu menu = mc.player.containerMenu;
+            for (int i : StorageNetworks.resultStorageSlots(menu)) {
+                if (slot[0] < 0 && menu.getSlot(i).getItem().isEmpty()) {
+                    slot[0] = i;
+                }
+            }
+            s.check(slot[0] >= 0, label + "the storage has an empty slot");
+            ready[0] &= slot[0] >= 0;
+            if (ready[0]) {
+                glass[0] = countGlass(menu);
+                server(mc, (p, level) -> net.insert(p, new ItemStack(Items.GLASS, 1)));
+            }
+        });
+        s.waitUpTo(label + "the glass reaches the client", 40, mc -> !ready[0]
+                || mc.player.containerMenu.getSlot(slot[0]).getItem().is(Items.GLASS));
+        s.run(label + "empty it on the client only, ask for one craft", mc -> {
+            if (!ready[0]) {
+                return;
+            }
+            AbstractContainerMenu menu = mc.player.containerMenu;
+            s.check(menu.getSlot(slot[0]).getItem().is(Items.GLASS), label + "the server put the glass into the slot the craft would use first");
+            menu.getSlot(slot[0]).set(ItemStack.EMPTY); // only the client's copy: the server still holds the glass there
+            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, true);
+            InstantCraftManager.takeResult(mc, menu, InstantCraftManager.findResultSlot(menu), false);
+        });
+        s.step(label + "the stray stack is put down", 80, mc -> {
+            if (!ready[0]) {
+                return true;
+            }
+            boolean carried = !mc.player.containerMenu.getCarried().isEmpty();
+            saw[0] |= carried;
+            return saw[0] && !carried;
+        });
+        s.run(label + "nothing lost", mc -> {
+            if (!ready[0]) {
+                return;
+            }
+            AbstractContainerMenu menu = mc.player.containerMenu;
+            s.check(saw[0], label + "the stale slot left a stack on the cursor (the check's own setup worked)");
+            s.check(menu.getCarried().isEmpty(), label + "the cursor is empty again (" + menu.getCarried() + ")");
+            s.check(countGlass(menu) == glass[0] + 1, label + "the glass is in a slot again, none lost (" + countGlass(menu) + ", expected "
+                    + (glass[0] + 1) + ")");
+            FastCraftBookConfig.set(FastCraftBookConfig.INSTANT_CRAFT_ENABLED, false);
+            DevTest.cmd(mc, "clear @p minecraft:blaze_powder");
+            server(mc, (p, level) -> {
+                net.extractAll(level, net.base(p), Items.BLAZE_POWDER);
+                net.extractAll(level, net.base(p), Items.GLASS);
+                net.insert(p, new ItemStack(Items.GLASS, 64));
+            });
+            Scenarios.panel().debugSearch("");
+        });
+        s.sleep(5);
+    }
+
+    /** Glass in the menu's slots and on the cursor. */
+    private static int countGlass(AbstractContainerMenu menu) {
+        int n = menu.getCarried().is(Items.GLASS) ? menu.getCarried().getCount() : 0;
+        for (net.minecraft.world.inventory.Slot slot : menu.slots) {
+            if (slot.getItem().is(Items.GLASS)) {
+                n += slot.getItem().getCount();
+            }
+        }
+        return n;
     }
 
     private static boolean resultIs(Minecraft mc, net.minecraft.world.item.Item item) {

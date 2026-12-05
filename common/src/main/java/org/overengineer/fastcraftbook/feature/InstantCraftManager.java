@@ -30,6 +30,12 @@ public final class InstantCraftManager {
     private static int ticksLeft;
     private static boolean max;
 
+    /** After the clicks of {@link #craftOnce}: the container to watch for a stack they left on the cursor, or -1. */
+    private static int recoverContainerId = -1;
+    private static int recoverWait;
+    private static int recoverLeft;
+    private static int recoverSeen;
+
     private InstantCraftManager() {
     }
 
@@ -68,6 +74,7 @@ public final class InstantCraftManager {
     }
 
     public static void tick(Minecraft mc) {
+        recoverCursor(mc);
         if (containerId < 0) {
             return;
         }
@@ -147,6 +154,56 @@ public final class InstantCraftManager {
         click(mc, menu, resultSlot, ClickType.PICKUP);
         for (int target : targets) {
             click(mc, menu, target, ClickType.PICKUP); // a left click puts down as much as the stack takes
+        }
+        recoverContainerId = menu.containerId;
+        recoverWait = RECOVER_WAIT_TICKS;
+        recoverLeft = RECOVER_WINDOW_TICKS;
+        recoverSeen = 0;
+    }
+
+    private static final int RECOVER_WAIT_TICKS = 4;
+    private static final int RECOVER_WINDOW_TICKS = 40;
+
+    /**
+     * The target slots are chosen from the client's copy of the menu. When the server's packets of a transfer have only
+     * partly been applied (a loaded machine), a slot that looks empty can hold an item on the server: the click then
+     * swaps, the server's correction arrives and an item the clicks never meant to touch is on the cursor (glass in
+     * Traveler's Backpack's beacon craft, once in a while). A few ticks after the clicks, once the server has answered,
+     * that stack is put down like a result would be ({@link #targetSlots}); a stack that stays for two ticks is a
+     * leftover, not something the player is carrying on purpose just after an instant craft.
+     */
+    private static void recoverCursor(Minecraft mc) {
+        if (recoverContainerId < 0) {
+            return;
+        }
+        if (mc.player == null || mc.gameMode == null || mc.player.containerMenu.containerId != recoverContainerId
+                || --recoverLeft < 0) {
+            recoverContainerId = -1;
+            return;
+        }
+        if (--recoverWait >= 0) {
+            return;
+        }
+        AbstractContainerMenu menu = mc.player.containerMenu;
+        ItemStack carried = menu.getCarried();
+        if (carried.isEmpty()) {
+            if (recoverSeen == 0) {
+                return; // keep watching for the rest of the window: the server's correction can be late
+            }
+            recoverContainerId = -1;
+            return;
+        }
+        if (++recoverSeen < 2) {
+            return;
+        }
+        int[] targets = targetSlots(menu, carried);
+        if (org.overengineer.fastcraftbook.Diagnostics.debug()) {
+            org.overengineer.fastcraftbook.Diagnostics.debug("instant craft: {} was left on the cursor, put down into {}",
+                    BuiltInRegistries.ITEM.getKey(carried.getItem()), java.util.Arrays.toString(targets));
+        }
+        recoverContainerId = -1;
+        for (int target : targets) {
+            click(mc, menu, target, ClickType.PICKUP);
         }
     }
 
