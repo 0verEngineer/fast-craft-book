@@ -291,13 +291,90 @@ class BookListTest {
         assertFalse(list.isEntryCraftable(list.entryAt(1)), "the gold sword stays, drawn as not craftable");
 
         req.craftableOnly = true;
+        req.keepNotCraftable = true;
         list.build(req, universe);
         assertEquals(List.of(List.of(0), List.of(1), List.of(4)), entries(list), "craftable only keeps them too");
+
+        req.keepNotCraftable = false; // M32: without the option the filter follows the inventory, the order stays
+        list.build(req, universe);
+        assertEquals(List.of(List.of(0)), entries(list), "craftable only without the option drops them");
+        req.keepNotCraftable = true;
 
         req.craftableOnly = false;
         req.sticky = new BookList.StickyOrder(); // reopened
         list.build(req, universe);
         assertEquals(List.of(List.of(0), List.of(3), List.of(1), List.of(2), List.of(4)), entries(list));
+    }
+
+    /**
+     * M32: craftable only with keepNotCraftable. Entries shown as craftable stay where they are when a count
+     * change (no rebuild) or a rebuild makes them not craftable; new craftable entries are appended; a new sticky
+     * order (reopened, Sort) applies the filter fully again.
+     */
+    @Test
+    void craftableOnlyKeepsUsedUpEntriesInPlaceUntilReopened() {
+        BookList.Request req = new BookList.Request();
+        req.categories = new int[]{crafting};
+        req.split = BookList.Split.FULL;
+        req.craftableOnly = true;
+        req.keepNotCraftable = true;
+        req.sticky = new BookList.StickyOrder();
+        int[] universe = BookList.universe(idx, req.categories);
+        BookList list = new BookList(idx, st, m);
+
+        inv(IRON, 2, STICK, 1, GOLD, 2); // iron sword (0), gold sword (1), machine (4)
+        list.build(req, universe);
+        assertEquals(List.of(List.of(0), List.of(1), List.of(4)), entries(list));
+
+        inv(IRON, 2, STICK, 1, GOLD, 1); // counts only: gold sword (2 gold) is out, the machine (1 gold) still in
+        assertFalse(list.isStale());
+        assertEquals(List.of(List.of(0), List.of(1), List.of(4)), entries(list), "count change: nothing drops out");
+        assertFalse(list.isEntryCraftable(list.entryAt(1)), "the gold sword stays, as not craftable");
+        assertEquals(3, list.size());
+
+        inv(IRON, 2, STICK, 1, GOLD, 2); // and back: still the same place, no entry twice
+        assertEquals(List.of(List.of(0), List.of(1), List.of(4)), entries(list));
+
+        inv(IRON, 2, STICK, 1, GOLD, 1, COAL, 1); // counts and a new type (torch needs coal and a stick): appended
+        assertTrue(list.isStale());
+        list.build(req, universe);
+        assertEquals(List.of(List.of(0), List.of(1), List.of(4), List.of(2)), entries(list), "new entry last");
+
+        inv(IRON, 2, STICK, 1, GOLD, 1, COAL, 1); // nothing changes: same list
+        assertEquals(List.of(List.of(0), List.of(1), List.of(4), List.of(2)), entries(list));
+
+        inv(IRON, 1, STICK, 1, GOLD, 1, COAL, 1); // iron sword out by count only, the torch comes before nothing new
+        assertEquals(List.of(List.of(0), List.of(1), List.of(4), List.of(2)), entries(list));
+        assertFalse(list.isEntryCraftable(list.entryAt(0)));
+
+        req.sticky = new BookList.StickyOrder(); // reopened or Sort: the filter applies fully again
+        list.build(req, universe);
+        assertEquals(List.of(List.of(2), List.of(4)), entries(list));
+
+        req.keepNotCraftable = false; // option off: dropped on a count change
+        req.sticky = new BookList.StickyOrder();
+        inv(IRON, 2, STICK, 1, GOLD, 1, COAL, 1);
+        list.build(req, universe);
+        assertEquals(List.of(List.of(0), List.of(2), List.of(4)), entries(list));
+        inv(IRON, 1, STICK, 1, GOLD, 1, COAL, 1);
+        assertEquals(List.of(List.of(2), List.of(4)), entries(list), "without the option it follows the counts");
+    }
+
+    @Test
+    void craftableOnlyKeepsFavoritesInPlace() {
+        BookList.Request req = favorites(11, 13);
+        req.craftableOnly = true;
+        req.keepNotCraftable = true;
+        req.sticky = new BookList.StickyOrder();
+        inv(GOLD, 2, STICK, 1); // gold sword and machine, both craftable
+        BookList list = build(req);
+        assertEquals(List.of(List.of(1), List.of(4)), entries(list));
+        inv(GOLD, 1, STICK, 1); // gold sword out, machine still in: both stay
+        assertEquals(List.of(List.of(1), List.of(4)), entries(list));
+        inv(STICK, 1); // nothing craftable any more: the favorites that were shown stay
+        assertEquals(List.of(List.of(1), List.of(4)), entries(list));
+        req.sticky = new BookList.StickyOrder();
+        assertEquals(List.of(), entries(build(req)), "reopened");
     }
 
     @Test

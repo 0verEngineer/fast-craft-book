@@ -53,6 +53,7 @@ public final class FastCraftBookConfig {
     public static final ModConfigSpec.BooleanValue INSTANT_CRAFT_SHOW_BUTTON;
     public static final ModConfigSpec.BooleanValue CRAFTABLE_ONLY_ENABLED;
     public static final ModConfigSpec.BooleanValue CRAFTABLE_ONLY_SHOW_BUTTON;
+    public static final ModConfigSpec.BooleanValue CRAFTABLE_ONLY_KEEP_PLACE;
 
     public static final ModConfigSpec.EnumValue<SplitMode> ALTERNATIVE_SPLIT_MODE;
     public static final ModConfigSpec.EnumValue<RecipeViewerChoice> RECIPE_VIEWER;
@@ -195,6 +196,11 @@ public final class FastCraftBookConfig {
         CRAFTABLE_ONLY_SHOW_BUTTON = b.comment("Show the 'craftable only' switch at all.")
                 .translation("fastcraftbook.configuration.craftableOnly.showButton")
                 .define("showButton", true);
+        CRAFTABLE_ONLY_KEEP_PLACE = b.comment("With 'craftable only' on: entries that stop being craftable while the screen is open stay",
+                        "where they are, marked as not craftable, instead of dropping out and letting the following ones move up.",
+                        "Reopening the screen or the Sort button applies the filter fully again. Needs stableOrder.")
+                .translation("fastcraftbook.configuration.craftableOnly.keepPlace")
+                .define("keepPlace", true);
         b.pop();
 
         b.push("alternativeRecipes");

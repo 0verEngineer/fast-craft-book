@@ -134,7 +134,11 @@ the items). While a screen is open, entries keep their place: what becomes craft
 sticks and slabs after crafting planks) is added at the end of the craftable entries instead of
 pushing the others away, and what you can no longer craft stays where it is, shown as not
 craftable. Reopening the screen or the **Sort** button at the bottom sorts again (config
-`stableOrder`; off: sorted again on every inventory change, and no Sort button). The book shows
+`stableOrder`; off: sorted again on every inventory change, and no Sort button). With the filter
+**craftable only** on, entries that stop being craftable while the screen is open stay in place too,
+marked as not craftable, instead of dropping out and letting the following ones move up (config
+`craftableOnly.keepPlace`, default on, needs `stableOrder`; reopening or Sort applies the filter fully
+again; off: such entries drop out as soon as they are not craftable). The book shows
 the result crafting gives: for recipes whose result depends on the ingredients (e.g. furniture in
 the wood it is made of) a craftable entry shows the variant made from your items, not the
 recipe's fixed example. A craftable group of alternatives
