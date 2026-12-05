@@ -200,6 +200,29 @@ final class Scenario {
         } catch (IOException e) {
             Diagnostics.LOG.error("[devtest] could not write report", e);
         }
-        mc.exitWorldAndClose(); // 26.2: stop() alone no longer ends the game with a world loaded
+        mc.stop();
+        endProcessAfterShutdown(Thread.currentThread());
+    }
+
+    /**
+     * 26.2/26.3: stop() ends the loop and vanilla's Main closes the world and the game, but the JVM then stays alive on idle
+     * non-daemon executor pools (the main thread is gone, DestroyJavaVM waits) until Gradle's timeout. This used to be
+     * "fixed" by exitWorldAndClose() inside the tick, which only worked because it made the same tick render a frame with the
+     * atlases already closed ("Invalid atlas id: minecraft:gui"): the crash handler's System.exit ended the game and left a
+     * crash report after every run. Now the game shuts down the way vanilla does, and once the client thread is done a
+     * daemon thread ends the process.
+     */
+    private static void endProcessAfterShutdown(Thread clientThread) {
+        Thread t = new Thread(() -> {
+            try {
+                clientThread.join(60_000);
+                Thread.sleep(2_000); // let Main's shutdown watchdog and the log writers finish
+            } catch (InterruptedException e) {
+                return;
+            }
+            System.exit(0);
+        }, "fcb-devtest-exit");
+        t.setDaemon(true);
+        t.start();
     }
 }

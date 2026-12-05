@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.17-beta.1] - 2026-12-05
+
+### Instant craft
+
+- A stack you picked up yourself right after an instant craft in a storage terminal or backpack could be put down
+  again by the book: the check that puts a stray stack left by the book's own clicks back (0.2.15) looked at whatever
+  was on the cursor during the two seconds after the craft. It now ends at the first mouse press or key press of the
+  player, so only what the craft's own clicks left is ever put down.
+
+### Test client (development only, not in the release jar)
+
+- On 26.2 and 26.3 every `runTestClient` run ended with a crash report (`Invalid atlas id: minecraft:gui`) and Gradle
+  reported a failure after `RESULT OK`: the scenario ended with `exitWorldAndClose()` inside the client tick, which
+  closed the atlases while the same tick still rendered a frame. It was added because `stop()` alone left the game
+  hanging (the JVM stays alive on idle non-daemon executor pools after vanilla's shutdown), so the crash handler's exit
+  was what ended the run. The test client now stops the game the vanilla way and ends the process from a daemon thread
+  once the client thread is done: no crash report, Gradle exit 0.
+
 ## [0.2.16-beta.1] - 2026-12-05
 
 ### Instant craft switch with three states
