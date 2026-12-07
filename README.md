@@ -238,7 +238,7 @@ report of `/fastcraftbook diag`. Paths in log lines are relative to the game dir
   adapter of a terminal and its number of item types, changed config values, a few lifecycle lines (viewer
   runtime available or restarting, index build discarded, waiting for JEI/EMI Optimizations), and per index build
   where the time went: the cache key (item names, mods and tags, the categories) with the five categories that took
-  longest to hash, and the eight that took longest to read.
+  longest to hash, and the eight that took longest to read, and one `idx.verify` line per background check of a cache load.
 - `TRACE`: also a line per category read during an index build, per screen opened and per transfer, the same line
   at most once per 10 seconds.
 
@@ -274,6 +274,14 @@ rebuilds it completely (the language counts once the resource reload has finishe
 that cannot be read is deleted with one warning line and the index is built without it. "Recipe data: Regenerate" next to the diagnostics button deletes the
 cache and builds the index again by hand. A recipe whose data throws while it is read is left
 out, with one warning line naming a few of them.
+
+While the index builds, the book shows a percentage ("Building recipe index... 42 %", "Loading recipe index... 80 %"
+for a load from the cache). The cache file also stores, per category, a hash of what the last extraction delivered.
+After a load the index thread reads the cached categories again in the background and compares (`idx.verify` in the
+debug log, one line: duration, categories checked and different); a small hint in the footer says "Checking recipes in
+the background" meanwhile and the book stays usable. A category whose recipes changed under the same id (a script, a
+datapack, another server with the same mods), which no hash over the recipe objects can see for recipe classes that do
+not expose their ingredients, is read again and the index replaced a few seconds after the login.
 
 ## Building and testing
 
