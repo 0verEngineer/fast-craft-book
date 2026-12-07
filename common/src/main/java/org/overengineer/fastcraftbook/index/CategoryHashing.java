@@ -8,6 +8,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLongArray;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import java.util.function.DoubleConsumer;
+import java.util.function.IntConsumer;
 import java.util.function.ToLongFunction;
 
 /**
@@ -30,6 +32,8 @@ public final class CategoryHashing {
      * each other: a big chunk would hand all of them to one thread.
      */
     private static final int CHUNK = 8;
+    /** Share of the progress the keys take (cheap, per recipe), the rest is the content hash. */
+    private static final double KEY_SHARE = 0.3;
 
     private CategoryHashing() {
     }
@@ -56,8 +60,13 @@ public final class CategoryHashing {
      * @param threads    worker threads plus the calling thread (1: everything on the calling thread)
      * @param serial     uids of categories whose content is only hashed on the calling thread
      * @param cancelled  polled between chunks; {@link #compute} gives null once it is true
+     * @param progress   told how far the pass is (0..1, from any thread, monotone per thread only), or null
      */
-    public record Options(int threads, Set<String> serial, BooleanSupplier cancelled) {
+    public record Options(int threads, Set<String> serial, BooleanSupplier cancelled, @Nullable DoubleConsumer progress) {
+        public Options(int threads, Set<String> serial, BooleanSupplier cancelled) {
+            this(threads, serial, cancelled, null);
+        }
+
         public static Options single() {
             return new Options(1, Set.of(), () -> false);
         }
@@ -83,6 +92,11 @@ public final class CategoryHashing {
         int[] taskCategory = new int[256];
         int[] taskPosition = new int[256];
         int tasks = 0;
+        long all = 0;
+        for (int c = 0; c < n && options.progress() != null; c++) {
+            all += src.count(c);
+        }
+        long seen = 0;
         for (int c = 0; c < n; c++) {
             if (options.cancelled().getAsBoolean()) {
                 return null;
@@ -115,9 +129,16 @@ public final class CategoryHashing {
                 }
             }
             nanos[c] = System.nanoTime() - t0;
+            seen += count;
+            if (options.progress() != null) {
+                options.progress().accept(KEY_SHARE * (all == 0 ? 1.0 : (double) seen / all));
+            }
         }
 
         long[] values = new long[tasks];
+        if (options.progress() != null) {
+            options.progress().accept(KEY_SHARE);
+        }
         AtomicInteger failed = new AtomicInteger();
         if (!hashContent(content, options, recipes, taskCategory, serialCategory, tasks, values, nanos, failed)) {
             return null;
@@ -149,6 +170,13 @@ public final class CategoryHashing {
         AtomicInteger next = new AtomicInteger();
         AtomicBoolean abort = new AtomicBoolean();
         AtomicBoolean cancelled = new AtomicBoolean();
+        AtomicInteger finished = new AtomicInteger();
+        IntConsumer done = one -> {
+            int d = finished.incrementAndGet();
+            if (options.progress() != null && (d & 63) == 0) {
+                options.progress().accept(KEY_SHARE + (1 - KEY_SHARE) * Math.min(1.0, (double) d / tasks));
+            }
+        };
         AtomicReference<Throwable> error = new AtomicReference<>();
 
         // everybody takes chunks of tasks; recipes of serial categories are skipped here, the calling thread does them
@@ -169,6 +197,7 @@ public final class CategoryHashing {
                     for (int i = from; i < to; i++) {
                         if (!serialCategory[taskCategory[i]]) {
                             values[i] = one(content, (R) recipes[i], taskCategory[i], local, failed);
+                            done.accept(1);
                         }
                     }
                 }
@@ -194,6 +223,7 @@ public final class CategoryHashing {
                 for (int i = 0; i < tasks && !abort.get(); i++) {
                     if (serialCategory[taskCategory[i]]) {
                         values[i] = one(content, (R) recipes[i], taskCategory[i], local, failed);
+                        done.accept(1);
                     }
                 }
             } catch (Throwable t) {
