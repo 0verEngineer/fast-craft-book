@@ -471,7 +471,7 @@ final class IndexTests {
 
         // with the check: the old content shows for a moment (with the hint in the footer), then the category is read again
         s.run("check: open the crafting table", mc -> DevTest.openBlock(mc, net.minecraft.world.level.block.Blocks.CRAFTING_TABLE, 2));
-        s.step("check: crafting screen", 100, mc -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.CraftingScreen
+        s.step("check: crafting screen", 100, mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.CraftingScreen
                 && Scenarios.panel() != null && Scenarios.panel().debugListSize() >= 0);
         s.sleep(5);
         s.run("check: load again with the check", mc -> {
@@ -578,7 +578,7 @@ final class IndexTests {
     /** The texts of the progress in the book, with made-up numbers (the real ones are over too soon to look at). */
     private static void progressTexts(Scenario s) {
         s.run("progress text: open the crafting table", mc -> DevTest.openBlock(mc, net.minecraft.world.level.block.Blocks.CRAFTING_TABLE, 2));
-        s.step("progress text: crafting screen", 100, mc -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.CraftingScreen
+        s.step("progress text: crafting screen", 100, mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.CraftingScreen
                 && Scenarios.panel() != null && Scenarios.panel().debugListSize() >= 0);
         s.sleep(5);
         s.run("progress text: building", mc -> {
