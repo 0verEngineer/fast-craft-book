@@ -37,6 +37,8 @@ final class IndexTests {
         rebuild(s, "broken recipe: rebuild without it", true);
         cache(s);
         mainThreadOption(s);
+        verifyCheck(s);
+        progressTexts(s);
     }
 
     /**
@@ -259,6 +261,357 @@ final class IndexTests {
                     "and removed again, only that category is read again (read " + r.read() + ", " + r.reused() + "/"
                             + idx.categoryCount() + " cached)");
         });
+    }
+
+
+    // ---- M33: the background check of cached categories, and the progress shown while building and checking
+
+    /** What the test recipes of the "opaque" categories of the viewers' test plugins say they need and give. */
+    static volatile net.minecraft.world.item.Item opaqueInput = net.minecraft.world.item.Items.DIAMOND;
+    static volatile net.minecraft.world.item.Item opaqueOutput = net.minecraft.world.item.Items.EMERALD;
+    static volatile int opaqueCount = 1;
+    /** Makes the opaque recipes change on every read (generated examples with random parts, ATM10: crafting, anvil). */
+    static volatile boolean opaqueFlip;
+    private static final java.util.concurrent.atomic.AtomicInteger FLIPS = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** What the opaque recipes ask for now. */
+    static net.minecraft.world.item.Item opaqueInputNow() {
+        if (!opaqueFlip) {
+            return opaqueInput;
+        }
+        // three values: with two recipes per read an even cycle would repeat itself from read to read
+        return switch (FLIPS.incrementAndGet() % 3) {
+            case 0 -> net.minecraft.world.item.Items.GOLD_INGOT;
+            case 1 -> net.minecraft.world.item.Items.DIAMOND;
+            default -> net.minecraft.world.item.Items.EMERALD;
+        };
+    }
+    private static final String OPAQUE_UID = "fcbtest:opaque";
+    private static final String OPAQUE_ORIGINAL = "minecraft:diamond>minecraft:emerald x1";
+    private static final String OPAQUE_CHANGED = "minecraft:gold_ingot>minecraft:emerald_block x3";
+
+    /** Reads the book's progress every millisecond from a thread of its own, per progress object. */
+    private static final class Sampler implements Runnable {
+        volatile boolean stop;
+        final List<Object[]> samples = new java.util.concurrent.CopyOnWriteArrayList<>();
+        final Thread thread = new Thread(this, "fcb-devtest-progress");
+
+        Sampler() {
+            thread.setDaemon(true);
+            thread.start();
+        }
+
+        @Override
+        public void run() {
+            while (!stop) {
+                var p = BookRuntime.progress();
+                if (p != null) {
+                    samples.add(new Object[]{p, p.kind(), p.percent()});
+                }
+                try {
+                    Thread.sleep(1);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+        }
+
+        /** True if the number of every progress object only went up. */
+        boolean monotone() {
+            java.util.Map<Object, Integer> last = new java.util.IdentityHashMap<>();
+            for (Object[] smp : samples) {
+                int v = (Integer) smp[2];
+                Integer before = last.put(smp[0], v);
+                if (before != null && v < before) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        boolean saw(org.overengineer.fastcraftbook.index.BuildProgress.Kind kind) {
+            return samples.stream().anyMatch(smp -> smp[1] == kind);
+        }
+
+        long distinct(org.overengineer.fastcraftbook.index.BuildProgress.Kind kind) {
+            return samples.stream().filter(smp -> smp[1] == kind).map(smp -> smp[2]).distinct().count();
+        }
+
+        String summary() {
+            return samples.size() + " samples, build " + distinct(org.overengineer.fastcraftbook.index.BuildProgress.Kind.BUILD)
+                    + " / load " + distinct(org.overengineer.fastcraftbook.index.BuildProgress.Kind.LOAD) + " / check "
+                    + distinct(org.overengineer.fastcraftbook.index.BuildProgress.Kind.VERIFY) + " distinct values";
+        }
+    }
+
+    /** "input items > result item x count" of the opaque recipe, as the index has it now, or "-". */
+    private static String opaqueState(RecipeIndex idx) {
+        for (int r = 0; r < idx.recipeCount; r++) {
+            String k = idx.recipeKey[r];
+            if (k != null && k.equals(OPAQUE_UID + "|fcbtest:opaque_1")) {
+                StringBuilder in = new StringBuilder();
+                for (int sl = idx.recipeSlotOffsets[r]; sl < idx.recipeSlotOffsets[r + 1]; sl++) {
+                    int ing = idx.recipeSlotIng[sl];
+                    for (int j = idx.ingItemOffsets[ing]; j < idx.ingItemOffsets[ing + 1]; j++) {
+                        in.append(in.length() > 0 ? "," : "").append(name(idx.ingItemValues[j]));
+                    }
+                }
+                return in + ">" + name(idx.recipeResultItem[r]) + " x" + idx.recipeResultCount[r];
+            }
+        }
+        return "-";
+    }
+
+    private static String name(int id) {
+        return id >= 0 && id < net.minecraft.core.registries.BuiltInRegistries.ITEM.size()
+                ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(net.minecraft.core.registries.BuiltInRegistries.ITEM.byId(id)).toString()
+                : "#" + id;
+    }
+
+    /** A hash of the newest cache file's bytes (0 if there is none): changes when the file is written again. */
+    private static long cacheFileHash() {
+        java.nio.file.Path dir = org.overengineer.fastcraftbook.platform.Platform.get().gameDir().resolve("fastcraftbook").resolve("cache");
+        try (var files = java.nio.file.Files.list(dir)) {
+            java.nio.file.Path newest = files.filter(p -> p.toString().endsWith(".bin"))
+                    .max(java.util.Comparator.comparingLong(p -> p.toFile().lastModified())).orElse(null);
+            return newest == null ? 0 : java.util.Arrays.hashCode(java.nio.file.Files.readAllBytes(newest));
+        } catch (java.io.IOException e) {
+            return -1;
+        }
+    }
+
+    private static void verifyCheck(Scenario s) {
+
+        Sampler[] sampler = {null};
+        RecipeIndex[] old = {null};
+        int[] gen = {0};
+        long[] file = {0};
+        s.run("check: a fresh build that carries the output hashes", mc -> {
+
+            opaqueInput = net.minecraft.world.item.Items.DIAMOND;
+            opaqueOutput = net.minecraft.world.item.Items.EMERALD;
+            opaqueCount = 1;
+            BookRuntime.debugNoVerify = false;
+            BookRuntime.debugVerifyHoldMillis = 0;
+            sampler[0] = new Sampler();
+            old[0] = BookRuntime.index();
+            gen[0] = BookRuntime.lastBuild == null ? 0 : BookRuntime.lastBuild.generation();
+            BookRuntime.regenerate();
+        });
+        s.step("check: fresh build done", 20 * 60, mc -> BookRuntime.index() != null && BookRuntime.index() != old[0]
+                && BookRuntime.lastBuild != null && BookRuntime.lastBuild.generation() > gen[0]);
+        s.run("check: progress of the build", mc -> {
+            sampler[0].stop = true;
+            s.log("check: build " + sampler[0].summary());
+            s.check(sampler[0].monotone(), "the build's percentage never goes back");
+            s.check(sampler[0].saw(org.overengineer.fastcraftbook.index.BuildProgress.Kind.BUILD),
+                    "a build without a cache file shows its percentage (" + sampler[0].summary() + ")");
+            s.check(BookRuntime.progress() == null, "and nothing is shown once the index is published");
+        });
+        s.run("check: the opaque recipes are there", mc -> s.check(opaqueState(BookRuntime.index()).equals(OPAQUE_ORIGINAL),
+                "the test recipe of the opaque category is in the index (" + opaqueState(BookRuntime.index()) + ")"));
+
+        // unchanged content: the check finds nothing, no new index, the file stays as it is
+        RecipeIndex[] loaded = {null};
+        s.run("check: load unchanged", mc -> {
+            sampler[0] = new Sampler();
+            old[0] = BookRuntime.index();
+            gen[0] = BookRuntime.lastBuild.generation();
+            file[0] = cacheFileHash();
+            BookRuntime.scheduleRebuild();
+        });
+        s.step("check: loaded and checked", 20 * 60, mc -> checked(gen[0]));
+        s.run("check: nothing found", mc -> {
+            sampler[0].stop = true;
+            var r = BookRuntime.lastBuild;
+            var v = BookRuntime.lastVerify;
+            RecipeIndex idx = BookRuntime.index();
+            loaded[0] = idx;
+            s.log("check: unchanged " + r + " " + v + " " + sampler[0].summary());
+            s.check(r.reused() == idx.categoryCount() && r.read().isEmpty() && !r.saved(),
+                    "the unchanged load comes from the cache (" + r.reused() + "/" + idx.categoryCount() + ")");
+            s.check(v.checked() == r.reused() && v.deviating().isEmpty() && v.failed() == 0,
+                    "the check reads every cached category again and finds nothing different (checked " + v.checked() + ", "
+                            + v.deviating() + ", " + v.failed() + " failed)");
+            s.check(sampler[0].saw(org.overengineer.fastcraftbook.index.BuildProgress.Kind.LOAD),
+                    "the load shows its percentage (" + sampler[0].summary() + ")");
+            s.check(sampler[0].saw(org.overengineer.fastcraftbook.index.BuildProgress.Kind.VERIFY),
+                    "and so does the check (" + sampler[0].summary() + ")");
+            s.check(sampler[0].monotone(), "and neither goes back");
+            s.check(BookRuntime.progress() == null, "nothing is shown after the check");
+        });
+        s.sleep(40);
+        s.run("check: no new index and the file is not written again", mc -> {
+            s.check(BookRuntime.index() == loaded[0] && BookRuntime.lastBuild.generation() == BookRuntime.lastVerify.generation(),
+                    "an unchanged pack gets no second index after the check");
+            s.check(cacheFileHash() == file[0], "and the cache file is not written again");
+        });
+
+        // changed content without the check: the cache keeps showing the old recipe (the gap the check closes)
+        s.run("check: change the recipes, load without the check", mc -> {
+            opaqueInput = net.minecraft.world.item.Items.GOLD_INGOT;
+            opaqueOutput = net.minecraft.world.item.Items.EMERALD_BLOCK;
+            opaqueCount = 3;
+            BookRuntime.debugNoVerify = true;
+            old[0] = BookRuntime.index();
+            gen[0] = BookRuntime.lastBuild.generation();
+            BookRuntime.scheduleRebuild();
+        });
+        s.step("check: loaded without the check", 20 * 60, mc -> BookRuntime.index() != null && BookRuntime.index() != old[0]
+                && BookRuntime.lastBuild.generation() > gen[0]);
+        s.sleep(40);
+        s.run("check: without the check the old content stays", mc -> {
+            BookRuntime.debugNoVerify = false;
+            var r = BookRuntime.lastBuild;
+            s.check(r.read().isEmpty() && r.reused() == BookRuntime.index().categoryCount(),
+                    "the cache accepts the changed recipes: no hash over the recipe objects sees them (read " + r.read() + ")");
+            s.check(opaqueState(BookRuntime.index()).equals(OPAQUE_ORIGINAL),
+                    "so without the check the book keeps the old content (" + opaqueState(BookRuntime.index()) + ")");
+        });
+
+        // with the check: the old content shows for a moment (with the hint in the footer), then the category is read again
+        s.run("check: open the crafting table", mc -> DevTest.openBlock(mc, net.minecraft.world.level.block.Blocks.CRAFTING_TABLE, 2));
+        s.step("check: crafting screen", 100, mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.CraftingScreen
+                && Scenarios.panel() != null && Scenarios.panel().debugListSize() >= 0);
+        s.sleep(5);
+        s.run("check: load again with the check", mc -> {
+            BookRuntime.debugVerifyHoldMillis = 2500;
+            old[0] = BookRuntime.index();
+            gen[0] = BookRuntime.lastBuild.generation();
+            file[0] = cacheFileHash();
+            BookRuntime.scheduleRebuild();
+        });
+        s.step("check: the check runs", 20 * 60, mc -> BookRuntime.progress() != null
+                && BookRuntime.progress().kind() == org.overengineer.fastcraftbook.index.BuildProgress.Kind.VERIFY);
+        s.waitFrames(3);
+        s.run("check: hint in the footer", mc -> {
+            var p = Scenarios.panel();
+            String hint = p.debugVerifyHint();
+            s.log("check: footer hint " + hint + " info " + p.debugVerifyInfo());
+            s.check(hint.contains("%") && hint.toLowerCase(java.util.Locale.ROOT).contains("check"),
+                    "while the check runs the footer says so with a percentage (" + hint + ")");
+            s.check(opaqueState(BookRuntime.index()).equals(OPAQUE_ORIGINAL), "the book works meanwhile, still with the old content");
+            s.check(p.debugListSize() > 0, "the list is there and usable (" + p.debugListSize() + " entries)");
+            s.screenshot(mc, "verify-hint");
+        });
+        s.step("check: the changed category is read again", 20 * 60, mc -> BookRuntime.index() != null
+                && opaqueState(BookRuntime.index()).equals(OPAQUE_CHANGED));
+        s.sleep(20);
+        s.run("check: the book has the new content", mc -> {
+            BookRuntime.debugVerifyHoldMillis = 0;
+            var r = BookRuntime.lastBuild;
+            var v = BookRuntime.lastVerify;
+            s.log("check: after the change " + r + " " + v);
+            s.check(v.deviating().equals(List.of(OPAQUE_UID)),
+                    "the check names exactly the category whose content changed (" + v.deviating() + ")");
+            s.check(r.read().equals(List.of(OPAQUE_UID)) && r.reused() == BookRuntime.index().categoryCount() - 1 && r.saved(),
+                    "the rebuild after it reads only that category and writes the file again (read " + r.read() + ", "
+                            + r.reused() + "/" + BookRuntime.index().categoryCount() + " cached)");
+            s.check(cacheFileHash() != file[0], "the file has the new content");
+            s.check(BookRuntime.progress() == null && Scenarios.panel().debugVerifyHint().isEmpty(),
+                    "and the hint is gone");
+        });
+        s.sleep(40);
+        s.run("check: that rebuild does not check again", mc -> s.check(BookRuntime.lastVerify.generation() < BookRuntime.lastBuild.generation(),
+                "the rebuild that follows a check does not start another one"));
+        s.run("check: close", mc -> DevTest.closeContainer(mc));
+
+        // the file now holds the new content: a load is accepted
+        s.run("check: load once more", mc -> {
+            old[0] = BookRuntime.index();
+            gen[0] = BookRuntime.lastBuild.generation();
+            BookRuntime.scheduleRebuild();
+        });
+        s.step("check: loaded and checked again", 20 * 60, mc -> checked(gen[0]));
+        s.run("check: the file is right now", mc -> {
+            var v = BookRuntime.lastVerify;
+            s.check(v.deviating().isEmpty() && BookRuntime.lastBuild.read().isEmpty(),
+                    "the file written after the change is accepted by the next load (deviating " + v.deviating() + ")");
+            opaqueInput = net.minecraft.world.item.Items.DIAMOND;
+            opaqueOutput = net.minecraft.world.item.Items.EMERALD;
+            opaqueCount = 1;
+        });
+        rebuild(s, "check: a fresh build (no strikes in the file)", true);
+
+        // recipes that change on every read (random examples): two checks that find them different, then no more checks
+        // of that category, so an unchanged pack does not get a new index at every login
+        s.run("check: recipes that change on every read", mc -> opaqueFlip = true);
+        for (int round = 1; round <= 3; round++) {
+            int r = round;
+            s.run("check: load " + r + " with changing recipes", mc -> {
+                old[0] = BookRuntime.index();
+                gen[0] = BookRuntime.lastBuild.generation();
+                BookRuntime.scheduleRebuild();
+            });
+            s.step("check: loaded and checked (changing, " + r + ")", 20 * 60, mc -> BookRuntime.lastVerify != null
+                    && BookRuntime.lastVerify.generation() > gen[0] && BookRuntime.progress() == null);
+            s.sleep(60);
+            s.run("check: result of check " + r, mc -> {
+                var v = BookRuntime.lastVerify;
+                var b = BookRuntime.lastBuild;
+                s.log("check: changing recipes, check " + r + ": " + v + " " + b);
+                if (r < 3) {
+                    s.check(v.deviating().equals(List.of(OPAQUE_UID)) && v.volatileSkipped() == 0,
+                            "check " + r + " finds the category that changes at every read (" + v.deviating() + ")");
+                    s.check(b.generation() > v.generation() && b.read().equals(List.of(OPAQUE_UID)),
+                            "and it is read again by a rebuild (read " + b.read() + ")");
+                } else {
+                    s.check(v.deviating().isEmpty() && v.volatileSkipped() == 1 && v.checked() == b.reused() - 1,
+                            "after two strikes the category is not checked any more (skipped " + v.volatileSkipped()
+                                    + ", checked " + v.checked() + " of " + b.reused() + ", deviating " + v.deviating() + ")");
+                    s.check(b.generation() == v.generation(), "and no rebuild follows");
+                }
+            });
+        }
+        s.run("check: stop the changing recipes", mc -> opaqueFlip = false);
+        rebuild(s, "check: back to the original recipes", true);
+    }
+
+    /** The build after {@code gen} was loaded from the cache and its check is done. */
+    private static boolean checked(int gen) {
+        var r = BookRuntime.lastBuild;
+        var v = BookRuntime.lastVerify;
+        return r != null && v != null && r.generation() > gen && v.generation() == r.generation() && BookRuntime.index() != null
+                && BookRuntime.progress() == null;
+    }
+
+    /** The texts of the progress in the book, with made-up numbers (the real ones are over too soon to look at). */
+    private static void progressTexts(Scenario s) {
+        s.run("progress text: open the crafting table", mc -> DevTest.openBlock(mc, net.minecraft.world.level.block.Blocks.CRAFTING_TABLE, 2));
+        s.step("progress text: crafting screen", 100, mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.CraftingScreen
+                && Scenarios.panel() != null && Scenarios.panel().debugListSize() >= 0);
+        s.sleep(5);
+        s.run("progress text: building", mc -> {
+            BookRuntime.reset();
+            var p = new org.overengineer.fastcraftbook.index.BuildProgress(org.overengineer.fastcraftbook.index.BuildProgress.Kind.BUILD);
+            p.advance(0.42);
+            BookRuntime.debugSetProgress(p);
+        });
+        s.waitFrames(3);
+        s.run("progress text: building shows 42 %", mc -> {
+            String text = Scenarios.panel().debugIndexingText();
+            String expected = net.minecraft.network.chat.Component.translatable("fastcraftbook.indexing.percent", 42).getString();
+            s.check(text.equals(expected) && text.contains("42"), "building the index shows its percentage (" + text + ")");
+            s.screenshot(mc, "indexing-percent");
+            var p = new org.overengineer.fastcraftbook.index.BuildProgress(org.overengineer.fastcraftbook.index.BuildProgress.Kind.LOAD);
+            p.advance(0.8);
+            BookRuntime.debugSetProgress(p);
+        });
+        s.waitFrames(3);
+        s.run("progress text: loading shows 80 %", mc -> {
+            String text = Scenarios.panel().debugIndexingText();
+            String expected = net.minecraft.network.chat.Component.translatable("fastcraftbook.loading.percent", 80).getString();
+            s.check(text.equals(expected) && text.contains("80") && !text.equals(net.minecraft.network.chat.Component
+                            .translatable("fastcraftbook.indexing.percent", 80).getString()),
+                    "loading from the cache has a text of its own (" + text + ")");
+            s.screenshot(mc, "loading-percent");
+            BookRuntime.debugSetProgress(null);
+            BookRuntime.scheduleRebuild();
+        });
+        s.step("progress text: index again", 20 * 60, mc -> BookRuntime.index() != null && BookRuntime.state() != null
+                && BookRuntime.progress() == null);
+        s.sleep(10);
+        s.run("progress text: close", mc -> DevTest.closeContainer(mc));
     }
 
     /** Flips a byte in the middle of the newest cache file; false if there is none. */

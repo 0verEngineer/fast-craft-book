@@ -2,6 +2,9 @@ package org.overengineer.fastcraftbook.viewer;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.Nullable;
+import org.overengineer.fastcraftbook.index.BuildProgress;
+import org.overengineer.fastcraftbook.index.OutputHash;
+import org.overengineer.fastcraftbook.index.OutputHashes;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.index.RecipeIndexBuilder;
 import org.overengineer.fastcraftbook.index.RecipeInput;
@@ -19,6 +22,10 @@ import java.util.function.BooleanSupplier;
  *
  * <p>A recipe whose data throws while it is read (a mod's recipe with an unbound tag, ATM11) is
  * skipped and counted ({@link ExtractionStats#failed}); it never costs the rest of the index.
+ *
+ * <p>With an {@link #outputHasher}, every recipe that is read adds to the output hash of its category
+ * ({@link #outputs}), which the disk cache stores; {@link #verify} reads categories again for nothing but that
+ * hash.
  */
 public final class ExtractionLoop {
     private static final long SLICE_NANOS = 3_000_000L;
@@ -61,11 +68,26 @@ public final class ExtractionLoop {
          * category has to be read.
          */
         boolean add(int category, int catId, RecipeIndexBuilder builder, int[] positions);
+
+        /** After {@link #add} took the category: its output hash from the file ({@code {a, b}}), or null. */
+        default long @Nullable [] output(int category) {
+            return null;
+        }
     }
 
     public final ExtractionStats stats = new ExtractionStats();
     /** After {@link #run}: per recipe of the index, its position in its category of the snapshot. */
     public int[] sourcePositions = new int[0];
+    /** Set before {@link #run}: computes the output hashes (null: none, as in the unit tests). */
+    public volatile @Nullable OutputHasher outputHasher;
+    /** After {@link #run}: per snapshot category the hash of what was read (from the file for reused categories). */
+    public OutputHashes outputs = new OutputHashes(0);
+    /** After {@link #run}: per snapshot category whether it came from the disk cache. */
+    public boolean[] reused = new boolean[0];
+    /** Set before {@link #run}: the extraction's stretch of the progress, counted in recipes. */
+    public volatile BuildProgress.@Nullable Phase progress;
+    /** Diagnostics only: {@link #verify} keeps a description of every recipe (see {@link OutputHashes#record}). */
+    public volatile boolean recordDetail;
 
     /**
      * Index thread: builds the index, or null as soon as {@code cancelled} says the result is no
@@ -84,6 +106,12 @@ public final class ExtractionLoop {
             total += reader.recipeCount(c);
         }
         int[] positions = new int[total];
+        OutputHashes out = new OutputHashes(reader.categoryCount());
+        outputs = out;
+        boolean[] fromCache = new boolean[reader.categoryCount()];
+        reused = fromCache;
+        OutputHasher hasher = outputHasher;
+        BuildProgress.Phase phase = progress;
         boolean offThread = clientThread != null;
         // categories (with the position to continue from) that are read on the client thread
         List<int[]> deferred = new ArrayList<>();
@@ -93,6 +121,15 @@ public final class ExtractionLoop {
             if (reuse != null) {
                 if (reuse.add(ci, catId, builder, positions)) {
                     stats.reusedCategories++;
+                    fromCache[ci] = true;
+                    long[] o = reuse.output(ci);
+                    if (o != null) {
+                        out.put(ci, o[0], o[1]);
+                        out.setStrikes(ci, (int) o[2]);
+                    }
+                    if (phase != null) {
+                        phase.add(reader.recipeCount(ci));
+                    }
                     continue;
                 }
             }
@@ -108,13 +145,17 @@ public final class ExtractionLoop {
                     return null;
                 }
                 try {
-                    readOne(reader, ci, pos, catId, offThread, builder, positions);
+                    RecipeInput in = readChecked(reader, ci, pos, catId, offThread, stats, hasher, out, phase);
+                    if (in != null) {
+                        positions[builder.add(in)] = pos;
+                    }
                 } catch (NeedsClientThread e) {
                     // the category failed off the render thread: the rest of it goes to the client thread
                     deferred.add(new int[]{ci, catId, pos});
                     break;
                 }
             }
+            out.done(ci);
             stats.readTimes.put(uid, new long[]{System.nanoTime() - c0, count});
         }
         if (!deferred.isEmpty() && clientThread != null) {
@@ -125,11 +166,15 @@ public final class ExtractionLoop {
                     int[] d = deferred.get(at[0]);
                     if (at[1] >= reader.recipeCount(d[0])) {
                         stats.clientThreadCategories.add(reader.uid(d[0]));
+                        out.done(d[0]);
                         at[0]++;
                         at[1] = at[0] < deferred.size() ? deferred.get(at[0])[2] : 0;
                         continue;
                     }
-                    readOne(reader, d[0], at[1], d[1], false, builder, positions);
+                    RecipeInput in = readChecked(reader, d[0], at[1], d[1], false, stats, hasher, out, phase);
+                    if (in != null) {
+                        positions[builder.add(in)] = at[1];
+                    }
                     at[1]++;
                 }
                 stats.clientThreadNanos += System.nanoTime() - s0;
@@ -147,21 +192,110 @@ public final class ExtractionLoop {
         return index;
     }
 
-    private void readOne(Reader reader, int ci, int pos, int catId, boolean offThread, RecipeIndexBuilder builder,
-                         int[] positions) {
+    /**
+     * Index thread: reads the categories {@code which} marks again and returns only their output hashes (the
+     * recipes are dropped, there is no second index); null if cancelled meanwhile. Categories in
+     * {@code clientThreadUids}, and those that fail off the render thread, are read on the client thread in
+     * slices, as in {@link #run}. Recipes that throw are counted in {@code failures}, not in {@link #stats}.
+     * Needs an {@link #outputHasher}.
+     */
+    public @Nullable OutputHashes verify(Reader reader, Set<String> clientThreadUids, boolean[] which, BooleanSupplier cancelled,
+                                         @Nullable RecipeSnapshot.ClientThread clientThread, ExtractionStats failures,
+                                         BuildProgress.@Nullable Phase phase) {
+        OutputHasher hasher = outputHasher;
+        if (hasher == null) {
+            throw new IllegalStateException("verify needs an output hasher");
+        }
+        OutputHashes out = new OutputHashes(reader.categoryCount());
+        boolean offThread = clientThread != null;
+        List<int[]> deferred = new ArrayList<>();
+        for (int ci = 0; ci < reader.categoryCount(); ci++) {
+            if (!which[ci]) {
+                continue;
+            }
+            if (offThread && clientThreadUids.contains(reader.uid(ci))) {
+                deferred.add(new int[]{ci, 0});
+                continue;
+            }
+            int count = reader.recipeCount(ci);
+            long c0 = System.nanoTime();
+            for (int pos = 0; pos < count; pos++) {
+                if ((pos & 1023) == 0 && cancelled.getAsBoolean()) {
+                    return null;
+                }
+                try {
+                    readChecked(reader, ci, pos, 0, offThread, failures, hasher, out, phase);
+                } catch (NeedsClientThread e) {
+                    deferred.add(new int[]{ci, pos});
+                    break;
+                }
+            }
+            out.done(ci);
+            failures.readTimes.put(reader.uid(ci), new long[]{System.nanoTime() - c0, count});
+        }
+        if (!deferred.isEmpty() && clientThread != null) {
+            int[] at = {0, deferred.get(0)[1]};
+            boolean finished = clientThread.runSliced(() -> {
+                long s0 = System.nanoTime();
+                while (at[0] < deferred.size() && System.nanoTime() - s0 < SLICE_NANOS) {
+                    int[] d = deferred.get(at[0]);
+                    if (at[1] >= reader.recipeCount(d[0])) {
+                        out.done(d[0]);
+                        at[0]++;
+                        at[1] = at[0] < deferred.size() ? deferred.get(at[0])[1] : 0;
+                        continue;
+                    }
+                    readChecked(reader, d[0], at[1], 0, false, failures, hasher, out, phase);
+                    at[1]++;
+                }
+                failures.clientThreadNanos += System.nanoTime() - s0;
+                return at[0] >= deferred.size();
+            }, cancelled);
+            if (!finished) {
+                return null;
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Reads one recipe and adds it to the output hash of its category; null if it is left out (it threw, which
+     * is counted in {@code st}, or it describes nothing usable). Throws {@link NeedsClientThread} like the reader.
+     */
+    private @Nullable RecipeInput readChecked(Reader reader, int ci, int pos, int catId, boolean offThread, ExtractionStats st,
+                                               @Nullable OutputHasher hasher, OutputHashes out, BuildProgress.@Nullable Phase phase) {
         RecipeInput in;
         try {
             in = reader.read(ci, pos, catId, offThread);
         } catch (NeedsClientThread e) {
             throw e;
         } catch (RuntimeException | LinkageError e) {
-            stats.fail(reader.describe(ci, pos), reader.uid(ci), pos, e);
-            return;
+            st.fail(reader.describe(ci, pos), reader.uid(ci), pos, e);
+            if (hasher != null) {
+                out.add(ci, OutputHash.skipped(reader.describe(ci, pos)));
+            }
+            progress(phase);
+            return null;
         }
-        if (in != null) {
-            positions[builder.add(in)] = pos;
-        } else {
-            stats.skipped++;
+        if (in == null) {
+            st.skipped++;
+            if (hasher != null) {
+                out.add(ci, OutputHash.skipped(reader.describe(ci, pos)));
+            }
+        } else if (hasher != null) {
+            long element = hasher.element(in);
+            out.add(ci, element);
+            if (recordDetail && in.key() != null) {
+                out.record(ci, in.key(), element, hasher.describe(in));
+            }
+        }
+        progress(phase);
+        return in;
+    }
+
+    private static void progress(BuildProgress.@Nullable Phase phase) {
+        if (phase != null) {
+            phase.add(1);
         }
     }
 }
