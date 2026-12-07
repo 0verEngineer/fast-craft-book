@@ -56,8 +56,22 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
   order-independent, salted for the categories of the option `mainThreadCategories`. The file ends in
   a CRC-32; a file that fails to read, or a build that fails while using it, is deleted with one warning
   and the index is built without it (`IndexCacheStore.discard`). A build only writes the file while its
-  generation is still current. Known gap: a recipe class that does not expose its ingredients is hashed
-  by name only (a changed recipe under the same id is not seen).
+  generation is still current. The prefilter hash above only sees what the recipe objects expose (a recipe
+  class without `getIngredients()` counts by name), so the file also stores per category an **output hash**
+  (`index/OutputHash`, `OutputHashes`, `viewer/OutputHasher`): what the extraction delivered (key, slots and
+  alternatives as sets, items by registry name, variants by saved form, amounts, result, flags), computed in
+  `ExtractionLoop` for every category that is read. A load does not compare it; after the publish and the save,
+  `BookRuntime.verifyCached` (index thread, minimum priority, cancelled with the generation) reads the categories
+  that came from the file once more (`RecipeSnapshot.verify`, own `ItemVariants`, no second index, client-thread
+  categories in 3 ms slices) and compares. Categories that differ go through one rebuild with `forceRead` that skips
+  the check and writes the file again. DEBUG logs `idx.verify` once per check, never INFO. A category that differs
+  at every login with an equal prefilter hash is volatile (generated examples with random parts: ATM10 has 41 of 646,
+  e.g. framedblocks camo recipes in crafting, apothic enchanting in anvil; the result key is left out of the output
+  hash because mods put session-varying values into result components). The file counts the checks that found a
+  category different (`OutputHashes.strikes`, a fresh read resets it); at `VOLATILE_STRIKES` (2) the category is no
+  longer checked (`idx.verify ... volatile skipped=N`), so an unchanged pack ends up without a second index. A real
+  change in such a category is only found by a fresh read (Regenerate); the DEBUG diagnostics (`diagnoseDeviations`)
+  say whether a different category reads differently twice in a session.
   Items are stored and hashed by registry name, never by numeric id (ids change between starts in
   some packs). If you bake something new into the index, hash it too (globally if it affects every
   category), and bump the `fcb-cache-N` prefix when the format changes.
@@ -78,6 +92,11 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
   The hashes are computed before the build also when there is no file: hashing first is faster (the hash pass
   pays the slow ingredient lookups once, the extraction finds them in the memo; ATM10 `idx.build` 7.0 s when
   hashing after the publish, 4.5 s before). The file is written after the publish.
+  Progress (`index/BuildProgress`, headless): the index thread and the hash workers write a monotone permille
+  counter, the render thread reads it once per frame (`BookRuntime.progress()`): "Building/Loading recipe index... N %"
+  while no index is shown, a hint in the strip above the footer during the background check. Phases are weighted
+  by recipes; nothing per recipe but a counter bump. After the publish the check (above) runs on the same thread
+  and may use `runSliced` again; `idx.verify` is the DEBUG line.
 
 ## Performance targets (from the original brief)
 
