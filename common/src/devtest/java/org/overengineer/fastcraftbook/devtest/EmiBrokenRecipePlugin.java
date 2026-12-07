@@ -25,10 +25,59 @@ public final class EmiBrokenRecipePlugin implements EmiPlugin {
     private static final EmiRecipeCategory CATEGORY = new EmiRecipeCategory(
             new ResourceLocation("fcbtest", "broken"), EmiStack.of(Items.BARRIER));
 
+    private static final EmiRecipeCategory OPAQUE = new EmiRecipeCategory(
+            new ResourceLocation("fcbtest", "opaque"), EmiStack.of(Items.BARRIER));
+
+    /** A recipe that says what it needs only when asked, and then what {@link IndexTests#opaqueInput} says (M33). */
+    private static final class OpaqueEmiRecipe implements EmiRecipe {
+        private final ResourceLocation id;
+
+        private OpaqueEmiRecipe(String id) {
+            this.id = new ResourceLocation("fcbtest", id);
+        }
+
+        @Override
+        public EmiRecipeCategory getCategory() {
+            return OPAQUE;
+        }
+
+        @Override
+        public @Nullable ResourceLocation getId() {
+            return id;
+        }
+
+        @Override
+        public List<EmiIngredient> getInputs() {
+            return List.of(EmiStack.of(IndexTests.opaqueInput));
+        }
+
+        @Override
+        public List<EmiStack> getOutputs() {
+            return List.of(EmiStack.of(IndexTests.opaqueOutput, IndexTests.opaqueCount));
+        }
+
+        @Override
+        public int getDisplayWidth() {
+            return 18;
+        }
+
+        @Override
+        public int getDisplayHeight() {
+            return 18;
+        }
+
+        @Override
+        public void addWidgets(WidgetHolder widgets) {
+        }
+    }
+
     @Override
     public void register(EmiRegistry registry) {
         registry.addCategory(CATEGORY);
         registry.addRecipe(new BrokenEmiRecipe());
+        registry.addCategory(OPAQUE);
+        registry.addRecipe(new OpaqueEmiRecipe("opaque_1"));
+        registry.addRecipe(new OpaqueEmiRecipe("opaque_2"));
     }
 
     private static final class BrokenEmiRecipe implements EmiRecipe {
