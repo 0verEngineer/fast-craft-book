@@ -99,15 +99,64 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
         }
     }
 
+    /**
+     * A recipe of a mod class that does not say what it needs: the category reads {@link IndexTests#opaqueInput}
+     * when the layout is built, so the content of the recipe can change under the same id (a script, another
+     * server's datapack) without anything the disk cache hashes changing.
+     */
+    public record OpaqueRecipe(String id) {
+    }
+
+    public static final RecipeType<OpaqueRecipe> OPAQUE = RecipeType.create("fcbtest", "opaque", OpaqueRecipe.class);
+
+    private static final class OpaqueCategory implements IRecipeCategory<OpaqueRecipe> {
+        @Override
+        public RecipeType<OpaqueRecipe> getRecipeType() {
+            return OPAQUE;
+        }
+
+        @Override
+        public Component getTitle() {
+            return Component.literal("Opaque recipes (test)");
+        }
+
+        @Override
+        public int getWidth() {
+            return 60;
+        }
+
+        @Override
+        public int getHeight() {
+            return 20;
+        }
+
+        @Override
+        public IDrawable getIcon() {
+            return null;
+        }
+
+        @Override
+        public ResourceLocation getRegistryName(OpaqueRecipe recipe) {
+            return ResourceLocation.fromNamespaceAndPath("fcbtest", recipe.id());
+        }
+
+        @Override
+        public void setRecipe(IRecipeLayoutBuilder builder, OpaqueRecipe recipe, IFocusGroup focuses) {
+            builder.addSlot(RecipeIngredientRole.INPUT, 1, 1).addItemStack(new ItemStack(IndexTests.opaqueInput));
+            builder.addSlot(RecipeIngredientRole.OUTPUT, 40, 1).addItemStack(new ItemStack(IndexTests.opaqueOutput, IndexTests.opaqueCount));
+        }
+    }
+
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
-        registration.addRecipeCategories(new RenderOnlyCategory());
+        registration.addRecipeCategories(new RenderOnlyCategory(), new OpaqueCategory());
     }
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         addDirectHolderRecipe(registration);
         addBrokenVanillaRecipe(registration);
+        registration.addRecipes(OPAQUE, List.of(new OpaqueRecipe("opaque_1"), new OpaqueRecipe("opaque_2")));
         registration.addRecipes(RENDER_ONLY, List.of(new RenderOnlyRecipe(Items.DIAMOND, Items.EMERALD),
                 new RenderOnlyRecipe(Items.EMERALD, Items.DIAMOND), new RenderOnlyRecipe(Items.GOLD_INGOT, Items.IRON_INGOT)));
         if (COUNT <= 0) {
