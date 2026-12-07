@@ -18,6 +18,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import org.overengineer.fastcraftbook.BookRuntime;
+import org.overengineer.fastcraftbook.index.BuildProgress;
 import org.overengineer.fastcraftbook.Diagnostics;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
 import org.overengineer.fastcraftbook.PersistentState;
@@ -646,7 +647,11 @@ public final class BookPanel {
 
         if (index == null || list == null) {
             if (Viewers.anyInstalled()) {
-                g.drawCenteredString(font, Component.translatable("fastcraftbook.indexing"), x + w / 2, gridY + 20, 0xFFFFFF);
+                int ty = gridY + 20;
+                for (var line : font.split(indexingText(), w - 2 * PAD)) { // "Loading recipe index... 80 %" is wider than a narrow panel
+                    g.drawString(font, line, x + (w - font.width(line)) / 2, ty, 0xFFFFFF);
+                    ty += font.lineHeight + 1;
+                }
             } else {
                 // no JEI, EMI or REI: say so instead of "building" forever
                 int ty = gridY + 20;
@@ -1642,6 +1647,75 @@ public final class BookPanel {
                         .withStyle(ChatFormatting.DARK_GRAY));
             }
         }
+        renderVerifyHint(g, fy, pages);
+    }
+
+    /** "Building recipe index... 42 %" while a build runs, "Loading recipe index... 80 %" for a cache load. */
+    private static Component indexingText() {
+        BuildProgress bp = BookRuntime.progress();
+        if (bp == null || bp.kind() == BuildProgress.Kind.VERIFY) {
+            return Component.translatable("fastcraftbook.indexing");
+        }
+        return Component.translatable(bp.kind() == BuildProgress.Kind.LOAD ? "fastcraftbook.loading.percent"
+                : "fastcraftbook.indexing.percent", bp.percent());
+    }
+
+    /**
+     * While the index thread compares the recipes taken from the cache file with the viewer's (background check
+     * after a cache load), a small gray hint in the footer, between the pager and the buttons. The book works
+     * as usual meanwhile. The longer text if it fits, else the short one, else nothing.
+     */
+    private void renderVerifyHint(GuiGraphics g, int fy, int pages) {
+        int[] spot = verifyHintSpot(pages);
+        Component text = verifyHint(spot[2]);
+        if (text != null) {
+            g.drawString(font, text, spot[0], spot[1], 0xFF707070, false);
+        }
+    }
+
+    /**
+     * Where the hint goes: {x, y, room}. In the strip between the grid and the footer when the rows leave one (the
+     * footer itself is full of pager and switches in a narrow panel), else in the footer between pager and buttons.
+     */
+    private int[] verifyHintSpot(int pages) {
+        int bottom = gridY + rows * CELL;
+        int gap = footerY - 2 - bottom;
+        if (gap >= 8) {
+            return new int[]{x + PAD, bottom + (gap - 8) / 2 + 1, w - 2 * PAD};
+        }
+        int left = pages > 1 ? x + PAD + 16 + pagerTextWidth() + 4 + 12 + 6 : x + PAD;
+        return new int[]{left, footerY + 2 + 5, footerButtonsLeft() - 4 - left};
+    }
+
+    /** The hint that fits into {@code room} pixels, or null: no check running, or no room. */
+    private @Nullable Component verifyHint(int room) {
+        BuildProgress bp = BookRuntime.progress();
+        if (bp == null || bp.kind() != BuildProgress.Kind.VERIFY) {
+            return null;
+        }
+        Component text = Component.translatable("fastcraftbook.verifying", bp.percent());
+        if (font.width(text) > room) {
+            text = Component.translatable("fastcraftbook.verifying.short", bp.percent());
+        }
+        return font.width(text) <= room ? text : null;
+    }
+
+    /** What the footer says about the background check now, "" for nothing (in-game test). */
+    public String debugVerifyHint() {
+        Component c = verifyHint(verifyHintSpot(pageCount())[2]);
+        return c == null ? "" : c.getString();
+    }
+
+    /** Where the hint would go and how much room it has (in-game test). */
+    public String debugVerifyInfo() {
+        return java.util.Arrays.toString(verifyHintSpot(pageCount())) + " gap=" + (footerY - 2 - (gridY + rows * CELL)) + " long="
+                + font.width(Component.translatable("fastcraftbook.verifying", 35)) + " short="
+                + font.width(Component.translatable("fastcraftbook.verifying.short", 35)) + " progress=" + BookRuntime.progress();
+    }
+
+    /** What the panel says while there is no index (in-game test). */
+    public String debugIndexingText() {
+        return indexingText().getString();
     }
 
     /**
