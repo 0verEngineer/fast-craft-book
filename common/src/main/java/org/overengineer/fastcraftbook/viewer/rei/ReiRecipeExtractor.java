@@ -13,6 +13,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.Nullable;
+import org.overengineer.fastcraftbook.index.BuildProgress;
+import org.overengineer.fastcraftbook.index.OutputHashes;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.index.RecipeInput;
 import org.overengineer.fastcraftbook.viewer.ExtractionLoop;
@@ -55,7 +57,7 @@ final class ReiRecipeExtractor {
     private final RecipeInputs inputs;
     final ExtractionLoop loop = new ExtractionLoop();
     final ExtractionStats stats = loop.stats;
-    final ItemVariants variants = new ItemVariants();
+    volatile ItemVariants variants = new ItemVariants();
 
     ReiRecipeExtractor(RegistryAccess registryAccess) {
         this.inputs = new RecipeInputs(registryAccess);
@@ -92,7 +94,27 @@ final class ReiRecipeExtractor {
 
     @Nullable RecipeIndex build(List<CategoryRecipes> categories, BooleanSupplier cancelled,
                                 @Nullable RecipeSnapshot.ClientThread clientThread, @Nullable ExtractionLoop.Reuse reuse) {
-        return loop.run(new ExtractionLoop.Reader() {
+        return loop.run(reader(categories), java.util.Set.of(), cancelled, clientThread, reuse);
+    }
+
+    /**
+     * Index thread, after a build that took categories from the disk cache: reads the categories {@code which}
+     * marks again, with a variant table of their own (the published one must not grow), and returns their output
+     * hashes. See {@link ExtractionLoop#verify}.
+     */
+    @Nullable OutputHashes verify(List<CategoryRecipes> categories, boolean[] which, BooleanSupplier cancelled,
+            @Nullable RecipeSnapshot.ClientThread clientThread, ExtractionStats failures, BuildProgress.@Nullable Phase phase) {
+        ItemVariants published = variants;
+        variants = new ItemVariants();
+        try {
+            return loop.verify(reader(categories), java.util.Set.of(), which, cancelled, clientThread, failures, phase);
+        } finally {
+            variants = published;
+        }
+    }
+
+    private ExtractionLoop.Reader reader(List<CategoryRecipes> categories) {
+        return new ExtractionLoop.Reader() {
             @Override
             public int categoryCount() {
                 return categories.size();
@@ -123,7 +145,7 @@ final class ReiRecipeExtractor {
                 CategoryRecipes cr = categories.get(category);
                 return key(cr.uid(), cr.displays().get(position));
             }
-        }, java.util.Set.of(), cancelled, clientThread, reuse);
+        };
     }
 
     /** The display's key in the index ("category uid|location"), or null if it has none. Never throws. */
