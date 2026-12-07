@@ -2,7 +2,9 @@ package org.overengineer.fastcraftbook.viewer;
 
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.Diagnostics;
+import org.overengineer.fastcraftbook.index.BuildProgress;
 import org.overengineer.fastcraftbook.index.CategoryHashing;
+import org.overengineer.fastcraftbook.index.OutputHashes;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 
 import java.util.Locale;
@@ -37,6 +39,30 @@ public interface RecipeSnapshot {
      */
     @Nullable RecipeIndex build(BooleanSupplier cancelled, @Nullable ClientThread clientThread,
                                 @Nullable ExtractionLoop.Reuse reuse);
+
+    /** The extraction loop of this snapshot (its output hashes and the categories taken from the cache). */
+    ExtractionLoop loop();
+
+    /** Number of recipes in all categories of the snapshot (for the progress, no per-recipe work). */
+    int recipeCount();
+
+    /**
+     * Index thread, before {@link #build}: makes the build compute the output hashes of the categories it reads and
+     * count its recipes into {@code extraction}.
+     */
+    default void prepareOutputs(ItemNameHashes items, net.minecraft.resources.RegistryOps<net.minecraft.nbt.Tag> ops,
+                                BuildProgress.@Nullable Phase extraction) {
+        loop().outputHasher = new OutputHasher(items, this::variants, ops);
+        loop().progress = extraction;
+    }
+
+    /**
+     * Index thread, after a {@link #build} that took categories from the disk cache and before {@link #finish}: reads
+     * the categories {@code which} marks again and returns their output hashes, which the caller compares with those
+     * of the file; the recipes are dropped. Null if cancelled. Needs {@link #prepareOutputs}.
+     */
+    @Nullable OutputHashes verify(boolean[] which, BooleanSupplier cancelled, @Nullable ClientThread clientThread,
+                                  ExtractionStats failures, BuildProgress.@Nullable Phase phase);
 
     /** After {@link #build}: per recipe of the index, its position in its category of this snapshot. */
     int[] sourcePositions();

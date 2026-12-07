@@ -156,6 +156,38 @@ public final class ItemVariants {
         return misses.size();
     }
 
+    private final Map<Integer, Long> stableHashes = new HashMap<>();
+
+    /**
+     * A hash of variant {@code id} that is the same in every session and for every numbering of the variants: its
+     * item's registry name and its saved form (the stack encoded with count 1; Tag hashes depend on the contents
+     * only). A variant that cannot be encoded (a direct holder) hashes as its item. For the output hash of the
+     * disk cache ({@link org.overengineer.fastcraftbook.index.OutputHash}).
+     */
+    public synchronized long stableHash(int id, RegistryOps<Tag> ops, ItemNameHashes items) {
+        Long known = stableHashes.get(id);
+        if (known != null) {
+            return known;
+        }
+        int i = id - base;
+        long h;
+        if (i < 0 || i >= size) {
+            h = org.overengineer.fastcraftbook.index.CategoryHashes.mix(0x3C6EF372FE94F82BL ^ id);
+        } else {
+            Tag form = forms[i];
+            if (form == null && stacks[i] != null) {
+                try {
+                    form = ItemStack.CODEC.encodeStart(ops, stacks[i].copyWithCount(1)).result().orElse(null);
+                } catch (RuntimeException e) {
+                    form = null;
+                }
+            }
+            h = items.of(baseItems[i]) * 31 + (form == null ? 0 : org.overengineer.fastcraftbook.index.CategoryHashes.mix(form.hashCode()));
+        }
+        stableHashes.put(id, h);
+        return h;
+    }
+
     /** Id of the first variant (= item registry size). */
     public int firstId() {
         return base;
