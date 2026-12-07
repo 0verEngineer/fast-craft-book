@@ -37,7 +37,7 @@ public class ReiBrokenRecipePlugin implements REIClientPlugin {
 
         @Override
         public List<EntryIngredient> getInputEntries() {
-            return List.of(EntryIngredients.of(IndexTests.opaqueInput));
+            return List.of(EntryIngredients.of(IndexTests.opaqueInputNow()));
         }
 
         @Override

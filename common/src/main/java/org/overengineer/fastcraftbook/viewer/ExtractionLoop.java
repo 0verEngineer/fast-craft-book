@@ -86,6 +86,8 @@ public final class ExtractionLoop {
     public boolean[] reused = new boolean[0];
     /** Set before {@link #run}: the extraction's stretch of the progress, counted in recipes. */
     public volatile BuildProgress.@Nullable Phase progress;
+    /** Diagnostics only: {@link #verify} keeps a description of every recipe (see {@link OutputHashes#record}). */
+    public volatile boolean recordDetail;
 
     /**
      * Index thread: builds the index, or null as soon as {@code cancelled} says the result is no
@@ -123,6 +125,7 @@ public final class ExtractionLoop {
                     long[] o = reuse.output(ci);
                     if (o != null) {
                         out.put(ci, o[0], o[1]);
+                        out.setStrikes(ci, (int) o[2]);
                     }
                     if (phase != null) {
                         phase.add(reader.recipeCount(ci));
@@ -280,7 +283,11 @@ public final class ExtractionLoop {
                 out.add(ci, OutputHash.skipped(reader.describe(ci, pos)));
             }
         } else if (hasher != null) {
-            out.add(ci, hasher.element(in));
+            long element = hasher.element(in);
+            out.add(ci, element);
+            if (recordDetail && in.key() != null) {
+                out.record(ci, in.key(), element, hasher.describe(in));
+            }
         }
         progress(phase);
         return in;

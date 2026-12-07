@@ -48,7 +48,7 @@ public final class EmiBrokenRecipePlugin implements EmiPlugin {
 
         @Override
         public List<EmiIngredient> getInputs() {
-            return List.of(EmiStack.of(IndexTests.opaqueInput));
+            return List.of(EmiStack.of(IndexTests.opaqueInputNow()));
         }
 
         @Override

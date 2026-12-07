@@ -66,7 +66,13 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
   that came from the file once more (`RecipeSnapshot.verify`, own `ItemVariants`, no second index, client-thread
   categories in 3 ms slices) and compares. Categories that differ go through one rebuild with `forceRead` that skips
   the check and writes the file again. DEBUG logs `idx.verify` once per check, never INFO. A category that differs
-  at every login with an equal prefilter hash is a nondeterministic layout: only visible in that DEBUG line so far.
+  at every login with an equal prefilter hash is volatile (generated examples with random parts: ATM10 has 41 of 646,
+  e.g. framedblocks camo recipes in crafting, apothic enchanting in anvil; the result key is left out of the output
+  hash because mods put session-varying values into result components). The file counts the checks that found a
+  category different (`OutputHashes.strikes`, a fresh read resets it); at `VOLATILE_STRIKES` (2) the category is no
+  longer checked (`idx.verify ... volatile skipped=N`), so an unchanged pack ends up without a second index. A real
+  change in such a category is only found by a fresh read (Regenerate); the DEBUG diagnostics (`diagnoseDeviations`)
+  say whether a different category reads differently twice in a session.
   Items are stored and hashed by registry name, never by numeric id (ids change between starts in
   some packs). If you bake something new into the index, hash it too (globally if it affects every
   category), and bump the `fcb-cache-N` prefix when the format changes.

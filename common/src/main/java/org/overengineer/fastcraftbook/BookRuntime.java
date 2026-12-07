@@ -280,7 +280,8 @@ public final class BookRuntime {
      * What the background check after the last cache load found ({@code checked} categories read again, the uids
      * in {@code deviating} had other content than the file said; {@code failed} recipes threw while read).
      */
-    public record VerifyReport(int generation, int checked, List<String> deviating, double millis, int failed) {
+    public record VerifyReport(int generation, int checked, List<String> deviating, double millis, int failed,
+                              int volatileSkipped) {
     }
 
     /** In-game test: the background check waits this long before it reads (a window to see its hint in the footer). */
@@ -336,8 +337,21 @@ public final class BookRuntime {
             prog.advance(hashTo);
             snapshot.prepareOutputs(items, access.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE),
                     prog.phase(hashTo, 1.0, snapshot.recipeCount()));
+            snapshot.loop().recordDetail = !forceRead.isEmpty() && Diagnostics.debug();
             RecipeIndex index = snapshot.build(() -> generation.get() != gen, BookRuntime::runSliced,
                     cached == null ? null : excluding(cached.reuse(snapshot, hashes), hashes, forceRead));
+            snapshot.loop().recordDetail = false;
+            if (index != null && cached != null) {
+                // categories the check found different are read again here: one more strike against them
+                for (int ci = 0; ci < hashes.size(); ci++) {
+                    if (forceRead.contains(hashes.uid(ci))) {
+                        snapshot.loop().outputs.setStrikes(ci, cached.strikes(hashes.uid(ci)) + 1);
+                    }
+                }
+            }
+            if (index != null && !forceRead.isEmpty() && Diagnostics.debug()) {
+                compareRebuild(snapshot, hashes, forceRead);
+            }
             long total = System.nanoTime() - t0;
             if (index == null || generation.get() != gen) {
                 superseded(); // the viewer restarted or the connection closed meanwhile
@@ -415,6 +429,81 @@ public final class BookRuntime {
         }
     }
 
+
+    /** DEBUG only: what the check read of the first deviating categories, for the rebuild that follows to compare with. */
+    private static volatile @Nullable OutputHashes diagReads;
+    private static volatile java.util.Map<String, Integer> diagUids = java.util.Map.of();
+
+    /**
+     * DEBUG only. A category that differs at every login on an unchanged pack is a nondeterministic layout, or a
+     * difference between how the build and how the check read it. Reads the first three deviating categories twice
+     * more with a description of every recipe and logs whether the two reads agree (and an example if not); the
+     * rebuild that follows compares its own read with the second one ({@link #compareRebuild}).
+     */
+    private static void diagnoseDeviations(int gen, RecipeSnapshot snapshot, CategoryHashes hashes, boolean[] which,
+                                           List<String> deviating, OutputHashes fresh) {
+        boolean[] first = new boolean[which.length];
+        List<String> uids = new java.util.ArrayList<>();
+        for (int ci = 0; ci < which.length && uids.size() < 3; ci++) {
+            if (which[ci] && deviating.contains(hashes.uid(ci))) {
+                first[ci] = true;
+                uids.add(hashes.uid(ci));
+            }
+        }
+        ExtractionLoop loop = snapshot.loop();
+        loop.recordDetail = true;
+        try {
+            OutputHashes b = snapshot.verify(first, () -> generation.get() != gen, BookRuntime::runSliced, new ExtractionStats(), null);
+            OutputHashes c = snapshot.verify(first, () -> generation.get() != gen, BookRuntime::runSliced, new ExtractionStats(), null);
+            if (b == null || c == null) {
+                return;
+            }
+            for (int ci = 0; ci < first.length; ci++) {
+                if (!first[ci]) {
+                    continue;
+                }
+                boolean sameAsFirst = b.matches(ci, fresh.hashA(ci), fresh.hashB(ci));
+                boolean stable = b.matches(ci, c.hashA(ci), c.hashB(ci));
+                Diagnostics.debug("check {}: second read {} the first, third read {} the second", hashes.uid(ci),
+                        sameAsFirst ? "equals" : "differs from", stable ? "equals" : "DIFFERS from");
+                if (!stable) {
+                    for (String d : b.differences(c, ci, ci, 3)) {
+                        Diagnostics.debug("check {} unstable: {}", hashes.uid(ci), d);
+                    }
+                }
+            }
+            diagReads = b;
+            java.util.Map<String, Integer> at = new java.util.HashMap<>();
+            for (int ci = 0; ci < first.length; ci++) {
+                if (first[ci]) {
+                    at.put(hashes.uid(ci), ci);
+                }
+            }
+            diagUids = at;
+        } finally {
+            loop.recordDetail = false;
+        }
+    }
+
+    /** DEBUG only: the rebuild after a check read the deviating categories itself; do the reads agree with the check's? */
+    private static void compareRebuild(RecipeSnapshot snapshot, CategoryHashes hashes, java.util.Set<String> forceRead) {
+        OutputHashes b = diagReads;
+        java.util.Map<String, Integer> uids = diagUids;
+        diagReads = null;
+        if (b == null || uids.isEmpty()) {
+            return;
+        }
+        OutputHashes mine = snapshot.loop().outputs;
+        for (int ci = 0; ci < hashes.size(); ci++) {
+            if (!uids.containsKey(hashes.uid(ci)) || !forceRead.contains(hashes.uid(ci))) {
+                continue;
+            }
+            for (String d : mine.differences(b, ci, uids.get(hashes.uid(ci)), 3)) {
+                Diagnostics.debug("rebuild {} vs the check's read: {}", hashes.uid(ci), d);
+            }
+        }
+    }
+
     /** The categories of {@code forced} are read again although the file has them. */
     private static ExtractionLoop.Reuse excluding(ExtractionLoop.Reuse inner, CategoryHashes hashes, java.util.Set<String> forced) {
         if (forced.isEmpty()) {
@@ -445,6 +534,13 @@ public final class BookRuntime {
         try {
             ExtractionLoop loop = snapshot.loop();
             boolean[] which = loop.reused.clone();
+            int volatileSkipped = 0;
+            for (int ci = 0; ci < which.length; ci++) {
+                if (which[ci] && loop.outputs.strikes(ci) >= OutputHashes.VOLATILE_STRIKES) {
+                    which[ci] = false; // changes from session to session: not checked any more
+                    volatileSkipped++;
+                }
+            }
             OutputHashes stored = loop.outputs;
             long recipes = 0;
             int checked = 0;
@@ -491,8 +587,8 @@ public final class BookRuntime {
                 }
             }
             if (Diagnostics.debug()) {
-                Diagnostics.debug("idx.verify={}ms checked={} deviating={}{} client thread slices={}ms failed={}; slowest: {}",
-                        Diagnostics.ms((long) (millis * 1e6)), checked, deviating.size(),
+                Diagnostics.debug("idx.verify={}ms checked={} volatile skipped={} deviating={}{} client thread slices={}ms failed={}; slowest: {}",
+                        Diagnostics.ms((long) (millis * 1e6)), checked, volatileSkipped, deviating.size(),
                         deviating.isEmpty() ? "" : " " + (deviating.size() <= 5 ? deviating : deviating.subList(0, 5) + "+"
                                 + (deviating.size() - 5)), Diagnostics.ms(failures.clientThreadNanos), failures.failed,
                         failures.slowestReads(5));
@@ -502,7 +598,10 @@ public final class BookRuntime {
                     Diagnostics.trace("category content differs from the cache file: {}", uid);
                 }
             }
-            lastVerify = new VerifyReport(gen, checked, List.copyOf(deviating), millis, failures.failed);
+            if (Diagnostics.debug() && !deviating.isEmpty()) {
+                diagnoseDeviations(gen, snapshot, hashes, which, deviating, fresh);
+            }
+            lastVerify = new VerifyReport(gen, checked, List.copyOf(deviating), millis, failures.failed, volatileSkipped);
             if (!deviating.isEmpty()) {
                 java.util.Set<String> changed = java.util.Set.copyOf(deviating);
                 Minecraft.getInstance().execute(() -> {
