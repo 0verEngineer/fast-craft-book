@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.2.19-beta.1] - 2026-12-07
+
+### Changed recipes of mods are found after a cache load
+
+- The disk cache hashed a recipe only through its ingredients and result as the recipe object exposes them. Many
+  mod recipe classes (about 130,000 of ATM10's 286,000 recipes) expose nothing, so a script or datapack that changed
+  such a recipe under the same id, or another server with the same mods and other scripts, left the old slots,
+  amounts and result in the book until the whole index was rebuilt. The file now also stores, per category, a hash of
+  what the extraction delivered (recipe keys, slots, items by registry name, amounts, result). After a cache load the
+  index thread reads the categories that came from the file once more in the background and compares; a category that
+  differs is read again, the index is replaced and the file written anew. The book loads as fast as before and is
+  usable meanwhile; a changed recipe shows its old content for a few seconds after the login and then corrects itself.
+  The cost is one extraction's worth of CPU on a background thread after every login that hits the cache. Cache files
+  of older versions are not used (`fcb-cache-10`), the first start builds once. `logLevel = DEBUG` logs one line per
+  check (`idx.verify`, categories checked and different) into the debug log; `latest.log` gets nothing new.
+
+### Progress while the index builds
+
+- The book said "Building recipe index..." without a hint how long it would take. It now shows a percentage, weighted
+  by recipes (hashing and extraction), "Building recipe index... 42 %" for a build and "Loading recipe index... 80 %"
+  for a load from the cache. During the background check after a load, a small gray hint in the footer says
+  "Checking recipes in the background... 35 %"; the book is fully usable meanwhile. German texts included.
+
 ## [0.2.18-beta.1] - 2026-12-05
 
 ### Entries stay in place after crafting
