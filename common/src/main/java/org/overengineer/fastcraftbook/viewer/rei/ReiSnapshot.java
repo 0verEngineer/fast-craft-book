@@ -7,7 +7,9 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
+import org.overengineer.fastcraftbook.index.BuildProgress;
 import org.overengineer.fastcraftbook.index.CategoryHashing;
+import org.overengineer.fastcraftbook.index.OutputHashes;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.viewer.ExtractionLoop;
 import org.overengineer.fastcraftbook.viewer.ExtractionStats;
@@ -114,6 +116,26 @@ final class ReiSnapshot implements RecipeSnapshot {
     public @Nullable RecipeIndex build(BooleanSupplier cancelled, @Nullable ClientThread clientThread,
                                        @Nullable ExtractionLoop.Reuse reuse) {
         return extractor.build(categories, cancelled, clientThread, reuse);
+    }
+
+    @Override
+    public ExtractionLoop loop() {
+        return extractor.loop;
+    }
+
+    @Override
+    public int recipeCount() {
+        int n = 0;
+        for (var c : categories) {
+            n += c.displays().size();
+        }
+        return n;
+    }
+
+    @Override
+    public @Nullable OutputHashes verify(boolean[] which, BooleanSupplier cancelled, @Nullable ClientThread clientThread,
+                                         ExtractionStats failures, BuildProgress.@Nullable Phase phase) {
+        return extractor.verify(categories, which, cancelled, clientThread, failures, phase);
     }
 
     @Override

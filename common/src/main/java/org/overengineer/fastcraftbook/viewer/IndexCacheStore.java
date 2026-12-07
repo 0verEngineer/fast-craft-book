@@ -19,7 +19,9 @@ import org.overengineer.fastcraftbook.Diagnostics;
 import org.overengineer.fastcraftbook.index.CachedRecipes;
 import org.overengineer.fastcraftbook.index.CategoryHashes;
 import org.overengineer.fastcraftbook.index.IndexDiskCache;
+import org.overengineer.fastcraftbook.index.OutputHashes;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
+import org.overengineer.fastcraftbook.index.RecipeIndexBuilder;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -49,6 +51,9 @@ import java.util.stream.Stream;
  * recipe viewer, the set of item names, all mod versions and the
  * contents of every item tag. A change there means a full rebuild.
  *
+ * <p>Per category the file also stores the output hash ({@link org.overengineer.fastcraftbook.index.OutputHash}): what
+ * the extraction delivered. A load does not compare it; the background check after the load does.
+ *
  * <p>Per category the file stores the hash of {@link RecipeSnapshot#hashCategories} (recipe
  * names and, for recipe-manager recipes, ingredients and result, since KubeJS replaceInput or a
  * datapack keeps the id but changes the content; order-independent). On load, categories whose
@@ -61,7 +66,7 @@ public final class IndexCacheStore {
     private static final int KEEP_FILES = 4;
     /** Marks a variant that could not be serialized. */
     private static final String UNSAVED = "fcb:unsaved";
-    private static final int EXTRA_FORMAT = 1;
+    private static final int EXTRA_FORMAT = 2;
     /** Upper bound for the item registry size read from a file. */
     private static final int MAX_ITEM_IDS = 1 << 22;
     /** A temp file this old is left over from a crashed write. */
@@ -79,7 +84,7 @@ public final class IndexCacheStore {
     /** Background thread: the global part of the key (everything not covered per category). */
     public static String key(String viewer, String language, boolean includeHidden, ItemNameHashes items) {
         Hasher md = new Hasher();
-        md.add("fcb-cache-9|" + Platform.get().loader() + "|" + SharedConstants.getCurrentVersion().getName() + "|" + language
+        md.add("fcb-cache-10|" + Platform.get().loader() + "|" + SharedConstants.getCurrentVersion().getName() + "|" + language
                 + "|" + includeHidden + "|" + viewer);
         // items by name, order-independent: numeric ids may change between starts
         md.addLong(items.setHash());
@@ -163,11 +168,13 @@ public final class IndexCacheStore {
         private final Map<String, Integer> categoryByUid = new HashMap<>();
         private final long[] hashA;
         private final long[] hashB;
+        private final long[] outA;
+        private final long[] outB;
         private final int[] counts;
         /** Time split of the load for the log line. */
         public final long readNanos, parseNanos, remapNanos;
 
-        private Loaded(CachedRecipes recipes, String[] uids, long[] hashA, long[] hashB, int[] counts, long readNanos,
+        private Loaded(CachedRecipes recipes, String[] uids, long[] hashA, long[] hashB, long[] outA, long[] outB, int[] counts, long readNanos,
                        long parseNanos, long remapNanos) {
             this.recipes = recipes;
             for (int c = 0; c < uids.length; c++) {
@@ -175,6 +182,8 @@ public final class IndexCacheStore {
             }
             this.hashA = hashA;
             this.hashB = hashB;
+            this.outA = outA;
+            this.outB = outB;
             this.counts = counts;
             this.readNanos = readNanos;
             this.parseNanos = parseNanos;
@@ -183,13 +192,22 @@ public final class IndexCacheStore {
 
         /** Takes every category of {@code snapshot} whose hash in {@code current} matches the file. */
         public ExtractionLoop.Reuse reuse(RecipeSnapshot snapshot, CategoryHashes current) {
-            return (ci, catId, builder, positions) -> {
-                Integer cc = categoryByUid.get(current.uid(ci));
-                if (cc == null || !current.matches(ci, hashA[cc], hashB[cc], counts[cc])) {
-                    return false;
+            return new ExtractionLoop.Reuse() {
+                @Override
+                public boolean add(int ci, int catId, RecipeIndexBuilder builder, int[] positions) {
+                    Integer cc = categoryByUid.get(current.uid(ci));
+                    if (cc == null || !current.matches(ci, hashA[cc], hashB[cc], counts[cc])) {
+                        return false;
+                    }
+                    return recipes.addCategory(cc, current.keys(ci), catId, builder, pos -> snapshot.recipeHandle(ci, pos),
+                            positions) >= 0;
                 }
-                return recipes.addCategory(cc, current.keys(ci), catId, builder, pos -> snapshot.recipeHandle(ci, pos),
-                        positions) >= 0;
+
+                @Override
+                public long[] output(int ci) {
+                    Integer cc = categoryByUid.get(current.uid(ci));
+                    return cc == null ? null : new long[]{outA[cc], outB[cc]};
+                }
             };
         }
 
@@ -239,17 +257,21 @@ public final class IndexCacheStore {
             if (cats != idx.categoryCount()) {
                 return null;
             }
-            if ((long) cats * 22 > data.available()) { // uid (2+), two hashes and a count
+            if ((long) cats * 38 > data.available()) { // uid (2+), two hashes, the output hash and a count
                 throw new IllegalStateException("damaged cache file: category count " + cats);
             }
             String[] uids = new String[cats];
             long[] hashA = new long[cats];
             long[] hashB = new long[cats];
+            long[] outA = new long[cats];
+            long[] outB = new long[cats];
             int[] counts = new int[cats];
             for (int c = 0; c < cats; c++) {
                 uids[c] = data.readUTF();
                 hashA[c] = data.readLong();
                 hashB[c] = data.readLong();
+                outA[c] = data.readLong();
+                outB[c] = data.readLong();
                 counts[c] = data.readInt();
                 if (!uids[c].equals(idx.categoryUid[c])) {
                     return null;
@@ -296,7 +318,7 @@ public final class IndexCacheStore {
             } catch (IOException ignored) {
                 // only affects which files prune keeps
             }
-            return new Loaded(new CachedRecipes(idx, positions, remap), uids, hashA, hashB, counts, t1 - t0, t2 - t1, t3 - t2);
+            return new Loaded(new CachedRecipes(idx, positions, remap), uids, hashA, hashB, outA, outB, counts, t1 - t0, t2 - t1, t3 - t2);
         } catch (IOException | RuntimeException e) {
             // the file matched the key but cannot be read (damaged): it would fail the same way at every start
             discard(key, "unreadable: " + e);
@@ -319,6 +341,7 @@ public final class IndexCacheStore {
 
     /** Background thread. Failures are ignored (the cache is an optimization). */
     public static void save(String key, RecipeIndex index, int[] sourcePositions, ItemVariants variants, CategoryHashes hashes,
+                            OutputHashes outputs,
                             HolderLookup.Provider registries, java.util.function.BooleanSupplier stillCurrent) {
         try {
             Path dir = dir();
@@ -363,6 +386,9 @@ public final class IndexCacheStore {
                 extra.writeUTF(index.categoryUid[c]);
                 extra.writeLong(usable ? hashes.hashA(sc) : 0);
                 extra.writeLong(usable ? hashes.hashB(sc) : 0);
+                boolean hasOutput = usable && outputs.has(sc);
+                extra.writeLong(hasOutput ? outputs.hashA(sc) : 0);
+                extra.writeLong(hasOutput ? outputs.hashB(sc) : 0);
                 extra.writeInt(usable ? hashes.count(sc) : -1);
             }
             extra.writeInt(sourcePositions.length);
@@ -422,6 +448,15 @@ public final class IndexCacheStore {
             if (Diagnostics.debug()) {
                 Diagnostics.debug("could not write index cache", e);
             }
+        }
+    }
+
+    /** True if a cache file of some key exists (the book then expects to load rather than build: progress text only). */
+    public static boolean hasFiles() {
+        try (Stream<Path> files = Files.list(dir())) {
+            return files.anyMatch(p -> p.toString().endsWith(".bin"));
+        } catch (IOException | RuntimeException e) {
+            return false;
         }
     }
 
