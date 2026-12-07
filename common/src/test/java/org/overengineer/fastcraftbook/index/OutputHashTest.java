@@ -107,7 +107,7 @@ class OutputHashTest {
         assertNotEquals(base, OutputHash.element(flagged, IDS));
         RecipeInput keyed = new RecipeInput(0, new int[][]{{1}, {2}}, new boolean[2], new int[]{1, 1}, 0, 1, 77, "x", "mod", "k",
                 null, true, true, false);
-        assertNotEquals(base, OutputHash.element(keyed, IDS));
+        assertEquals(base, OutputHash.element(keyed, IDS), "the result key is not part of it: components of results vary between sessions");
     }
 
     @Test

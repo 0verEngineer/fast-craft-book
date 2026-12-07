@@ -140,7 +140,7 @@ public final class SyntheticRecipesPlugin implements IModPlugin {
 
         @Override
         public void setRecipe(IRecipeLayoutBuilder builder, OpaqueRecipe recipe, IFocusGroup focuses) {
-            builder.addSlot(RecipeIngredientRole.INPUT, 1, 1).addItemStack(new ItemStack(IndexTests.opaqueInput));
+            builder.addSlot(RecipeIngredientRole.INPUT, 1, 1).addItemStack(new ItemStack(IndexTests.opaqueInputNow()));
             builder.addSlot(RecipeIngredientRole.OUTPUT, 40, 1).addItemStack(new ItemStack(IndexTests.opaqueOutput, IndexTests.opaqueCount));
         }
     }

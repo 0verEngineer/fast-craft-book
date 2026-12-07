@@ -269,6 +269,22 @@ final class IndexTests {
     static volatile net.minecraft.world.item.Item opaqueInput = net.minecraft.world.item.Items.DIAMOND;
     static volatile net.minecraft.world.item.Item opaqueOutput = net.minecraft.world.item.Items.EMERALD;
     static volatile int opaqueCount = 1;
+    /** Makes the opaque recipes change on every read (generated examples with random parts, ATM10: crafting, anvil). */
+    static volatile boolean opaqueFlip;
+    private static final java.util.concurrent.atomic.AtomicInteger FLIPS = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** What the opaque recipes ask for now. */
+    static net.minecraft.world.item.Item opaqueInputNow() {
+        if (!opaqueFlip) {
+            return opaqueInput;
+        }
+        // three values: with two recipes per read an even cycle would repeat itself from read to read
+        return switch (FLIPS.incrementAndGet() % 3) {
+            case 0 -> net.minecraft.world.item.Items.GOLD_INGOT;
+            case 1 -> net.minecraft.world.item.Items.DIAMOND;
+            default -> net.minecraft.world.item.Items.EMERALD;
+        };
+    }
     private static final String OPAQUE_UID = "fcbtest:opaque";
     private static final String OPAQUE_ORIGINAL = "minecraft:diamond>minecraft:emerald x1";
     private static final String OPAQUE_CHANGED = "minecraft:gold_ingot>minecraft:emerald_block x3";
@@ -514,6 +530,39 @@ final class IndexTests {
             opaqueOutput = net.minecraft.world.item.Items.EMERALD;
             opaqueCount = 1;
         });
+        rebuild(s, "check: a fresh build (no strikes in the file)", true);
+
+        // recipes that change on every read (random examples): two checks that find them different, then no more checks
+        // of that category, so an unchanged pack does not get a new index at every login
+        s.run("check: recipes that change on every read", mc -> opaqueFlip = true);
+        for (int round = 1; round <= 3; round++) {
+            int r = round;
+            s.run("check: load " + r + " with changing recipes", mc -> {
+                old[0] = BookRuntime.index();
+                gen[0] = BookRuntime.lastBuild.generation();
+                BookRuntime.scheduleRebuild();
+            });
+            s.step("check: loaded and checked (changing, " + r + ")", 20 * 60, mc -> BookRuntime.lastVerify != null
+                    && BookRuntime.lastVerify.generation() > gen[0] && BookRuntime.progress() == null);
+            s.sleep(60);
+            s.run("check: result of check " + r, mc -> {
+                var v = BookRuntime.lastVerify;
+                var b = BookRuntime.lastBuild;
+                s.log("check: changing recipes, check " + r + ": " + v + " " + b);
+                if (r < 3) {
+                    s.check(v.deviating().equals(List.of(OPAQUE_UID)) && v.volatileSkipped() == 0,
+                            "check " + r + " finds the category that changes at every read (" + v.deviating() + ")");
+                    s.check(b.generation() > v.generation() && b.read().equals(List.of(OPAQUE_UID)),
+                            "and it is read again by a rebuild (read " + b.read() + ")");
+                } else {
+                    s.check(v.deviating().isEmpty() && v.volatileSkipped() == 1 && v.checked() == b.reused() - 1,
+                            "after two strikes the category is not checked any more (skipped " + v.volatileSkipped()
+                                    + ", checked " + v.checked() + " of " + b.reused() + ", deviating " + v.deviating() + ")");
+                    s.check(b.generation() == v.generation(), "and no rebuild follows");
+                }
+            });
+        }
+        s.run("check: stop the changing recipes", mc -> opaqueFlip = false);
         rebuild(s, "check: back to the original recipes", true);
     }
 

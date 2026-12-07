@@ -13,7 +13,10 @@
   differs is read again, the index is replaced and the file written anew. The book loads as fast as before and is
   usable meanwhile; a changed recipe shows its old content for a few seconds after the login and then corrects itself.
   The cost is one extraction's worth of CPU on a background thread after every login that hits the cache. Cache files
-  of older versions are not used (`fcb-cache-10`), the first start builds once. `logLevel = DEBUG` logs one line per
+  of older versions are not used (`fcb-cache-10`), the first start builds once. Categories with generated examples that
+  change from session to session (ATM10: 41 of 646, e.g. crafting, anvil) differ at every check; after two checks that
+  found them different they are not checked any more, so a pack that did not change ends up without a second index
+  (a real change in such a category shows only after Regenerate). `logLevel = DEBUG` logs one line per
   check (`idx.verify`, categories checked and different) into the debug log; `latest.log` gets nothing new.
 
 ### Progress while the index builds
