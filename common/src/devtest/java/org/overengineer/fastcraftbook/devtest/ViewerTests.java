@@ -82,13 +82,11 @@ final class ViewerTests {
         s.sleep(40);
         s.run("deferred JEI recipes: waits", mc -> {
             if (before[0] < 0) return;
-            // nothing built from the partial recipes: no index, or the provisional one from the cache file (M34: the old,
-            // complete stand, which only shows)
-            s.check(BookRuntime.index() == null || BookRuntime.provisional() && BookRuntime.index().recipeCount == before[0],
-                    source[0].id() + ": no index built while JEI recipes are still being added (" + counts() + ")");
+            s.check(BookRuntime.index() == null, source[0].id() + ": no index while JEI recipes are still being added ("
+                    + counts() + ")");
             org.overengineer.fastcraftbook.viewer.DeferredJeiRecipes.debugHold = false;
         });
-        s.step("deferred JEI recipes: index after release", 20 * 120, mc -> before[0] < 0 || BookRuntime.state() != null && !BookRuntime.provisional());
+        s.step("deferred JEI recipes: index after release", 20 * 120, mc -> before[0] < 0 || BookRuntime.state() != null);
         s.run("deferred JEI recipes: complete", mc -> {
             if (before[0] < 0) return;
             s.check(BookRuntime.index().recipeCount == before[0], source[0].id() + ": index built once the recipes are in ("

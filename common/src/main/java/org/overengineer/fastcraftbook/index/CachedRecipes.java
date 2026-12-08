@@ -126,27 +126,6 @@ public final class CachedRecipes {
         return byCurrent.length;
     }
 
-    /**
-     * Adds the cached recipes of category {@code category} as they were saved, without a viewer: the positions are the
-     * saved ones, there are no handles. This is the stand the book shows before the viewer is ready (an index that is
-     * only good for looking at, see {@code BookRuntime}). Returns the number of recipes added, or -1 (nothing added) if an
-     * item of the category is gone.
-     */
-    public int addCategoryAsSaved(int category, int catId, RecipeIndexBuilder builder, int[] positions) {
-        int[] members = membersInSavedOrder(category);
-        int max = -1;
-        for (int r : members) {
-            max = Math.max(max, savedPositions[r]);
-        }
-        String[] keys = new String[max + 1];
-        for (int r : members) {
-            if (savedPositions[r] >= 0) {
-                keys[savedPositions[r]] = cached.recipeKey[r];
-            }
-        }
-        return addCategory(category, keys, catId, builder, pos -> null, positions);
-    }
-
     /** The cached recipes of a category in their saved order (recipes are added in position order). */
     private int[] membersInSavedOrder(int category) {
         if (byCategory == null) {
