@@ -233,6 +233,7 @@ final class LayoutTests {
             DevTest.closeContainer(mc);
         });
         s.sleep(5);
+        openTable(s, "layout end"); // the checks after these run at the crafting table
     }
 
     private static void drop(Minecraft mc) {
