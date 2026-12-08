@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.22-beta.1] - 2026-12-08
+
+### The cached stand at the world join is removed again
+
+- 0.2.21 showed the cache file's entries a second after the join, before JEI was done, with an amber hint. That stand
+  could only be looked at: clicking, the ghost recipe, instant craft and "show recipe/usages" were off (the file has
+  no handles of the viewer and its recipes may be old), so it did not help anyone craft. It is removed, together with
+  what only it needed: the early load of the cache file, the hint, the blocked clicks and their tooltip, the empty
+  category icons, the screen stations remembered in `fastcraftbook-state.json` (an old `stations` entry in the file is
+  ignored and dropped at the next write) and `early=` in the index line. The book is back to the logic of 0.2.20:
+  it shows the waiting text and then the percentage of the index until the complete index is there, and only then
+  entries, all of them usable. Moving and resizing the book, the waiting text and the background check stay.
+
 ## [0.2.21-beta.1] - 2026-12-08
 
 ### Move and resize the book with the mouse
