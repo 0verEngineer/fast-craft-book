@@ -2,6 +2,18 @@
 
 ## [0.2.21-beta.1] - 2026-12-08
 
+### Move and resize the book with the mouse
+
+- The panel's place and size could only be set in the settings (side, distances, columns), by trial and error. Two small
+  buttons in the panel's corners now do it: the four-way arrow at the top right moves the book, the diagonal arrow at the
+  bottom corner on the container's side resizes it (height to the pixel, width in whole columns; on the right side the
+  book grows to the left). Only a press on a button starts the drag; the JEI/EMI/REI overlay follows live. Past the middle
+  of the container the book switches sides. The layout is kept per kind of screen in `fastcraftbook-state.json` (at most
+  64, oldest first out); screens without one use the panel settings as before. Holding Shift when you let go writes the
+  layout into the panel settings instead (the default for all screens). A right click on a button resets that part
+  (position or size) of this screen; the settings page has "Book positions: Reset all". Nothing is written while dragging,
+  only once at the release.
+
 ### The book is usable at the world join, from the cache file
 
 - JEI rebuilds its runtime every time a world is joined and JEI/EMI Optimizations adds recipes for minutes

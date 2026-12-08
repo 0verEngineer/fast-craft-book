@@ -482,6 +482,12 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
   fullscreen with the throttle reason: since 1.21.2 vanilla drops to 30 fps a minute after the
   last real input (the test lifts that), and a minimized window runs at 10 fps.
   `-PdevtestScenario=fps` runs only that measurement, `-Pjfr=<file>` records a flight recording.
+- Panel layout (M34): `ui/PanelLayout` (headless, `PanelLayoutTest`) computes the rectangle from the values (side, offsets,
+  columns) and the result of a drag (`move`, `resize`, resets); `BookPanel.layout()` only calls it. The values come from
+  the drag, else `PersistentState.layouts[StationResolver.screenKey(menu)]`, else the panel options. The drag is driven
+  by the mouse position of each render frame (press and release come from the loader events; Fabric has no drag event),
+  computes only `layout()`, and writes once at the release. The corner buttons sit at the top right and at the bottom corner on the
+  container's side because the top left holds the book toggle.
 - The host screen still computes its hovered slot under the book; keys that act on it are
   swallowed while the mouse is over the book (`BookPanel.actsOnHoveredSlot`).
 - A craftable group shows and crafts one fixed alternative (the item's own recipe first); the

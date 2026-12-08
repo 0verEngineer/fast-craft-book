@@ -8,6 +8,8 @@ Writes common/src/main/resources/assets/fastcraftbook/textures/gui/sprites/:
   recipes that do not fit the 2x2 grid); switch_chain.png: the middle state of the instant craft switch
   ("intermediates only"), two chevrons in the color of the intermediates border;
 - icon_close.png, icon_fullscreen.png, icon_settings.png: header buttons and the search field's clear button;
+- icon_move.png, icon_resize.png: the two small buttons in the corners of the panel (a four-way arrow: drag to move,
+  a diagonal double arrow: drag to resize), dark with a light edge because they sit on the panel's gray, not on a button;
 - star.png: the favorites tab; star_small.png: the favorite mark in a cell, star_small_off.png: the clickable
   star of a cell that is not a favorite (option favoriteStar).
 The item icon (a hopper for "craftable only") is drawn by the code next to the mark.
@@ -101,6 +103,27 @@ STAR_SMALL = [
     '.###.',
     '.#.#.',
 ]
+# the panel's two corner buttons: drawn dark on the panel's light gray, with a white edge down-right
+MOVE = [
+    '...#...',
+    '..###..',
+    '.#.#.#.',
+    '#######',
+    '.#.#.#.',
+    '..###..',
+    '...#...',
+]
+RESIZE = [
+    '####...',
+    '###....',
+    '#.#....',
+    '...#...',
+    '....#.#',
+    '....###',
+    '...####',
+]
+DARK = (64, 64, 64, 255)
+LIGHT = (255, 255, 255, 255)
 YELLOW = (255, 210, 50, 255)
 YELLOW_D = (110, 70, 0, 255)
 GREY = (190, 190, 190, 255)
@@ -165,6 +188,8 @@ def main():
     save(mark(CLOSE, WHITE, WHITE_SHADOW), 'icon_close')
     save(mark(FULLSCREEN, WHITE, WHITE_SHADOW), 'icon_fullscreen')
     save(mark(SETTINGS, WHITE, WHITE_SHADOW), 'icon_settings')
+    save(mark(MOVE, DARK, LIGHT), 'icon_move')
+    save(mark(RESIZE, DARK, LIGHT), 'icon_resize')
     save(mark(STAR, YELLOW, YELLOW_D), 'star')
     save(mark(STAR_SMALL, YELLOW, YELLOW_D), 'star_small')
     save(mark(STAR_SMALL, GREY, GREY_D), 'star_small_off')
