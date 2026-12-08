@@ -38,6 +38,7 @@ final class IndexTests {
         cache(s);
         mainThreadOption(s);
         verifyCheck(s);
+        swapWithOpenBook(s);
         progressTexts(s);
     }
 
@@ -531,40 +532,144 @@ final class IndexTests {
             opaqueOutput = net.minecraft.world.item.Items.EMERALD;
             opaqueCount = 1;
         });
-        rebuild(s, "check: a fresh build (no strikes in the file)", true);
+        rebuild(s, "check: a fresh build", true);
 
-        // recipes that change on every read (random examples): two checks that find them different, then no more checks
-        // of that category, so an unchanged pack does not get a new index at every login
-        s.run("check: recipes that change on every read", mc -> opaqueFlip = true);
-        for (int round = 1; round <= 3; round++) {
+        // recipes that change on every read (random examples): every check finds the category different and the next
+        // build reads it again, at every load, also the fifth (there is no lock after two checks). A real change in the
+        // same category (the result count 3) is in the index each time: the check does not skip a category for flickering.
+        s.run("check: recipes that change on every read", mc -> {
+            opaqueFlip = true;
+            opaqueCount = 3;
+        });
+        for (int round = 1; round <= 5; round++) {
             int r = round;
+            long[] fileBefore = {0};
             s.run("check: load " + r + " with changing recipes", mc -> {
                 old[0] = BookRuntime.index();
                 gen[0] = BookRuntime.lastBuild.generation();
+                fileBefore[0] = cacheFileHash();
                 BookRuntime.scheduleRebuild();
             });
             s.step("check: loaded and checked (changing, " + r + ")", 20 * 60, mc -> BookRuntime.lastVerify != null
                     && BookRuntime.lastVerify.generation() > gen[0] && BookRuntime.progress() == null);
+            s.step("check: replaced (changing, " + r + ")", 20 * 60, mc -> BookRuntime.lastBuild.generation() > BookRuntime.lastVerify.generation()
+                    && BookRuntime.index() != null && BookRuntime.index() != old[0]);
             s.sleep(60);
             s.run("check: result of check " + r, mc -> {
                 var v = BookRuntime.lastVerify;
                 var b = BookRuntime.lastBuild;
                 s.log("check: changing recipes, check " + r + ": " + v + " " + b);
-                if (r < 3) {
-                    s.check(v.deviating().equals(List.of(OPAQUE_UID)) && v.volatileSkipped() == 0,
-                            "check " + r + " finds the category that changes at every read (" + v.deviating() + ")");
-                    s.check(b.generation() > v.generation() && b.read().equals(List.of(OPAQUE_UID)),
-                            "and it is read again by a rebuild (read " + b.read() + ")");
-                } else {
-                    s.check(v.deviating().isEmpty() && v.volatileSkipped() == 1 && v.checked() == b.reused() - 1,
-                            "after two strikes the category is not checked any more (skipped " + v.volatileSkipped()
-                                    + ", checked " + v.checked() + " of " + b.reused() + ", deviating " + v.deviating() + ")");
-                    s.check(b.generation() == v.generation(), "and no rebuild follows");
-                }
+                s.check(v.deviating().equals(List.of(OPAQUE_UID)),
+                        "check " + r + " finds the category that changes at every read (" + v.deviating() + ")");
+                s.check(b.generation() > v.generation() && b.read().equals(List.of(OPAQUE_UID)) && b.saved(),
+                        "and the rebuild reads exactly it again and writes the file (read " + b.read() + ")");
+                s.check(cacheFileHash() != fileBefore[0], "the file has the new read");
+                s.check(opaqueState(BookRuntime.index()).endsWith(">minecraft:emerald x3"),
+                        "the index has the real change of the same category (" + opaqueState(BookRuntime.index()) + ")");
+                s.check(BookRuntime.lastVerify.generation() < b.generation(), "the rebuild does not start another check");
             });
         }
-        s.run("check: stop the changing recipes", mc -> opaqueFlip = false);
+        s.run("check: stop the changing recipes", mc -> {
+            opaqueFlip = false;
+            opaqueCount = 1;
+        });
         rebuild(s, "check: back to the original recipes", true);
+    }
+
+    /**
+     * The check replaces the index while the book is open (M33.5): what the screen shows stays: the entries and their
+     * order, the page, the search text and the selected category. Logs the longest gap between two frames on the way
+     * (the swap and the rebuild of the list happen on the render thread).
+     */
+    private static void swapWithOpenBook(Scenario s) {
+        RecipeIndex[] old = {null};
+        int[] gen = {0};
+        List<String>[] shown = new List[1];
+        int[] page = {0};
+        long[] gaps = new long[2]; // longest gap in ns, frames counted
+        boolean[] stop = {false};
+        s.run("swap: open the crafting table", mc -> DevTest.openBlock(mc, net.minecraft.world.level.block.Blocks.CRAFTING_TABLE, 2));
+        s.step("swap: crafting screen", 100, mc -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.CraftingScreen
+                && Scenarios.panel() != null && Scenarios.panel().debugListSize() > 0);
+        s.sleep(5);
+        s.run("swap: search and page", mc -> {
+            var p = Scenarios.panel();
+            p.debugSearch("o");
+            p.debugRefresh();
+            p.debugSetPage(1);
+        });
+        s.sleep(10);
+        s.run("swap: note what is shown, then change the recipes that flicker and load again", mc -> {
+            var p = Scenarios.panel();
+            shown[0] = shownKeys(p);
+            page[0] = p.debugPage();
+            s.log("swap: before: page " + page[0] + " search '" + p.debugSearchText() + "' entries " + shown[0].size() + " " + shown[0]);
+            s.check(!shown[0].isEmpty(), "there is something on the page to compare");
+            s.screenshot(mc, "swap-before");
+            opaqueFlip = true;
+            opaqueCount = 3;
+            old[0] = BookRuntime.index();
+            gen[0] = BookRuntime.lastBuild.generation();
+            gaps[0] = 0;
+            gaps[1] = DevTest.frames;
+            Thread t = new Thread(() -> {
+                long lastFrames = DevTest.frames;
+                long last = System.nanoTime();
+                while (!stop[0]) {
+                    long f = DevTest.frames;
+                    long now = System.nanoTime();
+                    if (f != lastFrames) {
+                        gaps[0] = Math.max(gaps[0], now - last);
+                        lastFrames = f;
+                        last = now;
+                    }
+                    try {
+                        Thread.sleep(0, 200_000);
+                    } catch (InterruptedException e) {
+                        return;
+                    }
+                }
+            }, "fcb-devtest-frames");
+            t.setDaemon(true);
+            t.start();
+            BookRuntime.scheduleRebuild();
+        });
+        s.step("swap: the index is replaced", 20 * 60, mc -> BookRuntime.lastVerify != null && BookRuntime.lastVerify.generation() > gen[0]
+                && BookRuntime.lastBuild.generation() > BookRuntime.lastVerify.generation() && BookRuntime.index() != old[0]
+                && BookRuntime.progress() == null);
+        s.waitFrames(5);
+        s.run("swap: the book shows the same", mc -> {
+            stop[0] = true;
+            var p = Scenarios.panel();
+            List<String> now = shownKeys(p);
+            s.log(String.format(java.util.Locale.ROOT, "swap: longest gap between frames %.1f ms over %d frames; after: page %d entries %s",
+                    gaps[0] / 1e6, DevTest.frames - gaps[1], p.debugPage(), now));
+            s.check(BookRuntime.lastVerify.deviating().equals(List.of(OPAQUE_UID)), "the index was replaced by the check (" + BookRuntime.lastVerify.deviating() + ")");
+            s.check(now.equals(shown[0]), "the entries on the page are the same, in the same order");
+            s.check(p.debugPage() == page[0], "and the page stays (" + p.debugPage() + ")");
+            s.check(p.debugSearchText().equals("o"), "and the search text");
+            s.screenshot(mc, "swap-after");
+        });
+        s.run("swap: back", mc -> {
+            opaqueFlip = false;
+            opaqueCount = 1;
+            Scenarios.panel().debugSearch("");
+            DevTest.closeContainer(mc);
+        });
+        rebuild(s, "swap: back to the original recipes", true);
+    }
+
+    /** Recipe keys of the entries on the page, in order. */
+    private static List<String> shownKeys(org.overengineer.fastcraftbook.ui.BookPanel p) {
+        RecipeIndex idx = BookRuntime.index();
+        List<String> out = new java.util.ArrayList<>();
+        for (int i = p.debugPage() * p.debugPageSize(); i < (p.debugPage() + 1) * p.debugPageSize(); i++) {
+            int r = p.debugEntryRecipe(i); // the first member: the shown alternative of a group may rotate
+            if (r >= 0) {
+                out.add(String.valueOf(idx.recipeKey[r]));
+            }
+        }
+        return out;
     }
 
     /** The build after {@code gen} was loaded from the cache and its check is done. */

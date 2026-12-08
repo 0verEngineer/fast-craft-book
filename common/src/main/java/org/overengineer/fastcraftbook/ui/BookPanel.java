@@ -367,9 +367,16 @@ public final class BookPanel {
     private void syncIndex() {
         RecipeIndex idx = BookRuntime.index();
         if (idx != index) {
+            RecipeIndex before = index;
+            // the selected category by its uid: a replaced index (the background check) has the same categories
+            String selectedUid = before != null && selectedCategory >= 0 && selectedCategory < station.categories().length
+                    ? before.categoryUid[station.categories()[selectedCategory]] : null;
             index = idx;
             list = null;
-            sticky = new BookList.StickyOrder(); // recipe ids of the old index mean nothing now
+            var variantsNow = BookRuntime.variants();
+            // recipe ids of the old index mean nothing now; a replacement of the same categories keeps what was shown in place
+            sticky = before != null && idx != null && variantsNow != null
+                    ? BookList.StickyOrder.carryOver(sticky, before, idx, variantsNow.firstId()) : new BookList.StickyOrder();
             if (idx == null) {
                 // everything derived from the old index goes with it: a click into the category row or the
                 // empty-page button, or a key over an entry, must not reach the old station's data
@@ -385,6 +392,15 @@ public final class BookPanel {
             }
             if (idx != null) {
                 station = StationResolver.resolve(screen.getMenu(), idx);
+                if (selectedUid != null) {
+                    selectedCategory = -1;
+                    for (int i = 0; i < station.categories().length; i++) {
+                        if (idx.categoryUid[station.categories()[i]].equals(selectedUid)) {
+                            selectedCategory = i;
+                            break;
+                        }
+                    }
+                }
                 if (selectedCategory >= station.categories().length) {
                     selectedCategory = -1;
                 }
