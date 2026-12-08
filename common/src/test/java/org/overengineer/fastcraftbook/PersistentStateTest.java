@@ -122,6 +122,20 @@ class PersistentStateTest {
         assertTrue(PersistentState.get().open);
     }
 
+    /** 0.2.21 remembered the stations of the screens in the file; 0.2.22 does not, an old file must still load and lose them. */
+    @Test
+    void anEntryOfTheRemovedStationsIsIgnoredAndDroppedAtTheNextWrite() throws IOException {
+        Files.writeString(file(), "{\"open\":false,\"pins\":[\"minecraft:stick\"],\"stations\":{\"a.B|minecraft:crafting\":"
+                + "{\"categories\":[\"minecraft:crafting\"],\"small\":false,\"transfer\":true}},"
+                + "\"layouts\":{\"k\":{\"left\":false,\"columns\":7}}}", StandardCharsets.UTF_8);
+        PersistentState.Data d = PersistentState.get();
+        assertFalse(d.open);
+        assertTrue(d.pins.contains("minecraft:stick"));
+        assertEquals(7, d.layouts.get("k").columns);
+        PersistentState.save();
+        assertFalse(Files.readString(file(), StandardCharsets.UTF_8).contains("stations"));
+    }
+
     @Test
     void saveWithoutStateWritesNothing() {
         PersistentState.save();
