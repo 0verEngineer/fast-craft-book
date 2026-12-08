@@ -102,6 +102,14 @@ public final class BookRuntime {
         return Viewers.source() == null ? Viewers.expectedName() : null;
     }
 
+    /**
+     * While {@link #waitingViewer()} is set because the viewer still adds recipes: the progress the loading mod (JEI/EMI
+     * Optimizations) reports, in percent; -1 when it reports none (the viewer's runtime is not there yet, no such mod).
+     */
+    public static int waitingPercent() {
+        return waitingFor != null ? org.overengineer.fastcraftbook.viewer.DeferredJeiRecipes.progressPercent() : -1;
+    }
+
     /** Current index, or null while none is built yet. */
     public static @Nullable RecipeIndex index() {
         CraftabilityState s = state;
@@ -212,6 +220,7 @@ public final class BookRuntime {
 
     /** Drops all world-scoped state (disconnect). */
     public static void reset() {
+        org.overengineer.fastcraftbook.viewer.DeferredJeiRecipes.resetProgress();
         generation.incrementAndGet();
         progress.set(null);
         published = null;
@@ -290,6 +299,18 @@ public final class BookRuntime {
     public static volatile @Nullable BuildReport lastBuild;
     /** In-game test: the viewer counts as still loading its recipes (the index waits for it) until this is cleared. */
     public static volatile boolean debugHoldViewer;
+
+    /**
+     * In-game test: as after joining a world with the viewer still loading: the index is dropped and the viewer counts
+     * as not done, so the index waits for it (the cache file stays).
+     */
+    public static void debugRestartWithHeldViewer() {
+        debugHoldViewer = true;
+        reset();
+        builtViewer = null;
+        waitingFor = null;
+        scheduleRebuild();
+    }
     /** In-game test: categories read on the client thread in addition to the config's. */
     public static volatile java.util.Set<String> debugClientThreadCategories = java.util.Set.of();
 

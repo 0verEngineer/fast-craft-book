@@ -13,6 +13,13 @@
   it shows the waiting text and then the percentage of the index until the complete index is there, and only then
   entries, all of them usable. Moving and resizing the book, the waiting text and the background check stay.
 
+### Percentage in the waiting text
+
+- While JEI/EMI Optimizations adds its recipes (the long part of the wait, minutes in ATM10) the waiting text now ends in
+  the percentage the mod shows on its own loading bar ("Waiting for JEI to finish loading recipes... 42 %"). It is read
+  from the mod (`Load.progress()`), not estimated, and only shown while the mod reports it: without the mod, with a
+  version that has no such method, or while JEI's runtime is not there yet, the text has no percentage.
+
 ## [0.2.21-beta.1] - 2026-12-08
 
 ### Move and resize the book with the mouse

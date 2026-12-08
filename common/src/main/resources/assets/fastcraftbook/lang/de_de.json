@@ -12,6 +12,7 @@
   "fastcraftbook.search.readingTooltips": "Lese Item-Tooltips (%s%%)...",
   "fastcraftbook.search.clear": "Suche leeren",
   "fastcraftbook.waiting": "Warte, bis %s die Rezepte geladen hat...",
+  "fastcraftbook.waiting.percent": "Warte, bis %s die Rezepte geladen hat... %s %%",
   "fastcraftbook.indexing": "Rezeptindex wird gebaut...",
   "fastcraftbook.indexing.percent": "Rezeptindex wird gebaut... %s\u00a0%%",
   "fastcraftbook.loading.percent": "Rezeptindex wird geladen... %s\u00a0%%",
