@@ -74,8 +74,34 @@ final class IndexTests {
                 && BookRuntime.progress() == null);
         s.run("waiting: nothing to wait for any more", mc -> {
             s.check(BookRuntime.waitingViewer() == null, "no viewer is waited for once the index is there");
-            DevTest.closeContainer(mc);
         });
+        // M34.5: with a cache file the book shows no entries either: only the waiting text (with the loading mod's own
+        // percentage when it has one), and then the index
+        s.run("waiting: joined again with a cache file, the viewer still loads", mc -> {
+            s.check(org.overengineer.fastcraftbook.viewer.IndexCacheStore.hasFiles(), "the cache file is there");
+            org.overengineer.fastcraftbook.viewer.DeferredJeiRecipes.debugHold = true;
+            org.overengineer.fastcraftbook.viewer.DeferredJeiRecipes.debugProgress = 0.42f;
+            BookRuntime.debugRestartWithHeldViewer();
+        });
+        s.waitFrames(4);
+        s.run("waiting: still only the text, no entries from the file", mc -> {
+            String text = Scenarios.panel().debugIndexingText();
+            String expected = net.minecraft.network.chat.Component.translatable("fastcraftbook.waiting.percent",
+                    String.valueOf(BookRuntime.waitingViewer()), 42).getString();
+            s.check(BookRuntime.index() == null, "no index is shown while the viewer loads");
+            s.check(text.equals(expected) && text.contains("42"), "the text carries the loading mod's percentage (" + text + ")");
+            s.check(Scenarios.panel().debugListSize() <= 0, "no entries in the list");
+            s.screenshot(mc, "waiting-viewer-percent");
+            org.overengineer.fastcraftbook.viewer.DeferredJeiRecipes.debugProgress = -1;
+            String plain = Scenarios.panel().debugIndexingText();
+            s.check(plain.equals(net.minecraft.network.chat.Component.translatable("fastcraftbook.waiting",
+                    String.valueOf(BookRuntime.waitingViewer())).getString()), "without a percentage the text has none (" + plain + ")");
+            org.overengineer.fastcraftbook.viewer.DeferredJeiRecipes.debugHold = false;
+            BookRuntime.debugHoldViewer = false;
+        });
+        s.step("waiting: then the index from the file and the viewer", 20 * 60, mc -> BookRuntime.index() != null
+                && BookRuntime.state() != null && Scenarios.panel().debugListSize() > 0);
+        s.run("waiting: close the table", mc -> DevTest.closeContainer(mc));
     }
 
     /**
