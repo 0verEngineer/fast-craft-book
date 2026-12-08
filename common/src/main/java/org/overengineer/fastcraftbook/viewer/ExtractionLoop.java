@@ -125,7 +125,6 @@ public final class ExtractionLoop {
                     long[] o = reuse.output(ci);
                     if (o != null) {
                         out.put(ci, o[0], o[1]);
-                        out.setStrikes(ci, (int) o[2]);
                     }
                     if (phase != null) {
                         phase.add(reader.recipeCount(ci));

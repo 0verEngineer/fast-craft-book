@@ -13,7 +13,7 @@ import java.util.function.IntToLongFunction;
  * <p>Items are hashed through the caller's function (registry names, component variants by their saved form),
  * never by numeric id. A recipe's slots and the alternatives of a slot count as sets: the order a viewer lists
  * them in can change between starts without changing what can be crafted. A recipe is its key, its slots
- * (alternatives, amount, whether the slot is unreliable), its result (item, count) and its flags.
+ * (alternatives, amount, whether the slot is unreliable), its result (item, count, component key) and its flags.
  */
 public final class OutputHash {
     private static final long NO_RESULT = 0x7B1E57A5CA5E6D01L;
@@ -46,7 +46,7 @@ public final class OutputHash {
         h = h * 31 + slotItems.length;
         long result = in.resultItem() == RecipeIndex.NO_ITEM ? NO_RESULT : item.applyAsLong(in.resultItem());
         h = h * 31 + CategoryHashes.mix(result * 31 + in.resultCount());
-        // not the result key: it hashes the result's components, and mods put session-varying values into them (ATM10: Artifacts' eternal steak)
+        h = h * 31 + in.resultKey(); // the index groups recipes by it, so it belongs in the hash
         h = h * 31 + (in.fits2x2() ? 1 : 0) + (in.fits3x3() ? 2 : 0) + (in.approximated() ? 4 : 0);
         return h;
     }

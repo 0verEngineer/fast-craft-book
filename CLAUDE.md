@@ -94,15 +94,16 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
   `ExtractionLoop` for every category that is read. A load does not compare it; after the publish and the save,
   `BookRuntime.verifyCached` (index thread, minimum priority, cancelled with the generation) reads the categories
   that came from the file once more (`RecipeSnapshot.verify`, own `ItemVariants`, no second index, client-thread
-  categories in 3 ms slices) and compares. Categories that differ go through one rebuild with `forceRead` that skips
-  the check and writes the file again. DEBUG logs `idx.verify` once per check, never INFO. A category that differs
-  at every login with an equal prefilter hash is volatile (generated examples with random parts: ATM10 has 41 of 646,
-  e.g. framedblocks camo recipes in crafting, apothic enchanting in anvil; the result key is left out of the output
-  hash because mods put session-varying values into result components). The file counts the checks that found a
-  category different (`OutputHashes.strikes`, a fresh read resets it); at `VOLATILE_STRIKES` (2) the category is no
-  longer checked (`idx.verify ... volatile skipped=N`), so an unchanged pack ends up without a second index. A real
-  change in such a category is only found by a fresh read (Regenerate); the DEBUG diagnostics (`diagnoseDeviations`)
-  say whether a different category reads differently twice in a session.
+  categories in 3 ms slices) and compares. Every category that differs is read again, all of them in ONE rebuild
+  (`forceRead`: one new index, one publish, one file write while the generation is current; that rebuild does not
+  start another check, so there is no loop). There is no lock: a category that differs at every login (generated
+  examples with random parts: ATM10 has about 33 of 646, e.g. framedblocks camo recipes in crafting, apothic
+  enchanting in anvil) is replaced at every login, so the book always has what the viewer gives now and a real change
+  in such a category (a script that changed a recipe without exposed ingredients) is found like in any other. The
+  first version of the check (0.2.19) skipped a category after two deviating checks; that hid exactly the changes the
+  check is for and was removed. The result key (hash of the result's components, the index groups recipes by it) is
+  part of the output hash again: it is baked into the index and the file. DEBUG logs `idx.verify` once per check and
+  `idx.replace` (categories read again, build and file time) once per replacement, never INFO.
   Items are stored and hashed by registry name, never by numeric id (ids change between starts in
   some packs). If you bake something new into the index, hash it too (globally if it affects every
   category), and bump the `fcb-cache-N` prefix when the format changes.
