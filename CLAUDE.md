@@ -355,6 +355,11 @@ shows a hint and the log one warning line.
 - EMI and REI have no readiness event: `Viewers.tick` polls `isReady()` for backends that return
   false from `announcesReadiness()`. EMI's fill and reload state come from its internal
   `EmiRecipeFiller` / `EmiReloadManager` (no public API for them).
+- `viewer/DeferredJeiRecipes` reads JEI/EMI Optimizations' `Load.loading()` and `Load.progress()` (public static, one
+  `MethodHandle` each, no mixin; without the mod or when a method is gone the recipes count as complete and the waiting text
+  has no percentage). The percentage in the waiting text is that mod's own value (shown never falling back), never ours;
+  checked with jeioptimizations 1.0.4. The book shows no entries before the complete index is there (no provisional index:
+  M34.5 removed it, its clicks could not be made safe without handles of the viewer).
 - With EMI installed, JEI's runtime never reaches JEI plugins (EMI loads them itself, "JEMI"),
   so EMI is the source then even under AUTO.
 - 1.21.11 and the 26.x branches have no EMI backend (no EMI build for them yet). Bringing EMI to a

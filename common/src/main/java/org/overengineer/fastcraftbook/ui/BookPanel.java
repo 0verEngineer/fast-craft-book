@@ -1867,7 +1867,9 @@ public final class BookPanel {
         if (bp == null || bp.kind() == BuildProgress.Kind.VERIFY) {
             String waiting = BookRuntime.waitingViewer();
             if (waiting != null) {
-                return Component.translatable("fastcraftbook.waiting", waiting);
+                int percent = BookRuntime.waitingPercent();
+                return percent < 0 ? Component.translatable("fastcraftbook.waiting", waiting)
+                        : Component.translatable("fastcraftbook.waiting.percent", waiting, percent);
             }
             return Component.translatable("fastcraftbook.indexing");
         }
