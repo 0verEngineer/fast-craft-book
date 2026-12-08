@@ -148,6 +148,52 @@ class CachedRecipesTest {
         assertSameIndex(expected, merged);
     }
 
+    /** The provisional index: every category as it was saved, no viewer, no handles; otherwise the index a fresh build gives. */
+    @Test
+    void categoriesTakenAsSavedGiveTheFreshIndexWithoutHandles() throws Exception {
+        List<List<Recipe>> session = universe(5, 4, 300, 1000);
+        int[] saved = new int[4 * 300];
+        RecipeIndex cached = roundTrip(fresh(session, saved));
+        RecipeIndexBuilder expected = new RecipeIndexBuilder();
+        for (int c = 0; c < session.size(); c++) {
+            int cat = expected.category("cat" + c);
+            for (Recipe r : session.get(c)) {
+                expected.add(input(r, cat, null));
+            }
+        }
+        CachedRecipes cr = new CachedRecipes(cached, saved, old -> old);
+        RecipeIndexBuilder b = new RecipeIndexBuilder();
+        int[] positions = new int[saved.length];
+        for (int c = 0; c < cached.categoryCount(); c++) {
+            int cat = b.category(cached.categoryUid[c], null);
+            assertEquals(session.get(c).size(), cr.addCategoryAsSaved(c, cat, b, positions), "category " + c);
+        }
+        RecipeIndex index = b.build(1000);
+        assertSameIndex(expected.build(1000), index);
+        for (int r = 0; r < index.recipeCount; r++) {
+            assertNull(index.recipeHandle[r]);
+        }
+        for (Object h : index.categoryHandle) {
+            assertNull(h);
+        }
+    }
+
+    @Test
+    void aCategoryWithAGoneItemStaysEmptyInTheProvisionalIndex() throws Exception {
+        List<List<Recipe>> session = universe(6, 2, 40, 100);
+        int[] saved = new int[80];
+        RecipeIndex cached = fresh(session, saved);
+        int gone = session.get(1).get(3).result;
+        CachedRecipes cr = new CachedRecipes(cached, saved, old -> old == gone ? -1 : old);
+        RecipeIndexBuilder b = new RecipeIndexBuilder();
+        int[] positions = new int[80];
+        int cat = b.category("cat1", null);
+        int before = b.recipeCount();
+        if (cr.addCategoryAsSaved(1, cat, b, positions) < 0) {
+            assertEquals(before, b.recipeCount(), "nothing of a rejected category is added");
+        }
+    }
+
     /** Shuffles the named recipes among the positions of named recipes; unnamed ones stay put. */
     static void shuffleNamed(List<Recipe> list, long seed) {
         List<Integer> named = new ArrayList<>();

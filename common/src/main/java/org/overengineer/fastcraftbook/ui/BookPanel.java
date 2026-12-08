@@ -43,6 +43,8 @@ import org.overengineer.fastcraftbook.query.SearchQuery;
 import org.overengineer.fastcraftbook.state.CraftabilityState;
 import org.overengineer.fastcraftbook.state.ExactMatcher;
 import org.overengineer.fastcraftbook.transfer.TransferService;
+import org.overengineer.fastcraftbook.index.ProvisionalPhase;
+import net.minecraft.util.FormattedCharSequence;
 import org.overengineer.fastcraftbook.viewer.RecipeViewer;
 import org.overengineer.fastcraftbook.viewer.Viewers;
 
@@ -67,6 +69,8 @@ public final class BookPanel {
     static final int ROW_H = 20;
     static final int FOOTER_H = 20;
     static final int TOGGLE_W = 20;
+    /** Dark amber on the panel's gray: readable, and not the gray of the background check's hint. */
+    private static final int PROVISIONAL_HINT_COLOR = 0xFF8A5A00;
 
     private static final Identifier BG = sprite("recipe_book/overlay_recipe");
     private static final Identifier BOOK_BUTTON = sprite("recipe_book/button");
@@ -224,6 +228,9 @@ public final class BookPanel {
     private int tabRowY = -1;
     private boolean verticalTabs;
     private int footerY;
+    /** The provisional index's hint (wrapped to the panel's width) above the footer, and the height it takes from the grid. */
+    private List<FormattedCharSequence> hintLines = List.of();
+    private int hintHeight;
 
     // interaction
     private int hoveredEntry = -1;
@@ -348,7 +355,7 @@ public final class BookPanel {
 
     /** Adopts a new index: resolves the station (cached per menu class), drops the list. Cheap when unchanged. */
     private void syncIndex() {
-        RecipeIndex idx = BookRuntime.index();
+        RecipeIndex idx = visibleIndex();
         if (idx != index) {
             RecipeIndex before = index;
             // the selected category by its uid: a replaced index (the background check) has the same categories
@@ -400,6 +407,19 @@ public final class BookPanel {
                 }
             }
         }
+    }
+
+    /**
+     * The index this panel shows: the active one, except that the provisional index (read from the cache file before
+     * the viewer was ready) is not shown on a screen type whose station is not known (never opened with a viewer's index):
+     * there is nothing to list, and the panel says what it waits for.
+     */
+    private @Nullable RecipeIndex visibleIndex() {
+        RecipeIndex idx = BookRuntime.index();
+        if (idx != null && BookRuntime.provisional() && StationResolver.recall(screen.getMenu(), idx) == null) {
+            return null;
+        }
+        return idx;
     }
 
     /** Makes sure the list matches the current index, inventory types, pins and filters. */
@@ -561,7 +581,9 @@ public final class BookPanel {
         gridX = x + PAD + tabColumn;
         gridY = cy;
         cols = Math.max(1, (x + w - PAD - gridX) / CELL);
-        rows = Math.max(1, (footerY - 2 - gridY) / CELL);
+        hintLines = index == null ? List.of() : provisionalLines();
+        hintHeight = hintLines.isEmpty() ? 0 : hintLines.size() * (font.lineHeight + 1) + 1;
+        rows = Math.max(1, (footerY - 2 - hintHeight - gridY) / CELL);
         int searchX = x + PAD + (fullscreen ? 0 : TOGGLE_W + 3);
         int buttons = 2 * 14;
         searchBoxX = searchX;
@@ -710,6 +732,7 @@ public final class BookPanel {
             Diagnostics.exactPage(BookRuntime.matcher().checkNanos - exact0);
         }
         renderFooter(g, mx, my);
+        renderProvisionalHint(g);
         if (popupEntry >= 0) {
             renderPopup(g, mx, my, step);
         }
@@ -1022,7 +1045,11 @@ public final class BookPanel {
                 } else if (category != null) {
                     viewer.drawCategoryIcon(g, category, cx + 1, categoryRowY + 1);
                 }
-                if (hover && category != null) tooltip.add(viewer.categoryTitle(category));
+                if (hover && category != null) {
+                    tooltip.add(viewer.categoryTitle(category));
+                } else if (hover && index != null) {
+                    tooltip.add(Component.literal(index.categoryUid[cat])); // the provisional index has no category objects
+                }
             }
         }
         if (categoryOverflow()) {
@@ -1324,7 +1351,7 @@ public final class BookPanel {
                 if (popupEntry != e) { // the popup has its own tooltips; this one would cover it
                     buildTooltip(idx, st, l, e, recipe, stack, craftable, partial, incompatible);
                 }
-                if (bool(AUTO_FILL_GHOST_RECIPE) && !incompatible) {
+                if (bool(AUTO_FILL_GHOST_RECIPE) && !incompatible && !BookRuntime.provisional()) {
                     GhostRecipeFiller.show(screen.getMenu(), idx.recipeHandle[recipe], false);
                 }
                 if (many && bool(ALTERNATIVE_ON_HOVER) && enumValue(ALTERNATIVE_SPLIT_MODE) != SplitMode.FULL) {
@@ -1476,7 +1503,9 @@ public final class BookPanel {
                               boolean craftable, boolean partial, boolean incompatible) {
         tooltipStack = stack;
         tooltip.addAll(Screen.getTooltipFromItem(mc, stack));
-        if (!station.transfer()) {
+        if (BookRuntime.provisional()) {
+            tooltip.add(Component.translatable("fastcraftbook.provisional.disabled").withStyle(ChatFormatting.GOLD));
+        } else if (!station.transfer()) {
             RecipeViewer v = BookRuntime.viewer();
             tooltip.add(Component.translatable("fastcraftbook.tooltip.noTransfer", v == null ? "" : v.displayName())
                     .withStyle(ChatFormatting.GOLD));
@@ -1659,6 +1688,73 @@ public final class BookPanel {
             }
         }
         renderVerifyHint(g, fy, pages);
+    }
+
+    /**
+     * The hint of the provisional index, wrapped to the panel: "Cached recipes, may be outdated - waiting for JEI..." and
+     * then "... - checking... N %" while the build from the viewer runs. The long text if it takes three lines or fewer,
+     * else the short one (cut at three lines): a narrow panel must show it whole, not cut it off.
+     */
+    private List<FormattedCharSequence> provisionalLines() {
+        ProvisionalPhase phase = BookRuntime.provisionalPhase();
+        if (phase == ProvisionalPhase.NONE || index == null) {
+            return List.of();
+        }
+        BuildProgress bp = BookRuntime.progress();
+        Object arg;
+        String key;
+        if (phase == ProvisionalPhase.WAITING) {
+            String name = BookRuntime.waitingViewer();
+            arg = name != null ? name : Viewers.expectedName() != null ? Viewers.expectedName() : "JEI";
+            key = "fastcraftbook.provisional.waiting";
+        } else {
+            arg = bp == null ? 0 : bp.percent();
+            key = "fastcraftbook.provisional.checking";
+        }
+        int width = w - 2 * PAD;
+        List<FormattedCharSequence> lines = font.split(Component.translatable(key, arg), width);
+        if (lines.size() > 3) {
+            lines = font.split(Component.translatable(key + ".short", arg), width);
+            if (lines.size() > 3) {
+                lines = lines.subList(0, 3);
+            }
+        }
+        return lines;
+    }
+
+    private void renderProvisionalHint(GuiGraphics g) {
+        List<FormattedCharSequence> now = index == null ? List.of() : provisionalLines();
+        if (now.size() != hintLines.size()) {
+            layout(); // the rows of the grid make room for the lines (the text and the number of lines change rarely)
+            now = hintLines;
+        }
+        int ty = footerY - 2 - hintLines.size() * (font.lineHeight + 1);
+        for (FormattedCharSequence line : now) {
+            g.drawString(font, line, x + PAD, ty, PROVISIONAL_HINT_COLOR, false);
+            ty += font.lineHeight + 1;
+        }
+    }
+
+    /** The tooltip lines of the last frame, one per line (in-game test). */
+    public String debugTooltipText() {
+        StringBuilder sb = new StringBuilder();
+        for (Component c : tooltip) {
+            sb.append(c.getString()).append('\n');
+        }
+        return sb.toString();
+    }
+
+    /** The lines of the provisional hint now (in-game test). */
+    public String debugProvisionalHint() {
+        StringBuilder sb = new StringBuilder();
+        for (FormattedCharSequence line : provisionalLines()) {
+            line.accept((i, style, cp) -> {
+                sb.appendCodePoint(cp);
+                return true;
+            });
+            sb.append('\n');
+        }
+        return sb.toString().trim();
     }
 
     /** "Building recipe index... 42 %" while a build runs, "Loading recipe index... 80 %" for a cache load. */
@@ -2045,8 +2141,8 @@ public final class BookPanel {
 
     private void clickRecipe(int recipe, int button) {
         RecipeIndex idx = index;
-        if (idx == null || button != GLFW.GLFW_MOUSE_BUTTON_LEFT || !station.transfer()) {
-            return; // no transfer here: the tooltip says why
+        if (idx == null || button != GLFW.GLFW_MOUSE_BUTTON_LEFT || !station.transfer() || BookRuntime.provisional()) {
+            return; // no transfer here (the tooltip says why), or the index is only provisional: it has no handlers and may be old
         }
         boolean max = debugShift != null ? debugShift : Minecraft.getInstance().hasShiftDown();
         ChainCrafter.stop(); // a plain click replaces a running chain: its next step would overwrite this transfer
@@ -2257,11 +2353,11 @@ public final class BookPanel {
                 return true;
             }
             if (Keys.matches(Keys.RECIPE_VIEW, key, scan, mods)) {
-                RecipeViewer viewer = Viewers.lookup();
+                RecipeViewer viewer = BookRuntime.provisional() ? null : Viewers.lookup();
                 return viewer != null && viewer.showRecipe(index, hoveredRecipe);
             }
             if (Keys.matches(Keys.USAGE_VIEW, key, scan, mods)) {
-                RecipeViewer viewer = Viewers.lookup();
+                RecipeViewer viewer = BookRuntime.provisional() ? null : Viewers.lookup();
                 return viewer != null && viewer.showUsages(ResultStacks.get(index, hoveredRecipe));
             }
         }
