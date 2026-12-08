@@ -1682,6 +1682,10 @@ public final class BookPanel {
     private static Component indexingText() {
         BuildProgress bp = BookRuntime.progress();
         if (bp == null || bp.kind() == BuildProgress.Kind.VERIFY) {
+            String waiting = BookRuntime.waitingViewer();
+            if (waiting != null) {
+                return Component.translatable("fastcraftbook.waiting", waiting);
+            }
             return Component.translatable("fastcraftbook.indexing");
         }
         return Component.translatable(bp.kind() == BuildProgress.Kind.LOAD ? "fastcraftbook.loading.percent"

@@ -87,6 +87,21 @@ public final class BookRuntime {
         return progress.get();
     }
 
+    /**
+     * The name of the recipe viewer the book is waiting for ("JEI"), while there is no index, no build or load runs and the
+     * viewer is not (completely) ready; null otherwise. The book says so instead of "Building recipe index...".
+     */
+    public static @Nullable String waitingViewer() {
+        if (state != null || progress.get() != null) {
+            return null;
+        }
+        RecipeViewer w = waitingFor;
+        if (w != null) {
+            return w.displayName();
+        }
+        return Viewers.source() == null ? Viewers.expectedName() : null;
+    }
+
     /** Current index, or null while none is built yet. */
     public static @Nullable RecipeIndex index() {
         CraftabilityState s = state;
@@ -225,7 +240,7 @@ public final class BookRuntime {
         if (source == null) {
             return;
         }
-        if (!source.recipesComplete()) {
+        if (debugHoldViewer || !source.recipesComplete()) {
             if (waitingFor != source && Diagnostics.debug()) {
                 Diagnostics.debug("{} still adds recipes in the background, index build waits", source.displayName());
             }
@@ -273,6 +288,8 @@ public final class BookRuntime {
     }
 
     public static volatile @Nullable BuildReport lastBuild;
+    /** In-game test: the viewer counts as still loading its recipes (the index waits for it) until this is cleared. */
+    public static volatile boolean debugHoldViewer;
     /** In-game test: categories read on the client thread in addition to the config's. */
     public static volatile java.util.Set<String> debugClientThreadCategories = java.util.Set.of();
 
@@ -681,7 +698,7 @@ public final class BookRuntime {
         if (waitingFor != null) {
             if (waitingFor != source) {
                 waitingFor = null;
-            } else if (source.recipesComplete()) {
+            } else if (source.recipesComplete() && !debugHoldViewer) {
                 scheduleRebuild();
             }
         }
