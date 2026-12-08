@@ -46,6 +46,11 @@ public final class StationResolver {
     }
 
     private static final Map<MenuKey, Station> CACHE = new HashMap<>();
+    private static final Map<MenuKey, Station> RECALLED = new HashMap<>();
+    /** What {@link #recall} answers for a screen type it has no station for. */
+    private static final Station UNKNOWN = new Station(new int[0], Grid.ANY);
+    /** Screen types remembered at most (oldest first out). */
+    private static final int MAX_REMEMBERED = 200;
     private static RecipeIndex cachedFor;
 
     private StationResolver() {
@@ -61,7 +66,12 @@ public final class StationResolver {
         }
         if (cachedFor != idx) {
             CACHE.clear();
+            RECALLED.clear();
             cachedFor = idx;
+        }
+        if (org.overengineer.fastcraftbook.BookRuntime.provisional()) {
+            Station recalled = recall(menu, idx);
+            return recalled == null ? UNKNOWN : recalled; // nothing is cached: the answer changes with the index
         }
         MenuKey cacheKey = new MenuKey(menu.getClass(), menuType(menu));
         Station cached = CACHE.get(cacheKey);
@@ -99,6 +109,7 @@ public final class StationResolver {
         }
         Station s = new Station(java.util.Arrays.copyOf(cats, n), grid, transfer);
         CACHE.put(cacheKey, s);
+        remember(menu, idx, s);
         if (org.overengineer.fastcraftbook.Diagnostics.debug()) {
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < n; i++) {
@@ -108,6 +119,75 @@ public final class StationResolver {
                     menu.getClass().getSimpleName(), menu.getClass().getName(), n, sb, transfer ? "" : " (no transfer)", grid);
         }
         return s;
+    }
+
+    /**
+     * The station this screen type had the last time it was resolved against an index from the viewer, mapped to the
+     * categories of {@code idx} by their uid; null if there is none (the screen type was never opened, or the file of
+     * the state was lost). For the provisional index, which cannot ask the viewer's handlers.
+     */
+    public static @org.jetbrains.annotations.Nullable Station recall(AbstractContainerMenu menu, RecipeIndex idx) {
+        if (cachedFor != idx) {
+            CACHE.clear();
+            RECALLED.clear();
+            cachedFor = idx;
+        }
+        MenuKey cacheKey = new MenuKey(menu.getClass(), menuType(menu));
+        Station known = RECALLED.get(cacheKey);
+        if (known != null) {
+            return known == UNKNOWN ? null : known;
+        }
+        org.overengineer.fastcraftbook.PersistentState.Station saved =
+                org.overengineer.fastcraftbook.PersistentState.get().stations.get(stateKey(menu));
+        if (saved == null) {
+            RECALLED.put(cacheKey, UNKNOWN);
+            return null;
+        }
+        Map<String, Integer> byUid = new HashMap<>();
+        for (int c = 0; c < idx.categoryCount(); c++) {
+            if (idx.categoryOrder[c].length > 0) {
+                byUid.put(idx.categoryUid[c], c);
+            }
+        }
+        int[] cats = new int[saved.categories.size()];
+        int n = 0;
+        for (String uid : saved.categories) {
+            Integer c = byUid.get(uid);
+            if (c != null) {
+                cats[n++] = c;
+            }
+        }
+        Station s = new Station(java.util.Arrays.copyOf(cats, n), saved.small ? Grid.SMALL : Grid.ANY, saved.transfer);
+        RECALLED.put(cacheKey, s);
+        return s;
+    }
+
+    private static void remember(AbstractContainerMenu menu, RecipeIndex idx, Station s) {
+        var state = org.overengineer.fastcraftbook.PersistentState.get();
+        String key = stateKey(menu);
+        org.overengineer.fastcraftbook.PersistentState.Station now = new org.overengineer.fastcraftbook.PersistentState.Station();
+        for (int c : s.categories()) {
+            now.categories.add(idx.categoryUid[c]);
+        }
+        now.small = s.grid() == Grid.SMALL;
+        now.transfer = s.transfer();
+        org.overengineer.fastcraftbook.PersistentState.Station old = state.stations.get(key);
+        if (old != null && old.categories.equals(now.categories) && old.small == now.small && old.transfer == now.transfer) {
+            return;
+        }
+        state.stations.remove(key);
+        state.stations.put(key, now);
+        while (state.stations.size() > MAX_REMEMBERED) {
+            state.stations.remove(state.stations.keySet().iterator().next());
+        }
+        org.overengineer.fastcraftbook.PersistentState.save();
+    }
+
+    private static String stateKey(AbstractContainerMenu menu) {
+        Object type = menuType(menu);
+        net.minecraft.resources.ResourceLocation id = type instanceof net.minecraft.world.inventory.MenuType<?> t
+                ? net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(t) : null;
+        return menu.getClass().getName() + "|" + (id == null ? "" : id.toString());
     }
 
     /** The menu's type, or null for a menu without one (the player's inventory menu throws). */
@@ -121,6 +201,7 @@ public final class StationResolver {
 
     public static void clear() {
         CACHE.clear();
+        RECALLED.clear();
         cachedFor = null;
     }
 }

@@ -275,6 +275,12 @@ that cannot be read is deleted with one warning line and the index is built with
 cache and builds the index again by hand. A recipe whose data throws while it is read is left
 out, with one warning line naming a few of them.
 
+At the world join, before the recipe viewer is ready, the book already shows the cached index when the part of the cache
+key that needs no recipes matches a file: entries after about a second instead of minutes, with a hint ("Cached
+recipes, may be outdated - waiting for JEI...", then "... - checking... N %") in amber above the footer. That stand is only
+for looking at: transfer, ghost recipe, instant craft and show recipe/usages are off until the viewer's index replaces
+it (the tooltip says so). The stations of the screens come from the state file (`stations`, per screen type, written
+when a screen is opened). The index line says `early=<ms>` when this happened.
 While the recipe viewer is not ready (JEI, EMI or REI start after the world is joined, and JEI/EMI Optimizations adds
 recipes for a while longer) the book says "Waiting for JEI to finish loading recipes...", not "Building recipe index".
 While the index builds, the book shows a percentage ("Building recipe index... 42 %", "Loading recipe index... 80 %"
