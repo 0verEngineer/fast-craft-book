@@ -34,7 +34,6 @@ final class LayoutTests {
             original[0] = defaults();
             PersistentState.get().layouts.clear();
             BookPanel.debugShift = null;
-            DevTest.cmd(mc, "clear @p");
         });
         s.sleep(5);
         openTable(s, "layout");
@@ -56,13 +55,13 @@ final class LayoutTests {
         // a drag that does not start at a button moves nothing
         s.run("layout: a drag elsewhere in the book", mc -> {
             BookPanel p = Scenarios.panel();
-            int[] cell = p.debugCellCenter(1);
             int[] r0 = p.debugPanelRect().clone();
+            int[] cell = {r0[0] + r0[2] / 2, r0[1] + 2}; // the panel's top edge: nothing there, and no item can move
             DevTest.hover(mc, cell[0], cell[1]);
             PRESS[0] = r0[0];
             PRESS[1] = r0[1];
             DevTest.click(mc, cell[0], cell[1], DevTest.LEFT);
-            s.check(!p.debugDragging(), "a press in the grid does not start a drag");
+            s.check(!p.debugDragging(), "a press in the panel but not on a button does not start a drag");
             DevTest.hover(mc, cell[0] + 40, cell[1] + 30);
             fileTime = cell[0] + 40 + (cell[1] + 30) * 10000L;
         });
@@ -233,6 +232,7 @@ final class LayoutTests {
             DevTest.closeContainer(mc);
         });
         s.sleep(5);
+        openTable(s, "layout end"); // the checks after these run at the crafting table
     }
 
     private static void drop(Minecraft mc) {
