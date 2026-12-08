@@ -277,6 +277,10 @@ that cannot be read is deleted with one warning line and the index is built with
 cache and builds the index again by hand. A recipe whose data throws while it is read is left
 out, with one warning line naming a few of them.
 
+The book has two small buttons in the panel's corners (not in fullscreen): drag the four-way arrow (top right) to move it, the
+diagonal arrow (bottom corner on the container's side) to resize it. The layout is kept per kind of screen (menu class and
+type, `layouts` in `fastcraftbook-state.json`, at most 64); Shift when letting go writes it into the panel settings as the
+default instead; a right click on a button resets that part for the screen; settings: "Book positions: Reset all".
 At the world join, before the recipe viewer is ready, the book already shows the cached index when the part of the cache
 key that needs no recipes matches a file: entries after about a second instead of minutes, with a hint ("Cached
 recipes, may be outdated - waiting for JEI...", then "... - checking... N %") in amber above the footer. That stand is only

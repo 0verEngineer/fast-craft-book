@@ -5,6 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import org.overengineer.fastcraftbook.ui.DiagnosticsButton;
+import org.overengineer.fastcraftbook.ui.LayoutResetButton;
 import org.overengineer.fastcraftbook.ui.RegenerateButton;
 
 import java.util.Collection;
@@ -20,6 +21,8 @@ final class BookConfigSection extends ConfigurationScreen.ConfigurationSectionSc
     protected Collection<? extends Element> createSyntheticValues() {
         return List.of(new Element(Component.translatable(RegenerateButton.LABEL),
                         Component.translatable(RegenerateButton.TOOLTIP), RegenerateButton.create(), false),
+                new Element(Component.translatable(LayoutResetButton.LABEL),
+                        Component.translatable(LayoutResetButton.TOOLTIP), LayoutResetButton.create(), false),
                 new Element(Component.translatable(DiagnosticsButton.LABEL),
                         Component.translatable(DiagnosticsButton.TOOLTIP), DiagnosticsButton.create(), false));
     }

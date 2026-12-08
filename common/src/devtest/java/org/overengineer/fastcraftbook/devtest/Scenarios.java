@@ -29,7 +29,7 @@ final class Scenarios {
     }
 
     /** The values of -PdevtestScenario: anything else is a typo and fails instead of running the default. */
-    private static final java.util.List<String> NAMES = java.util.List.of("default", "fps", "robust", "language", "input", "index", "order");
+    private static final java.util.List<String> NAMES = java.util.List.of("default", "fps", "robust", "language", "input", "index", "order", "layout");
 
     static Scenario create(String name) {
         if (!NAMES.contains(name)) {
@@ -70,6 +70,11 @@ final class Scenarios {
         }
         if (name.equals("order")) { // -PdevtestScenario=order: only the order and craftable only checks (M20, M32)
             OrderTests.add(s);
+            return s;
+        }
+        if (name.equals("layout")) { // -PdevtestScenario=layout: only the M34 move and size buttons at the crafting table
+            phase0(s);
+            LayoutTests.add(s);
             return s;
         }
         if (name.equals("input")) { // -PdevtestScenario=input: only the M28 input checks at the crafting table
@@ -332,6 +337,7 @@ final class Scenarios {
         SwitchTests.add(s);
         RobustnessTests.add(s);
         InputTests.add(s);
+        LayoutTests.add(s);
         int[] fullscreenFrom = {0};
         s.run("fullscreen", mc -> {
             fullscreenFrom[0] = panel().debugPanelWidth();
