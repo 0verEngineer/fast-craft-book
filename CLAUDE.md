@@ -103,7 +103,9 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
   first version of the check (0.2.19) skipped a category after two deviating checks; that hid exactly the changes the
   check is for and was removed. The result key (hash of the result's components, the index groups recipes by it) is
   part of the output hash again: it is baked into the index and the file. DEBUG logs `idx.verify` once per check and
-  `idx.replace` (categories read again, build and file time) once per replacement, never INFO.
+  `idx.replace` (categories read again, build and file time) once per replacement, never INFO. With the book open the
+  swap keeps what the screen shows: `BookList.StickyOrder.carryOver` maps the shown order to the new index by recipe
+  key, the selected category by uid, page and search text are kept (`BookPanel.syncIndex`).
   Items are stored and hashed by registry name, never by numeric id (ids change between starts in
   some packs). If you bake something new into the index, hash it too (globally if it affects every
   category), and bump the `fcb-cache-N` prefix when the format changes.

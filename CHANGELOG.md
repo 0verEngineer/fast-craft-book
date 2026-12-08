@@ -16,6 +16,12 @@
   0.2.19 are not used (`fcb-cache-11`), the first start builds once. `logLevel = DEBUG` adds `idx.replace` (categories
   read again, build and file time).
 
+### The book stays as it is when the index is replaced
+
+- When the check replaces the index while a book is open, the book used to forget which entries it had shown in
+  place (the stable order) and its selected category. It now keeps the order of what was shown (matched by recipe
+  key), the selected category (by id), the page and the search text.
+
 ## [0.2.19-beta.1] - 2026-12-07
 
 ### Changed recipes of mods are found after a cache load
