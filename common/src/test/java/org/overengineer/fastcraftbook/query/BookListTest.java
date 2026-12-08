@@ -211,6 +211,56 @@ class BookListTest {
         assertEquals(List.of(List.of(2)), entries(build(req)), "craftable only applies to the favorites tab too");
     }
 
+    private static RecipeInput keyed(int cat, int result, String key, int[][] slots) {
+        return new RecipeInput(cat, slots, null, null, result, 1, result, key, "m", "crafting|" + key, null, true, true, false);
+    }
+
+    private static RecipeIndex keyedIndex(String... keysAndResults) {
+        RecipeIndexBuilder b = new RecipeIndexBuilder();
+        int cat = b.category("crafting");
+        for (int i = 0; i < keysAndResults.length; i += 2) {
+            b.add(keyed(cat, Integer.parseInt(keysAndResults[i + 1]), keysAndResults[i], new int[][]{{GOLD}}));
+        }
+        return b.build(20);
+    }
+
+    private static List<String> keys(RecipeIndex index, CraftabilityState state, BookList.Request req) {
+        BookList list = new BookList(index, state, new ExactMatcher(state));
+        list.build(req, BookList.universe(index, req.categories));
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < list.size(); i++) {
+            out.add(index.recipeKey[list.member(list.entryAt(i), 0)].substring("crafting|".length()));
+        }
+        return out;
+    }
+
+    @Test
+    void stickyOrderCarriesOverToAReplacedIndexByRecipeKey() {
+        // the background check replaced the index while the book was open: one recipe more in front, every id moved
+        RecipeIndex before = keyedIndex("a", "11", "b", "13", "c", "12");
+        CraftabilityState stBefore = new CraftabilityState(before);
+        stBefore.update(new int[]{GOLD}, new int[]{1}, 1);
+        BookList.Request req = new BookList.Request();
+        req.categories = new int[]{0};
+        req.split = BookList.Split.FULL;
+        req.sticky = new BookList.StickyOrder();
+        // base order is by result item id: a(11) c(12) b(13); everything is craftable, so that is the shown order
+        assertEquals(List.of("a", "c", "b"), keys(before, stBefore, req));
+        RecipeIndex after = keyedIndex("z", "9", "a", "11", "b", "13", "c", "12");
+        CraftabilityState stAfter = new CraftabilityState(after);
+        stAfter.update(new int[]{GOLD}, new int[]{1}, 1);
+        BookList.StickyOrder shown = req.sticky;
+        req.sticky = BookList.StickyOrder.carryOver(shown, before, after, 100);
+        assertEquals(List.of("a", "c", "b", "z"), keys(after, stAfter, req), "what was shown keeps its place, the new recipe comes last");
+        req.sticky = new BookList.StickyOrder();
+        assertEquals(List.of("z", "a", "c", "b"), keys(after, stAfter, req), "a fresh order would put it first");
+        RecipeIndexBuilder ob = new RecipeIndexBuilder();
+        int cat = ob.category("smelting");
+        ob.add(keyed(cat, 11, "a", new int[][]{{GOLD}}));
+        assertTrue(BookList.StickyOrder.carryOver(shown, before, ob.build(20), 100).isEmpty(),
+                "other categories: nothing is carried over");
+    }
+
     @Test
     void stickyOrderKeepsFavoritesInPlaceWhileOpen() {
         inv(GOLD, 1);

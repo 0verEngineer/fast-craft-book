@@ -284,7 +284,7 @@ debug log, one line: duration, categories checked and different; `idx.replace` w
 the background" meanwhile and the book stays usable. A category whose recipes changed under the same id (a script, a
 datapack, another server with the same mods), which no hash over the recipe objects can see for recipe classes that do
 not expose their ingredients, is read again and the index replaced a few seconds after the login. All categories that differ are replaced together,
-at every login if they differ every time (generated examples with random parts).
+at every login if they differ every time (generated examples with random parts); the book keeps its order and page.
 
 ## Building and testing
 
