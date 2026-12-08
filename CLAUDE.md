@@ -92,6 +92,15 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
   there gets the same fallback element as before and is counted in one DEBUG line (the extraction warns about it).
   Per build, `IngredientMemo` (a `SlowCallMemo`, identity based, first call >= 1 ms only) shares the slow
   ingredient lookups between that hash and the extraction and is dropped by `RecipeSnapshot.finish()`.
+  **Provisional index** (`BookRuntime.early`, M34): at the world join, while the viewer is not ready (source null or
+  `waitingFor`), the index thread loads the file selected by the key without recipes (`IndexCacheStore.key` with
+  `Viewers.expectedId()`) and publishes `Loaded.provisionalIndex()` (every category as saved, **no recipe or category
+  handles, no viewer**, `Published.provisional`). `BookRuntime.provisional()` is true while it is the active index: the
+  book only shows it (`clickRecipe`, ghost recipe, show recipe/usages are off; the tooltip says so), stations come from
+  `PersistentState.stations` (`StationResolver.recall`; a screen type without one shows the waiting text). The next
+  `scheduleRebuild` (viewer ready) replaces it through the normal adoption, and its progress is the hint's "checking"
+  phase (`ProvisionalPhase`). The early publish and every new generation take `PUBLISH_LOCK`, so a stale early index
+  never overwrites a newer one. Never add a code path that moves items or calls the viewer on a provisional index.
   The hashes are computed before the build also when there is no file: hashing first is faster (the hash pass
   pays the slow ingredient lookups once, the extraction finds them in the memo; ATM10 `idx.build` 7.0 s when
   hashing after the publish, 4.5 s before). The file is written after the publish.
@@ -477,6 +486,12 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
   fullscreen with the throttle reason: since 1.21.2 vanilla drops to 30 fps a minute after the
   last real input (the test lifts that), and a minimized window runs at 10 fps.
   `-PdevtestScenario=fps` runs only that measurement, `-Pjfr=<file>` records a flight recording.
+- Panel layout (M34): `ui/PanelLayout` (headless, `PanelLayoutTest`) computes the rectangle from the values (side, offsets,
+  columns) and the result of a drag (`move`, `resize`, resets); `BookPanel.layout()` only calls it. The values come from
+  the drag, else `PersistentState.layouts[StationResolver.screenKey(menu)]`, else the panel options. The drag is driven
+  by the mouse position of each render frame (press and release come from the loader events; Fabric has no drag event),
+  computes only `layout()`, and writes once at the release. The corner buttons sit at the top right and at the bottom corner on the
+  container's side because the top left holds the book toggle.
 - The host screen still computes its hovered slot under the book; keys that act on it are
   swallowed while the mouse is over the book (`BookPanel.actsOnHoveredSlot`).
 - A craftable group shows and crafts one fixed alternative (the item's own recipe first); the

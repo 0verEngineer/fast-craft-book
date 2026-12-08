@@ -1,5 +1,44 @@
 # Changelog
 
+## [0.2.21-beta.1] - 2026-12-08
+
+### Move and resize the book with the mouse
+
+- The panel's place and size could only be set in the settings (side, distances, columns), by trial and error. Two small
+  buttons in the panel's corners now do it: the four-way arrow at the top right moves the book, the diagonal arrow at the
+  bottom corner on the container's side resizes it (height to the pixel, width in whole columns; on the right side the
+  book grows to the left). Only a press on a button starts the drag; the JEI/EMI/REI overlay follows live. Past the middle
+  of the container the book switches sides. The layout is kept per kind of screen in `fastcraftbook-state.json` (at most
+  64, oldest first out); screens without one use the panel settings as before. Holding Shift when you let go writes the
+  layout into the panel settings instead (the default for all screens). A right click on a button resets that part
+  (position or size) of this screen; the settings page has "Book positions: Reset all". Nothing is written while dragging,
+  only once at the release.
+
+### The book is usable at the world join, from the cache file
+
+- JEI rebuilds its runtime every time a world is joined and JEI/EMI Optimizations adds recipes for minutes
+  after that (ATM10: about 2.5 minutes from the join to the first entry in the book, at every login, also the
+  second one without a restart). The cache file was only read after that. Now it is read at the join, as soon as
+  the world is there: when the part of the cache key that does not need recipes (game, mods and versions, items
+  and their names, tags, language, hidden recipes, viewer) matches a file, the book shows its entries after
+  about a second, with the hint "Cached recipes, may be outdated - waiting for JEI..." and, while the normal build
+  runs, "... - checking... N %". Then the index built from the viewer replaces it as before (the order, page and search
+  of the open book stay), followed by the background check of 0.2.19, so a recipe that changed meanwhile is right in
+  the end. The stand from the file is only for looking: clicking an entry, the ghost recipe, instant craft and "show
+  recipe/usages" are off until the viewer's own index is there (the tooltip says so), because the file's recipes may be
+  old and have no viewer behind them; nothing can craft a wrong recipe from it. The station of a screen (which
+  categories belong to it) is remembered per screen type in `fastcraftbook-state.json` from the last time it was
+  opened; a screen type never opened before shows the "waiting" text until the viewer is ready. Without a cache file
+  nothing is shown early. The index line of the log gets `early=<ms>` when a provisional index was shown first.
+
+### The book says what it waits for
+
+- While JEI (or EMI, REI) was still loading its recipes, the book said "Building recipe index..." for minutes
+  (ATM10 with JEI/EMI Optimizations: about 2.5 minutes after every login, JEI rebuilds its runtime each time). That
+  looked like the whole index being generated again, although the cache file was used a moment later and our own work
+  took under two seconds. The book now says "Waiting for JEI to finish loading recipes..." (with the viewer's name)
+  until the viewer is ready; the percentage of the build or load starts after that.
+
 ## [0.2.20-beta.1] - 2026-12-08
 
 ### The background check keeps checking every category

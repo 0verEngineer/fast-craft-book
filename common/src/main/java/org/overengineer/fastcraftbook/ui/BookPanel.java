@@ -43,6 +43,8 @@ import org.overengineer.fastcraftbook.query.SearchQuery;
 import org.overengineer.fastcraftbook.state.CraftabilityState;
 import org.overengineer.fastcraftbook.state.ExactMatcher;
 import org.overengineer.fastcraftbook.transfer.TransferService;
+import org.overengineer.fastcraftbook.index.ProvisionalPhase;
+import net.minecraft.util.FormattedCharSequence;
 import org.overengineer.fastcraftbook.viewer.RecipeViewer;
 import org.overengineer.fastcraftbook.viewer.Viewers;
 
@@ -67,6 +69,8 @@ public final class BookPanel {
     static final int ROW_H = 20;
     static final int FOOTER_H = 20;
     static final int TOGGLE_W = 20;
+    /** Dark amber on the panel's gray: readable, and not the gray of the background check's hint. */
+    private static final int PROVISIONAL_HINT_COLOR = 0xFF8A5A00;
 
     private static final Identifier BG = sprite("recipe_book/overlay_recipe");
     private static final Identifier BOOK_BUTTON = sprite("recipe_book/button");
@@ -100,6 +104,10 @@ public final class BookPanel {
     private static final Identifier ICON_CLOSE = ownSprite("icon_close");
     private static final Identifier ICON_FULLSCREEN = ownSprite("icon_fullscreen");
     private static final Identifier ICON_SETTINGS = ownSprite("icon_settings");
+    private static final Identifier ICON_MOVE = ownSprite("icon_move");
+    private static final Identifier ICON_RESIZE = ownSprite("icon_resize");
+    /** Side of the move and size buttons in the panel's corners. */
+    private static final int CORNER = 8;
     private static final Identifier STAR = ownSprite("star");
     private static final Identifier STAR_SMALL = ownSprite("star_small");
     private static final Identifier STAR_SMALL_OFF = ownSprite("star_small_off");
@@ -192,6 +200,26 @@ public final class BookPanel {
     private final Minecraft mc = Minecraft.getInstance();
     private final Font font = mc.font;
     private final String positionKey;
+    /** The kind of screen the layout (position and size) is remembered for. */
+    private final String layoutKey;
+    /** The move or size button is being dragged (null: not); the values it gives so far are laid out live. */
+    private @Nullable LayoutDrag drag;
+
+    private static final class LayoutDrag {
+        final boolean resize;
+        final int startX;
+        final int startY;
+        final PanelLayout.Values start;
+        PanelLayout.Values current;
+
+        LayoutDrag(boolean resize, int startX, int startY, PanelLayout.Values start) {
+            this.resize = resize;
+            this.startX = startX;
+            this.startY = startY;
+            this.start = start;
+            this.current = start;
+        }
+    }
     private final EditBox search;
     private final PageAnimation animation = new PageAnimation();
 
@@ -241,6 +269,9 @@ public final class BookPanel {
     private int tabRowY = -1;
     private boolean verticalTabs;
     private int footerY;
+    /** The provisional index's hint (wrapped to the panel's width) above the footer, and the height it takes from the grid. */
+    private List<FormattedCharSequence> hintLines = List.of();
+    private int hintHeight;
 
     // interaction
     private int hoveredEntry = -1;
@@ -253,6 +284,7 @@ public final class BookPanel {
     BookPanel(AbstractContainerScreen<?> screen) {
         this.screen = screen;
         this.positionKey = screen.getMenu().getClass().getName();
+        this.layoutKey = StationResolver.screenKey(screen.getMenu());
         this.createdNanos = System.nanoTime();
         this.readyNanos = createdNanos;
         this.indexAtCreate = BookRuntime.index() != null;
@@ -310,6 +342,7 @@ public final class BookPanel {
 
     void setFullscreen(boolean fs) {
         fullscreen = fs;
+        drag = null;
         layout();
         if (!isActive()) {
             search.setFocused(false); // a hidden focused field would swallow every key, 'E' included
@@ -365,7 +398,7 @@ public final class BookPanel {
 
     /** Adopts a new index: resolves the station (cached per menu class), drops the list. Cheap when unchanged. */
     private void syncIndex() {
-        RecipeIndex idx = BookRuntime.index();
+        RecipeIndex idx = visibleIndex();
         if (idx != index) {
             RecipeIndex before = index;
             // the selected category by its uid: a replaced index (the background check) has the same categories
@@ -417,6 +450,19 @@ public final class BookPanel {
                 }
             }
         }
+    }
+
+    /**
+     * The index this panel shows: the active one, except that the provisional index (read from the cache file before
+     * the viewer was ready) is not shown on a screen type whose station is not known (never opened with a viewer's index):
+     * there is nothing to list, and the panel says what it waits for.
+     */
+    private @Nullable RecipeIndex visibleIndex() {
+        RecipeIndex idx = BookRuntime.index();
+        if (idx != null && BookRuntime.provisional() && StationResolver.recall(screen.getMenu(), idx) == null) {
+            return null;
+        }
+        return idx;
     }
 
     /** Makes sure the list matches the current index, inventory types, pins and filters. */
@@ -535,10 +581,6 @@ public final class BookPanel {
     void layout() {
         int sw = screen.width;
         int sh = screen.height;
-        int offX = intValue(PANEL_OFFSET_SIDE);
-        int offY = intValue(PANEL_OFFSET_TOP);
-        int offBottom = intValue(PANEL_OFFSET_BOTTOM);
-        boolean left = enumValue(PANEL_SIDE) == PanelSide.LEFT;
         boolean rbip = bool(RBIP_ENABLE);
         verticalTabs = rbip && !bool(RBIP_ENABLE_TAB_PAGE);
         int tabColumn = verticalTabs ? 22 : 0;
@@ -549,19 +591,13 @@ public final class BookPanel {
             w = sw - 24;
             h = sh - 24;
         } else {
-            int hostLeft = org.overengineer.fastcraftbook.platform.Platform.get().guiLeft(screen);
-            int hostRight = hostLeft + org.overengineer.fastcraftbook.platform.Platform.get().guiWidth(screen);
-            int avail = left ? hostLeft - offX - 2 : sw - hostRight - offX - 2;
-            int maxCols = (avail - 2 * PAD - tabColumn) / CELL;
-            int c = Math.min(intValue(PANEL_COLUMNS), maxCols);
-            sideAvailable = c >= 2;
-            c = Math.max(c, 2);
-            w = c * CELL + 2 * PAD + tabColumn;
-            x = left ? offX : sw - offX - w;
             // offsets larger than the screen allows shrink to a minimal usable panel height
-            int minH = 2 * PAD + HEADER_H + FOOTER_H + 2 * CELL + 2 * ROW_H;
-            y = Math.max(0, Math.min(offY, sh - minH));
-            h = Math.max(Math.min(minH, sh - y), sh - y - offBottom);
+            PanelLayout.Rect r = PanelLayout.compute(layoutValues(), geometry(tabColumn));
+            sideAvailable = r.sideAvailable();
+            w = r.w();
+            x = r.x();
+            y = r.y();
+            h = r.h();
         }
         int cy = y + PAD + HEADER_H + 3;
         categoryRowY = -1;
@@ -578,7 +614,9 @@ public final class BookPanel {
         gridX = x + PAD + tabColumn;
         gridY = cy;
         cols = Math.max(1, (x + w - PAD - gridX) / CELL);
-        rows = Math.max(1, (footerY - 2 - gridY) / CELL);
+        hintLines = index == null ? List.of() : provisionalLines();
+        hintHeight = hintLines.isEmpty() ? 0 : hintLines.size() * (font.lineHeight + 1) + 1;
+        rows = Math.max(1, (footerY - 2 - hintHeight - gridY) / CELL);
         int searchX = x + PAD + (fullscreen ? 0 : TOGGLE_W + 3);
         int buttons = 2 * 14;
         searchBoxX = searchX;
@@ -618,15 +656,152 @@ public final class BookPanel {
     }
 
     private int toggleX() {
-        boolean left = enumValue(PANEL_SIDE) == PanelSide.LEFT;
         if (isActive()) {
             return x + PAD;
         }
-        return left ? intValue(PANEL_OFFSET_SIDE) : screen.width - intValue(PANEL_OFFSET_SIDE) - TOGGLE_W;
+        PanelLayout.Values v = layoutValues();
+        return v.left() ? v.offsetSide() : screen.width - v.offsetSide() - TOGGLE_W;
     }
 
     private int toggleY() {
-        return isActive() ? y + PAD : intValue(PANEL_OFFSET_TOP);
+        return isActive() ? y + PAD : layoutValues().offsetTop();
+    }
+
+    // ------------------------------------------------------------------ position and size (M34)
+
+    /** The config's panel values: what every screen type without a layout of its own uses. */
+    private static PanelLayout.Values defaultValues() {
+        return new PanelLayout.Values(enumValue(PANEL_SIDE) == PanelSide.LEFT, intValue(PANEL_OFFSET_SIDE),
+                intValue(PANEL_OFFSET_TOP), intValue(PANEL_OFFSET_BOTTOM), intValue(PANEL_COLUMNS));
+    }
+
+    /** The values the panel is laid out from now: the drag's, else this screen type's remembered ones, else the defaults. */
+    private PanelLayout.Values layoutValues() {
+        LayoutDrag d = drag;
+        if (d != null) {
+            return d.current;
+        }
+        PersistentState.Layout saved = PersistentState.get().layouts.get(layoutKey);
+        if (saved == null) {
+            return defaultValues();
+        }
+        return new PanelLayout.Values(saved.left, Math.max(0, saved.offsetSide), Math.max(0, saved.offsetTop),
+                Math.max(0, saved.offsetBottom), Math.max(PanelLayout.MIN_COLUMNS, saved.columns));
+    }
+
+    private PanelLayout.Screen geometry(int tabColumn) {
+        var platform = org.overengineer.fastcraftbook.platform.Platform.get();
+        int hostLeft = platform.guiLeft(screen);
+        return new PanelLayout.Screen(screen.width, screen.height, hostLeft, hostLeft + platform.guiWidth(screen), tabColumn);
+    }
+
+    private int currentTabColumn() {
+        return bool(RBIP_ENABLE) && !bool(RBIP_ENABLE_TAB_PAGE) ? 22 : 0;
+    }
+
+    private int[] moveButtonRect() {
+        return new int[]{x + w - CORNER, y};
+    }
+
+    /** At the bottom corner on the container's side: the panel grows towards the container (left: right, right: left). */
+    private int[] resizeButtonRect() {
+        return new int[]{layoutValues().left() ? x + w - CORNER : x, y + h - CORNER};
+    }
+
+    private void startDrag(boolean resize, double mx, double my) {
+        drag = new LayoutDrag(resize, (int) Math.floor(mx), (int) Math.floor(my), layoutValues());
+        popupEntry = -1;
+        search.setFocused(false);
+    }
+
+    /** Once per frame while dragging: only the layout is computed again, nothing is written. */
+    private void updateDrag(int mx, int my) {
+        LayoutDrag d = drag;
+        PanelLayout.Screen g = geometry(currentTabColumn());
+        PanelLayout.Values v = d.resize ? PanelLayout.resize(d.start, g, mx - d.startX, my - d.startY)
+                : PanelLayout.move(d.start, g, mx - d.startX, my - d.startY);
+        if (!v.equals(d.current)) {
+            d.current = v;
+            layout();
+        }
+    }
+
+    /** The press that started the drag was released (the loader glue calls this): the layout is kept, once. */
+    void mouseReleased() {
+        if (drag != null) {
+            finishDrag(debugShift != null ? debugShift : Minecraft.getInstance().hasShiftDown());
+        }
+    }
+
+    private void finishDrag(boolean asDefault) {
+        LayoutDrag d = drag;
+        drag = null;
+        commitLayout(d.current, asDefault);
+    }
+
+    /**
+     * Remembers {@code v} for this screen type (not if it is the default), or, with {@code asDefault} (Shift while
+     * letting go), writes it into the panel options and forgets this screen type's own layout. Written once.
+     */
+    private void commitLayout(PanelLayout.Values v, boolean asDefault) {
+        var layouts = PersistentState.get().layouts;
+        if (asDefault) {
+            FastCraftBookConfig.setValue(PANEL_SIDE, v.left() ? PanelSide.LEFT : PanelSide.RIGHT);
+            FastCraftBookConfig.setValue(PANEL_OFFSET_SIDE, Math.min(1000, v.offsetSide()));
+            FastCraftBookConfig.setValue(PANEL_OFFSET_TOP, Math.min(1000, v.offsetTop()));
+            FastCraftBookConfig.setValue(PANEL_OFFSET_BOTTOM, Math.min(1000, v.offsetBottom()));
+            FastCraftBookConfig.setValue(PANEL_COLUMNS, Math.max(PanelLayout.MIN_COLUMNS, Math.min(PanelLayout.MAX_COLUMNS, v.columns())));
+            layouts.remove(layoutKey);
+        } else if (v.equals(defaultValues())) {
+            layouts.remove(layoutKey);
+        } else {
+            PersistentState.Layout l = new PersistentState.Layout();
+            l.left = v.left();
+            l.offsetSide = v.offsetSide();
+            l.offsetTop = v.offsetTop();
+            l.offsetBottom = v.offsetBottom();
+            l.columns = v.columns();
+            PersistentState.putLayout(layoutKey, l);
+        }
+        PersistentState.save();
+        invalidate();
+    }
+
+    /** Right click on a corner button: the position (move) or the size (resize) of this screen type back to the defaults. */
+    private void resetLayout(boolean position) {
+        PanelLayout.Screen g = geometry(currentTabColumn());
+        PanelLayout.Values v = position ? PanelLayout.resetPosition(layoutValues(), defaultValues(), g)
+                : PanelLayout.resetSize(layoutValues(), defaultValues(), g);
+        commitLayout(v, false);
+    }
+
+    /** The settings button "reset all": every screen type uses the panel options again. */
+    public static void resetAllLayouts() {
+        PersistentState.get().layouts.clear();
+        PersistentState.save();
+        BookController.invalidate();
+    }
+
+    private void renderLayoutButtons(GuiGraphicsExtractor g, int mx, int my) {
+        if (fullscreen) {
+            return;
+        }
+        for (int k = 0; k < 2; k++) {
+            boolean resize = k == 1;
+            int[] r = resize ? resizeButtonRect() : moveButtonRect();
+            boolean dragging = drag != null && drag.resize == resize;
+            boolean hover = drag == null && in(mx, my, r[0], r[1], CORNER, CORNER);
+            if (hover || dragging) {
+                g.fill(r[0], r[1], r[0] + CORNER - 1, r[1] + CORNER - 1, 0x66FFFFFF);
+            }
+            g.blitSprite(RenderPipelines.GUI_TEXTURED, resize ? ICON_RESIZE : ICON_MOVE, r[0], r[1], CORNER, CORNER);
+            if (hover) {
+                String which = resize ? "resize" : "move";
+                tooltip.add(Component.translatable("fastcraftbook.layout." + which));
+                tooltip.add(Component.translatable("fastcraftbook.layout.explain").withStyle(ChatFormatting.GRAY));
+                tooltip.add(Component.translatable("fastcraftbook.layout.reset." + which).withStyle(ChatFormatting.DARK_GRAY));
+            }
+        }
     }
 
     // ------------------------------------------------------------------ rendering
@@ -654,6 +829,14 @@ public final class BookPanel {
             g.nextStratum();
         }
         frameStart = System.nanoTime();
+        if (drag != null) {
+            if (isActive() && !fullscreen) {
+                updateDrag(mx, my);
+            } else {
+                drag = null;
+                layout();
+            }
+        }
         boolean active = isActive();
         if (active && !wasActive && renderedFrames > 0) {
             // opened later (toggle key, fullscreen): measure that as an open of its own
@@ -693,6 +876,7 @@ public final class BookPanel {
         pullViewerSearch();
         renderSearch(g, mx, my);
         renderHeaderButtons(g, mx, my);
+        renderLayoutButtons(g, mx, my);
 
         if (index == null || list == null) {
             if (Viewers.anyInstalled()) {
@@ -727,6 +911,7 @@ public final class BookPanel {
             Diagnostics.exactPage(BookRuntime.matcher().checkNanos - exact0);
         }
         renderFooter(g, mx, my);
+        renderProvisionalHint(g);
         if (popupEntry >= 0) {
             renderPopup(g, mx, my, step);
         }
@@ -1039,7 +1224,11 @@ public final class BookPanel {
                 } else if (category != null) {
                     viewer.drawCategoryIcon(g, category, cx + 1, categoryRowY + 1);
                 }
-                if (hover && category != null) tooltip.add(viewer.categoryTitle(category));
+                if (hover && category != null) {
+                    tooltip.add(viewer.categoryTitle(category));
+                } else if (hover && index != null) {
+                    tooltip.add(Component.literal(index.categoryUid[cat])); // the provisional index has no category objects
+                }
             }
         }
         if (categoryOverflow()) {
@@ -1341,7 +1530,7 @@ public final class BookPanel {
                 if (popupEntry != e) { // the popup has its own tooltips; this one would cover it
                     buildTooltip(idx, st, l, e, recipe, stack, craftable, partial, incompatible);
                 }
-                if (bool(AUTO_FILL_GHOST_RECIPE) && !incompatible) {
+                if (bool(AUTO_FILL_GHOST_RECIPE) && !incompatible && !BookRuntime.provisional()) {
                     GhostRecipeFiller.show(screen.getMenu(), idx.recipeHandle[recipe], false);
                 }
                 if (many && bool(ALTERNATIVE_ON_HOVER) && enumValue(ALTERNATIVE_SPLIT_MODE) != SplitMode.FULL) {
@@ -1493,7 +1682,9 @@ public final class BookPanel {
                               boolean craftable, boolean partial, boolean incompatible) {
         tooltipStack = stack;
         tooltip.addAll(Screen.getTooltipFromItem(mc, stack));
-        if (!station.transfer()) {
+        if (BookRuntime.provisional()) {
+            tooltip.add(Component.translatable("fastcraftbook.provisional.disabled").withStyle(ChatFormatting.GOLD));
+        } else if (!station.transfer()) {
             RecipeViewer v = BookRuntime.viewer();
             tooltip.add(Component.translatable("fastcraftbook.tooltip.noTransfer", v == null ? "" : v.displayName())
                     .withStyle(ChatFormatting.GOLD));
@@ -1678,10 +1869,105 @@ public final class BookPanel {
         renderVerifyHint(g, fy, pages);
     }
 
+    /**
+     * The hint of the provisional index, wrapped to the panel: "Cached recipes, may be outdated - waiting for JEI..." and
+     * then "... - checking... N %" while the build from the viewer runs. The long text if it takes three lines or fewer,
+     * else the short one (cut at three lines): a narrow panel must show it whole, not cut it off.
+     */
+    private List<FormattedCharSequence> provisionalLines() {
+        ProvisionalPhase phase = BookRuntime.provisionalPhase();
+        if (phase == ProvisionalPhase.NONE || index == null) {
+            return List.of();
+        }
+        BuildProgress bp = BookRuntime.progress();
+        Object arg;
+        String key;
+        if (phase == ProvisionalPhase.WAITING) {
+            String name = BookRuntime.waitingViewer();
+            arg = name != null ? name : Viewers.expectedName() != null ? Viewers.expectedName() : "JEI";
+            key = "fastcraftbook.provisional.waiting";
+        } else {
+            arg = bp == null ? 0 : bp.percent();
+            key = "fastcraftbook.provisional.checking";
+        }
+        int width = w - 2 * PAD;
+        List<FormattedCharSequence> lines = font.split(Component.translatable(key, arg), width);
+        if (lines.size() > 3) {
+            lines = font.split(Component.translatable(key + ".short", arg), width);
+            if (lines.size() > 3) {
+                lines = lines.subList(0, 3);
+            }
+        }
+        return lines;
+    }
+
+    private void renderProvisionalHint(GuiGraphicsExtractor g) {
+        List<FormattedCharSequence> now = index == null ? List.of() : provisionalLines();
+        if (now.size() != hintLines.size()) {
+            layout(); // the rows of the grid make room for the lines (the text and the number of lines change rarely)
+            now = hintLines;
+        }
+        int ty = footerY - 2 - hintLines.size() * (font.lineHeight + 1);
+        for (FormattedCharSequence line : now) {
+            g.text(font, line, x + PAD, ty, PROVISIONAL_HINT_COLOR, false);
+            ty += font.lineHeight + 1;
+        }
+    }
+
+    /** Centre of the move (false) or size (true) button (in-game test). */
+    public int[] debugLayoutButton(boolean resize) {
+        int[] r = resize ? resizeButtonRect() : moveButtonRect();
+        return new int[]{r[0] + CORNER / 2, r[1] + CORNER / 2};
+    }
+
+    /** {x, y, w, h} of the panel and the number of grid columns (in-game test). */
+    public int[] debugPanelRect() {
+        return new int[]{x, y, w, h, cols};
+    }
+
+    public boolean debugPanelLeft() {
+        return layoutValues().left();
+    }
+
+    public boolean debugDragging() {
+        return drag != null;
+    }
+
+    /** The key under which this screen's layout is remembered (in-game test). */
+    public String debugLayoutKey() {
+        return layoutKey;
+    }
+
+    /** The tooltip lines of the last frame, one per line (in-game test). */
+    public String debugTooltipText() {
+        StringBuilder sb = new StringBuilder();
+        for (Component c : tooltip) {
+            sb.append(c.getString()).append('\n');
+        }
+        return sb.toString();
+    }
+
+    /** The lines of the provisional hint now (in-game test). */
+    public String debugProvisionalHint() {
+        StringBuilder sb = new StringBuilder();
+        for (FormattedCharSequence line : provisionalLines()) {
+            line.accept((i, style, cp) -> {
+                sb.appendCodePoint(cp);
+                return true;
+            });
+            sb.append('\n');
+        }
+        return sb.toString().trim();
+    }
+
     /** "Building recipe index... 42 %" while a build runs, "Loading recipe index... 80 %" for a cache load. */
     private static Component indexingText() {
         BuildProgress bp = BookRuntime.progress();
         if (bp == null || bp.kind() == BuildProgress.Kind.VERIFY) {
+            String waiting = BookRuntime.waitingViewer();
+            if (waiting != null) {
+                return Component.translatable("fastcraftbook.waiting", waiting);
+            }
             return Component.translatable("fastcraftbook.indexing");
         }
         return Component.translatable(bp.kind() == BuildProgress.Kind.LOAD ? "fastcraftbook.loading.percent"
@@ -1907,6 +2193,24 @@ public final class BookPanel {
             setFullscreen(false);
             return true;
         }
+        if (drag != null) {
+            finishDrag(debugShift != null ? debugShift : Minecraft.getInstance().hasShiftDown()); // a press during a drag: its release was lost
+            return true;
+        }
+        if (!fullscreen) {
+            int[] mv = moveButtonRect();
+            int[] rs = resizeButtonRect();
+            boolean onMove = in(mx, my, mv[0], mv[1], CORNER, CORNER);
+            boolean onResize = in(mx, my, rs[0], rs[1], CORNER, CORNER);
+            if (onMove || onResize) {
+                if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+                    startDrag(onResize, mx, my);
+                } else if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+                    resetLayout(onMove);
+                }
+                return true;
+            }
+        }
         if (emptyButton != null && in(mx, my, emptyButton[0], emptyButton[1], emptyButton[2], emptyButton[3])) {
             emptyButton = null;
             if (emptyButtonShowsAll) {
@@ -2058,8 +2362,8 @@ public final class BookPanel {
 
     private void clickRecipe(int recipe, int button) {
         RecipeIndex idx = index;
-        if (idx == null || button != InputConstants.MOUSE_BUTTON_LEFT || !station.transfer()) {
-            return; // no transfer here: the tooltip says why
+        if (idx == null || button != InputConstants.MOUSE_BUTTON_LEFT || !station.transfer() || BookRuntime.provisional()) {
+            return; // no transfer here (the tooltip says why), or the index is only provisional: it has no handlers and may be old
         }
         boolean max = debugShift != null ? debugShift : Minecraft.getInstance().hasShiftDown();
         ChainCrafter.stop(); // a plain click replaces a running chain: its next step would overwrite this transfer
@@ -2270,11 +2574,11 @@ public final class BookPanel {
                 return true;
             }
             if (Keys.matches(Keys.RECIPE_VIEW, key, scan, mods)) {
-                RecipeViewer viewer = Viewers.lookup();
+                RecipeViewer viewer = BookRuntime.provisional() ? null : Viewers.lookup();
                 return viewer != null && viewer.showRecipe(index, hoveredRecipe);
             }
             if (Keys.matches(Keys.USAGE_VIEW, key, scan, mods)) {
-                RecipeViewer viewer = Viewers.lookup();
+                RecipeViewer viewer = BookRuntime.provisional() ? null : Viewers.lookup();
                 return viewer != null && viewer.showUsages(ResultStacks.get(index, hoveredRecipe));
             }
         }
