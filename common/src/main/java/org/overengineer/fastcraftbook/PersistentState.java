@@ -27,7 +27,19 @@ public final class PersistentState {
         public int category = -1;
     }
 
+    /** The stations (categories, grid, transfer) a screen type had when it was last opened with an index from the viewer. */
+    public static final class Station {
+        public java.util.List<String> categories = new java.util.ArrayList<>();
+        public boolean small;
+        public boolean transfer = true;
+    }
+
     public static final class Data {
+        /**
+         * Per screen type ({@code menu class|menu type}) the station it had last time: the provisional index, read
+         * from the cache file before the recipe viewer is ready, has no handlers to ask, so it takes the stations from here.
+         */
+        public Map<String, Station> stations = new java.util.LinkedHashMap<>();
         public boolean open = true;
         public Map<String, Position> positions = new HashMap<>();
         /** Favorite items ("minecraft:stick"); older versions stored pinned recipes ("category|id") here. */
@@ -42,6 +54,11 @@ public final class PersistentState {
                 if (p.tab == null) p.tab = "";
             });
             pins.removeIf(java.util.Objects::isNull);
+            if (stations == null) {
+                stations = new java.util.LinkedHashMap<>();
+            }
+            stations.values().removeIf(st -> st == null || st.categories == null);
+            stations.values().forEach(st -> st.categories.removeIf(java.util.Objects::isNull));
         }
     }
 
