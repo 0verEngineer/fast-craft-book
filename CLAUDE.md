@@ -453,6 +453,13 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
 
 ## GUI details that bit before
 
+- Panel layout (M34): `ui/PanelLayout` (headless, `PanelLayoutTest`) computes the rectangle from the values (side, offsets,
+  columns) and the result of a drag (`move`, `resize`, resets); `BookPanel.layout()` only calls it. The values come from
+  the drag, else `PersistentState.layouts[StationResolver.screenKey(menu)]`, else the panel options. The drag is driven
+  by the mouse position of each render frame (press and release come from the loader events; Fabric has no drag event),
+  computes only `layout()`, and writes once at the release. The corner buttons sit at the top right and at the bottom corner on the
+  container's side because the top left holds the book toggle.
+
 - Z-order inside the panel: the side panel draws at +100 (`panelZ`, fullscreen +400), low enough
   that its content stays below other mods' tooltips (+400) and the item on the cursor (+232 +
   item); at +300 its icons showed through JEI's tooltips. Grid items reach about

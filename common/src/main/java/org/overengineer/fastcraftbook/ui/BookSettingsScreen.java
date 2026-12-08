@@ -48,6 +48,7 @@ public final class BookSettingsScreen extends Screen {
         logLevel.setTooltip(Tooltip.create(Component.translatable(LOG_LEVEL + ".tooltip")));
         addRenderableWidget(logLevel);
 
+        addRow(LayoutResetButton.LABEL, LayoutResetButton.create(), height - 104);
         addRow(RegenerateButton.LABEL, RegenerateButton.create(), height - 80);
         addRow(DiagnosticsButton.LABEL, DiagnosticsButton.create(), height - 56);
 
@@ -60,8 +61,8 @@ public final class BookSettingsScreen extends Screen {
 
     /** Width of the wider row label: both rows share one column of buttons. */
     private int labelColumn() {
-        return Math.max(font.width(Component.translatable(RegenerateButton.LABEL)),
-                font.width(Component.translatable(DiagnosticsButton.LABEL)));
+        return Math.max(Math.max(font.width(Component.translatable(RegenerateButton.LABEL)),
+                font.width(Component.translatable(LayoutResetButton.LABEL))), font.width(Component.translatable(DiagnosticsButton.LABEL)));
     }
 
     /** A button with its label to the left; the rows are centred together, the label is drawn in render. */
@@ -90,6 +91,7 @@ public final class BookSettingsScreen extends Screen {
         renderBackground(g);
         g.drawCenteredString(font, title, width / 2, 15, 0xFFFFFF);
         text.renderCentered(g, width / 2, 40);
+        drawRowLabel(g, LayoutResetButton.LABEL, height - 104);
         drawRowLabel(g, RegenerateButton.LABEL, height - 80);
         drawRowLabel(g, DiagnosticsButton.LABEL, height - 56);
         super.render(g, mouseX, mouseY, partialTick);

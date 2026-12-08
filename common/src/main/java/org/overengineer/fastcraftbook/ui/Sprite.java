@@ -56,6 +56,8 @@ public record Sprite(@Nullable ResourceLocation texture, int u, int v, int w, in
     static final Sprite ICON_CLOSE = own("icon_close", 8, 8);
     static final Sprite ICON_FULLSCREEN = own("icon_fullscreen", 8, 8);
     static final Sprite ICON_SETTINGS = own("icon_settings", 8, 8);
+    static final Sprite ICON_MOVE = own("icon_move", 8, 8);
+    static final Sprite ICON_RESIZE = own("icon_resize", 8, 8);
     static final Sprite STAR = own("star", 10, 10);
     static final Sprite STAR_SMALL = own("star_small", 6, 6);
     static final Sprite STAR_SMALL_OFF = own("star_small_off", 6, 6);
