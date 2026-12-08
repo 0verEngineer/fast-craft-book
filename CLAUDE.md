@@ -92,15 +92,6 @@ is O(inventory), not O(recipes). The target pack is ATM10 (~283k recipes, ~650 J
   there gets the same fallback element as before and is counted in one DEBUG line (the extraction warns about it).
   Per build, `IngredientMemo` (a `SlowCallMemo`, identity based, first call >= 1 ms only) shares the slow
   ingredient lookups between that hash and the extraction and is dropped by `RecipeSnapshot.finish()`.
-  **Provisional index** (`BookRuntime.early`, M34): at the world join, while the viewer is not ready (source null or
-  `waitingFor`), the index thread loads the file selected by the key without recipes (`IndexCacheStore.key` with
-  `Viewers.expectedId()`) and publishes `Loaded.provisionalIndex()` (every category as saved, **no recipe or category
-  handles, no viewer**, `Published.provisional`). `BookRuntime.provisional()` is true while it is the active index: the
-  book only shows it (`clickRecipe`, ghost recipe, show recipe/usages are off; the tooltip says so), stations come from
-  `PersistentState.stations` (`StationResolver.recall`; a screen type without one shows the waiting text). The next
-  `scheduleRebuild` (viewer ready) replaces it through the normal adoption, and its progress is the hint's "checking"
-  phase (`ProvisionalPhase`). The early publish and every new generation take `PUBLISH_LOCK`, so a stale early index
-  never overwrites a newer one. Never add a code path that moves items or calls the viewer on a provisional index.
   The hashes are computed before the build also when there is no file: hashing first is faster (the hash pass
   pays the slow ingredient lookups once, the extraction finds them in the memo; ATM10 `idx.build` 7.0 s when
   hashing after the publish, 4.5 s before). The file is written after the publish.
@@ -387,6 +378,11 @@ shows a hint and the log one warning line.
 - EMI and REI have no readiness event: `Viewers.tick` polls `isReady()` for backends that return
   false from `announcesReadiness()`. EMI's fill and reload state come from its internal
   `EmiRecipeFiller` / `EmiReloadManager` (no public API for them).
+- `viewer/DeferredJeiRecipes` reads JEI/EMI Optimizations' `Load.loading()` and `Load.progress()` (public static, one
+  `MethodHandle` each, no mixin; without the mod or when a method is gone the recipes count as complete and the waiting text
+  has no percentage). The percentage in the waiting text is that mod's own value (shown never falling back), never ours;
+  checked with jeioptimizations 1.0.4. The book shows no entries before the complete index is there (no provisional index:
+  M34.5 removed it, its clicks could not be made safe without handles of the viewer).
 - With EMI installed, JEI's runtime never reaches JEI plugins (EMI loads them itself, "JEMI"),
   so EMI is the source then even under AUTO.
 - 1.21.11 and the 26.x branches have no EMI backend (no EMI build for them yet). Bringing EMI to a

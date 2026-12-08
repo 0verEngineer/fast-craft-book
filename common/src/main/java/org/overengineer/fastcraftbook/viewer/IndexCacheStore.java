@@ -211,21 +211,6 @@ public final class IndexCacheStore {
             };
         }
 
-        /**
-         * Every category of the file as it was saved, without recipe or category handles: the index the book shows
-         * before the viewer is ready. A category with an item that is gone stays empty. Index thread.
-         */
-        public RecipeIndex provisionalIndex() {
-            RecipeIndex cached = recipes.index();
-            RecipeIndexBuilder builder = new RecipeIndexBuilder();
-            int[] positions = new int[cached.recipeCount];
-            for (int cc = 0; cc < cached.categoryCount(); cc++) {
-                int catId = builder.category(cached.categoryUid[cc], null);
-                recipes.addCategoryAsSaved(cc, catId, builder, positions);
-            }
-            return builder.build(BuiltInRegistries.ITEM.size());
-        }
-
         /** True if the file holds exactly what the build took from it (nothing read, nothing removed). */
         public boolean coversExactly(ExtractionStats stats) {
             return stats.readCategories.isEmpty() && stats.reusedCategories == categoryByUid.size();

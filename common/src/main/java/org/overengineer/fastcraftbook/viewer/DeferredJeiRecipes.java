@@ -21,8 +21,14 @@ import java.lang.invoke.MethodType;
 public final class DeferredJeiRecipes {
     private static final String LOAD_CLASS = "net.feelix.jeioptimizations.jei.Load";
     private static final @Nullable MethodHandle LOADING = find();
+    /** {@code Load.progress()}: the mod's own progress value for its loading bar (public, same class as {@code loading()}). */
+    private static final @Nullable MethodHandle PROGRESS = findProgress();
+    /** The highest percentage shown during the current wait: the mod's value can fall back when its search phase starts. */
+    private static volatile int shownPercent = -1;
     /** In-game test: pretend recipes are still being added. */
     public static volatile boolean debugHold;
+    /** In-game test: the mod's progress value (0..1) while {@link #debugHold} is set; negative: none. */
+    public static volatile float debugProgress = -1;
 
     private DeferredJeiRecipes() {
     }
@@ -43,6 +49,56 @@ public final class DeferredJeiRecipes {
                     + "the book may index before its deferred recipes are in", e.toString());
             return null;
         }
+    }
+
+    private static @Nullable MethodHandle findProgress() {
+        if (LOADING == null) {
+            return null;
+        }
+        try {
+            Class<?> load = Class.forName(LOAD_CLASS, false, DeferredJeiRecipes.class.getClassLoader());
+            return MethodHandles.publicLookup().findStatic(load, "progress", MethodType.methodType(float.class));
+        } catch (ReflectiveOperationException | LinkageError | SecurityException e) {
+            if (Diagnostics.debug()) {
+                Diagnostics.debug("JEI/EMI Optimizations has no readable progress value ({}): the waiting text has no percentage", e.toString());
+            }
+            return null;
+        }
+    }
+
+    /**
+     * How far the mod says it is with the deferred recipes, in percent (0 to 99), or -1 when it does not say: the mod is
+     * not there, its progress method is not readable, or it is not loading. It is the value of the mod's own loading
+     * bar, read as it is (only never shown falling back); nothing is estimated here.
+     */
+    public static int progressPercent() {
+        float p;
+        if (debugHold) {
+            p = debugProgress;
+        } else if (PROGRESS == null || !loading()) {
+            shownPercent = -1;
+            return -1;
+        } else {
+            try {
+                p = (float) PROGRESS.invokeExact();
+            } catch (Throwable t) {
+                return -1;
+            }
+        }
+        if (!(p >= 0)) {
+            return -1;
+        }
+        int percent = Math.min(99, (int) (p * 100));
+        if (percent < shownPercent) {
+            percent = shownPercent;
+        }
+        shownPercent = percent;
+        return percent;
+    }
+
+    /** A new wait starts (world left): the next percentage may start low again. */
+    public static void resetProgress() {
+        shownPercent = -1;
     }
 
     /** True while deferred JEI recipes are still being added. */
