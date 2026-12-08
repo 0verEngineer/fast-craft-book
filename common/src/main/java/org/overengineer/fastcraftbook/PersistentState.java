@@ -34,7 +34,24 @@ public final class PersistentState {
         public boolean transfer = true;
     }
 
+    /** The layout of the panel remembered for one screen type: the config's panel values (side, distances, columns). */
+    public static final class Layout {
+        public boolean left = true;
+        public int offsetSide;
+        public int offsetTop;
+        public int offsetBottom;
+        public int columns = 5;
+    }
+
+    /** Layouts remembered at most (oldest first out). */
+    public static final int MAX_LAYOUTS = 64;
+
     public static final class Data {
+        /**
+         * Per screen type ({@link org.overengineer.fastcraftbook.query.StationResolver#screenKey}) the panel layout the
+         * player gave it with the move and size buttons; a screen type without an entry uses the config's panel values.
+         */
+        public Map<String, Layout> layouts = new java.util.LinkedHashMap<>();
         /**
          * Per screen type ({@code menu class|menu type}) the station it had last time: the provisional index, read
          * from the cache file before the recipe viewer is ready, has no handlers to ask, so it takes the stations from here.
@@ -54,6 +71,10 @@ public final class PersistentState {
                 if (p.tab == null) p.tab = "";
             });
             pins.removeIf(java.util.Objects::isNull);
+            if (layouts == null) {
+                layouts = new java.util.LinkedHashMap<>();
+            }
+            layouts.values().removeIf(java.util.Objects::isNull);
             if (stations == null) {
                 stations = new java.util.LinkedHashMap<>();
             }
@@ -70,6 +91,16 @@ public final class PersistentState {
 
     private static Path file() {
         return Platform.get().configDir().resolve("fastcraftbook-state.json");
+    }
+
+    /** Remembers {@code layout} for {@code key} as the newest entry; the oldest ones beyond {@link #MAX_LAYOUTS} go. */
+    public static void putLayout(String key, Layout layout) {
+        Map<String, Layout> layouts = get().layouts;
+        layouts.remove(key);
+        layouts.put(key, layout);
+        while (layouts.size() > MAX_LAYOUTS) {
+            layouts.remove(layouts.keySet().iterator().next());
+        }
     }
 
     public static Data get() {

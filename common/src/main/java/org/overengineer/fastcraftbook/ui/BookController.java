@@ -119,7 +119,9 @@ public final class BookController {
 
     /** Before the screen handles a mouse release; true = consumed (the press went to the book). */
     public static boolean onMouseReleased(Screen screen) {
-        if (pressConsumed && current(screen) != null) {
+        BookPanel p = current(screen);
+        if (pressConsumed && p != null) {
+            p.mouseReleased();
             return true;
         }
         pressConsumed = false;

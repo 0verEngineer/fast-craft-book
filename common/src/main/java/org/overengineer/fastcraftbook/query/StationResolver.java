@@ -138,7 +138,7 @@ public final class StationResolver {
             return known == UNKNOWN ? null : known;
         }
         org.overengineer.fastcraftbook.PersistentState.Station saved =
-                org.overengineer.fastcraftbook.PersistentState.get().stations.get(stateKey(menu));
+                org.overengineer.fastcraftbook.PersistentState.get().stations.get(screenKey(menu));
         if (saved == null) {
             RECALLED.put(cacheKey, UNKNOWN);
             return null;
@@ -164,7 +164,7 @@ public final class StationResolver {
 
     private static void remember(AbstractContainerMenu menu, RecipeIndex idx, Station s) {
         var state = org.overengineer.fastcraftbook.PersistentState.get();
-        String key = stateKey(menu);
+        String key = screenKey(menu);
         org.overengineer.fastcraftbook.PersistentState.Station now = new org.overengineer.fastcraftbook.PersistentState.Station();
         for (int c : s.categories()) {
             now.categories.add(idx.categoryUid[c]);
@@ -183,9 +183,10 @@ public final class StationResolver {
         org.overengineer.fastcraftbook.PersistentState.save();
     }
 
-    private static String stateKey(AbstractContainerMenu menu) {
+    /** The kind of screen as the state file keys it: the menu's class and its menu type's registry name (stable between starts). */
+    public static String screenKey(AbstractContainerMenu menu) {
         Object type = menuType(menu);
-        net.minecraft.resources.ResourceLocation id = type instanceof net.minecraft.world.inventory.MenuType<?> t
+        net.minecraft.resources.Identifier id = type instanceof net.minecraft.world.inventory.MenuType<?> t
                 ? net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(t) : null;
         return menu.getClass().getName() + "|" + (id == null ? "" : id.toString());
     }
