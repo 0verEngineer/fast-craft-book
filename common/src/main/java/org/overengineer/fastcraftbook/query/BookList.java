@@ -151,6 +151,64 @@ public final class BookList {
         boolean isEmpty() {
             return next == 1;
         }
+
+        /**
+         * The order of {@code from} (built for {@code oldIndex}) for {@code newIndex}, the index that replaced it with
+         * the same viewer and mostly the same recipes: an entry keeps its place, found by its recipe key. Favorite
+         * items stay while they are registry items (ids below {@code registryItems}, the same in both indexes);
+         * a variant's id means nothing in the new index. Cost: the entries that were shown (ranked), not the recipes;
+         * a recipe that did not keep its id is looked up in its category (one map per category with such a recipe).
+         */
+        public static StickyOrder carryOver(StickyOrder from, RecipeIndex oldIndex, RecipeIndex newIndex, int registryItems) {
+            StickyOrder out = new StickyOrder();
+            if (!Arrays.equals(oldIndex.categoryUid, newIndex.categoryUid)) {
+                return out; // other categories (another viewer, a changed pack): the ids mean nothing
+            }
+            out.favoritesKnown = from.favoritesKnown;
+            out.favorites = keepRegistry(from.favorites, registryItems);
+            out.favoritesShown = keepRegistry(from.favoritesShown, registryItems);
+            if (from.isEmpty()) {
+                return out;
+            }
+            out.rank = new int[newIndex.recipeCount];
+            out.section = new byte[newIndex.recipeCount];
+            java.util.Map<Integer, java.util.Map<String, Integer>> byKey = new java.util.HashMap<>();
+            int n = Math.min(from.rank.length, oldIndex.recipeCount);
+            for (int r = 0; r < n; r++) {
+                if (from.rank[r] == 0) {
+                    continue;
+                }
+                String key = oldIndex.recipeKey[r];
+                int target = -1;
+                if (key != null && r < newIndex.recipeCount && key.equals(newIndex.recipeKey[r])) {
+                    target = r;
+                } else if (key != null) {
+                    int category = oldIndex.recipeCategoryId[r];
+                    java.util.Map<String, Integer> keys = byKey.computeIfAbsent(category, c -> {
+                        java.util.Map<String, Integer> m = new java.util.HashMap<>();
+                        if (c < newIndex.categoryCount()) {
+                            for (int nr : newIndex.categoryOrder[c]) {
+                                if (newIndex.recipeKey[nr] != null) {
+                                    m.put(newIndex.recipeKey[nr], nr);
+                                }
+                            }
+                        }
+                        return m;
+                    });
+                    target = keys.getOrDefault(key, -1);
+                }
+                if (target >= 0 && out.rank[target] == 0) {
+                    out.rank[target] = from.rank[r];
+                    out.section[target] = from.section[r];
+                }
+            }
+            out.next = from.next;
+            return out;
+        }
+
+        private static int[] keepRegistry(int[] items, int registryItems) {
+            return Arrays.stream(items).filter(i -> i >= 0 && i < registryItems).toArray();
+        }
     }
 
     public static final int FLAG_FAVORITE = 1;
