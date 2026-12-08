@@ -589,7 +589,7 @@ final class IndexTests {
         long[] gaps = new long[2]; // longest gap in ns, frames counted
         boolean[] stop = {false};
         s.run("swap: open the crafting table", mc -> DevTest.openBlock(mc, net.minecraft.world.level.block.Blocks.CRAFTING_TABLE, 2));
-        s.step("swap: crafting screen", 100, mc -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.CraftingScreen
+        s.step("swap: crafting screen", 100, mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.CraftingScreen
                 && Scenarios.panel() != null && Scenarios.panel().debugListSize() > 0);
         s.sleep(5);
         s.run("swap: search and page", mc -> {
