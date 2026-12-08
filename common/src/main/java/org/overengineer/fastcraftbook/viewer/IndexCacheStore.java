@@ -66,7 +66,7 @@ public final class IndexCacheStore {
     private static final int KEEP_FILES = 4;
     /** Marks a variant that could not be serialized. */
     private static final String UNSAVED = "fcb:unsaved";
-    private static final int EXTRA_FORMAT = 3;
+    private static final int EXTRA_FORMAT = 4;
     /** Upper bound for the item registry size read from a file. */
     private static final int MAX_ITEM_IDS = 1 << 22;
     /** A temp file this old is left over from a crashed write. */
@@ -84,7 +84,7 @@ public final class IndexCacheStore {
     /** Background thread: the global part of the key (everything not covered per category). */
     public static String key(String viewer, String language, boolean includeHidden, ItemNameHashes items) {
         Hasher md = new Hasher();
-        md.add("fcb-cache-10|" + Platform.get().loader() + "|" + SharedConstants.getCurrentVersion().name() + "|" + language
+        md.add("fcb-cache-11|" + Platform.get().loader() + "|" + SharedConstants.getCurrentVersion().name() + "|" + language
                 + "|" + includeHidden + "|" + viewer);
         // items by name, order-independent: numeric ids may change between starts
         md.addLong(items.setHash());
@@ -170,12 +170,11 @@ public final class IndexCacheStore {
         private final long[] hashB;
         private final long[] outA;
         private final long[] outB;
-        private final int[] strikes;
         private final int[] counts;
         /** Time split of the load for the log line. */
         public final long readNanos, parseNanos, remapNanos;
 
-        private Loaded(CachedRecipes recipes, String[] uids, long[] hashA, long[] hashB, long[] outA, long[] outB, int[] strikes, int[] counts, long readNanos,
+        private Loaded(CachedRecipes recipes, String[] uids, long[] hashA, long[] hashB, long[] outA, long[] outB, int[] counts, long readNanos,
                        long parseNanos, long remapNanos) {
             this.recipes = recipes;
             for (int c = 0; c < uids.length; c++) {
@@ -185,7 +184,6 @@ public final class IndexCacheStore {
             this.hashB = hashB;
             this.outA = outA;
             this.outB = outB;
-            this.strikes = strikes;
             this.counts = counts;
             this.readNanos = readNanos;
             this.parseNanos = parseNanos;
@@ -208,15 +206,9 @@ public final class IndexCacheStore {
                 @Override
                 public long[] output(int ci) {
                     Integer cc = categoryByUid.get(current.uid(ci));
-                    return cc == null ? null : new long[]{outA[cc], outB[cc], strikes[cc]};
+                    return cc == null ? null : new long[]{outA[cc], outB[cc]};
                 }
             };
-        }
-
-        /** How often the background check found this category of the file different (0 if the file does not have it). */
-        public int strikes(String uid) {
-            Integer cc = categoryByUid.get(uid);
-            return cc == null ? 0 : strikes[cc];
         }
 
         /** True if the file holds exactly what the build took from it (nothing read, nothing removed). */
@@ -265,7 +257,7 @@ public final class IndexCacheStore {
             if (cats != idx.categoryCount()) {
                 return null;
             }
-            if ((long) cats * 42 > data.available()) { // uid (2+), two hashes, the output hash and a count
+            if ((long) cats * 38 > data.available()) { // uid (2+), two hashes, the output hash and a count
                 throw new IllegalStateException("damaged cache file: category count " + cats);
             }
             String[] uids = new String[cats];
@@ -273,7 +265,6 @@ public final class IndexCacheStore {
             long[] hashB = new long[cats];
             long[] outA = new long[cats];
             long[] outB = new long[cats];
-            int[] strikes = new int[cats];
             int[] counts = new int[cats];
             for (int c = 0; c < cats; c++) {
                 uids[c] = data.readUTF();
@@ -281,7 +272,6 @@ public final class IndexCacheStore {
                 hashB[c] = data.readLong();
                 outA[c] = data.readLong();
                 outB[c] = data.readLong();
-                strikes[c] = data.readInt();
                 counts[c] = data.readInt();
                 if (!uids[c].equals(idx.categoryUid[c])) {
                     return null;
@@ -328,7 +318,7 @@ public final class IndexCacheStore {
             } catch (IOException ignored) {
                 // only affects which files prune keeps
             }
-            return new Loaded(new CachedRecipes(idx, positions, remap), uids, hashA, hashB, outA, outB, strikes, counts, t1 - t0, t2 - t1, t3 - t2);
+            return new Loaded(new CachedRecipes(idx, positions, remap), uids, hashA, hashB, outA, outB, counts, t1 - t0, t2 - t1, t3 - t2);
         } catch (IOException | RuntimeException e) {
             // the file matched the key but cannot be read (damaged): it would fail the same way at every start
             discard(key, "unreadable: " + e);
@@ -399,7 +389,6 @@ public final class IndexCacheStore {
                 boolean hasOutput = usable && outputs.has(sc);
                 extra.writeLong(hasOutput ? outputs.hashA(sc) : 0);
                 extra.writeLong(hasOutput ? outputs.hashB(sc) : 0);
-                extra.writeInt(usable ? outputs.strikes(sc) : 0);
                 extra.writeInt(usable ? hashes.count(sc) : -1);
             }
             extra.writeInt(sourcePositions.length);

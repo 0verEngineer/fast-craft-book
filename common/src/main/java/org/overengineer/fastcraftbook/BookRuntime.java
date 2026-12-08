@@ -280,8 +280,7 @@ public final class BookRuntime {
      * What the background check after the last cache load found ({@code checked} categories read again, the uids
      * in {@code deviating} had other content than the file said; {@code failed} recipes threw while read).
      */
-    public record VerifyReport(int generation, int checked, List<String> deviating, double millis, int failed,
-                              int volatileSkipped) {
+    public record VerifyReport(int generation, int checked, List<String> deviating, double millis, int failed) {
     }
 
     /** In-game test: the background check waits this long before it reads (a window to see its hint in the footer). */
@@ -341,14 +340,6 @@ public final class BookRuntime {
             RecipeIndex index = snapshot.build(() -> generation.get() != gen, BookRuntime::runSliced,
                     cached == null ? null : excluding(cached.reuse(snapshot, hashes), hashes, forceRead));
             snapshot.loop().recordDetail = false;
-            if (index != null && cached != null) {
-                // categories the check found different are read again here: one more strike against them
-                for (int ci = 0; ci < hashes.size(); ci++) {
-                    if (forceRead.contains(hashes.uid(ci))) {
-                        snapshot.loop().outputs.setStrikes(ci, cached.strikes(hashes.uid(ci)) + 1);
-                    }
-                }
-            }
             if (index != null && !forceRead.isEmpty() && Diagnostics.debug()) {
                 compareRebuild(snapshot, hashes, forceRead);
             }
@@ -397,13 +388,21 @@ public final class BookRuntime {
             progress.compareAndSet(prog, null);
             // not after "regenerate" or a restart: the build that came since must not find this file
             boolean save = (cached == null || !cached.coversExactly(stats)) && generation.get() == gen;
+            long saveNanos = 0;
             if (save) {
                 long s0 = System.nanoTime();
                 IndexCacheStore.save(key, index, snapshot.sourcePositions(), snapshot.variants(), hashes,
                         snapshot.loop().outputs, access, () -> generation.get() == gen);
+                saveNanos = System.nanoTime() - s0;
                 if (Diagnostics.debug()) {
-                    Diagnostics.debug("index cache saved in {}ms", Diagnostics.ms(System.nanoTime() - s0));
+                    Diagnostics.debug("index cache saved in {}ms", Diagnostics.ms(saveNanos));
                 }
+            }
+            if (!forceRead.isEmpty() && Diagnostics.debug()) {
+                // the replacement after a check: every deviating category in this one build, one publish, one file
+                Diagnostics.debug("idx.replace: {} categories read again in one step, build {}ms (incl. load and publish), "
+                                + "file {}ms ({})", stats.readCategories.size(), Diagnostics.ms(total), Diagnostics.ms(saveNanos),
+                        save ? "written" : "not written");
             }
             lastBuild = new BuildReport(gen, recipes, stats.reusedCategories, List.copyOf(stats.readCategories), stats.failed,
                     save, (System.nanoTime() - t0) / 1e6);
@@ -534,13 +533,6 @@ public final class BookRuntime {
         try {
             ExtractionLoop loop = snapshot.loop();
             boolean[] which = loop.reused.clone();
-            int volatileSkipped = 0;
-            for (int ci = 0; ci < which.length; ci++) {
-                if (which[ci] && loop.outputs.strikes(ci) >= OutputHashes.VOLATILE_STRIKES) {
-                    which[ci] = false; // changes from session to session: not checked any more
-                    volatileSkipped++;
-                }
-            }
             OutputHashes stored = loop.outputs;
             long recipes = 0;
             int checked = 0;
@@ -587,8 +579,8 @@ public final class BookRuntime {
                 }
             }
             if (Diagnostics.debug()) {
-                Diagnostics.debug("idx.verify={}ms checked={} volatile skipped={} deviating={}{} client thread slices={}ms failed={}; slowest: {}",
-                        Diagnostics.ms((long) (millis * 1e6)), checked, volatileSkipped, deviating.size(),
+                Diagnostics.debug("idx.verify={}ms checked={} deviating={}{} client thread slices={}ms failed={}; slowest: {}",
+                        Diagnostics.ms((long) (millis * 1e6)), checked, deviating.size(),
                         deviating.isEmpty() ? "" : " " + (deviating.size() <= 5 ? deviating : deviating.subList(0, 5) + "+"
                                 + (deviating.size() - 5)), Diagnostics.ms(failures.clientThreadNanos), failures.failed,
                         failures.slowestReads(5));
@@ -601,7 +593,7 @@ public final class BookRuntime {
             if (Diagnostics.debug() && !deviating.isEmpty()) {
                 diagnoseDeviations(gen, snapshot, hashes, which, deviating, fresh);
             }
-            lastVerify = new VerifyReport(gen, checked, List.copyOf(deviating), millis, failures.failed, volatileSkipped);
+            lastVerify = new VerifyReport(gen, checked, List.copyOf(deviating), millis, failures.failed);
             if (!deviating.isEmpty()) {
                 java.util.Set<String> changed = java.util.Set.copyOf(deviating);
                 Minecraft.getInstance().execute(() -> {

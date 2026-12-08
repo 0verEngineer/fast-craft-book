@@ -280,10 +280,11 @@ out, with one warning line naming a few of them.
 While the index builds, the book shows a percentage ("Building recipe index... 42 %", "Loading recipe index... 80 %"
 for a load from the cache). The cache file also stores, per category, a hash of what the last extraction delivered.
 After a load the index thread reads the cached categories again in the background and compares (`idx.verify` in the
-debug log, one line: duration, categories checked and different); a small hint in the footer says "Checking recipes in
+debug log, one line: duration, categories checked and different; `idx.replace` when it replaces some); a small hint in the footer says "Checking recipes in
 the background" meanwhile and the book stays usable. A category whose recipes changed under the same id (a script, a
 datapack, another server with the same mods), which no hash over the recipe objects can see for recipe classes that do
-not expose their ingredients, is read again and the index replaced a few seconds after the login.
+not expose their ingredients, is read again and the index replaced a few seconds after the login. All categories that differ are replaced together,
+at every login if they differ every time (generated examples with random parts).
 
 ## Building and testing
 

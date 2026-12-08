@@ -531,39 +531,47 @@ final class IndexTests {
             opaqueOutput = net.minecraft.world.item.Items.EMERALD;
             opaqueCount = 1;
         });
-        rebuild(s, "check: a fresh build (no strikes in the file)", true);
+        rebuild(s, "check: a fresh build", true);
 
-        // recipes that change on every read (random examples): two checks that find them different, then no more checks
-        // of that category, so an unchanged pack does not get a new index at every login
-        s.run("check: recipes that change on every read", mc -> opaqueFlip = true);
-        for (int round = 1; round <= 3; round++) {
+        // recipes that change on every read (random examples): every check finds the category different and the next
+        // build reads it again, at every load, also the fifth (there is no lock after two checks). A real change in the
+        // same category (the result count 3) is in the index each time: the check does not skip a category for flickering.
+        s.run("check: recipes that change on every read", mc -> {
+            opaqueFlip = true;
+            opaqueCount = 3;
+        });
+        for (int round = 1; round <= 5; round++) {
             int r = round;
+            long[] fileBefore = {0};
             s.run("check: load " + r + " with changing recipes", mc -> {
                 old[0] = BookRuntime.index();
                 gen[0] = BookRuntime.lastBuild.generation();
+                fileBefore[0] = cacheFileHash();
                 BookRuntime.scheduleRebuild();
             });
             s.step("check: loaded and checked (changing, " + r + ")", 20 * 60, mc -> BookRuntime.lastVerify != null
                     && BookRuntime.lastVerify.generation() > gen[0] && BookRuntime.progress() == null);
+            s.step("check: replaced (changing, " + r + ")", 20 * 60, mc -> BookRuntime.lastBuild.generation() > BookRuntime.lastVerify.generation()
+                    && BookRuntime.index() != null && BookRuntime.index() != old[0]);
             s.sleep(60);
             s.run("check: result of check " + r, mc -> {
                 var v = BookRuntime.lastVerify;
                 var b = BookRuntime.lastBuild;
                 s.log("check: changing recipes, check " + r + ": " + v + " " + b);
-                if (r < 3) {
-                    s.check(v.deviating().equals(List.of(OPAQUE_UID)) && v.volatileSkipped() == 0,
-                            "check " + r + " finds the category that changes at every read (" + v.deviating() + ")");
-                    s.check(b.generation() > v.generation() && b.read().equals(List.of(OPAQUE_UID)),
-                            "and it is read again by a rebuild (read " + b.read() + ")");
-                } else {
-                    s.check(v.deviating().isEmpty() && v.volatileSkipped() == 1 && v.checked() == b.reused() - 1,
-                            "after two strikes the category is not checked any more (skipped " + v.volatileSkipped()
-                                    + ", checked " + v.checked() + " of " + b.reused() + ", deviating " + v.deviating() + ")");
-                    s.check(b.generation() == v.generation(), "and no rebuild follows");
-                }
+                s.check(v.deviating().equals(List.of(OPAQUE_UID)),
+                        "check " + r + " finds the category that changes at every read (" + v.deviating() + ")");
+                s.check(b.generation() > v.generation() && b.read().equals(List.of(OPAQUE_UID)) && b.saved(),
+                        "and the rebuild reads exactly it again and writes the file (read " + b.read() + ")");
+                s.check(cacheFileHash() != fileBefore[0], "the file has the new read");
+                s.check(opaqueState(BookRuntime.index()).endsWith(">minecraft:emerald x3"),
+                        "the index has the real change of the same category (" + opaqueState(BookRuntime.index()) + ")");
+                s.check(BookRuntime.lastVerify.generation() < b.generation(), "the rebuild does not start another check");
             });
         }
-        s.run("check: stop the changing recipes", mc -> opaqueFlip = false);
+        s.run("check: stop the changing recipes", mc -> {
+            opaqueFlip = false;
+            opaqueCount = 1;
+        });
         rebuild(s, "check: back to the original recipes", true);
     }
 
