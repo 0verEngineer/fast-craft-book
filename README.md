@@ -284,7 +284,7 @@ default instead; a right click on a button resets that part for the screen; sett
 While the recipe viewer is not ready (JEI, EMI or REI start after the world is joined, and JEI/EMI Optimizations adds
 recipes for a while longer) the book says "Waiting for JEI to finish loading recipes...", not "Building recipe index"; while JEI/EMI Optimizations is
 adding recipes the text carries the percentage of its own loading bar ("... 42 %", read from the mod's `Load.progress()`,
-not estimated; without it or while JEI's runtime is not there yet the text has none). The book shows no entries until the
+not estimated; without the mod the text has none). The book shows no entries until the
 complete index is there.
 While the index builds, the book shows a percentage ("Building recipe index... 42 %", "Loading recipe index... 80 %"
 for a load from the cache). The cache file also stores, per category, a hash of what the last extraction delivered.

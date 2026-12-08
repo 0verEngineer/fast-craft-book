@@ -103,11 +103,12 @@ public final class BookRuntime {
     }
 
     /**
-     * While {@link #waitingViewer()} is set because the viewer still adds recipes: the progress the loading mod (JEI/EMI
-     * Optimizations) reports, in percent; -1 when it reports none (the viewer's runtime is not there yet, no such mod).
+     * While {@link #waitingViewer()} is set: the progress the loading mod (JEI/EMI Optimizations) reports, in percent;
+     * -1 when it reports none (no such mod, or it is not loading). It also reports while the viewer's runtime is not
+     * published yet, which is most of the wait.
      */
     public static int waitingPercent() {
-        return waitingFor != null ? org.overengineer.fastcraftbook.viewer.DeferredJeiRecipes.progressPercent() : -1;
+        return waitingViewer() != null ? org.overengineer.fastcraftbook.viewer.DeferredJeiRecipes.progressPercent() : -1;
     }
 
     /** Current index, or null while none is built yet. */
