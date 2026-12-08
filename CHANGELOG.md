@@ -2,6 +2,23 @@
 
 ## [0.2.21-beta.1] - 2026-12-08
 
+### The book is usable at the world join, from the cache file
+
+- JEI rebuilds its runtime every time a world is joined and JEI/EMI Optimizations adds recipes for minutes
+  after that (ATM10: about 2.5 minutes from the join to the first entry in the book, at every login, also the
+  second one without a restart). The cache file was only read after that. Now it is read at the join, as soon as
+  the world is there: when the part of the cache key that does not need recipes (game, mods and versions, items
+  and their names, tags, language, hidden recipes, viewer) matches a file, the book shows its entries after
+  about a second, with the hint "Cached recipes, may be outdated - waiting for JEI..." and, while the normal build
+  runs, "... - checking... N %". Then the index built from the viewer replaces it as before (the order, page and search
+  of the open book stay), followed by the background check of 0.2.19, so a recipe that changed meanwhile is right in
+  the end. The stand from the file is only for looking: clicking an entry, the ghost recipe, instant craft and "show
+  recipe/usages" are off until the viewer's own index is there (the tooltip says so), because the file's recipes may be
+  old and have no viewer behind them; nothing can craft a wrong recipe from it. The station of a screen (which
+  categories belong to it) is remembered per screen type in `fastcraftbook-state.json` from the last time it was
+  opened; a screen type never opened before shows the "waiting" text until the viewer is ready. Without a cache file
+  nothing is shown early. The index line of the log gets `early=<ms>` when a provisional index was shown first.
+
 ### The book says what it waits for
 
 - While JEI (or EMI, REI) was still loading its recipes, the book said "Building recipe index..." for minutes
