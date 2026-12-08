@@ -17,8 +17,8 @@
 
 - While JEI/EMI Optimizations adds its recipes (the long part of the wait, minutes in ATM10) the waiting text now ends in
   the percentage the mod shows on its own loading bar ("Waiting for JEI to finish loading recipes... 42 %"). It is read
-  from the mod (`Load.progress()`), not estimated, and only shown while the mod reports it: without the mod, with a
-  version that has no such method, or while JEI's runtime is not there yet, the text has no percentage.
+  from the mod (`Load.progress()`), not estimated, and only shown while the mod reports it: without the mod, or with a
+  version that has no such method, the text has no percentage.
 
 ## [0.2.21-beta.1] - 2026-12-08
 

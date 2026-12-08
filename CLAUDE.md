@@ -357,7 +357,7 @@ shows a hint and the log one warning line.
   `EmiRecipeFiller` / `EmiReloadManager` (no public API for them).
 - `viewer/DeferredJeiRecipes` reads JEI/EMI Optimizations' `Load.loading()` and `Load.progress()` (public static, one
   `MethodHandle` each, no mixin; without the mod or when a method is gone the recipes count as complete and the waiting text
-  has no percentage). The percentage in the waiting text is that mod's own value (shown never falling back), never ours;
+  has no percentage; the mod reports from the join on, also before the viewer's runtime is published). The percentage in the waiting text is that mod's own value (shown never falling back), never ours;
   checked with jeioptimizations 1.0.4. The book shows no entries before the complete index is there (no provisional index:
   M34.5 removed it, its clicks could not be made safe without handles of the viewer).
 - With EMI installed, JEI's runtime never reaches JEI plugins (EMI loads them itself, "JEMI"),
