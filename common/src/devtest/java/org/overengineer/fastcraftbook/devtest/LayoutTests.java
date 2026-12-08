@@ -71,7 +71,7 @@ final class LayoutTests {
             BookPanel p = Scenarios.panel();
             int[] r = p.debugPanelRect();
             s.check(PRESS[0] == r[0] && PRESS[1] == r[1], "the panel stays where it is");
-            DevHooks.get().release(mc.screen, (int) (fileTime % 10000L), (int) (fileTime / 10000L), DevTest.LEFT);
+            DevHooks.get().release(mc.gui.screen(), (int) (fileTime % 10000L), (int) (fileTime / 10000L), DevTest.LEFT);
             s.check(PersistentState.get().layouts.isEmpty(), "and nothing is remembered");
             DevTest.hover(mc, -100, -100);
         });
@@ -107,7 +107,7 @@ final class LayoutTests {
         s.sleep(5);
         // another kind of screen keeps the defaults
         s.run("layout: another kind of screen", mc -> DevTest.openBlock(mc, Blocks.FURNACE, 2));
-        s.step("layout: furnace screen", 100, mc -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.FurnaceScreen
+        s.step("layout: furnace screen", 100, mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.FurnaceScreen
                 && Scenarios.panel() != null);
         s.sleep(5);
         s.run("layout: ... has the defaults", mc -> {
@@ -135,7 +135,7 @@ final class LayoutTests {
             BookPanel p = Scenarios.panel();
             s.check(p.debugPanelLeft() != original[0].left(), "dragged past the middle of the container the side changes (left=" + p.debugPanelLeft() + ")");
             int[] r = p.debugPanelRect();
-            s.check(r[0] >= 0 && r[0] + r[2] <= mc.screen.width, "and the panel is on the screen");
+            s.check(r[0] >= 0 && r[0] + r[2] <= mc.gui.screen().width, "and the panel is on the screen");
             int[] rs = p.debugLayoutButton(true);
             s.check(p.debugPanelLeft() ? rs[0] > r[0] + r[2] / 2 : rs[0] < r[0] + r[2] / 2,
                     "the size button is at the corner on the container's side");
@@ -241,7 +241,7 @@ final class LayoutTests {
 
     private static void openTable(Scenario s, String name) {
         s.run(name + ": open the crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
-        s.step(name + ": crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
+        s.step(name + ": crafting screen", 100, mc -> mc.gui.screen() instanceof CraftingScreen && Scenarios.panel() != null
                 && Scenarios.panel().debugListSize() >= 0);
         s.sleep(5);
     }
@@ -261,10 +261,10 @@ final class LayoutTests {
 
     private static PanelLayout.Screen geom(Minecraft mc) {
         Platform pl = Platform.get();
-        var acs = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.screen;
+        var acs = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.gui.screen();
         int left = pl.guiLeft(acs);
         boolean vertical = FastCraftBookConfig.bool(FastCraftBookConfig.RBIP_ENABLE) && !FastCraftBookConfig.bool(FastCraftBookConfig.RBIP_ENABLE_TAB_PAGE);
-        return new PanelLayout.Screen(mc.screen.width, mc.screen.height, left, left + pl.guiWidth(acs), vertical ? 22 : 0);
+        return new PanelLayout.Screen(mc.gui.screen().width, mc.gui.screen().height, left, left + pl.guiWidth(acs), vertical ? 22 : 0);
     }
 
     /** The panel is where {@code values} put it. */
@@ -309,7 +309,7 @@ final class LayoutTests {
             s.check(p.debugDragging() && sameRect(p, want, mc), name + ": the panel follows the mouse while the button is held (" + want + ")");
             s.check(stateFileTime() == fileTime, name + ": nothing is written while dragging");
             BookPanel.debugShift = shift ? Boolean.TRUE : null;
-            DevHooks.get().release(mc.screen, PRESS[0] + dx[0], PRESS[1] + dy, DevTest.LEFT);
+            DevHooks.get().release(mc.gui.screen(), PRESS[0] + dx[0], PRESS[1] + dy, DevTest.LEFT);
             BookPanel.debugShift = null;
             s.check(!p.debugDragging(), name + ": the release ends the drag");
             DevTest.hover(mc, -100, -100);

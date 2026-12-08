@@ -851,7 +851,7 @@ public final class BookRuntime {
         }
         if (!earlyTried && state == null && mc.level != null && mc.player != null && progress.get() == null
                 && (source == null || waitingFor != null)
-                && !(mc.getOverlay() instanceof net.minecraft.client.gui.screens.LoadingOverlay)) {
+                && !(mc.gui.overlay() instanceof net.minecraft.client.gui.screens.LoadingOverlay)) {
             earlyTried = true; // once per world: the file is not loaded again for every tick the viewer needs
             startEarly(mc);
         }
