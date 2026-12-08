@@ -125,7 +125,8 @@ final class IndexTests {
             var p = Scenarios.panel();
             int[] cell = p.debugCellCenter(0);
             s.checkReal(p.debugEntryCraftable(0), "the first entry is craftable (the click would move items if it were allowed)");
-            s.check(p.debugTooltipText().contains(net.minecraft.network.chat.Component.translatable(
+            // (with 280,000 synthetic recipes the first entry has alternatives: its popup replaces the entry's tooltip)
+            s.checkCleanList(p.debugTooltipText().contains(net.minecraft.network.chat.Component.translatable(
                     "fastcraftbook.provisional.disabled").getString()), "the tooltip says it is not available yet");
             s.screenshot(mc, "provisional-tooltip");
             DevTest.click(mc, cell[0], cell[1], DevTest.LEFT);
