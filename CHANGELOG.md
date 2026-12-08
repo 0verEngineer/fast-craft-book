@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.20-beta.1] - 2026-12-08
+
+### The background check keeps checking every category
+
+- 0.2.19 stopped checking a category after two checks that found it different (mods generate example recipes with
+  random parts, ATM10: about 33 of 646 categories, among them crafting and anvil, differ at every login). That hid
+  exactly the case the check is for: a script or datapack that changed a recipe of such a category without exposing
+  its ingredients stayed old in the book until "Regenerate". There is no such lock any more. Every category whose
+  recipes differ from the file is read again at every login, even if it differs every time, so the book always shows
+  what the recipe viewer gives now. All of them are replaced together: one new index, one publish and one write of
+  the cache file per check, and the replacement does not start another check. Cost on an ATM10 pack with such
+  categories: one rebuild of those categories on a background thread after each login. The result item's components
+  are part of the hash again (they are in the index and decide which recipes form one entry). Cache files of
+  0.2.19 are not used (`fcb-cache-11`), the first start builds once. `logLevel = DEBUG` adds `idx.replace` (categories
+  read again, build and file time).
+
 ## [0.2.19-beta.1] - 2026-12-07
 
 ### Changed recipes of mods are found after a cache load

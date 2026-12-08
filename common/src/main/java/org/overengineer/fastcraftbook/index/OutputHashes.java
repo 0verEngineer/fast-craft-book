@@ -6,21 +6,12 @@ package org.overengineer.fastcraftbook.index;
  * One writer per category at a time (the build reads the categories one after another). Headless.
  */
 public final class OutputHashes {
-    /**
-     * A category that the check found different this many times is volatile: its recipes change from session to session
-     * (generated examples with random enchantments or camo, ATM10: crafting, anvil, 41 of 646 categories) and are not
-     * checked any more, or every login would replace the index. Cleared by a fresh read of the category.
-     */
-    public static final int VOLATILE_STRIKES = 2;
-
     private final long[] a;
     private final long[] b;
     private final int[] counts;
     private final boolean[] set;
     /** Categories whose hash was taken as it is (from the file): the count is already in it. */
     private final boolean[] stored;
-    /** Per category how many background checks found it different (kept in the file, see {@link #VOLATILE_STRIKES}). */
-    private final int[] strikes;
     /** Diagnostics only: per category recipe key -> {element, description}, when recording was asked for. */
     private final java.util.Map<String, Object[]>[] detail;
 
@@ -30,7 +21,6 @@ public final class OutputHashes {
         counts = new int[categories];
         set = new boolean[categories];
         stored = new boolean[categories];
-        strikes = new int[categories];
         detail = new java.util.Map[categories];
     }
 
@@ -98,14 +88,6 @@ public final class OutputHashes {
         }
         out.add(0, total + " recipe(s) differ (A " + a.size() + ", B " + b.size() + " recipes)");
         return out;
-    }
-
-    public int strikes(int category) {
-        return strikes[category];
-    }
-
-    public void setStrikes(int category, int n) {
-        strikes[category] = n;
     }
 
     /** True if the category has a hash (it was read or taken from the file with one). */
