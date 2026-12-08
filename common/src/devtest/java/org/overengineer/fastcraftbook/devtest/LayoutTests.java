@@ -218,7 +218,7 @@ final class LayoutTests {
             PersistentState.putLayout("some.Other|menu", l);
             org.overengineer.fastcraftbook.ui.BookController.invalidate();
             s.check(!sameRect(p, defaults(), mc), "a remembered layout is used");
-            b.onPress(new net.minecraft.client.input.KeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0));
+            b.onPress(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
             s.check(PersistentState.get().layouts.isEmpty(), "the settings button forgets every remembered layout");
             s.check(!b.active, "and greys itself out");
             s.check(sameRect(p, defaults(), mc), "the panel is at the config's values again");

@@ -2203,9 +2203,9 @@ public final class BookPanel {
             boolean onMove = in(mx, my, mv[0], mv[1], CORNER, CORNER);
             boolean onResize = in(mx, my, rs[0], rs[1], CORNER, CORNER);
             if (onMove || onResize) {
-                if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+                if (button == InputConstants.MOUSE_BUTTON_LEFT) {
                     startDrag(onResize, mx, my);
-                } else if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+                } else if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
                     resetLayout(onMove);
                 }
                 return true;
