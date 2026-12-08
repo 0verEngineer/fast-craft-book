@@ -40,6 +40,42 @@ final class IndexTests {
         verifyCheck(s);
         swapWithOpenBook(s);
         progressTexts(s);
+        waitingForViewer(s);
+    }
+
+    /**
+     * M34: while the viewer is not done loading its recipes (JEI/EMI Optimizations adds them for minutes after the
+     * login) the book says what it waits for, not "Building recipe index...". Without a cache file there is no earlier
+     * stand to show either.
+     */
+    private static void waitingForViewer(Scenario s) {
+        s.run("waiting: open the crafting table", mc -> DevTest.openBlock(mc, net.minecraft.world.level.block.Blocks.CRAFTING_TABLE, 2));
+        s.step("waiting: crafting screen", 100, mc -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.CraftingScreen
+                && Scenarios.panel() != null && Scenarios.panel().debugListSize() >= 0);
+        s.sleep(5);
+        s.run("waiting: the viewer is not done, no cache file", mc -> {
+            BookRuntime.debugHoldViewer = true;
+            BookRuntime.regenerate(); // deletes the cache files: nothing to show meanwhile
+        });
+        s.waitFrames(4);
+        s.run("waiting: the book says what it waits for", mc -> {
+            String waiting = BookRuntime.waitingViewer();
+            String text = Scenarios.panel().debugIndexingText();
+            s.check(waiting != null, "the runtime knows which viewer it waits for (" + waiting + ")");
+            String expected = net.minecraft.network.chat.Component.translatable("fastcraftbook.waiting", waiting).getString();
+            s.check(text.equals(expected) && text.contains(String.valueOf(waiting)), "the book names it (" + text + ")");
+            s.check(!text.equals(net.minecraft.network.chat.Component.translatable("fastcraftbook.indexing").getString()),
+                    "and does not say that it builds the index");
+            s.check(BookRuntime.index() == null, "no index is shown without a cache file");
+            s.screenshot(mc, "waiting-viewer");
+            BookRuntime.debugHoldViewer = false;
+        });
+        s.step("waiting: the index comes when the viewer is done", 20 * 60, mc -> BookRuntime.index() != null && BookRuntime.state() != null
+                && BookRuntime.progress() == null);
+        s.run("waiting: nothing to wait for any more", mc -> {
+            s.check(BookRuntime.waitingViewer() == null, "no viewer is waited for once the index is there");
+            DevTest.closeContainer(mc);
+        });
     }
 
     /**

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.21-beta.1] - 2026-12-08
+
+### The book says what it waits for
+
+- While JEI (or EMI, REI) was still loading its recipes, the book said "Building recipe index..." for minutes
+  (ATM10 with JEI/EMI Optimizations: about 2.5 minutes after every login, JEI rebuilds its runtime each time). That
+  looked like the whole index being generated again, although the cache file was used a moment later and our own work
+  took under two seconds. The book now says "Waiting for JEI to finish loading recipes..." (with the viewer's name)
+  until the viewer is ready; the percentage of the build or load starts after that.
+
 ## [0.2.20-beta.1] - 2026-12-08
 
 ### The background check keeps checking every category
