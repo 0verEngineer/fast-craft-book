@@ -77,6 +77,8 @@ final class IndexTests {
         });
         // M34.5: with a cache file the book shows no entries either: only the waiting text (with the loading mod's own
         // percentage when it has one), and then the index
+        // (the file is written after the index is published: with 280,000 synthetic recipes that takes a moment)
+        s.step("waiting: the build wrote its cache file", 20 * 60, mc -> org.overengineer.fastcraftbook.viewer.IndexCacheStore.hasFiles());
         s.run("waiting: joined again with a cache file, the viewer still loads", mc -> {
             s.check(org.overengineer.fastcraftbook.viewer.IndexCacheStore.hasFiles(), "the cache file is there");
             org.overengineer.fastcraftbook.viewer.DeferredJeiRecipes.debugHold = true;
