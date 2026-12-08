@@ -277,6 +277,18 @@ that cannot be read is deleted with one warning line and the index is built with
 cache and builds the index again by hand. A recipe whose data throws while it is read is left
 out, with one warning line naming a few of them.
 
+The book has two small buttons in the panel's corners (not in fullscreen): drag the four-way arrow (top right) to move it, the
+diagonal arrow (bottom corner on the container's side) to resize it. The layout is kept per kind of screen (menu class and
+type, `layouts` in `fastcraftbook-state.json`, at most 64); Shift when letting go writes it into the panel settings as the
+default instead; a right click on a button resets that part for the screen; settings: "Book positions: Reset all".
+At the world join, before the recipe viewer is ready, the book already shows the cached index when the part of the cache
+key that needs no recipes matches a file: entries after about a second instead of minutes, with a hint ("Cached
+recipes, may be outdated - waiting for JEI...", then "... - checking... N %") in amber above the footer. That stand is only
+for looking at: transfer, ghost recipe, instant craft and show recipe/usages are off until the viewer's index replaces
+it (the tooltip says so). The stations of the screens come from the state file (`stations`, per screen type, written
+when a screen is opened). The index line says `early=<ms>` when this happened.
+While the recipe viewer is not ready (JEI, EMI or REI start after the world is joined, and JEI/EMI Optimizations adds
+recipes for a while longer) the book says "Waiting for JEI to finish loading recipes...", not "Building recipe index".
 While the index builds, the book shows a percentage ("Building recipe index... 42 %", "Loading recipe index... 80 %"
 for a load from the cache). The cache file also stores, per category, a hash of what the last extraction delivered.
 After a load the index thread reads the cached categories again in the background and compares (`idx.verify` in the

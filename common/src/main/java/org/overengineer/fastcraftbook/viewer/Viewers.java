@@ -101,6 +101,41 @@ public final class Viewers {
         return n == 0 ? "no viewer installed" : sb.toString();
     }
 
+    /**
+     * The name ("JEI", "EMI", "REI") of the viewer the book is waiting for while none is ready: the configured one
+     * if it is installed, else what AUTO will take (EMI if installed, else JEI, else REI). Null without any viewer mod.
+     */
+    public static @Nullable String expectedName() {
+        String id = expectedId();
+        return id == null ? null : id.toUpperCase(java.util.Locale.ROOT);
+    }
+
+    /** Id ("jei", "emi", "rei") of the viewer that will be the source once it is ready, or null if none is installed. */
+    public static @Nullable String expectedId() {
+        if (!Platform.installed()) {
+            return null;
+        }
+        RecipeViewerChoice choice = FastCraftBookConfig.enumValue(FastCraftBookConfig.RECIPE_VIEWER);
+        if (choice != RecipeViewerChoice.AUTO && installed(choice.name().toLowerCase(java.util.Locale.ROOT))) {
+            return choice.name().toLowerCase(java.util.Locale.ROOT);
+        }
+        for (String id : new String[]{"emi", "jei", "rei"}) { // EMI first: with it installed JEI's runtime is EMI's
+            if (installed(id)) {
+                return id;
+            }
+        }
+        return null;
+    }
+
+    private static boolean installed(String id) {
+        for (String[] m : MOD_IDS) {
+            if (m[0].equals(id)) {
+                return Platform.get().isModLoaded(m[1]);
+            }
+        }
+        return false;
+    }
+
     /** True if at least one supported viewer mod is installed (the book is useless without). */
     public static boolean anyInstalled() {
         if (!Platform.installed()) {

@@ -8,6 +8,8 @@ import org.overengineer.fastcraftbook.index.CategoryHashes;
 import org.overengineer.fastcraftbook.index.CategoryHashing;
 import org.overengineer.fastcraftbook.index.ClientThreadSlices;
 import org.overengineer.fastcraftbook.index.OutputHashes;
+import org.overengineer.fastcraftbook.index.ProvisionalPhase;
+import org.overengineer.fastcraftbook.index.ProvisionalPhase;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.index.RecipeIndexBuilder;
 import org.overengineer.fastcraftbook.state.CraftabilityState;
@@ -38,8 +40,24 @@ public final class BookRuntime {
      * generation lets the client thread drop a result that was published just after a reset (the
      * builder's own check and its publish are not atomic).
      */
-    private record Published(int generation, RecipeIndex index, ItemVariants variants, RecipeViewer viewer) {
+    private record Published(int generation, RecipeIndex index, ItemVariants variants, @Nullable RecipeViewer viewer,
+                             boolean provisional) {
     }
+
+    /**
+     * Guards the generation counter against the publication of the early index: the early thread publishes only if
+     * the generation is still its own, and a new generation (a build, a reset) is taken under the same lock, so a
+     * stale early index can never overwrite a newer publication.
+     */
+    private static final Object PUBLISH_LOCK = new Object();
+    /** The active index is the provisional one (client thread, written on adoption); see {@link #provisional()}. */
+    private static volatile boolean provisionalActive;
+    /** The early load was started since the last reset (client thread). */
+    private static boolean earlyTried;
+    /** Nanotime of the first tick in the world since the last reset, 0 before (client thread). */
+    private static long joinNanos;
+    /** Duration of the early load (key, file, provisional index) in ms, for the index line of the build that follows; -1: none. */
+    private static volatile double earlyMillis = -1;
 
     private static volatile @Nullable Published published;
     private static ItemVariants variants = new ItemVariants();
@@ -85,6 +103,102 @@ public final class BookRuntime {
      */
     public static @Nullable BuildProgress progress() {
         return progress.get();
+    }
+
+    /**
+     * The name of the recipe viewer the book is waiting for ("JEI"), while there is no index, no build or load runs and the
+     * viewer is not (completely) ready; null otherwise. The book says so instead of "Building recipe index...".
+     */
+    public static @Nullable String waitingViewer() {
+        if ((state != null && !provisionalActive) || progress.get() != null) {
+            return null;
+        }
+        RecipeViewer w = waitingFor;
+        if (w != null) {
+            return w.displayName();
+        }
+        return Viewers.source() == null ? Viewers.expectedName() : null;
+    }
+
+    /**
+     * True while the active index is the provisional one (client thread, render thread): read from the cache file
+     * at the world join, before the viewer is ready. It has no recipe or category handles and may be out of date, so
+     * the book only shows it; nothing that moves items (transfer, ghost recipe, instant craft, chains) and nothing that
+     * asks the viewer (show recipe or usages) works on it. It ends when the first index built from the viewer is adopted.
+     */
+    public static boolean provisional() {
+        return provisionalActive && state != null;
+    }
+
+    /** What the book says about the provisional index now (see {@link ProvisionalPhase}). */
+    public static ProvisionalPhase provisionalPhase() {
+        BuildProgress p = progress.get();
+        return ProvisionalPhase.of(provisional(), p == null ? null : p.kind());
+    }
+
+    /** Client thread: the early load of the cache file, if there is one (see {@link #provisional()}). */
+    private static void startEarly(Minecraft mc) {
+        String viewerId = Viewers.expectedId();
+        if (viewerId == null || !IndexCacheStore.hasFiles()) {
+            return; // no file, nothing to show: the book says what it waits for
+        }
+        int gen = generation.get();
+        RegistryAccess access = mc.level.registryAccess();
+        String language = mc.options.languageCode;
+        boolean hidden = FastCraftBookConfig.includeHiddenRecipes();
+        BuildProgress prog = new BuildProgress(BuildProgress.Kind.LOAD);
+        progress.set(prog);
+        Thread thread = new Thread(() -> early(gen, viewerId, access, language, hidden, prog), "FastCraftBook-Index-Early");
+        thread.setDaemon(true);
+        thread.setPriority(Thread.NORM_PRIORITY - 1);
+        thread.start();
+    }
+
+    /**
+     * Index thread: loads the cache file that the part of the key without recipes selects and publishes it as the
+     * provisional index. The key covers everything the viewer does not have to say (game, mods, items, names, tags,
+     * language, hidden recipes, viewer); what only the viewer knows (its categories and recipes) is checked afterwards
+     * by the normal build, which replaces this index.
+     */
+    private static void early(int gen, String viewerId, RegistryAccess access, String language, boolean hidden, BuildProgress prog) {
+        long t0 = System.nanoTime();
+        try {
+            ItemNameHashes items = new ItemNameHashes();
+            prog.advance(0.3);
+            String key = IndexCacheStore.key(viewerId, language, hidden, items);
+            prog.advance(0.5);
+            ItemVariants vars = new ItemVariants();
+            IndexCacheStore.Loaded cached = generation.get() != gen ? null : IndexCacheStore.load(key, vars, access);
+            if (cached == null) {
+                if (Diagnostics.debug() && generation.get() == gen) {
+                    Diagnostics.debug("no cache file for the provisional index (key without recipes {})", key.substring(0, 8));
+                }
+                return;
+            }
+            prog.advance(0.8);
+            RecipeIndex index = cached.provisionalIndex();
+            double millis = (System.nanoTime() - t0) / 1e6;
+            synchronized (PUBLISH_LOCK) {
+                if (generation.get() != gen || published != null) {
+                    return; // a build or a reset came meanwhile: that one's index is the one to show
+                }
+                published = new Published(gen, index, vars, null, true);
+            }
+            earlyMillis = millis;
+            if (Diagnostics.debug()) {
+                Diagnostics.debug("provisional index from the cache file published: recipes={} categories={} in {}ms (file read={} "
+                                + "parse={} remap={}), the viewer is not ready yet", index.recipeCount, index.categoryCount(),
+                        Diagnostics.ms(System.nanoTime() - t0), Diagnostics.ms(cached.readNanos), Diagnostics.ms(cached.parseNanos),
+                        Diagnostics.ms(cached.remapNanos));
+            }
+        } catch (Throwable t) {
+            // an extra: a failure here only means no provisional index
+            if (Diagnostics.debug()) {
+                Diagnostics.debug("provisional index could not be built: " + t);
+            }
+        } finally {
+            progress.compareAndSet(prog, null);
+        }
     }
 
     /** Current index, or null while none is built yet. */
@@ -197,9 +311,15 @@ public final class BookRuntime {
 
     /** Drops all world-scoped state (disconnect). */
     public static void reset() {
-        generation.incrementAndGet();
+        synchronized (PUBLISH_LOCK) {
+            generation.incrementAndGet();
+            published = null;
+        }
         progress.set(null);
-        published = null;
+        provisionalActive = false;
+        earlyTried = false;
+        joinNanos = 0;
+        earlyMillis = -1;
         variants = new ItemVariants();
         viewer = null;
         state = null;
@@ -225,7 +345,7 @@ public final class BookRuntime {
         if (source == null) {
             return;
         }
-        if (!source.recipesComplete()) {
+        if (debugHoldViewer || !source.recipesComplete()) {
             if (waitingFor != source && Diagnostics.debug()) {
                 Diagnostics.debug("{} still adds recipes in the background, index build waits", source.displayName());
             }
@@ -235,7 +355,10 @@ public final class BookRuntime {
         waitingFor = null;
         RegistryAccess access = mc.level != null ? mc.level.registryAccess()
                 : mc.getConnection() != null ? mc.getConnection().registryAccess() : RegistryAccess.EMPTY;
-        int gen = generation.incrementAndGet();
+        int gen;
+        synchronized (PUBLISH_LOCK) {
+            gen = generation.incrementAndGet();
+        }
         long c0 = System.nanoTime();
         java.util.Set<String> configured = FastCraftBookConfig.mainThreadCategories();
         java.util.Set<String> clientThreadCategories = configured;
@@ -273,6 +396,22 @@ public final class BookRuntime {
     }
 
     public static volatile @Nullable BuildReport lastBuild;
+    /** In-game test: the viewer counts as still loading its recipes (the index waits for it) until this is cleared. */
+    public static volatile boolean debugHoldViewer;
+    /** In-game test: the build from the viewer waits this long before it starts (a window to see the "checking" hint). */
+    public static volatile long debugBuildHoldMillis;
+
+    /**
+     * In-game test: as after joining a world with the viewer still loading: the index is dropped, the viewer counts as
+     * not done, so the index waits for it (and the provisional index from the cache file is shown meanwhile).
+     */
+    public static void debugRestartWithHeldViewer() {
+        debugHoldViewer = true;
+        reset();
+        builtViewer = null;
+        waitingFor = null;
+        scheduleRebuild();
+    }
     /** In-game test: categories read on the client thread in addition to the config's. */
     public static volatile java.util.Set<String> debugClientThreadCategories = java.util.Set.of();
 
@@ -305,6 +444,10 @@ public final class BookRuntime {
             long t0 = System.nanoTime();
             ItemNameHashes items = new ItemNameHashes();
             prog.advance(0.05);
+            for (long end = System.nanoTime() + debugBuildHoldMillis * 1_000_000L; System.nanoTime() < end && generation.get() == gen; ) {
+                prog.advance(0.4);
+                Thread.sleep(10);
+            }
             long tItems = System.nanoTime();
             key = IndexCacheStore.key(source.id(), language, includeHidden, items);
             long tGlobal = System.nanoTime();
@@ -359,12 +502,12 @@ public final class BookRuntime {
                         stats.readCategories.size(), readList(stats.readCategories), Diagnostics.ms(total),
                         Diagnostics.ms(tGlobal - t0 + hashNanos), Diagnostics.ms(cached.readNanos), Diagnostics.ms(cached.parseNanos),
                         Diagnostics.ms(cached.remapNanos), Diagnostics.ms(stats.buildNanos),
-                        Diagnostics.ms(stats.extractNanos), memory, source.id().equals("jei") ? "" : " viewer=" + source.id());
+                        Diagnostics.ms(stats.extractNanos), memory, earlyNote() + (source.id().equals("jei") ? "" : " viewer=" + source.id()));
             } else {
                 total += snapshot.collectNanos();
                 Diagnostics.info("Index built: recipes={} ingredients={} categories={} idx.build={}ms ({}) idx.memory={}MB{}{}",
                         recipes, index.ingredientCount, index.categoryCount(), Diagnostics.ms(total), snapshot.buildTimings(),
-                        memory, snapshot.buildStats(recipes), source.id().equals("jei") ? "" : " viewer=" + source.id());
+                        memory, snapshot.buildStats(recipes), earlyNote() + (source.id().equals("jei") ? "" : " viewer=" + source.id()));
             }
             if (Diagnostics.debug()) {
                 Diagnostics.debug("index build parts: slowest categories read: {}", stats.slowestReads(8));
@@ -382,7 +525,7 @@ public final class BookRuntime {
             if (failures != null) {
                 Diagnostics.warn(failures);
             }
-            published = new Published(gen, index, snapshot.variants(), source);
+            published = new Published(gen, index, snapshot.variants(), source, false);
             adopted = true;
             prog.finish();
             progress.compareAndSet(prog, null);
@@ -428,6 +571,13 @@ public final class BookRuntime {
         }
     }
 
+
+    /** " early=Nms" if a provisional index was shown before this build (once), else "". */
+    private static String earlyNote() {
+        double e = earlyMillis;
+        earlyMillis = -1;
+        return e >= 0 ? " early=" + Diagnostics.ms((long) (e * 1e6)) + "ms" : "";
+    }
 
     /** DEBUG only: what the check read of the first deviating categories, for the rebuild that follows to compare with. */
     private static volatile @Nullable OutputHashes diagReads;
@@ -681,7 +831,7 @@ public final class BookRuntime {
         if (waitingFor != null) {
             if (waitingFor != source) {
                 waitingFor = null;
-            } else if (source.recipesComplete()) {
+            } else if (source.recipesComplete() && !debugHoldViewer) {
                 scheduleRebuild();
             }
         }
@@ -696,15 +846,33 @@ public final class BookRuntime {
             // client thread changed (only those are read again, the others come from the cache)
             scheduleRebuild();
         }
+        if (joinNanos == 0 && mc.level != null && mc.player != null) {
+            joinNanos = System.nanoTime();
+        }
+        if (!earlyTried && state == null && mc.level != null && mc.player != null && progress.get() == null
+                && (source == null || waitingFor != null)
+                && !(mc.getOverlay() instanceof net.minecraft.client.gui.screens.LoadingOverlay)) {
+            earlyTried = true; // once per world: the file is not loaded again for every tick the viewer needs
+            startEarly(mc);
+        }
         Published pub = published;
         if (pub != null && pub.generation() != generation.get()) {
-            published = null; // built for a runtime that is gone
+            synchronized (PUBLISH_LOCK) {
+                if (published == pub) {
+                    published = null; // built for a runtime that is gone
+                }
+            }
             pub = null;
         }
         RecipeIndex idx = pub == null ? null : pub.index();
         if (idx != null && (state == null || state.index != idx)) {
             variants = pub.variants();
             viewer = pub.viewer();
+            provisionalActive = pub.provisional();
+            if (Diagnostics.debug() && joinNanos != 0) {
+                Diagnostics.debug("{} index adopted {}ms after the world was joined", pub.provisional()
+                        ? "provisional (from the file, no viewer)" : "built", Diagnostics.ms(System.nanoTime() - joinNanos));
+            }
             state = new CraftabilityState(idx);
             matcher = new ExactMatcher(state, variants.firstId(), variants.baseItems());
             dropNetworkCounts();
