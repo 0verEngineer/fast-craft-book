@@ -11,6 +11,7 @@
   "fastcraftbook.search.field.tab": "creative tab",
   "fastcraftbook.search.readingTooltips": "Reading item tooltips (%s%%)...",
   "fastcraftbook.search.clear": "Clear search",
+  "fastcraftbook.waiting": "Waiting for %s to finish loading recipes...",
   "fastcraftbook.indexing": "Building recipe index...",
   "fastcraftbook.indexing.percent": "Building recipe index... %s\u00a0%%",
   "fastcraftbook.loading.percent": "Loading recipe index... %s\u00a0%%",

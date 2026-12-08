@@ -277,6 +277,8 @@ that cannot be read is deleted with one warning line and the index is built with
 cache and builds the index again by hand. A recipe whose data throws while it is read is left
 out, with one warning line naming a few of them.
 
+While the recipe viewer is not ready (JEI, EMI or REI start after the world is joined, and JEI/EMI Optimizations adds
+recipes for a while longer) the book says "Waiting for JEI to finish loading recipes...", not "Building recipe index".
 While the index builds, the book shows a percentage ("Building recipe index... 42 %", "Loading recipe index... 80 %"
 for a load from the cache). The cache file also stores, per category, a hash of what the last extraction delivered.
 After a load the index thread reads the cached categories again in the background and compares (`idx.verify` in the
