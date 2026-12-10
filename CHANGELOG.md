@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.2.23-beta.1] - 2026-12-11
+
+### Items with NBT in custom ingredients, and a check of the result before it is taken
+
+- A recipe whose ingredient is a custom one that asks for NBT (Forge's `forge:nbt` and `forge:partial_nbt`, Fabric API's
+  `fabric:nbt`) was read from the recipe object as the bare item and counted as always satisfied: with any stack of
+  that item in the inventory the entry was shown as craftable, and a "clear tank to textured tank" style recipe was
+  offered with only a textured tank at hand. The recipe's stacks that carry NBT are now asked for as item variants, like
+  the viewers' own layouts do, so the entry is craftable only with that variant. A custom ingredient whose stacks carry
+  no NBT stays as before. The check is exact: a partial NBT ingredient that wanted "at least this tag" now wants exactly
+  it, so a stack with more tags counts as missing (a wrong "no" instead of a wrong "yes"). The disk cache has a new format
+  (`fcb-cache-12`) and is rebuilt once.
+- Instant craft (and the last step of a chain) took whatever stack the result slot held when its item was the clicked
+  recipe's item. A viewer without a subtype for the item puts a different variant into the grid, and the book then took
+  the wrong variant. The result is now taken only if it has every tag the clicked recipe's result declares, with the same
+  value; extra tags are fine (recipes add some when they are crafted: dyeing, copied data, fireworks). Otherwise nothing
+  is taken, the craft stops and the result stays in the grid; the reason is in the debug log. With instant craft off
+  nothing changes.
+- Tests: the scenario `components` (`-PdevtestScenario=components`, recipe `fcbtest:component_swap` with each loader's
+  NBT ingredient) checks the "not craftable with another variant" part, and that the result is taken only when it
+  matches.
+
 ## [0.2.22-beta.1] - 2026-12-08
 
 ### The cached stand at the world join is removed again

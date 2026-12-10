@@ -156,13 +156,16 @@ public final class ChainCrafter {
                     return;
                 }
                 ItemStack result = menu.getSlot(slot).getItem();
-                if (!result.isEmpty() && BuiltInRegistries.ITEM.getId(result.getItem()) == resultItem) {
+                boolean sameItem = !result.isEmpty() && BuiltInRegistries.ITEM.getId(result.getItem()) == resultItem;
+                if (sameItem && ResultCheck.matches(ResultCheck.expected(idx, step.recipe()), result)) {
                     countBefore = st.count(resultItem);
                     InstantCraftManager.takeResult(mc, menu, slot, last && maxLast);
                     phase = Phase.WAIT_TAKEN;
                     wait = TIMEOUT_TICKS;
                 } else if (--wait < 0) {
-                    abort(mc, "result did not appear");
+                    // a grid result of the same item with other components is never taken (the stale grid of the
+                    // previous step looks like this for a tick or two, so it is waited out like an empty slot)
+                    abort(mc, sameItem ? "result is another variant of the item than the recipe's" : "result did not appear");
                 }
             }
             case WAIT_TAKEN -> {

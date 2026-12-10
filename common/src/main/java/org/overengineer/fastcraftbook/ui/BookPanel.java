@@ -26,6 +26,7 @@ import org.overengineer.fastcraftbook.feature.CycleLock;
 import org.overengineer.fastcraftbook.feature.GhostRecipeFiller;
 import org.overengineer.fastcraftbook.feature.InstantCraftManager;
 import org.overengineer.fastcraftbook.feature.ModNameProvider;
+import org.overengineer.fastcraftbook.feature.ResultCheck;
 import org.overengineer.fastcraftbook.feature.FavoriteManager;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.feature.ChainCrafter;
@@ -2291,7 +2292,7 @@ public final class BookPanel {
         if (result == TransferService.Result.TRANSFERRED) {
             GhostRecipeFiller.clear();
             if (instantMode() == InstantCraftMode.INSTANT) {
-                InstantCraftManager.arm(screen.getMenu(), idx.recipeResultItem[recipe], max);
+                InstantCraftManager.arm(screen.getMenu(), idx.recipeResultItem[recipe], ResultCheck.expected(idx, recipe), max);
             }
             if (fullscreen) {
                 setFullscreen(false);

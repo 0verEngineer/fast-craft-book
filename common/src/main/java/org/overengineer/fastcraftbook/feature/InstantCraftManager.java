@@ -25,6 +25,9 @@ public final class InstantCraftManager {
 
     private static int containerId = -1;
     private static int expectedItem = -1;
+    /** The stack the clicked recipe promises: the result must carry its components ({@link ResultCheck}). */
+    private static ItemStack expectedStack = ItemStack.EMPTY;
+    private static ItemStack staleStack = ItemStack.EMPTY;
     /** What the result slot held when instant craft was armed: the grid before the transfer arrived. */
     private static int staleItem = -1;
     private static int ticksLeft;
@@ -47,14 +50,16 @@ public final class InstantCraftManager {
      *
      * @param craftMax shift was held: craft as many as possible
      */
-    public static void arm(AbstractContainerMenu menu, int resultItem, boolean craftMax) {
+    public static void arm(AbstractContainerMenu menu, int resultItem, ItemStack expected, boolean craftMax) {
         if (resultItem < 0 || findResultSlot(menu) < 0) {
             return;
         }
         containerId = menu.containerId;
         expectedItem = resultItem;
+        expectedStack = expected;
         ItemStack before = menu.getSlot(findResultSlot(menu)).getItem();
         staleItem = before.isEmpty() ? -1 : BuiltInRegistries.ITEM.getId(before.getItem());
+        staleStack = before.copy();
         ticksLeft = TIMEOUT_TICKS;
         max = craftMax;
     }
@@ -100,8 +105,12 @@ public final class InstantCraftManager {
             return; // server has not updated the result yet
         }
         int item = BuiltInRegistries.ITEM.getId(result.getItem());
-        if (item == expectedItem) {
+        if (item == expectedItem && ResultCheck.matches(expectedStack, result)) {
             takeResult(mc, menu, slot, max);
+        } else if (item == expectedItem && !org.overengineer.fastcraftbook.viewer.ItemStacks.sameItemSameTag(staleStack, result)) {
+            stopped("the result slot holds another variant of " + BuiltInRegistries.ITEM.getKey(result.getItem())
+                    + " than the recipe's result (tag: " + result.getTag() + ")");
+            return;
         } else if (item == staleItem) {
             return; // still the grid from before the transfer (a terminal that refilled it): wait for the server
         } else {

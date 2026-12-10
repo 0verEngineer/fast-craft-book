@@ -203,7 +203,7 @@ public final class JeiRecipeExtractor {
         // Path 1. A recipe object whose ingredients throw (Aquaculture's fillet recipes in ATM11,
         // an unbound tag) is broken on any thread: it is skipped and counted by the loop.
         if (vanilla != null && RecipeInputs.isPlainVanilla(vanilla)) {
-            RecipeInput in = inputs.fromVanilla(vanilla, catId, key, rawRecipe, fits2, fits3);
+            RecipeInput in = inputs.fromVanilla(vanilla, catId, key, rawRecipe, fits2, fits3, variants, stats);
             if (in != null) {
                 stats.path1++;
                 return in;

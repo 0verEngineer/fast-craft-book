@@ -193,7 +193,7 @@ final class ReiRecipeExtractor {
 
         // Path 1 (a recipe object whose ingredients throw is skipped and counted by the loop)
         if (vanilla != null && RecipeInputs.isPlainVanilla(vanilla)) {
-            RecipeInput in = inputs.fromVanilla(vanilla, catId, key, display, fits2, fits3);
+            RecipeInput in = inputs.fromVanilla(vanilla, catId, key, display, fits2, fits3, variants, stats);
             if (in != null) {
                 stats.path1++;
                 return in;

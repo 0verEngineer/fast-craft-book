@@ -236,7 +236,8 @@ public final class ResultStacks {
         return false;
     }
 
-    private static ItemStack resolve(RecipeIndex idx, int recipe) {
+    /** The stack the book knows for a recipe (the viewer's or the vanilla recipe's result), else the bare item. */
+    public static ItemStack resolve(RecipeIndex idx, int recipe) {
         Object handle = idx.recipeHandle[recipe];
         Object category = idx.categoryHandle[idx.recipeCategoryId[recipe]];
         RecipeViewer viewer = BookRuntime.viewer();

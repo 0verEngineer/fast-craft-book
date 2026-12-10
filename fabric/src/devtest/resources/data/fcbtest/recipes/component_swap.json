@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "fabric:type": "fabric:nbt",
+      "base": {"item": "minecraft:stick"},
+      "nbt": "{display:{Name:'{\"text\":\"FCB Alpha\"}'}}",
+      "strict": false
+    }
+  ],
+  "result": {"item": "minecraft:stick", "count": 1}
+}

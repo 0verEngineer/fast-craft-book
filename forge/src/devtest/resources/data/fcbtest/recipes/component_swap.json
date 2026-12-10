@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "type": "forge:partial_nbt",
+      "item": "minecraft:stick",
+      "nbt": "{display:{Name:'{\"text\":\"FCB Alpha\"}'}}"
+    }
+  ],
+  "result": {"item": "minecraft:stick", "count": 1, "nbt": "{display:{Name:'{\"text\":\"FCB Beta\"}'}}"}
+}

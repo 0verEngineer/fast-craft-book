@@ -11,6 +11,8 @@ public final class ExtractionStats {
 
     /** Recipes read directly from vanilla recipe objects, from the viewer's layout, approximated. */
     public int path1, path3, path4;
+    /** Path 1 recipes with a custom ingredient whose stacks carry components (asked for as item variants). */
+    public int path1Components;
     /** Recipes that describe nothing usable. */
     public int skipped;
     /** Recipes whose data threw while being read: left out. */
