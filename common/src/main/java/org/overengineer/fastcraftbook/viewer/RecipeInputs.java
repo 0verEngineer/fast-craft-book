@@ -37,24 +37,43 @@ public final class RecipeInputs {
         return recipe instanceof CraftingRecipe || recipe instanceof AbstractCookingRecipe || recipe instanceof SingleItemRecipe;
     }
 
-    public @Nullable RecipeInput fromVanilla(Recipe<?> recipe, int catId, String key, Object handle, boolean fits2, boolean fits3) {
+    /**
+     * @param variants the build's variant table: a custom ingredient (NeoForge {@code neoforge:components}, Fabric's
+     *                 components ingredient, BettaCraft's tanks) whose stacks carry components asks for exactly
+     *                 those variants, like the layout paths do; the slot is then no longer "always satisfied"
+     * @param stats    counts the recipes that got variants, may be null
+     */
+    public @Nullable RecipeInput fromVanilla(Recipe<?> recipe, int catId, String key, Object handle, boolean fits2, boolean fits3,
+                                             ItemVariants variants, @Nullable ExtractionStats stats) {
         List<Ingredient> ingredients = memo.ingredients(recipe);
         List<int[]> slots = new ArrayList<>(ingredients.size());
         List<Boolean> always = new ArrayList<>(ingredients.size());
+        boolean anyVariant = false;
         for (Ingredient ingredient : ingredients) {
             if (ingredient.isEmpty()) {
                 continue; // blank position in a shaped recipe
             }
             ItemStack[] items = memo.items(ingredient);
+            boolean custom = org.overengineer.fastcraftbook.platform.Platform.get().isCustomIngredient(ingredient);
             int[] ids = new int[items.length];
+            boolean withComponents = false;
             for (int i = 0; i < items.length; i++) {
-                ids[i] = itemId(items[i]);
+                if (custom && !items[i].getComponentsPatch().isEmpty()) {
+                    ids[i] = variants.idForRecipe(items[i]);
+                    withComponents = true;
+                } else {
+                    ids[i] = itemId(items[i]);
+                }
             }
             slots.add(ids);
-            always.add(org.overengineer.fastcraftbook.platform.Platform.get().isCustomIngredient(ingredient) || ids.length == 0);
+            anyVariant |= withComponents;
+            always.add((custom && !withComponents) || ids.length == 0);
         }
         if (slots.isEmpty()) {
             return null; // let the viewer's layout decide
+        }
+        if (anyVariant && stats != null) {
+            stats.path1Components++;
         }
         ItemStack result = safeResult(recipe);
         boolean[] al = new boolean[always.size()];

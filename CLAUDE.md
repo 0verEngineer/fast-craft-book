@@ -370,6 +370,10 @@ shows a hint and the log one warning line.
   (`RecipeViewer.samplePositions`). Brewing stand and smithing table also work without a handler
   (`ClickTransfer`). A storage terminal without any handler still lists crafting, with
   `Station.transfer() == false` (no clicks, tooltip hint).
+- Path 1 (`RecipeInputs.fromVanilla`) and custom ingredients: stacks of a custom ingredient (`Platform.isCustomIngredient`) that carry
+  components get variant ids (`ItemVariants.idForRecipe`, the build's table passed in) and the slot is not `alwaysSat`; a custom
+  ingredient without components in its stacks stays `alwaysSat`. Variants compare exactly (a non-strict ingredient becomes strict:
+  accepted, a wrong "no"). DEBUG says how many path 1 recipes got variants (`path1 recipes with component ingredients`).
 - REI's category ids are mapped to JEI's ("minecraft:plugins/crafting" -> "minecraft:crafting",
   `ReiRecipeExtractor.uid`); keep category uids the same across viewers, recipe keys and checks use them.
 
@@ -387,6 +391,10 @@ version, only for what is shown. `BookList` order: favorites (per result item, o
 queue" (front entries that failed + middle) split into via-intermediates and failed, then back.
 `ChainCrafter` runs a plan step by step (transfer one set, wait for the result, take it, check
 the count went up) and stops on anything unexpected.
+Taking a result (`InstantCraftManager`, `ChainCrafter`'s wait step): `feature/ResultCheck` compares the result slot with the stack the book
+knows for the entry (`ResultStacks.resolve`): same item and every component the expected stack declares present with an equal value
+(expected is a subset of actual; recipes add components in `assemble`). A mismatch takes nothing and stops (one DEBUG line); a result
+equal to the stale grid from before the transfer is waited out. `ResultCheck.debugExpected` is the test hook.
 What a click starts depends on `instantCraft.mode` (M32): OFF only transfers the clicked recipe, for a
 via-intermediates recipe a one-step chain with the first missing intermediate (`BookPanel.startChain`);
 INTERMEDIATES crafts the intermediates and only transfers the last recipe (`takeLast` false); INSTANT also takes the
