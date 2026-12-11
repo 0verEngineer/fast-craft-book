@@ -84,7 +84,7 @@ public final class IndexCacheStore {
     /** Background thread: the global part of the key (everything not covered per category). */
     public static String key(String viewer, String language, boolean includeHidden, ItemNameHashes items) {
         Hasher md = new Hasher();
-        md.add("fcb-cache-11|" + Platform.get().loader() + "|" + SharedConstants.getCurrentVersion().name() + "|" + language
+        md.add("fcb-cache-12|" + Platform.get().loader() + "|" + SharedConstants.getCurrentVersion().name() + "|" + language
                 + "|" + includeHidden + "|" + viewer);
         // items by name, order-independent: numeric ids may change between starts
         md.addLong(items.setHash());

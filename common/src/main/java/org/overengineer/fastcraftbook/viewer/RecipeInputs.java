@@ -97,20 +97,42 @@ public final class RecipeInputs {
         return recipe instanceof CraftingRecipe || recipe instanceof AbstractCookingRecipe || recipe instanceof SingleItemRecipe;
     }
 
-    public @Nullable RecipeInput fromVanilla(Recipe<?> recipe, int catId, String key, Object handle, boolean fits2, boolean fits3) {
+    /**
+     * @param variants the build's variant table: a custom ingredient (NeoForge {@code neoforge:components}, Fabric's
+     *                 components ingredient, BettaCraft's tanks) whose display's stacks carry components asks for exactly
+     *                 those variants, like the layout paths do; the slot is then no longer "always satisfied"
+     * @param stats    counts the recipes that got variants, may be null
+     */
+    public @Nullable RecipeInput fromVanilla(Recipe<?> recipe, int catId, String key, Object handle, boolean fits2, boolean fits3,
+                                             ItemVariants variants, @Nullable ExtractionStats stats) {
         List<Ingredient> ingredients = memo.ingredients(recipe);
         List<int[]> slots = new ArrayList<>(ingredients.size());
         List<Boolean> always = new ArrayList<>(ingredients.size());
+        boolean anyVariant = false;
         for (Ingredient ingredient : ingredients) {
             if (ingredient.isEmpty()) {
                 continue; // blank position in a shaped recipe
             }
             int[] ids = memo.itemIds(ingredient).clone();
+            boolean custom = org.overengineer.fastcraftbook.platform.Platform.get().isCustomIngredient(ingredient);
+            boolean withComponents = false;
+            if (custom) {
+                // an ingredient is a set of items here; what a custom one asks of the components is only in its display
+                int[] variantIds = componentVariants(ingredient, variants);
+                if (variantIds != null) {
+                    ids = variantIds;
+                    withComponents = true;
+                }
+            }
             slots.add(ids);
-            always.add(org.overengineer.fastcraftbook.platform.Platform.get().isCustomIngredient(ingredient) || ids.length == 0);
+            anyVariant |= withComponents;
+            always.add((custom && !withComponents) || ids.length == 0);
         }
         if (slots.isEmpty()) {
             return null; // let the viewer's layout decide
+        }
+        if (anyVariant && stats != null) {
+            stats.path1Components++;
         }
         ItemStack result = safeResult(recipe);
         boolean[] al = new boolean[always.size()];
@@ -118,6 +140,34 @@ public final class RecipeInputs {
             al[i] = always.get(i);
         }
         return input(catId, slots.toArray(new int[0][]), al, null, result, key, handle, fits2, fits3, false);
+    }
+
+    /**
+     * The ids a custom ingredient asks for when its display's stacks carry components (item variants through
+     * {@link ItemVariants#idForRecipe}), or null when none does (or the display cannot be resolved): the ingredient
+     * then stays "always satisfied" like any custom ingredient.
+     */
+    private int @Nullable [] componentVariants(Ingredient ingredient, ItemVariants variants) {
+        try {
+            List<ItemStack> stacks = ingredient.display().resolveForStacks(displayContext);
+            boolean any = false;
+            for (ItemStack stack : stacks) {
+                any |= !stack.isEmpty() && !stack.getComponentsPatch().isEmpty();
+            }
+            if (!any) {
+                return null;
+            }
+            int[] ids = new int[stacks.size()];
+            int n = 0;
+            for (ItemStack stack : stacks) {
+                if (!stack.isEmpty()) {
+                    ids[n++] = stack.getComponentsPatch().isEmpty() ? itemId(stack) : variants.idForRecipe(stack);
+                }
+            }
+            return java.util.Arrays.copyOf(ids, n);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     public RecipeInput input(int catId, int[][] slots, boolean[] always, int[] amounts, ItemStack result, String key,
