@@ -406,7 +406,8 @@ public final class BookRuntime {
                         memory, snapshot.buildStats(recipes), source.id().equals("jei") ? "" : " viewer=" + source.id());
             }
             if (Diagnostics.debug()) {
-                Diagnostics.debug("index build parts: slowest categories read: {}", stats.slowestReads(8));
+                Diagnostics.debug("index build parts: slowest categories read: {}; path1 recipes with component ingredients: {}",
+                        stats.slowestReads(8), stats.path1Components);
             }
             if (Diagnostics.trace()) {
                 for (String c : stats.readCategories) {
