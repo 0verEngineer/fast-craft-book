@@ -1,13 +1,11 @@
 package org.overengineer.fastcraftbook.feature;
 
-import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.ui.ResultStacks;
 
-import java.util.Map;
-import java.util.Optional;
 
 /**
  * Is the stack in the result slot the one the clicked entry promises? Same item, and every component the recipe's
@@ -35,10 +33,14 @@ public final class ResultCheck {
         if (expected.getItem() != actual.getItem()) {
             return false;
         }
-        for (Map.Entry<DataComponentType<?>, Optional<?>> e : expected.getComponentsPatch().entrySet()) {
-            Object want = e.getValue().orElse(null);
-            Object have = actual.get(e.getKey());
-            if (want == null ? have != null : !want.equals(have)) {
+        // 26.3: the patch cannot be iterated any more: what the expected stack declares is what differs from the item's
+        // defaults (a default the recipe changes on assembly, a repaired tool's damage, is not a declaration)
+        var defaults = expected.getPrototype();
+        for (TypedDataComponent<?> component : expected.getComponents()) {
+            if (java.util.Objects.equals(component.value(), defaults.get(component.type()))) {
+                continue;
+            }
+            if (!java.util.Objects.equals(component.value(), actual.get(component.type()))) {
                 return false;
             }
         }
