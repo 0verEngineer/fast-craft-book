@@ -99,7 +99,7 @@ final class ComponentTests {
         s.step("components: Beta arrived", 200, mc -> sticks(mc, "FCB Beta") == 1);
         s.sleep(5);
         s.run("components: open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
-        s.step("components: screen", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
+        s.step("components: screen", 100, mc -> mc.gui.screen() instanceof CraftingScreen && Scenarios.panel() != null
                 && Scenarios.panel().debugListSize() > 0);
         s.sleep(5);
         s.run("components: only another variant, not craftable", mc -> {
@@ -144,7 +144,7 @@ final class ComponentTests {
                     && sticks(mc, "FCB Beta") == 0);
             s.sleep(3);
             s.run("components: instant craft " + v + " open", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
-            s.step("components: instant craft " + v + " screen", 100, mc -> mc.screen instanceof CraftingScreen
+            s.step("components: instant craft " + v + " screen", 100, mc -> mc.gui.screen() instanceof CraftingScreen
                     && Scenarios.panel() != null && Scenarios.panel().debugListSize() > 0);
             s.sleep(5);
             s.run("components: instant craft " + v + " click", mc -> {
@@ -153,7 +153,7 @@ final class ComponentTests {
                 int at = position(p, recipe[0]);
                 s.check(at >= 0 && p.debugEntryCraftable(at), "instant craft " + v + ": the entry is craftable (" + at + ")");
                 if (at < 0) return;
-                noTransfer[0] = org.overengineer.fastcraftbook.transfer.TransferService.transfer(mc.screen instanceof CraftingScreen cs ? cs : null,
+                noTransfer[0] = org.overengineer.fastcraftbook.transfer.TransferService.transfer(mc.gui.screen() instanceof CraftingScreen cs ? cs : null,
                         recipe[0], false, false) != org.overengineer.fastcraftbook.transfer.TransferService.Result.TRANSFERRED;
                 if (noTransfer[0]) {
                     s.log("SKIP instant craft " + v + " (" + BookRuntime.viewer().id() + " refuses to place the Alpha stick)");
