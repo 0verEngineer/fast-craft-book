@@ -39,7 +39,7 @@ final class LanguageTests {
             String name = null;
             int stick = net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(Items.STICK);
             for (int r = 0; r < idx.recipeCount && name == null; r++) {
-                if (idx.recipeResultItem[r] == stick) {
+                if (idx.recipeResultItem[r] == stick && idx.recipeResultKey[r] == 0) { // not the named sticks of ComponentTests
                     name = idx.recipeSearchName[r];
                 }
             }
