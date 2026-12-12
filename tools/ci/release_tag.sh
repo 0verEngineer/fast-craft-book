@@ -10,12 +10,16 @@
 # Fails when the tag does not have that form, its mod version is not mod_version or its Minecraft version is not
 # minecraft_version of gradle.properties (a tag on the wrong branch), or the loader is not one this branch builds
 # (enabled_platforms: neoforge,fabric; forge,fabric on 1.20.1). "primary" is the first of enabled_platforms.
-# Writes version, loader, loader_name, mc, java, type (alpha / beta / release), tag, jar_name, jar and latest to
+# Writes version, loader, loader_name, mc, java, type (alpha / beta / release), tag, jar_name, jar, latest and release_main to
 # $GITHUB_OUTPUT (stdout without it).
 #
-# latest: whether the GitHub release becomes the repository's "latest release". Only a full release (no -alpha / -beta /
-# -rc) of the main target, NeoForge on Minecraft 1.21.1 (master, the ATM10 version), is: every tag makes its own GitHub
-# release, and GitHub would otherwise pick whichever finished last. Pre-releases are never "latest".
+# latest: whether the GitHub release v<version> becomes the repository's "latest release". Only a full release (no -alpha /
+# -beta / -rc) is, and only the run of the main target sets it: NeoForge on Minecraft 1.21.1 (master, the ATM10 version).
+# Pre-releases are never "latest".
+#
+# release_main: M36, true for the one tag that sets the title, the text (master's notes plus the entries only the ports have),
+# the pre-release flag and "latest" of the one GitHub release v<version> (tools/ci/github_release.sh): the NeoForge tag of
+# master. The other eleven tags only attach their jar to that release.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -49,8 +53,9 @@ if [ "${IS_TAG:-false}" = true ]; then
   git fetch --quiet --no-tags origin "+refs/heads/$branch:refs/remotes/origin/$branch" \
     || git rev-parse --verify --quiet "refs/remotes/origin/$branch" > /dev/null \
     || fail "tag $tag: could not fetch branch $branch to check that the tagged commit is on it"
-  git merge-base --is-ancestor HEAD "refs/remotes/origin/$branch" \
-    || fail "tag $tag: the tagged commit $(git rev-parse --short HEAD) is not on branch $branch (a release comes from the branch of its Minecraft version)"
+  sha=${GITHUB_SHA:-$(git rev-parse HEAD)}
+  git merge-base --is-ancestor "$sha" "refs/remotes/origin/$branch" \
+    || fail "tag $tag: the tagged commit $(git rev-parse --short "$sha") is not on branch $branch (a release comes from the branch of its Minecraft version)"
 else
   loader=${INPUT_LOADER:-primary}
   if [ "$loader" = primary ]; then loader=${loaders[0]}; fi
@@ -78,7 +83,11 @@ case "$version" in
 esac
 
 latest=false
-if [ "$type" = release ] && [ "$loader-$mc" = "$LATEST_TARGET" ]; then latest=true; fi
+release_main=false
+if [ "$loader-$mc" = "$LATEST_TARGET" ]; then
+  release_main=true
+  if [ "$type" = release ]; then latest=true; fi
+fi
 
 jar_name="fast-craft-book-$loader-$mc-$version.jar"
 out=${GITHUB_OUTPUT:-/dev/stdout}
@@ -93,5 +102,6 @@ out=${GITHUB_OUTPUT:-/dev/stdout}
   echo "jar_name=$jar_name"
   echo "jar=build/libs/$jar_name"
   echo "latest=$latest"
+  echo "release_main=$release_main"
 } >> "$out"
-echo "Fast Craft Book $version for $loader_name $mc (Java ${java:-21}), channel $type, tag $tag, latest $latest (pushed tag: ${IS_TAG:-false})"
+echo "Fast Craft Book $version for $loader_name $mc (Java ${java:-21}), channel $type, tag $tag, latest $latest, main run $release_main (pushed tag: ${IS_TAG:-false})"

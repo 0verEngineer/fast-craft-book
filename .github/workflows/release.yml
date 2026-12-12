@@ -10,10 +10,14 @@
 #      (verifyReleaseJar -PexpectedVersion=<mod_version>); the release notes are the top section of CHANGELOG.md
 #      (releaseNotes; it must be the section of this version); jar, SHA-256 and notes become a workflow artifact
 #   3. job "publish" (only for a pushed tag; the only one with contents: write and the CurseForge token; it runs no Gradle,
-#      it downloads that artifact and uses the two release actions, pinned to a commit).
-#      GitHub release "Fast Craft Book <version> for <loader> <mc>" with that jar and its SHA-256 (prerelease for
-#      -alpha / -beta / -rc versions). Only a full release of NeoForge 1.21.1 (master, the main target) becomes the repository's
-#      latest release (release_tag.sh, output "latest").
+#      it downloads that artifact, runs tools/ci/github_release.sh (shell and the Python standard library, from the tagged
+#      checkout) and uses the CurseForge action, pinned to a commit).
+#      M36: the one GitHub release of the version, tag v<version> (pushed before by tools/ci/push_tags.sh on the commit of
+#      master's release; it starts no workflow, this one reacts to tags with a "+" only), title "Fast Craft Book <version>":
+#      every run attaches its jar and SHA-256 (the first run creates the release, prerelease for -alpha / -beta / -rc
+#      versions). The NeoForge tag of master (release_main) sets the text (master's notes plus, under "Only in some Minecraft
+#      versions", the entries only the port branches have: tools/ci/release_body.py, which is why the checkout has the whole
+#      history), the pre-release flag and "latest" (only a full release). Up to 0.2.22-beta.1 every tag had a release of its own.
 #   4. (same job) CurseForge upload of that one file with mc-publish, only if its token secret AND its project id
 #      variable are set (channel alpha / beta / release from the version, the loader and Minecraft version of the tag, that loader's
 #      dependencies). Without them the step is skipped, nothing fails. The mod is published on CurseForge only.
@@ -68,6 +72,7 @@ jobs:
       jar_name: ${{ steps.tag.outputs.jar_name }}
       jar: ${{ steps.tag.outputs.jar }}
       latest: ${{ steps.tag.outputs.latest }}
+      release_main: ${{ steps.tag.outputs.release_main }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -174,6 +179,14 @@ jobs:
     env:
       LOADER: ${{ needs.tag.outputs.loader }}
     steps:
+      # the whole history with the tags and branches: the text of the release reads the CHANGELOG of every port branch
+      # (tools/ci/release_body.py); no credentials are kept in the checkout
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Download the release files
         uses: actions/download-artifact@v8
         with:
@@ -203,23 +216,19 @@ jobs:
             echo "::notice::CURSEFORGE_TOKEN or CURSEFORGE_PROJECT_ID is not set: no CurseForge upload"
           fi
 
-      # softprops/action-gh-release v3.0.5
+      # M36: one GitHub release per version (tag v<version>) with the jars of all twelve combinations: this run attaches its
+      # jar; the NeoForge tag of master also sets the text, the pre-release flag and "latest". A re-run replaces the files by
+      # name (and updates the text on the main run).
       - name: GitHub release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60
-        with:
-          tag_name: ${{ github.ref_name }}
-          name: Fast Craft Book ${{ needs.tag.outputs.version }} for ${{ needs.tag.outputs.loader_name }} ${{ needs.tag.outputs.mc }}
-          body_path: release-files/release-notes.md
-          files: |
-            release-files/${{ needs.tag.outputs.jar_name }}
-            release-files/${{ needs.tag.outputs.jar_name }}.sha256
-          prerelease: ${{ needs.tag.outputs.type != 'release' }}
-          # one release per loader and Minecraft version: only a full release of NeoForge 1.21.1 is the latest
-          make_latest: ${{ needs.tag.outputs.latest }}
-          fail_on_unmatched_files: true
-          # a re-run (e.g. after a failed CurseForge upload) finds the release of the tag and updates it: notes, and the
-          # assets replaced by name
-          overwrite_files: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.tag.outputs.version }}
+          TYPE: ${{ needs.tag.outputs.type }}
+          RELEASE_MAIN: ${{ needs.tag.outputs.release_main }}
+          LATEST: ${{ needs.tag.outputs.latest }}
+          JAR: release-files/${{ needs.tag.outputs.jar_name }}
+          NOTES: release-files/release-notes.md
+        run: bash tools/ci/github_release.sh
 
       # One file per loader and Minecraft version in the same CurseForge project. The recipe viewers are optional (one of
       # JEI, EMI or REI is needed). Slugs checked on their project pages (2026-11-25; a wrong slug fails the upload).

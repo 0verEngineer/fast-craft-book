@@ -94,6 +94,10 @@ jobs:
           ./gradlew $tasks releaseNotes $GRADLE_ARGS
           cat */build/verifyReleaseJar.txt
 
+      # M36: the text of the one GitHub release of a version (master's notes + the entries only the ports have)
+      - name: Release text script tests
+        run: python3 tools/ci/test_release_body.py
+
       # the CurseForge description follows the commit behind its ref (a tag set again must not stay UP-TO-DATE)
       - name: CurseForge description test
         run: bash tools/ci/test_curseforge_description.sh
