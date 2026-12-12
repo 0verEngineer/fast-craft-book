@@ -232,8 +232,8 @@ jobs:
 
       # One file per loader and Minecraft version in the same CurseForge project. The recipe viewers are optional (one of
       # JEI, EMI or REI is needed). Slugs checked on their project pages (2026-11-25; a wrong slug fails the upload).
-      # Kir-Antipov/mc-publish v3.3.2. This path has not run yet (the CurseForge project does not exist): before the
-      # first real upload test it with one tag or in a throw-away repository.
+      # Kir-Antipov/mc-publish v3.3.2. First used for 0.2.23-beta.1. A re-run uploads the file again (CurseForge keeps
+      # both): re-run only a run whose upload failed.
       - name: Publish to CurseForge (NeoForge or Forge)
         if: env.LOADER != 'fabric' && steps.cf.outputs.has_cf == 'true'
         uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419

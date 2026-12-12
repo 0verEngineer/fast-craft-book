@@ -440,7 +440,8 @@ entries into the sticky lists on a counts-only change, so entries that stop bein
 - `update/BuildInfo` reads `assets/fastcraftbook/build.json`, filled by `common/build.gradle` (processResources) from
   `mod_version`, `minecraft_version` and `curseforge_url` (`gradle.properties`). The combination is
   `Platform.loader()` + `-` + that Minecraft version, so nothing is hardcoded per branch (`forge` on 1.20.1).
-  **CurseForge link:** set `curseforge_url` in `gradle.properties` (on every branch); empty = no CurseForge link.
+  **CurseForge link:** `curseforge_url` in `gradle.properties` (the same on every branch, the project page); empty = no
+  CurseForge link.
 - `feature/UpdateNotifier`: started from `FastCraftBookClient.tick` once the config is loaded and
   `checkForUpdates` is on (off: no request), runs on the daemon thread `FastCraftBook-UpdateCheck`, writes one DEBUG
   line with the outcome, and once per game start one chat message when the player is in a world:
@@ -552,9 +553,9 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
   `contents: write` and the CurseForge token, which is only in the `with:` of the two upload steps; no
   Gradle there, only `github_release.sh` and `release_body.py` from the tagged checkout; `Kir-Antipov/mc-publish`
   pinned to a commit SHA, update it by hand and keep the version in the comment): the jar attached to the release above,
-  and the CurseForge upload of that one file (path never run yet: the
-  project does not exist; test with one tag or a throw-away repository first) once `CURSEFORGE_TOKEN` /
-  `CURSEFORGE_PROJECT_ID` are set. Only a full release (no
+  and the CurseForge upload of that one file (project https://www.curseforge.com/minecraft/mc-mods/fast-craft-book,
+  first upload 0.2.23-beta.1) once `CURSEFORGE_TOKEN` / `CURSEFORGE_PROJECT_ID` are set (both are; a re-run of the
+  publish job uploads the file to CurseForge again, it does not replace it). Only a full release (no
   pre-release suffix) of NeoForge 1.21.1, the main target, becomes GitHub's "latest release"
   (`LATEST_TARGET` in `release_tag.sh`); pre-releases never do. A re-run replaces the files by name and, on the main run, the text. Started by hand (Actions > Release > Run workflow, branch and loader)
   it is a dry run: same checks, artifacts only, nothing published. The project description is
