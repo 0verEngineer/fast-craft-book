@@ -429,8 +429,10 @@ entries into the sticky lists on a counts-only change, so entries that stop bein
 
 - `update/UpdateCheck` (no Minecraft classes, `UpdateCheckTest`): GET of GitHub's release list
   (`GITHUB_RELEASES`, `per_page=100`, `Link: rel="next"` followed up to `MAX_PAGES`), 5 s connect / 10 s request
-  timeout, User-Agent `FastCraftBook-UpdateCheck/<version>`. Keeps tags `v<version>+<loader>-<mc>` of the own
-  combination (exact suffix), drops drafts and malformed tags, takes the **highest** version by `SemVer` (never the
+  timeout, User-Agent `FastCraftBook-UpdateCheck/<version>`. Reads both release forms (M36): the old tags
+  `v<version>+<loader>-<mc>` of the own combination (exact suffix; up to 0.2.22-beta.1) and the shared release `v<version>`
+  (`sharedVersionOf`), which counts for the own combination only when it has the asset
+  `fast-craft-book-<loader>-<mc>-<version>.jar` (the runs attach their jars one by one). Drops drafts and malformed tags, takes the **highest** version by `SemVer` (never the
   first entry: GitHub's order is by creation date). Beta rule: a pre-release install gets pre-releases and full
   releases, a full release only full releases (a release counts as beta by its suffix or GitHub's `prerelease`
   flag). The direct link is the asset named exactly `fast-craft-book-<loader>-<mc>-<version>.jar`, else none.
@@ -531,6 +533,16 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
   `v<mod_version>+<loader>-<minecraft_version>`, set on that version's branch: e.g.
   `v0.2.7-beta.1+neoforge-1.21.1` and `v0.2.7-beta.1+fabric-1.21.1` on `master`,
   `v0.2.7-beta.1+forge-1.20.1` and `v0.2.7-beta.1+fabric-1.20.1` on `1.20.1`, 12 tags per release.
+  **One GitHub release per version (M36, from 0.2.23-beta.1; earlier versions had one per tag):** tag `v<mod_version>`
+  (no `+`, so it starts no workflow) on the commit of master's release, made and pushed first by `tools/ci/push_tags.sh`
+  (`bash tools/ci/push_tags.sh [--push] --version <v>`: checks every local loader tag like the workflow, pushes at most two
+  tags per `git push`, because GitHub starts no workflow for more than three tags in one push; without `--push` it only prints).
+  Every one of the 12 runs attaches its jar and SHA-256 to that release (`tools/ci/github_release.sh`, `gh` CLI; the first
+  run creates it); the main run (`release_main` of `release_tag.sh`: the NeoForge tag of master) sets title "Fast Craft Book
+  <version>", the text, the pre-release flag and "latest". The text is master's notes plus, under "Only in some Minecraft
+  versions", the entries only the port branches' CHANGELOG sections have (`tools/ci/release_body.py`, tests
+  `tools/ci/test_release_body.py`, run by `build.yml`; the publish job checks out the whole history for it). Dry run of the
+  release step: `DRY_RUN=true GITHUB_REPOSITORY=<repo> VERSION=<v> TYPE=beta JAR=<jar> RELEASE_MAIN=true bash tools/ci/github_release.sh`.
   A tag runs `release.yml` (the same file on every branch): its first job, `tools/ci/release_tag.sh`
   (runnable locally: `IS_TAG=true GITHUB_REF_NAME=<tag> tools/ci/release_tag.sh`), fails before the
   tests when the version, the Minecraft version or the loader (`enabled_platforms`) does not match
@@ -538,14 +550,13 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
   then build and tests of that loader, job `build` (read-only, no secrets: its jar built again and
   checked, notes, description, handed on as an artifact) and job `publish` (the only one with
   `contents: write` and the CurseForge token, which is only in the `with:` of the two upload steps; no
-  Gradle there; `softprops/action-gh-release` and `Kir-Antipov/mc-publish` pinned to commit SHAs, update
-  them by hand and keep the version in the comment): a GitHub release "Fast Craft Book <version> for
-  <loader> <mc>" with that jar, and the CurseForge upload of that one file (path never run yet: the
+  Gradle there, only `github_release.sh` and `release_body.py` from the tagged checkout; `Kir-Antipov/mc-publish`
+  pinned to a commit SHA, update it by hand and keep the version in the comment): the jar attached to the release above,
+  and the CurseForge upload of that one file (path never run yet: the
   project does not exist; test with one tag or a throw-away repository first) once `CURSEFORGE_TOKEN` /
   `CURSEFORGE_PROJECT_ID` are set. Only a full release (no
   pre-release suffix) of NeoForge 1.21.1, the main target, becomes GitHub's "latest release"
-  (`LATEST_TARGET` in `release_tag.sh`); pre-releases never do. A re-run updates the existing GitHub
-  release (`overwrite_files`). Started by hand (Actions > Release > Run workflow, branch and loader)
+  (`LATEST_TARGET` in `release_tag.sh`); pre-releases never do. A re-run replaces the files by name and, on the main run, the text. Started by hand (Actions > Release > Run workflow, branch and loader)
   it is a dry run: same checks, artifacts only, nothing published. The project description is
   `docs/description.md` (relative links); `gradlew curseforgeDescription [-PdescriptionRef=<tag>]` makes
   `build/curseforge/description.md` and `description.html` for CurseForge's editor (no API for

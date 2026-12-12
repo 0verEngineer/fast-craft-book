@@ -272,4 +272,36 @@ class UpdateCheckTest {
             }
         }
     }
+
+    @Test
+    void sharedReleaseOfEveryCombination() {
+        // M36: one release v<version> with every combination's jar; it counts only once the own jar is attached
+        String tag = "v0.2.23-beta.1";
+        String page = "https://github.com/0verEngineer/fast-craft-book/releases/tag/" + tag;
+        String base = "https://github.com/0verEngineer/fast-craft-book/releases/download/" + tag + "/";
+        String fabric = "fabric-26.1.2";
+        UpdateCheck.Release shared = new UpdateCheck.Release(tag, page, true, false, List.of(
+                new UpdateCheck.Asset(UpdateCheck.jarName(NEO, "0.2.23-beta.1"), base + UpdateCheck.jarName(NEO, "0.2.23-beta.1")),
+                new UpdateCheck.Asset(UpdateCheck.jarName(NEO, "0.2.23-beta.1") + ".sha256", base + UpdateCheck.jarName(NEO, "0.2.23-beta.1") + ".sha256"),
+                new UpdateCheck.Asset(UpdateCheck.jarName("neoforge-1.21.11", "0.2.23-beta.1"), base + UpdateCheck.jarName("neoforge-1.21.11", "0.2.23-beta.1"))));
+        UpdateCheck.Update u = UpdateCheck.newest(List.of(shared, rel("0.2.22-beta.1", NEO, true)), v("0.2.21-beta.1"), NEO);
+        assertEquals("0.2.23-beta.1", u.version());
+        assertEquals(page, u.pageUrl());
+        assertEquals(base + UpdateCheck.jarName(NEO, "0.2.23-beta.1"), u.jarUrl());
+        assertEquals("0.2.22-beta.1", newest(List.of(rel("0.2.22-beta.1", NEO, true)), "0.2.21-beta.1"),
+                "the old per-combination releases still count");
+        // no jar of the combination (not attached yet, or a gap): the release does not count for it
+        assertNull(UpdateCheck.newest(List.of(shared), v("0.2.22-beta.1"), fabric));
+        assertNull(UpdateCheck.newest(List.of(shared), v("0.2.23-beta.1"), NEO), "same version");
+        // the beta rule as before (the suffix or GitHub's pre-release flag)
+        assertNull(newest(List.of(shared), "0.2.22"));
+        UpdateCheck.Release full = new UpdateCheck.Release("v0.3.0", page, false, false, List.of(
+                new UpdateCheck.Asset(UpdateCheck.jarName(NEO, "0.3.0"), base + UpdateCheck.jarName(NEO, "0.3.0"))));
+        assertEquals("0.3.0", newest(List.of(full), "0.2.22"));
+        assertEquals(v("0.2.23-beta.1"), UpdateCheck.sharedVersionOf("v0.2.23-beta.1"));
+        assertNull(UpdateCheck.sharedVersionOf("v0.2.23-beta.1+neoforge-1.21.1"));
+        assertNull(UpdateCheck.sharedVersionOf("0.2.23"));
+        assertNull(UpdateCheck.sharedVersionOf("v"));
+        assertNull(UpdateCheck.sharedVersionOf("vbanana"));
+    }
 }

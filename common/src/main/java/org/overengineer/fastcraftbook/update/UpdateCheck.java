@@ -22,7 +22,8 @@ import java.util.regex.Pattern;
 
 /**
  * The update check without Minecraft: asks GitHub's release list, keeps the releases of the own
- * combination (tag {@code v<version>+<loader>-<mc>}, e.g. {@code v0.2.12-beta.1+neoforge-1.21.1}) and
+ * combination (tag {@code v<version>+<loader>-<mc>}, e.g. {@code v0.2.12-beta.1+neoforge-1.21.1}, up to 0.2.22-beta.1; M36: the
+ * shared release {@code v<version>} of every combination when it has the own jar {@code fast-craft-book-<loader>-<mc>-<version>.jar}) and
  * returns the highest version above the installed one (by version, not by GitHub's order, which is by
  * creation date). Beta rule: an installed pre-release is offered newer pre-releases and full releases,
  * an installed full release only newer full releases. Drafts, malformed tags and other combinations are
@@ -231,7 +232,15 @@ public final class UpdateCheck {
                 continue;
             }
             SemVer v = versionOf(r.tag(), combination);
-            if (v == null || v.compareTo(installed) <= 0) {
+            if (v == null) {
+                // M36: one release per version (tag v<version>) with the jars of every combination; it counts for the
+                // combinations whose jar it already has (the release runs attach them one by one)
+                v = sharedVersionOf(r.tag());
+                if (v == null || jarUrl(r, combination, v.toString()) == null) {
+                    continue;
+                }
+            }
+            if (v.compareTo(installed) <= 0) {
                 continue;
             }
             boolean beta = v.isPreRelease() || r.prerelease();
@@ -279,6 +288,18 @@ public final class UpdateCheck {
             return null;
         }
         return SemVer.parse(version);
+    }
+
+    /**
+     * M36: the version of the shared release tag {@code v<version>} (one GitHub release per version, every combination's jar
+     * attached), or null for a tag with a combination or a malformed tag.
+     */
+    public static @Nullable SemVer sharedVersionOf(String tag) {
+        String t = tag.trim();
+        if (!t.startsWith("v") || t.length() < 2 || t.contains("+")) {
+            return null;
+        }
+        return SemVer.parse(t.substring(1));
     }
 
     private static @Nullable String string(JsonObject o, String key) {
