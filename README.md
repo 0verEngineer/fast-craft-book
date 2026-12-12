@@ -390,7 +390,7 @@ viewer/rei/  REI backend (viewer/emi/ returns once EMI has a 26.3 build)
 transfer/  transfer through the viewer, click fallback (brewing stand, smithing table), vanilla
            place-recipe fallback
 feature/   instant craft, ghost recipe, favorites, rotation lock, mod names, update message
-update/    update check: GitHub release list, tag filter, version order, beta rule      - headless
+update/    update check: GitHub release list, both release forms, version order, beta rule      - headless
 search/    tooltip, tag and pinyin lookups for the search (client thread)
 compat/    storage network access (terminal item lists, slots) and the Refined Storage adapter; the other adapters are in neoforge/ and fabric/
 command/   the /fastcraftbook command
