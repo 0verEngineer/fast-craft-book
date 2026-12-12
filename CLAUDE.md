@@ -571,8 +571,9 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
   `common/src/main/resources/fastcraftbook.png` (mod list logo, `logoFile`) and `docs/images/icon.png`.
 - `tools/sprites.py` draws the GUI sprites (switches, tabs, buttons) into
   `common/src/main/resources/assets/fastcraftbook/textures/gui/sprites/`; run it with `python -I` after changing one.
-- `docs/images/gallery/` holds screenshots from the in-game test (`run-test/screenshots/`) for the
-  project page; refresh them from a `runTestClient -Pstorage` run when the UI changes.
+- `docs/images/book-inventory.png` and `docs/images/gallery/` hold screenshots from a real modpack for the
+  project page (taken by hand); `run-test/screenshots/` of a `runTestClient -Pstorage` run can stand in when
+  the UI changes.
 
 ## Translations
 
