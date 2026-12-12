@@ -8,7 +8,7 @@ EMI or REI) can move ingredients into, on Minecraft 1.20.1, 1.21.1, 1.21.11, 26.
 Storage grids, Mekanism QIO dashboards, Sophisticated Storage and Traveler's Backpack crafting upgrades and other mod
 GUIs. It answers one question: *what can I craft right now, here?*
 
-![The book next to the player inventory, listing what can be crafted](images/book-inventory.png)
+![The book next to the player inventory in a modpack: craftable recipes first, then the ones craftable via intermediates (violet frame)](images/book-inventory.png)
 
 ## Fast, even with hundreds of thousands of recipes
 
@@ -54,15 +54,13 @@ which recipes are touched by the few dozen item types you carry?
   Minecraft version and loader, with links to the release (betas only if you run a beta).
 - English and German, every option explained in the settings screen.
 
-![The book next to the player inventory in a modpack: craftable recipes first, entries craftable via intermediates with a violet frame, the Sort button and both switches](images/gallery/modpack-inventory.png)
+![With "craftable only" off: craftable recipes, craftable via intermediates (violet) and not craftable (red)](images/gallery/all-recipes.png)
 
-![Fullscreen mode with the craftable recipes of a crafting table](images/gallery/fullscreen.png)
+![Search by mod (@bettacraft): every recipe of the mod, the ones not craftable in red](images/gallery/search-mod.png)
 
-![A torch craftable via intermediates, marked with a violet frame](images/gallery/intermediates.png)
+![Search for "glass"](images/gallery/search-glass.png)
 
-![The book next to an AE2 crafting terminal, counting the items in the network](images/gallery/ae2-terminal.png)
-
-![Grouped alternatives: sticks from planks or from logs](images/gallery/alternatives.png)
+![The book made narrower with the resize button in its corner](images/gallery/resized.png)
 
 ## Keys
 
