@@ -388,7 +388,7 @@ viewer/emi/  EMI backend; viewer/rei/  REI backend
 transfer/  transfer through the viewer, click fallback (brewing stand, smithing table), vanilla
            place-recipe fallback
 feature/   instant craft, ghost recipe, favorites, rotation lock, mod names, update message
-update/    update check: GitHub release list, tag filter, version order, beta rule      - headless
+update/    update check: GitHub release list, both release forms, version order, beta rule      - headless
 search/    tooltip, tag and pinyin lookups for the search (client thread)
 compat/    storage network access (terminal item lists, slots); the adapters themselves are in forge/ and fabric/
 command/   the /fastcraftbook command

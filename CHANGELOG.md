@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.2.23-beta.1] - 2026-12-11
+## [0.2.23-beta.1] - 2026-12-12
 
 ### Items with NBT in custom ingredients, and a check of the result before it is taken
 
@@ -21,6 +21,14 @@
 - Tests: the scenario `components` (`-PdevtestScenario=components`, recipe `fcbtest:component_swap` with each loader's
   NBT ingredient) checks the "not craftable with another variant" part, and that the result is taken only when it
   matches.
+
+### One GitHub release per version, with every jar
+
+- Every tag (12 per version) made a GitHub release of its own, so a version was twelve releases with one jar each, and the
+  release text was the notes of that one branch. A version is now one release `v<version>` with the jars (and SHA-256 files)
+  of all 12 combinations attached; its text is the notes of the 1.21.1 branch plus, under "Only in some Minecraft versions",
+  the entries only the other Minecraft versions have. The update check reads both forms: the old per-combination releases and
+  the new shared one (it offers a combination once its own jar is attached). Release tooling only; the game is not affected.
 
 ## [0.2.22-beta.1] - 2026-12-08
 
