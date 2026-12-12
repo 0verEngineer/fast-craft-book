@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.24-beta.1] - 2026-12-12
+
+### The update message links to CurseForge
+
+- The mod is on CurseForge now (https://www.curseforge.com/minecraft/mc-mods/fast-craft-book), from 0.2.23-beta.1 on.
+  The chat message about a newer version had no CurseForge link because the project did not exist yet; it now has the
+  **CurseForge** link next to **Direct** and **GitHub**.
+
 ## [0.2.23-beta.1] - 2026-12-12
 
 ### Items with NBT in custom ingredients, and a check of the result before it is taken

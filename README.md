@@ -208,7 +208,7 @@ All keys can be rebound in the controls menu. All options are in the mod's confi
 Once per game start the mod asks GitHub's public release list (`api.github.com`, in the background, one request for
 up to 100 releases and at most three pages, a few seconds timeout, no personal data: only a `FastCraftBook-UpdateCheck/<version>` User-Agent) whether there is a
 newer version **for the same Minecraft version and loader**. If there is, one chat message on entering a world
-names the new and the installed version, with links: **CurseForge** (once the project is there), **Direct** (the
+names the new and the installed version, with links: **CurseForge** (the project page), **Direct** (the
 release's jar for your loader and Minecraft version) and **GitHub** (the release page). A beta is offered newer
 betas and full releases, a full release only newer full releases. Failures (no network, GitHub's rate limit, an
 unexpected answer) stay silent; with `logLevel = DEBUG` the debug log has one line about the check. Switch it off
