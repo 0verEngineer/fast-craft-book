@@ -18,7 +18,7 @@ not O(recipes).
 
 ![The book next to the player inventory](docs/images/book-inventory.png)
 
-![The book next to the player inventory in a modpack: craftable recipes first, entries craftable via intermediates with a violet frame, the Sort button and both switches](docs/images/gallery/modpack-inventory.png)
+![With "craftable only" off: craftable recipes, craftable via intermediates (violet) and not craftable (red)](docs/images/gallery/all-recipes.png)
 
 ## Fast in big modpacks
 
