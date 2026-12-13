@@ -330,7 +330,12 @@ code.
 - `SophisticatedStock` is not a network (`isNetwork() == false`): storage slots are menu slots
   and count anyway, but the crafting upgrade's slots live outside `menu.slots` (reachable only
   through `menu.getSlot(index)`), so it reports them (`extraSlots`, `resultSlot`). Use
-  `menu.getSlot(i)`, not `menu.slots.get(i)`, for a result slot index.
+  `menu.getSlot(i)`, not `menu.slots.get(i)`, for a result slot index. Its `prepareTransfer` opens the crafting upgrade's
+  tab on the screen like a click on its icon (`StorageScreenBase.getUpgradeSettingsControl()`, the icon button's
+  `mouseClicked`; no mixin, no reflection): Sophisticated Core's own JEI transfer only sets the menu's open-tab state when
+  the tab is closed, which left the screen's tab closed and its grid and result half drawn (M37). The tab already open
+  stays as it is, a different open tab is closed by the click. The test client checks the screen's tab after a transfer
+  (`TestNetwork.hasScreenTab`, `SophisticatedTabs`).
 - Instant craft clicks through the screen's own `slotClicked` (AE2 handles output clicks itself)
   and crafts once in terminals and storages unless Shift is held (their grids refill). The result
   is picked up and put down slot by slot (`InstantCraftManager.targetSlots`, nothing is picked up
