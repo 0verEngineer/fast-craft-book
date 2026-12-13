@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.25-beta.1] - 2026-12-13
+
+### Sophisticated Backpacks and Storage: the crafting tab opens properly on a transfer
+
+- With the crafting upgrade's tab closed, a recipe sent from the book (a click, instant craft, a chain step) was
+  transferred through Sophisticated Core's own JEI handler, which then only marked the tab as open in the menu's state.
+  The screen's tab stayed closed, so the grid and the result slot were left half drawn (no tab, no items shown), and the
+  next click on the tab icon closed what it thought was open instead of opening it. The book now opens the tab the way a
+  click on its icon does before it transfers (the screen's tab, the menu and the server agree; a different open tab is
+  closed), so the grid and the result show up as they do when you open the tab yourself. A tab that is already open
+  stays as it is.
+
 ## [0.2.24-beta.1] - 2026-12-12
 
 ### The update message links to CurseForge
