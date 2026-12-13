@@ -84,6 +84,24 @@ abstract class TestNetwork {
         throw new UnsupportedOperationException(name());
     }
 
+    /**
+     * True if the storage's screen has a tab for the crafting upgrade (Sophisticated): after the book's transfer it must be open
+     * on the screen like after a player's click on it ({@link #craftingTabOpen}), not only in the menu's state.
+     */
+    boolean hasScreenTab() {
+        return false;
+    }
+
+    /** Client thread: true if the screen shows the crafting upgrade's tab open (only where {@link #hasScreenTab}). */
+    boolean craftingTabOpen(Minecraft mc) {
+        throw new UnsupportedOperationException(name());
+    }
+
+    /** Client thread: closes the screen's open tab (only where {@link #hasScreenTab}). */
+    void closeCraftingTab(Minecraft mc) {
+        throw new UnsupportedOperationException(name());
+    }
+
     /** Client thread, after this network's steps (e.g. takes away what {@link #build} gave the player). */
     void finish(Minecraft mc) {
     }

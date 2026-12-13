@@ -291,6 +291,11 @@ Release jars: `build/libs/fast-craft-book-<loader>-<mc>-<mod_version>.jar` (here
   Sophisticated Backpacks on this branch (master has `SophisticatedBackpackTest`): its crafting upgrade lives outside
   `menu.slots` and the instant craft that scenario checks is not supported here (documented in M28, 2026-12-04); Sophisticated
   Storage (the barrel) covers the slot counting and transfer of a storage that is not a network.
+  `SophisticatedStock.prepareTransfer` opens the crafting upgrade's tab on the screen like a click on its icon
+  (`StorageScreenBase.getUpgradeSettingsControl()`, the icon button's `mouseClicked`; no mixin, no reflection): Sophisticated
+  Core's own JEI transfer only sets the menu's open-tab state when the tab is closed, which left the screen's tab closed and its
+  grid and result half drawn (M37). The tab already open stays as it is, a different open tab is closed by the click. The test
+  client checks the screen's tab after a transfer (`TestNetwork.hasScreenTab`, `SophisticatedTabs`).
 - Every run starts with a new test world and without the mod's own files: `runTestClient` deletes `saves/fcb-test`,
   `config/fastcraftbook-*` (options, state, favorites) and the old `fcb-devtest.log` first (root `build.gradle`, next
   to the watchdog); `-PkeepWorld` keeps the world and the config files. `TestNetwork.clear`

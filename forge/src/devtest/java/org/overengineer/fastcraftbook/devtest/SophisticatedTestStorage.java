@@ -34,6 +34,21 @@ final class SophisticatedTestStorage extends TestNetwork {
     }
 
     @Override
+    boolean hasScreenTab() {
+        return true;
+    }
+
+    @Override
+    boolean craftingTabOpen(net.minecraft.client.Minecraft mc) {
+        return SophisticatedTabs.craftingTabOpen(mc);
+    }
+
+    @Override
+    void closeCraftingTab(net.minecraft.client.Minecraft mc) {
+        SophisticatedTabs.closeOpenTab(mc);
+    }
+
+    @Override
     boolean isNetwork() {
         return false;
     }

@@ -161,6 +161,9 @@ final class StorageTests {
                 return;
             }
             s.checkReal(result.is(Items.BEACON), n + ": clicking takes the ingredients from the network (result " + result + ")");
+            if (net.hasScreenTab()) { // the tab starts closed: the transfer must open it like a click on its icon does
+                s.checkReal(net.craftingTabOpen(mc), n + ": the transfer opened the crafting upgrade's tab on the screen");
+            }
             s.screenshot(mc, n + "-transfer");
         });
         int[] beacons = {0};
@@ -199,6 +202,9 @@ final class StorageTests {
             s.checkReal(now == beacons[0] + 1, n + ": instant craft without shift crafts once in the terminal (beacons "
                     + beacons[0] + " -> " + now + ")");
             s.checkReal(menu.getCarried().isEmpty(), n + ": nothing left on the cursor");
+            if (net.hasScreenTab()) { // a second transfer with the tab open must leave it open (not toggle it)
+                s.checkReal(net.craftingTabOpen(mc), n + ": the crafting upgrade's tab is still open after the second transfer");
+            }
             // one beacon given before the terminal opened, one crafted
             java.util.List<Integer> inv = inventoryStacks(mc, Items.BEACON);
             java.util.List<Integer> sto = storageStacks(menu, Items.BEACON);
@@ -220,6 +226,7 @@ final class StorageTests {
         });
         s.sleep(3);
         partialStack(s, n, net, instant);
+        reopenCraftingTab(s, n, net);
         // the network changes: no more ghast tears -> the end crystal is no longer craftable (the
         // nether star would not do: the terminal refilled its grid with one, and the grid counts)
         boolean[] before = {false};
@@ -349,6 +356,52 @@ final class StorageTests {
             }
             DevTest.cmd(mc, "clear @p minecraft:blaze_powder");
             server(mc, (p, level) -> net.extractAll(level, net.base(p), Items.BLAZE_POWDER));
+            Scenarios.panel().debugSearch("");
+        });
+        s.sleep(5);
+    }
+
+    /**
+     * The player closed the crafting upgrade's tab again: the next transfer from the book opens it again (the screen's tab, not only
+     * the menu's state) and the recipe lands in the grid.
+     */
+    private static void reopenCraftingTab(Scenario s, String n, TestNetwork net) {
+        if (!net.hasScreenTab()) {
+            return;
+        }
+        String label = n + ": reopen tab: ";
+        int[] pos = {-1};
+        s.run(label + "close the tab, search", mc -> {
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
+            DevTest.cmd(mc, "clear @p minecraft:blaze_powder");
+            net.closeCraftingTab(mc);
+            s.check(!net.craftingTabOpen(mc), label + "the tab is closed on the screen");
+            Scenarios.panel().debugSearch("blaze powder");
+        });
+        s.waitUpTo(label + "blaze powder listed", 40, mc -> craftable(Scenarios.panel(), Items.BLAZE_POWDER));
+        s.run(label + "click", mc -> {
+            BookPanel p = Scenarios.panel();
+            RecipeIndex idx = BookRuntime.index();
+            for (int i = 0; i < Math.min(p.debugListSize(), 10); i++) {
+                int r = p.debugDisplayedRecipe(i);
+                if (idx.recipeResultItem[r] == BuiltInRegistries.ITEM.getId(Items.BLAZE_POWDER)
+                        && idx.categoryUid[idx.recipeCategoryId[r]].equals("minecraft:crafting") && p.debugEntryCraftable(i)) {
+                    pos[0] = i;
+                    break;
+                }
+            }
+            s.check(pos[0] >= 0, label + "blaze powder craftable");
+            if (pos[0] >= 0) {
+                int[] c = p.debugCellCenter(pos[0]);
+                DevTest.click(mc, c[0], c[1], DevTest.LEFT);
+            }
+        });
+        s.waitUpTo(label + "the result is shown", 60, mc -> pos[0] < 0 || resultIs(mc, Items.BLAZE_POWDER));
+        s.run(label + "check", mc -> {
+            s.checkReal(resultIs(mc, Items.BLAZE_POWDER), label + "the transfer put the blaze rod recipe's result into the result slot");
+            s.checkReal(net.craftingTabOpen(mc), label + "the transfer opened the closed tab on the screen");
+            s.screenshot(mc, n + "-reopened-tab");
+            DevTest.cmd(mc, "clear @p minecraft:blaze_powder");
             Scenarios.panel().debugSearch("");
         });
         s.sleep(5);
