@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.25] - 2026-12-14
+
+### First full release
+
+- The same mod as 0.2.25-beta.1, released as a full version instead of a beta: GitHub shows it as a normal (latest)
+  release and CurseForge as a release file. Versions from here on are full releases (0.2.26, 0.2.27, ...).
+  An installed full release is offered only newer full releases by the update message; installed betas get it too.
+- In this version, compared with 0.2.24-beta.1: with the crafting tab of a Sophisticated Backpack or Sophisticated
+  Storage closed, a recipe sent from the book now opens the tab properly (details under 0.2.25-beta.1 in CHANGELOG.md).
+
 ## [0.2.25-beta.1] - 2026-12-13
 
 ### Sophisticated Backpacks and Storage: the crafting tab opens properly on a transfer
