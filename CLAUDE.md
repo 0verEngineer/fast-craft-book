@@ -526,7 +526,7 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
 - Do not push unless asked. Standing permission (user): after every finished milestone, push all
   release branches (`master`, `1.20.1`, `1.21.11`, `26.1.2`, `26.2`, `26.3`); release tags only when asked.
 - **A release after every finished milestone**, for every Minecraft version and loader: `mod_version` goes
-  up by one in the last digit (0.2.1-beta.1, 0.2.2-beta.1, ...), the same on all branches, with the
+  up by one in the last digit (0.2.25, 0.2.26, ...; full releases since 0.2.25, betas `-beta.1` before), the same on all branches, with the
   CHANGELOG heading on all branches and the release jars of every combination built and tested.
 - Every user-visible change gets a CHANGELOG entry in the top version section, describing the
   problem and the fix. The top section must be `## [<mod_version>] - <date>`: `releaseNotes`
