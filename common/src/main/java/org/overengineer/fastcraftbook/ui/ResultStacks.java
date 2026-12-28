@@ -131,7 +131,8 @@ public final class ResultStacks {
                 && c != StonecutterRecipe.class;
     }
 
-    private static ItemStack stackOf(int item) {
+    /** One of the item with this id (or component variant id), empty if there is none. */
+    static ItemStack stackOf(int item) {
         if (item < 0) {
             return ItemStack.EMPTY;
         }
