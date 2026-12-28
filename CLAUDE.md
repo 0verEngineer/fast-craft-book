@@ -469,7 +469,8 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
   icons. `FpsTests` logs frame times with batching on and off.
 - The host screen still computes its hovered slot under the book; keys that act on it are
   swallowed while the mouse is over the book (`BookPanel.actsOnHoveredSlot`).
-- A craftable group shows and crafts one fixed alternative (the item's own recipe first); the
+- A craftable group shows and crafts one fixed alternative (`index/RecipeRank`: the item's own recipe first,
+  conversions like item vault <-> item silo last; the base order within an item is the same); the
   list keeps entries shown as craftable, via intermediates or checked and failed in place while
   a screen is open (`BookList.StickyOrder`), also once they are no longer craftable. Both came
   from real complaints: do not reintroduce rotation for craftable entries or a pure base-order
