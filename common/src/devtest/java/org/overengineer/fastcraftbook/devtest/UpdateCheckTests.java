@@ -130,14 +130,14 @@ final class UpdateCheckTests {
         s.run("update: screenshot", mc -> s.screenshot(mc, "update-message"));
 
         String installed = installedVersion();
-        String newer = "99.0.0-beta.1";
-        expect(s, "a newer release of the own combination, no CurseForge page", canned(release(newer, own, true, false, true)),
+        String newer = "99.0.0"; // a full release: offered to every install, betas and full releases
+        expect(s, "a newer release of the own combination, no CurseForge page", canned(release(newer, own, false, false, true)),
                 installed, "", List.of(jar(newer, own), page(newer, own)));
-        expect(s, "a release without its jar: no direct link", canned(release(newer, own, true, false, false)),
+        expect(s, "a release without its jar: no direct link", canned(release(newer, own, false, false, false)),
                 installed, CURSEFORGE, List.of(CURSEFORGE, page(newer, own)));
         String other = (own.startsWith("fabric-") ? "neoforge-" : "fabric-") + own.substring(own.indexOf('-') + 1);
-        expect(s, "a newer release only for another loader", canned(release(newer, other, true, false, true),
-                release(newer, own.substring(0, own.indexOf('-') + 1) + "0.0.1", true, false, true)), installed, null, null);
+        expect(s, "a newer release only for another loader", canned(release(newer, other, false, false, true),
+                release(newer, own.substring(0, own.indexOf('-') + 1) + "0.0.1", false, false, true)), installed, null, null);
         expect(s, "the same version", canned(release(installed, own, true, false, true)), installed, null, null);
         expect(s, "an older version", canned(release("0.0.1-beta.1", own, true, false, true), release("0.0.1", own, false, false, true)),
                 installed, null, null);
@@ -161,7 +161,7 @@ final class UpdateCheckTests {
             FastCraftBookConfig.set(FastCraftBookConfig.CHECK_FOR_UPDATES, false);
             UpdateNotifier.debugReset(url -> {
                 asked.incrementAndGet();
-                return new UpdateCheck.Response(200, "[" + release(newer, own, true, false, true) + "]");
+                return new UpdateCheck.Response(200, "[" + release(newer, own, false, false, true) + "]");
             }, installed, null);
         });
         s.sleep(40);
