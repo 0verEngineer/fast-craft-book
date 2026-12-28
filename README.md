@@ -143,7 +143,8 @@ the result crafting gives: for recipes whose result depends on the ingredients (
 the wood it is made of) a craftable entry shows the variant made from your items, not the
 recipe's fixed example. A craftable group of alternatives
 always shows and crafts the same one: the item's own recipe (e.g. sticks from planks) before
-extra recipes a modpack adds (e.g. sticks from logs), otherwise the first craftable one;
+extra recipes a modpack adds (e.g. sticks from logs), and those before conversions that make nothing new
+(e.g. item silo to item vault and back);
 uncraftable groups rotate through their alternatives. A light slot means craftable, a red one not; an amber
 corner means you have some of the ingredients, a red cross that the recipe cannot be made at
 this station. The switch at the bottom right (crafting table) is **instant craft** with three states, a

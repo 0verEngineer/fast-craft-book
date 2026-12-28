@@ -226,4 +226,29 @@ class IntermediatePlannerTest {
         inv(potion, 2, water, 1, PLANK, 2); // a water bottle and another potion
         assertNotNull(pl.plan(2, 1), "a water bottle and another potion work");
     }
+
+    /** Vault -> silo -> vault makes no vault: an intermediate must not use up the item the plan is for. */
+    @Test
+    void anIntermediateIsNotMadeFromTheTarget() {
+        final int plate = 1, barrel = 2, plank = 3, silo = 5, vault = 6;
+        RecipeIndexBuilder b = new RecipeIndexBuilder();
+        int c = b.category("c");
+        b.add(r(c, vault, 1, "vault_from_silo", new int[]{silo}));                               // 0
+        b.add(r(c, silo, 1, "silo_from_vault", new int[]{vault}));                               // 1
+        b.add(r(c, vault, 1, "vault", new int[]{plate}, new int[]{barrel}, new int[]{plate}));   // 2
+        b.add(r(c, silo, 1, "silo", new int[]{plate}, new int[]{barrel}, new int[]{plate}));     // 3
+        b.add(r(c, barrel, 1, "barrel", new int[]{plank}, new int[]{plank}));                    // 4
+        idx = b.build(20);
+        st = new CraftabilityState(idx);
+        m = new ExactMatcher(st);
+        inv(vault, 1);
+        IntermediatePlanner pl = planner(3);
+        assertFalse(pl.canCraft(0), "only a vault at hand: no vault can be made");
+        assertTrue(m.canCraft(1), "turning it into a silo still works");
+
+        inv(vault, 1, plate, 2, plank, 2);
+        assertEquals(List.of(new IntermediatePlanner.Step(4, 1), new IntermediatePlanner.Step(2, 1)), pl.plan(2, 1));
+        assertEquals(List.of(new IntermediatePlanner.Step(4, 1), new IntermediatePlanner.Step(3, 1),
+                new IntermediatePlanner.Step(0, 1)), pl.plan(0, 1), "the silo from materials, not from the vault");
+    }
 }

@@ -48,7 +48,7 @@ which recipes are touched by the few dozen item types you carry?
   depends on the Minecraft version and loader, see below).
 - **Machines.** Items in a furnace's input and output slots count; results can be used right away.
 - **Alternatives** of the same result are grouped; the item's own recipe is preferred over extra
-  recipes a pack adds.
+  recipes a pack adds, and conversions between two items come last.
 - **Favorites** (own tab, on top of every tab), **fullscreen mode, creative tab filters, ghost recipes, recipe and usage lookup in your viewer.**
 - **Update check.** Once per game start, a chat message tells you when there is a newer version for your
   Minecraft version and loader, with links to the release (betas only if you run a beta).
