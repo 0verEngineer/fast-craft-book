@@ -400,6 +400,9 @@ Taking a result (`InstantCraftManager`, `ChainCrafter`'s wait step): `feature/Re
 knows for the entry (`ResultStacks.resolve`): same item and every component the expected stack declares present with an equal value
 (expected is a subset of actual; recipes add components in `assemble`). A mismatch takes nothing and stops (one DEBUG line); a result
 equal to the stale grid from before the transfer is waited out. `ResultCheck.debugExpected` is the test hook.
+`feature/StackCrafter`: Shift + click with INSTANT and `instantCraft.shiftAmount` > 0 (items of the result, `query/CraftAmount`):
+one left click on the result per craft (never more crafts than clicks, whatever the client's copy of the grid says), up to a
+stack on the cursor, put down once the server's answer is there; refills a plain grid, 0 = the old single shift click.
 What a click starts depends on `instantCraft.mode` (M32): OFF only transfers the clicked recipe, for a
 via-intermediates recipe a one-step chain with the first missing intermediate (`BookPanel.startChain`);
 INTERMEDIATES crafts the intermediates and only transfers the last recipe (`takeLast` false); INSTANT also takes the

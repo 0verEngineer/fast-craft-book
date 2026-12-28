@@ -9,6 +9,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.Nullable;
 import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.Diagnostics;
+import org.overengineer.fastcraftbook.FastCraftBookConfig;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.query.IntermediatePlanner;
 import org.overengineer.fastcraftbook.state.CraftabilityState;
@@ -47,7 +48,8 @@ public final class ChainCrafter {
 
     /**
      * @param takeLast    instant craft: also take the final result into the inventory
-     * @param maxLast     shift: the last step transfers and takes as many as possible
+     * @param maxLast     shift: the last step transfers as many sets as possible and takes as many as
+     *                    {@code instantCraft.shiftAmount} says
      * @param outputSlots output slots of the station (M03) to move into the inventory first, because
      *                    the plan needs their items and transfer handlers only take from the inventory
      */
@@ -144,6 +146,12 @@ public final class ChainCrafter {
                 }
                 if (last && (!takeLast || InstantCraftManager.findResultSlot(menu) < 0)) {
                     stop(); // like a normal click: the recipe waits in the grid (or the machine works on it)
+                    return;
+                }
+                int crafts = last && maxLast ? FastCraftBookConfig.shiftCrafts(idx, step.recipe()) : 0;
+                if (crafts > 0) {
+                    stop();
+                    StackCrafter.start(host, idx, step.recipe(), crafts);
                     return;
                 }
                 phase = Phase.WAIT_RESULT;

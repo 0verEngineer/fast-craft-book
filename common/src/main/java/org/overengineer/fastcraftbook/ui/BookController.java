@@ -103,6 +103,9 @@ public final class BookController {
         org.overengineer.fastcraftbook.feature.InstantCraftManager.playerInput();
         BookPanel p = current(screen);
         pressConsumed = p != null && p.mouseClicked(mouseX, mouseY, button);
+        if (!pressConsumed) {
+            org.overengineer.fastcraftbook.feature.StackCrafter.hostPressed();
+        }
         return pressConsumed;
     }
 

@@ -2,6 +2,7 @@ package org.overengineer.fastcraftbook;
 
 import net.minecraft.client.Minecraft;
 import org.overengineer.fastcraftbook.feature.ChainCrafter;
+import org.overengineer.fastcraftbook.feature.StackCrafter;
 import org.overengineer.fastcraftbook.feature.InstantCraftManager;
 import org.overengineer.fastcraftbook.feature.ModNameProvider;
 import org.overengineer.fastcraftbook.feature.FavoriteManager;
@@ -51,6 +52,7 @@ public final class FastCraftBookClient {
         BookRuntime.tick(mc);
         InstantCraftManager.tick(mc);
         ChainCrafter.tick(mc);
+        StackCrafter.tick(mc);
         CreativeTabFilter.tick(mc);
         BookPanel.tickSearch(mc);
         BookController.tick(mc);
@@ -64,6 +66,7 @@ public final class FastCraftBookClient {
         BookRuntime.reset();
         InstantCraftManager.disarm();
         ChainCrafter.stop();
+        StackCrafter.stop();
         CreativeTabFilter.clear();
         BookController.reset();
     }
