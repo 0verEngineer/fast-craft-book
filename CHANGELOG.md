@@ -13,6 +13,14 @@
   A conversion is still offered when it is the only recipe that works.
 - The order of the alternatives is part of the disk cache, so its format changed and the first start builds the index once.
 
+### The tooltip names the missing ingredients
+
+- Hovering a recipe that cannot be crafted only said "Missing ingredients" or "You have 2 of 3 ingredients", where an
+  ingredient counted as there with a single item although the recipe needs more. The tooltip now lists what is missing and how
+  many: "3x Iron Sheet (you have 1 of 4)". Ingredients that accept several items show one of them in turn, long lists are cut
+  after five lines. The same in the list of alternatives. Ingredients of other mods that cannot be checked are not named; if
+  nothing can be named, the old text stays.
+
 ## [0.2.25] - 2026-12-14
 
 ### First full release

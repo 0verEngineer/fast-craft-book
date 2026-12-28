@@ -1629,6 +1629,53 @@ public final class BookPanel {
         return net != null && m != null && !m.checkWithout(recipe, net);
     }
 
+    private static final int MISSING_LINES = 5;
+    private List<ExactMatcher.Missing> missing = List.of();
+    private int missingRecipe = -1;
+    private long missingCounts;
+    private @Nullable ExactMatcher missingMatcher;
+
+    /**
+     * Names the ingredients that are missing for one craft and how many of each (M38). An ingredient that accepts several
+     * items shows one of them in turn, like the ghost items. False if there is nothing to name.
+     */
+    private boolean addMissing(RecipeIndex idx, CraftabilityState st, int recipe) {
+        ExactMatcher m = BookRuntime.matcher();
+        if (m == null || st.index != idx) {
+            return false;
+        }
+        if (m != missingMatcher || recipe != missingRecipe || st.countsVersion() != missingCounts) {
+            missing = m.missing(recipe); // once per hovered recipe and inventory change, not per frame
+            missingMatcher = m;
+            missingRecipe = recipe;
+            missingCounts = st.countsVersion();
+        }
+        if (missing.isEmpty()) {
+            return false;
+        }
+        tooltip.add(Component.translatable("fastcraftbook.tooltip.missingHeader").withStyle(ChatFormatting.GOLD));
+        // six lines are shown in full: "and 1 more" would take the same room
+        int shown = missing.size() <= MISSING_LINES + 1 ? missing.size() : MISSING_LINES;
+        for (int i = 0; i < shown; i++) {
+            ExactMatcher.Missing x = missing.get(i);
+            int from = idx.ingItemOffsets[x.ingredient()];
+            int n = idx.ingItemOffsets[x.ingredient() + 1] - from;
+            Component name = n == 0 ? Component.literal("?")
+                    : ResultStacks.stackOf(idx.ingItemValues[from + CycleLock.pick(CycleLock.step(), n)]).getHoverName();
+            if (n > 1) {
+                name = Component.translatable("fastcraftbook.tooltip.missingSimilar", name);
+            }
+            int have = x.need() - x.missing();
+            tooltip.add((have > 0 ? Component.translatable("fastcraftbook.tooltip.missingSome", x.missing(), name, have, x.need())
+                    : Component.translatable("fastcraftbook.tooltip.missingItem", x.missing(), name)).withStyle(ChatFormatting.GRAY));
+        }
+        if (shown < missing.size()) {
+            tooltip.add(Component.translatable("fastcraftbook.tooltip.missingMore", missing.size() - shown)
+                    .withStyle(ChatFormatting.GRAY));
+        }
+        return true;
+    }
+
     private void buildTooltip(RecipeIndex idx, CraftabilityState st, BookList l, int e, int recipe, ItemStack stack,
                               boolean craftable, boolean partial, boolean incompatible) {
         tooltipStack = stack;
@@ -1663,6 +1710,8 @@ public final class BookPanel {
             if (needsNetwork(recipe)) {
                 tooltip.add(Component.translatable("fastcraftbook.tooltip.fromNetwork").withStyle(ChatFormatting.DARK_AQUA));
             }
+        } else if (addMissing(idx, st, recipe)) {
+            // the lines are in the tooltip
         } else if (partial) {
             tooltip.add(Component.translatable("fastcraftbook.tooltip.partial", st.satisfied(recipe), st.required(recipe))
                     .withStyle(ChatFormatting.GOLD));

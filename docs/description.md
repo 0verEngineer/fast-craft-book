@@ -33,6 +33,7 @@ which recipes are touched by the few dozen item types you carry?
   the screen is open stays in place, marked, until you reopen it or press Sort (configurable).
 - **The result you get.** Recipes whose result depends on the ingredients (furniture in the wood
   it is made of) show the variant your items make.
+- **What is missing.** The tooltip of a recipe you cannot craft names the missing ingredients and how many.
 - **Instant craft.** A switch with three states, cycled by a click: off (a click only puts the recipe into
   the crafting grid), intermediates only (the intermediates are crafted, the recipe is put into the grid) and
   instant (a click crafts the recipe and puts the result into your inventory; in a backpack or storage with a

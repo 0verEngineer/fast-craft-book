@@ -96,8 +96,35 @@ public final class ExactMatcher {
         return result;
     }
 
+    /** An ingredient of a recipe (all its slots together) of which {@code missing} of {@code need} items are not there. */
+    public record Missing(int ingredient, int need, int missing) {
+    }
+
+    /**
+     * What is missing for one craft, in the order of the recipe's slots; empty if it can be crafted. Ingredients that cannot
+     * be checked (no item list) are left out. When two ingredients compete for the same items, which of them is named is
+     * arbitrary, the total is right. Uncached; meant for a single hovered recipe.
+     */
+    public java.util.List<Missing> missing(int recipe) {
+        java.util.List<Missing> out = new java.util.ArrayList<>();
+        if (!check(recipe, true)) {
+            for (int g = 0; g < lastGroups; g++) {
+                int left = cap[0][1 + g]; // what the flow from the source could not cover
+                if (left > 0) {
+                    out.add(new Missing(groupIng[g], groupNeed[g], left));
+                }
+            }
+        }
+        return out;
+    }
+
     /** Uncached exact check, ignoring the candidate bitmap. */
     public boolean check(int recipe) {
+        return check(recipe, false);
+    }
+
+    /** {@code full}: assigns what is there also when it is clear early that something is missing. */
+    private boolean check(int recipe, boolean full) {
         RecipeIndex idx = index;
         int sStart = idx.recipeSlotOffsets[recipe];
         int sEnd = idx.recipeSlotOffsets[recipe + 1];
@@ -174,7 +201,7 @@ public final class ExactMatcher {
                     }
                 }
             }
-            if (available < groupNeed[g]) {
+            if (!full && available < groupNeed[g]) {
                 return false; // quick reject: not even enough without competition
             }
             totalNeed += groupNeed[g];
