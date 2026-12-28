@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [{"item": "minecraft:jukebox"}],
+  "result": {"item": "minecraft:note_block", "count": 1}
+}

@@ -26,6 +26,7 @@ final class IntermediatesTests {
         run(s, Mode.INTERMEDIATES);
         run(s, Mode.INSTANT);
         run(s, Mode.OFF);
+        conversions(s);
         // many producers for the intermediate: five string recipes from wool (devtest data, in the
         // minecraft namespace, so they are tried first) that cannot work, and phantom membrane -> 2
         // string (devtest data, a stand-in for a modded silk -> string recipe) that can
@@ -34,6 +35,49 @@ final class IntermediatesTests {
             // a custom recipe type with tag ingredients: 4 #c:strings, 4 #c:leathers, #c:chests/wooden
             manyProducers(s, "backpack", "sophisticatedbackpacks:backpack", "backpack", "minecraft:phantom_membrane 2",
                     "minecraft:leather 4", "minecraft:chest 1");
+        }
+    }
+
+    /**
+     * A pair of conversions (devtest data: jukebox to note block and back, like Create Connected's item vault and item
+     * silo): a jukebox alone makes no jukebox, and with the materials the real recipe is the one shown.
+     */
+    private static void conversions(Scenario s) {
+        String n = "intermediates (conversion)";
+        int jukebox = BuiltInRegistries.ITEM.getId(Items.JUKEBOX);
+        for (boolean materials : new boolean[]{false, true}) {
+            String[] give = materials
+                    ? new String[]{"minecraft:jukebox 1", "minecraft:oak_log 2", "minecraft:diamond 1", "minecraft:redstone 1"}
+                    : new String[]{"minecraft:jukebox 1"};
+            s.run(n + ": reset", mc -> mc.player.closeContainer());
+            s.step(n + ": screen closed", 40, mc -> mc.screen == null);
+            s.run(n + ": inventory", mc -> {
+                cmd(mc, "clear @p");
+                for (String g : give) {
+                    cmd(mc, "give @p " + g);
+                }
+            });
+            s.step(n + ": inventory arrived", 40, mc -> inventoryHas(mc, give));
+            s.run(n + ": open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
+            s.step(n + ": crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
+                    && Scenarios.panel().debugListSize() > 0);
+            s.run(n + ": search", mc -> Scenarios.panel().debugSearch("jukebox"));
+            s.step(n + ": the jukebox is listed", 60, mc -> find(Scenarios.panel(), jukebox) >= 0);
+            s.run(n + ": shown recipe", mc -> {
+                BookPanel p = Scenarios.panel();
+                int i = find(p, jukebox);
+                boolean via = i >= 0 && p.debugEntryViaIntermediates(i);
+                if (materials) {
+                    String key = i < 0 ? null : BookRuntime.index().recipeKey[p.debugDisplayedRecipe(i)];
+                    s.check(via && key != null && key.endsWith("|minecraft:jukebox"),
+                            n + ": the recipe that makes a new one is shown, not the conversion (via=" + via + ", " + key + ")");
+                } else {
+                    s.check(i >= 0 && !via && !p.debugEntryCraftable(i),
+                            n + ": a jukebox alone is not listed as craftable by turning it into a note block and back");
+                }
+                p.debugSearch("");
+            });
+            s.sleep(3);
         }
     }
 

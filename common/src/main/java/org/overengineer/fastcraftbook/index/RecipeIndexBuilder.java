@@ -269,11 +269,6 @@ public final class RecipeIndexBuilder {
         }
         int[] groupMembers = new int[recipes];
         int[] gCursor = Arrays.copyOf(groupOffsets, groups);
-        for (int[] order : categoryOrder) {
-            for (int r : order) {
-                groupMembers[gCursor[recipeGroup[r]]++] = r;
-            }
-        }
         // Global merge groups by result key only.
         int[] recipeMergeGroup = new int[recipes];
         LongIntMap mergeByKey = new LongIntMap(recipes);
@@ -292,7 +287,7 @@ public final class RecipeIndexBuilder {
             }
         }
 
-        return new RecipeIndex(
+        RecipeIndex idx = new RecipeIndex(
                 items,
                 itemIngOffsets, itemIngValues,
                 ingRecipeOffsets, ingRecipeValues,
@@ -308,13 +303,23 @@ public final class RecipeIndexBuilder {
                 categoryGroupOffsets, categoryGroups.toArray(), groupOffsets, groupMembers,
                 recipeGroup, recipeMergeGroup, mergeGroups
         );
+        // the preferred recipe of an item first, conversions last (needs the finished arrays above)
+        for (int[] order : categoryOrder) {
+            RecipeRank.sortSameResults(idx, order);
+        }
+        for (int[] order : categoryOrder) {
+            for (int r : order) {
+                groupMembers[gCursor[recipeGroup[r]]++] = r;
+            }
+        }
+        return idx;
     }
 
     /**
      * A category's base order: by result item id, i.e. registry order (grouped by mod, each mod's
      * items in the order it registers them), recipes without an item result last. JEI hands the
      * recipes over in the recipe manager's order, which for crafting is a hash order and looks
-     * random in the book. Stable: recipes for the same item keep JEI's order.
+     * random in the book. Stable; {@link RecipeRank#sortSameResults} then orders the recipes of one item.
      */
     static int[] byResult(int[] recipes, IntList results) {
         long[] keyed = new long[recipes.length];
