@@ -13,6 +13,16 @@
   A conversion is still offered when it is the only recipe that works.
 - The order of the alternatives is part of the disk cache, so its format changed and the first start builds the index once.
 
+### Shift + click crafts one stack, configurable
+
+- With instant craft on, Shift + click crafted as many as possible: a full grid at the crafting table, and in terminals and
+  storages that refill their grid until the ingredients ran out. It now crafts up to 64 items of the result (64 planks are
+  16 crafts), set by the new option `instantCraft.shiftAmount` (1 to 2304 items; 0 brings the old behaviour back). At the
+  crafting table the grid is filled again when one filling is not enough (ingredients that stack to 16), and what is left in
+  it goes back into the inventory. Another Shift + click on the same recipe while it still crafts adds the same amount again.
+- The limit also counts for recipes crafted via intermediates. A click that only fills the grid (instant craft off) still
+  takes as many as possible.
+
 ### The tooltip names the missing ingredients
 
 - Hovering a recipe that cannot be crafted only said "Missing ingredients" or "You have 2 of 3 ingredients", where an

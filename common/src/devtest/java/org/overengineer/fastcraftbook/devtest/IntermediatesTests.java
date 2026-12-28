@@ -7,6 +7,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import org.overengineer.fastcraftbook.BookRuntime;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
+import org.overengineer.fastcraftbook.feature.ChainCrafter;
+import org.overengineer.fastcraftbook.feature.InstantCraftManager;
+import org.overengineer.fastcraftbook.feature.StackCrafter;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.ui.BookPanel;
 
@@ -28,6 +31,14 @@ final class IntermediatesTests {
         run(s, Mode.OFF);
         conversions(s);
         missingTooltip(s);
+        shiftAmount(s, "one stack", 64, "oak planks", Items.OAK_PLANKS, 64, Items.OAK_LOG, 24, "minecraft:oak_log 40");
+        shiftAmount(s, "10 items", 10, "oak planks", Items.OAK_PLANKS, 8, Items.OAK_LOG, 38, "minecraft:oak_log 40");
+        shiftAmount(s, "no limit", 0, "oak planks", Items.OAK_PLANKS, 160, Items.OAK_LOG, 0, "minecraft:oak_log 40");
+        shiftAmount(s, "too few logs", 64, "oak planks", Items.OAK_PLANKS, 20, Items.OAK_LOG, 0, "minecraft:oak_log 5");
+        // pearls stack to 16: the grid is filled three times
+        shiftAmount(s, "several grids", 40, "eye of ender", Items.ENDER_EYE, 40, Items.ENDER_PEARL, 8,
+                "minecraft:ender_pearl 48", "minecraft:blaze_powder 64");
+        shiftAmount(s, "via intermediates", 8, "torch", Items.TORCH, 8, Items.COAL, 2, "minecraft:oak_log 4", "minecraft:coal 4");
         // many producers for the intermediate: five string recipes from wool (devtest data, in the
         // minecraft namespace, so they are tried first) that cannot work, and phantom membrane -> 2
         // string (devtest data, a stand-in for a modded silk -> string recipe) that can
@@ -71,7 +82,7 @@ final class IntermediatesTests {
                 boolean via = i >= 0 && p.debugEntryViaIntermediates(i);
                 if (materials) {
                     String key = i < 0 ? null : BookRuntime.index().recipeKey[p.debugDisplayedRecipe(i)];
-                    s.check(via && key != null && key.endsWith("|minecraft:jukebox"),
+                    s.checkCleanList(via && key != null && key.endsWith("|minecraft:jukebox"),
                             n + ": the recipe that makes a new one is shown, not the conversion (via=" + via + ", " + key + ")");
                 } else {
                     s.check(i >= 0 && !via && !p.debugEntryCraftable(i),
@@ -130,6 +141,64 @@ final class IntermediatesTests {
         s.run(n + ": end", mc -> {
             DevTest.hover(mc, -100, -100);
             Scenarios.panel().debugSearch("");
+        });
+        s.sleep(3);
+    }
+
+    /** Shift + click with instant craft makes as many items as {@code instantCraft.shiftAmount} says, the rest stays. */
+    private static void shiftAmount(Scenario s, String label, int amount, String search, net.minecraft.world.item.Item target,
+                                    int made, net.minecraft.world.item.Item ingredient, int left, String... give) {
+        String n = "shift amount (" + label + ")";
+        int targetId = BuiltInRegistries.ITEM.getId(target);
+        s.run(n + ": reset", mc -> {
+            mc.player.closeContainer();
+            if (label.equals("one stack")) {
+                s.check(FastCraftBookConfig.intValue(FastCraftBookConfig.INSTANT_CRAFT_SHIFT_AMOUNT) == 64, n + ": the default is 64");
+            }
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.INSTANT);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_SHIFT_AMOUNT, amount);
+        });
+        s.step(n + ": screen closed", 40, mc -> mc.screen == null);
+        s.run(n + ": inventory", mc -> {
+            cmd(mc, "clear @p");
+            for (String g : give) {
+                cmd(mc, "give @p " + g);
+            }
+        });
+        s.step(n + ": inventory arrived", 40, mc -> inventoryHas(mc, give));
+        s.run(n + ": open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
+        s.step(n + ": crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
+                && Scenarios.panel().debugListSize() > 0);
+        s.run(n + ": search", mc -> Scenarios.panel().debugSearch(search));
+        s.step(n + ": the target is listed", 60, mc -> {
+            BookPanel p = Scenarios.panel();
+            int i = find(p, targetId);
+            return i >= 0 && i < p.debugPageSize() && (p.debugEntryCraftable(i) || p.debugEntryViaIntermediates(i));
+        });
+        s.run(n + ": click", mc -> {
+            BookPanel p = Scenarios.panel();
+            int[] c = p.debugCellCenter(find(p, targetId));
+            BookPanel.debugShift = true;
+            DevTest.click(mc, c[0], c[1], DevTest.LEFT);
+            BookPanel.debugShift = null;
+        });
+        s.waitUpTo(n + ": the craft is done", 300, mc -> !StackCrafter.running() && !ChainCrafter.running()
+                && !InstantCraftManager.armed() && mc.player.getInventory().countItem(target) > 0);
+        s.sleep(5); // the server's answer to the last clicks
+        s.run(n + ": result", mc -> {
+            AbstractContainerMenu menu = mc.player.containerMenu;
+            int now = mc.player.getInventory().countItem(target);
+            int rest = mc.player.getInventory().countItem(ingredient);
+            int grid = 0;
+            for (int i = 1; i <= 9; i++) {
+                grid += menu.getSlot(i).getItem().getCount();
+            }
+            s.checkReal(now == made && rest == left && grid == 0 && menu.getCarried().isEmpty(), n + ": Shift + click makes " + made
+                    + " and leaves " + left + " in the inventory (made " + now + ", left " + rest + ", grid " + grid + ", cursor "
+                    + menu.getCarried() + ")");
+            Scenarios.panel().debugSearch("");
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_SHIFT_AMOUNT, 64);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
         });
         s.sleep(3);
     }

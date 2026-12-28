@@ -38,7 +38,7 @@ which recipes are touched by the few dozen item types you carry?
   the crafting grid), intermediates only (the intermediates are crafted, the recipe is put into the grid) and
   instant (a click crafts the recipe and puts the result into your inventory; in a backpack or storage with a
   crafting upgrade into the storage itself first, until it is full, where the upgrade is set that way); Shift
-  crafts as many as possible.
+  crafts a stack (64 items, configurable).
 - **Crafting intermediates.** Missing planks or sticks? If they can be crafted here from what you
   have, the recipe gets a violet frame and a click crafts the intermediates first or, with instant craft
   off, puts the first missing intermediate into the grid (configurable depth, default 2 levels).
@@ -69,7 +69,7 @@ which recipes are touched by the few dozen item types you carry?
 |---|---|
 | Toggle the panel | **F8** or the book button |
 | Fullscreen | **Shift+F8** or the button in the panel header |
-| Transfer a recipe | left click, **Shift** + click for as many as possible |
+| Transfer a recipe | left click, **Shift** + click for as many as possible (instant craft: one stack, configurable) |
 | Favorite / unfavorite | **A** or middle click over an entry |
 | Recipe / usages in the viewer | **R** / **U** over an entry |
 | Choose another alternative | hold **Left Alt** and use the mouse wheel |
