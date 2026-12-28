@@ -27,6 +27,7 @@ final class IntermediatesTests {
         run(s, Mode.INSTANT);
         run(s, Mode.OFF);
         conversions(s);
+        missingTooltip(s);
         // many producers for the intermediate: five string recipes from wool (devtest data, in the
         // minecraft namespace, so they are tried first) that cannot work, and phantom membrane -> 2
         // string (devtest data, a stand-in for a modded silk -> string recipe) that can
@@ -79,6 +80,57 @@ final class IntermediatesTests {
             });
             s.sleep(3);
         }
+    }
+
+    /** The tooltip of a recipe that cannot be crafted names what is missing and how many (M38). */
+    private static void missingTooltip(Scenario s) {
+        String n = "missing tooltip";
+        int piston = BuiltInRegistries.ITEM.getId(Items.PISTON); // 3 planks, 4 cobblestone, 1 iron ingot, 1 redstone
+        String[] give = {"minecraft:cobblestone 1", "minecraft:iron_ingot 1"};
+        if (Scenario.SYNTHETIC) {
+            return; // the entry shows one of the piston's random recipes then
+        }
+        s.run(n + ": reset", mc -> mc.player.closeContainer());
+        s.step(n + ": screen closed", 40, mc -> mc.screen == null);
+        s.run(n + ": inventory", mc -> {
+            cmd(mc, "clear @p");
+            for (String g : give) {
+                cmd(mc, "give @p " + g);
+            }
+        });
+        s.step(n + ": inventory arrived", 40, mc -> inventoryHas(mc, give));
+        s.run(n + ": open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
+        s.step(n + ": crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
+                && Scenarios.panel().debugListSize() > 0);
+        s.run(n + ": search", mc -> Scenarios.panel().debugSearch("piston"));
+        s.step(n + ": the piston is listed", 60, mc -> {
+            int i = find(Scenarios.panel(), piston);
+            return i >= 0 && i < Scenarios.panel().debugPageSize();
+        });
+        s.run(n + ": hover", mc -> {
+            BookPanel p = Scenarios.panel();
+            int[] c = p.debugCellCenter(find(p, piston));
+            DevTest.hover(mc, c[0], c[1]);
+        });
+        s.waitUpTo(n + ": the tooltip is there", 60, mc -> Scenarios.panel().debugTooltipText().contains("3x"));
+        s.run(n + ": lines", mc -> {
+            String text = Scenarios.panel().debugTooltipText();
+            String cobble = net.minecraft.network.chat.Component.translatable("fastcraftbook.tooltip.missingSome", 3,
+                    new net.minecraft.world.item.ItemStack(Items.COBBLESTONE).getHoverName(), 1, 4).getString();
+            String redstone = net.minecraft.network.chat.Component.translatable("fastcraftbook.tooltip.missingItem", 1,
+                    new net.minecraft.world.item.ItemStack(Items.REDSTONE).getHoverName()).getString();
+            String iron = new net.minecraft.world.item.ItemStack(Items.IRON_INGOT).getHoverName().getString();
+            boolean planks = text.lines().filter(x -> x.startsWith("  3x ")).count() == 2; // cobblestone and some planks
+            s.check(text.contains(cobble) && text.contains(redstone) && planks && !text.contains(iron), n
+                    + ": 3 of 4 cobblestone, 3 planks and the redstone are named, the iron ingot is not: " + text.replace("\n", " | "));
+            s.screenshot(mc, "missing-tooltip");
+        });
+        s.sleep(2);
+        s.run(n + ": end", mc -> {
+            DevTest.hover(mc, -100, -100);
+            Scenarios.panel().debugSearch("");
+        });
+        s.sleep(3);
     }
 
     /** Instant craft on: the target is listed via intermediates and one click crafts it, string from membrane. */
