@@ -144,7 +144,7 @@ always shows and crafts the same one: the item's own recipe (e.g. sticks from pl
 extra recipes a modpack adds (e.g. sticks from logs), and those before conversions that make nothing new
 (e.g. item silo to item vault and back);
 uncraftable groups rotate through their alternatives. A light slot means craftable, a red one not; an amber
-corner means you have some of the ingredients, a red cross that the recipe cannot be made at
+corner means you have some of the ingredients (the tooltip names what is missing and how many), a red cross that the recipe cannot be made at
 this station. The switch at the bottom right (crafting table) is **instant craft** with three states, a
 click on it cycles through them (config `instantCraft.mode`): **off** (red cross): a click only puts the
 recipe into the crafting grid, and for a recipe that needs intermediates the recipe of the first missing
