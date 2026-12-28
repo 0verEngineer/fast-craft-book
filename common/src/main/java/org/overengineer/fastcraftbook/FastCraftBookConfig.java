@@ -51,6 +51,7 @@ public final class FastCraftBookConfig {
     public static final ForgeConfigSpec.ConfigValue<String> INTERMEDIATES_COLOR;
     public static final ForgeConfigSpec.EnumValue<InstantCraftMode> INSTANT_CRAFT_MODE;
     public static final ForgeConfigSpec.BooleanValue INSTANT_CRAFT_SHOW_BUTTON;
+    public static final ForgeConfigSpec.IntValue INSTANT_CRAFT_SHIFT_AMOUNT;
     public static final ForgeConfigSpec.BooleanValue CRAFTABLE_ONLY_ENABLED;
     public static final ForgeConfigSpec.BooleanValue CRAFTABLE_ONLY_SHOW_BUTTON;
     public static final ForgeConfigSpec.BooleanValue CRAFTABLE_ONLY_KEEP_PLACE;
@@ -177,6 +178,11 @@ public final class FastCraftBookConfig {
         INSTANT_CRAFT_SHOW_BUTTON = b.comment("Show the instant craft switch at all.")
                 .translation("fastcraftbook.configuration.instantCraft.showButton")
                 .define("showButton", true);
+        INSTANT_CRAFT_SHIFT_AMOUNT = b.comment("How many items Shift + click on a recipe crafts at most with instant craft (64 = one stack, 64 planks",
+                        "are 16 crafts; always at least one craft). Also limits how many the intermediates are crafted for.",
+                        "0: as many as fit into the grid at once, in storage terminals as many as the mod's own shift click makes.")
+                .translation("fastcraftbook.configuration.instantCraft.shiftAmount")
+                .defineInRange("shiftAmount", 64, 0, 2304);
         b.pop();
 
         b.push("intermediates");
@@ -289,6 +295,12 @@ public final class FastCraftBookConfig {
 
     public static int intValue(ForgeConfigSpec.IntValue v) {
         return SPEC.isLoaded() ? v.get() : v.getDefault();
+    }
+
+    /** Crafts of the recipe Shift + click makes with instant craft, or 0 without a limit. */
+    public static int shiftCrafts(org.overengineer.fastcraftbook.index.RecipeIndex idx, int recipe) {
+        int items = intValue(INSTANT_CRAFT_SHIFT_AMOUNT);
+        return items <= 0 ? 0 : org.overengineer.fastcraftbook.query.CraftAmount.crafts(items, idx.recipeResultCount[recipe]);
     }
 
     public static double doubleValue(ForgeConfigSpec.DoubleValue v) {

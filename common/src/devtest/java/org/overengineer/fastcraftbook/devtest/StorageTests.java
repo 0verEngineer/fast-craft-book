@@ -180,6 +180,8 @@ final class StorageTests {
         });
         s.waitUpTo(n + ": the instant craft is done", 100, mc -> !InstantCraftManager.armed() && !ChainCrafter.running()
                 && (!transfer[0] || BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BEACON)) > beacons[0]));
+        // a stack that a stale slot left there is put down a few ticks later (InstantCraftManager.recoverCursor)
+        s.waitUpTo(n + ": the cursor is empty", 20, mc -> mc.player.containerMenu.getCarried().isEmpty());
         s.run(n + ": instant craft result", mc -> {
             AbstractContainerMenu menu = mc.player.containerMenu;
             int now = BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BEACON));
@@ -451,11 +453,35 @@ final class StorageTests {
                             + " it fills the stack up to 64 and puts the rest into one other slot (blaze powder stacks " + inv
                             + ", cursor " + carried + ")");
                 });
+        // Shift: 20 items are 10 crafts, although the grid is refilled as long as there are rods
+        int[] had = {0, 0};
+        powderCase(s, n, "shift", instant, mc -> {
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_SHIFT_AMOUNT, 20);
+            BookPanel.debugShift = true;
+        }, mc -> {
+            BookPanel.debugShift = null;
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_SHIFT_AMOUNT, 64);
+            int made = BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BLAZE_POWDER)) - had[0];
+            int used = had[1] - BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BLAZE_ROD));
+            ItemStack carried = mc.player.containerMenu.getCarried();
+            int want = Math.min(10, had[1]);
+            s.checkReal(had[1] > 1 && used == want && made == 2 * want && carried.isEmpty(), n + ": Shift + click with a limit of 20 makes "
+                    + 2 * want + " blaze powder (made " + made + ", rods used " + used + " of " + had[1] + ", cursor " + carried + ")");
+            if (net.resultsIntoStorage()) { // the rods that went into the grid made room there: later checks expect no powder
+                server(mc, (p, level) -> net.extractAll(level, net.base(p), Items.BLAZE_POWDER));
+            }
+        }, had);
     }
 
     /** One instant craft of blaze powder: {@code prepare} sets up the stacks, {@code expect} checks where the result went. */
     private static void powderCase(Scenario s, String n, String label, boolean[] instant,
                                    java.util.function.Consumer<Minecraft> prepare, java.util.function.Consumer<Minecraft> expect) {
+        powderCase(s, n, label, instant, prepare, expect, new int[2]);
+    }
+
+    /** {@code had}: gets the blaze powder and the blaze rods at hand before the click. */
+    private static void powderCase(Scenario s, String n, String label, boolean[] instant,
+                                   java.util.function.Consumer<Minecraft> prepare, java.util.function.Consumer<Minecraft> expect, int[] had) {
         int[] pos = {-1};
         s.run(n + ": " + label + ": prepare", mc -> {
             if (!instant[0]) {
@@ -487,13 +513,19 @@ final class StorageTests {
                 }
             }
             s.check(pos[0] >= 0, n + ": " + label + ": blaze powder craftable");
+            had[0] = BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BLAZE_POWDER));
+            had[1] = BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BLAZE_ROD));
             if (pos[0] >= 0) {
                 int[] c = p.debugCellCenter(pos[0]);
                 DevTest.click(mc, c[0], c[1], DevTest.LEFT);
             }
         });
-        s.waitUpTo(n + ": " + label + ": the craft is done", 100, mc -> !instant[0] || !InstantCraftManager.armed() && !ChainCrafter.running());
+        s.waitUpTo(n + ": " + label + ": the craft is done", 100, mc -> !instant[0] || !InstantCraftManager.armed() && !ChainCrafter.running()
+                && !org.overengineer.fastcraftbook.feature.StackCrafter.running());
         s.sleep(2); // the server's answer to the last click
+        // a terminal's list of the network follows the crafts with a delay (Refined Storage)
+        s.waitUpTo(n + ": " + label + ": the rods are counted", 100, mc -> !instant[0] || !label.equals("shift")
+                || had[1] - BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BLAZE_ROD)) >= Math.min(10, had[1]));
         s.run(n + ": " + label + ": result", mc -> {
             if (!instant[0]) {
                 s.log("SKIP " + n + ": " + label + " (no instant craft here)");

@@ -119,7 +119,7 @@ the same features and gets every fix; each one is built from its own branch.
 |---|---|
 | Toggle the side panel | book button at the top left, or **F8** |
 | Fullscreen mode | button in the panel header, or **Shift+F8**; a click transfers and closes |
-| Transfer a recipe | left click, **Shift** + click for as many as possible |
+| Transfer a recipe | left click, **Shift** + click for as many as possible (with instant craft: one stack, see below) |
 | Favorite / unfavorite | **A** or middle click over an entry (see below) |
 | Show recipe / usages in the viewer | **R** / **U** over an entry |
 | Choose another alternative | hold **Left Alt**; the mouse wheel then steps through them |
@@ -150,8 +150,11 @@ click on it cycles through them (config `instantCraft.mode`): **off** (red cross
 recipe into the crafting grid, and for a recipe that needs intermediates the recipe of the first missing
 intermediate, which you craft yourself before you click again; **intermediates** (violet double chevron):
 the intermediates are crafted for you and the recipe itself is put into the grid, you take the result;
-**instant** (green check): a click crafts everything and moves the result into your inventory. Shift in
-terminals and storages works as before. An older `instantCraft.enabled = true` becomes instant, false off.
+**instant** (green check): a click crafts everything and moves the result into your inventory. **Shift** + click
+crafts up to 64 items of the result (config `instantCraft.shiftAmount`, 0 to 2304; 64 planks are 16 crafts, at least one
+craft is always made; 0: as many as fit into the grid at once, in terminals and storages as many as the mod's own shift
+click makes). The limit also counts for the intermediates that are crafted; a click that only fills the grid still
+takes as many as possible. An older `instantCraft.enabled = true` becomes instant, false off.
 The switch next to it (hopper) shows **craftable only**: just the recipes you can make right now with
 your inventory.
 
