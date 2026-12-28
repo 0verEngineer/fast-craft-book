@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
  * Instant craft (plan 7.2), modelled on brbe's InstantCraftingManager: after a recipe click the
  * next update of the result slot is answered by taking the result: a QUICK_MOVE (shift click)
  * on that slot, or in storage terminals and storages without Shift one craft that is picked up
- * and put down slot by slot ({@link #takeResult}).
+ * and put down slot by slot ({@link #takeResult}). Shift with a limit is {@link StackCrafter}'s part.
  *
  * <p>Aborts without doing anything if the result does not match the clicked recipe or the
  * container changed meanwhile. Never touches the index or the candidate set; the resulting
@@ -189,6 +189,21 @@ public final class InstantCraftManager {
                 org.overengineer.fastcraftbook.Diagnostics.debug("instant craft: cursor check ended, the player gave input");
             }
         }
+    }
+
+    /** {@link StackCrafter} takes over the cursor. */
+    static void endCursorCheck() {
+        recoverContainerId = -1;
+    }
+
+    /** A plain left click on a slot. */
+    static void pickup(Minecraft mc, AbstractContainerMenu menu, int slot) {
+        click(mc, menu, slot, ContainerInput.PICKUP);
+    }
+
+    /** A shift click on a slot. */
+    static void quickMove(Minecraft mc, AbstractContainerMenu menu, int slot) {
+        click(mc, menu, slot, ContainerInput.QUICK_MOVE);
     }
 
     private static final int RECOVER_WAIT_TICKS = 4;

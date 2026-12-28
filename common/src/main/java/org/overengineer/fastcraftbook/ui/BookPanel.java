@@ -32,6 +32,8 @@ import org.overengineer.fastcraftbook.feature.ResultCheck;
 import org.overengineer.fastcraftbook.feature.FavoriteManager;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.feature.ChainCrafter;
+import org.overengineer.fastcraftbook.feature.StackCrafter;
+import org.overengineer.fastcraftbook.query.CraftAmount;
 import org.overengineer.fastcraftbook.query.BookList;
 import org.overengineer.fastcraftbook.query.IntermediatePlanner;
 import org.overengineer.fastcraftbook.query.PlannerCache;
@@ -1877,6 +1879,11 @@ public final class BookPanel {
                 String key = "fastcraftbook.instant." + mode.name().toLowerCase(java.util.Locale.ROOT);
                 tooltip.add(Component.translatable(key));
                 tooltip.add(Component.translatable(key + ".explain").withStyle(ChatFormatting.GRAY));
+                if (mode == InstantCraftMode.INSTANT) {
+                    int items = intValue(INSTANT_CRAFT_SHIFT_AMOUNT);
+                    tooltip.add((items > 0 ? Component.translatable("fastcraftbook.instant.shift", items)
+                            : Component.translatable("fastcraftbook.instant.shift.all")).withStyle(ChatFormatting.GRAY));
+                }
                 tooltip.add(Component.translatable("fastcraftbook.instant.click." + mode.next().name().toLowerCase(java.util.Locale.ROOT))
                         .withStyle(ChatFormatting.DARK_GRAY));
             }
@@ -2325,6 +2332,12 @@ public final class BookPanel {
             return; // no transfer here: the tooltip says why
         }
         boolean max = debugShift != null ? debugShift : Minecraft.getInstance().hasShiftDown();
+        boolean instant = instantMode() == InstantCraftMode.INSTANT;
+        int crafts = max && instant ? shiftCrafts(idx, recipe) : 0;
+        if (crafts > 0 && StackCrafter.more(idx, recipe, crafts) || StackCrafter.holding()) {
+            return; // the same again is added; anything else waits the few ticks until the cursor is free
+        }
+        StackCrafter.stop();
         ChainCrafter.stop(); // a plain click replaces a running chain: its next step would overwrite this transfer
         if (startChain(idx, recipe, max)) {
             return;
@@ -2334,14 +2347,16 @@ public final class BookPanel {
             // the recipe needs items from the station's output slots: move them out first (M03)
             GhostRecipeFiller.clear();
             ChainCrafter.start(screen, List.of(new IntermediatePlanner.Step(recipe, 1)),
-                    instantMode() == InstantCraftMode.INSTANT, max, outputs);
+                    instant, max, outputs);
             rememberPosition();
             return;
         }
         TransferService.Result result = TransferService.transfer(screen, recipe, max, true);
         if (result == TransferService.Result.TRANSFERRED) {
             GhostRecipeFiller.clear();
-            if (instantMode() == InstantCraftMode.INSTANT) {
+            if (crafts > 0 && InstantCraftManager.findResultSlot(screen.getMenu()) >= 0) {
+                StackCrafter.start(screen, idx, recipe, crafts);
+            } else if (instant) {
                 InstantCraftManager.arm(screen.getMenu(), idx.recipeResultItem[recipe], ResultCheck.expected(idx, recipe), max);
             }
             if (fullscreen) {
@@ -2394,7 +2409,10 @@ public final class BookPanel {
             return false;
         }
         InstantCraftMode mode = instantMode();
-        int sets = max && mode != InstantCraftMode.OFF ? Math.max(1, pl.maxSets(recipe, 64)) : 1;
+        int limit = shiftCrafts(idx, recipe);
+        int cap = limit == 0 ? CraftAmount.GRID_SETS
+                : mode == InstantCraftMode.INSTANT ? limit : Math.min(limit, CraftAmount.GRID_SETS);
+        int sets = max && mode != InstantCraftMode.OFF ? Math.max(1, pl.maxSets(recipe, cap)) : 1;
         List<IntermediatePlanner.Step> plan = pl.plan(recipe, sets);
         if (plan == null) {
             return false;
