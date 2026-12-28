@@ -23,8 +23,9 @@ import java.util.Map;
  *   <li>{@link #plan} (exact, one recipe): a greedy plan with amounts on a simulated inventory,
  *       so an ingredient is never used twice. Cached per recipe until the counts change.</li>
  * </ul>
- * The planner is greedy (first producer that works, the item's own recipe preferred), not optimal;
- * component variants are treated as their plain item. Headless; client thread only.
+ * The planner is greedy (first producer that works, in the order of {@link RecipePreference}), not optimal;
+ * component variants are treated as their plain item. An intermediate is never made from the item the plan is
+ * for (vault -> silo -> vault makes no vault). Headless; client thread only.
  */
 public final class IntermediatePlanner {
     /** One crafting step: run {@code recipe} {@code times} times. */
@@ -106,7 +107,7 @@ public final class IntermediatePlanner {
         return depth;
     }
 
-    /** Producers per result item: the item's own recipe first, then the station's base order. */
+    /** Producers per result item: by preference (conversions last), then the station's base order. */
     private void indexProducers() {
         Map<Integer, List<Integer>> lists = new HashMap<>();
         for (int r : stationRecipes) {
@@ -119,11 +120,11 @@ public final class IntermediatePlanner {
         lists.forEach((item, list) -> {
             int[] arr = new int[list.size()];
             int n = 0;
-            for (int r : list) {
-                if (RecipePreference.isOwnRecipe(index, r)) arr[n++] = r;
+            if (list.size() > 1) {
+                list.sort(java.util.Comparator.comparingInt(r -> RecipePreference.rank(index, r))); // stable
             }
             for (int r : list) {
-                if (!RecipePreference.isOwnRecipe(index, r)) arr[n++] = r;
+                arr[n++] = r;
             }
             producers.put(item, arr);
         });
@@ -341,8 +342,19 @@ public final class IntermediatePlanner {
         return amount;
     }
 
+    /** True if one of the {@code count} outermost recipes being planned makes this item. */
+    private boolean isMadeByOuter(int item, int count) {
+        for (int i = 0; i < count; i++) {
+            if (index.recipeResultItem[onStack.get(i)] == item) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private int takeItem(int item, int amount) {
-        if (item < 0 || item >= avail.length) {
+        // the recipe itself may use up its own item (a recolored one), an intermediate for it may not
+        if (item < 0 || item >= avail.length || isMadeByOuter(item, onStack.size() - 1)) {
             return amount;
         }
         int a = availOf(item);
@@ -402,7 +414,7 @@ public final class IntermediatePlanner {
         for (int k = from; k < to && itemsTried < MAX_ITEMS_TRIED; k++) {
             int item = index.ingItemValues[k];
             int[] makers = producers.get(item);
-            if (makers == null) {
+            if (makers == null || isMadeByOuter(item, onStack.size())) {
                 continue;
             }
             boolean any = false;

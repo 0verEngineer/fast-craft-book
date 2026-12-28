@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.26] - 2026-12-28
+
+### The recipe that makes a new item comes before conversions
+
+- Some mods add recipes that only turn two items into each other: Create Connected turns an item vault into an item silo
+  and back. With such a pair the book could show Create's item vault as craftable via intermediates from an item vault
+  (vault to silo to vault), and it showed and crafted whichever alternative came first, often the conversion instead of
+  the recipe from iron sheets and a barrel. An intermediate is now never made from the item that is to be crafted, and
+  recipes that make nothing new (one for one conversions with a way back, recipes that use up their own result) come
+  after all others: as the shown and crafted alternative, also via intermediates, and in the list of alternatives.
+  A conversion is still offered when it is the only recipe that works.
+- The order of the alternatives is part of the disk cache, so its format changed and the first start builds the index once.
+
 ## [0.2.25] - 2026-12-14
 
 ### First full release

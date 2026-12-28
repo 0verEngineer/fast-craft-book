@@ -1576,14 +1576,10 @@ public final class BookPanel {
         }
         boolean locked = CycleLock.lockedAtStep(); // sampled by CycleLock.step() just before: one key query per frame
         if (via && !locked) {
-            for (int k = 0; k < len; k++) {
-                if (l.isRecipeViaIntermediates(l.member(e, k))) {
-                    return l.member(e, k);
-                }
-            }
+            return preferred(l, e, true);
         }
         if (craftable && !locked) {
-            return preferredCraftable(l, e);
+            return preferred(l, e, false);
         }
         if (craftable) {
             // cycle lock held: the mouse wheel steps through the craftable members
@@ -1602,26 +1598,24 @@ public final class BookPanel {
     }
 
     /**
-     * The alternative a craftable entry shows and crafts: always the same one, so a click never
+     * The alternative an entry craftable directly (or via intermediates) shows and crafts: always the same one, so a click never
      * depends on when it happens. The item's own recipe (recipe id namespace = item namespace,
      * e.g. minecraft:stick from planks) wins over extra recipes a pack adds for the same result
-     * (e.g. 16 sticks from logs); otherwise the first craftable one in base order.
+     * (e.g. 16 sticks from logs), and a conversion (item silo to item vault) is only taken when
+     * nothing else works ({@link RecipePreference}); among equals the first one in base order.
      */
-    private int preferredCraftable(BookList l, int e) {
-        int first = -1;
+    private int preferred(BookList l, int e, boolean via) {
+        int best = -1;
         for (int k = 0; k < l.entryLength(e); k++) {
             int r = l.member(e, k);
-            if (!l.isRecipeCraftable(r)) {
+            if (best >= 0 && RecipePreference.rank(index, r) >= RecipePreference.rank(index, best)) {
                 continue;
             }
-            if (RecipePreference.isOwnRecipe(index, r)) {
-                return r;
-            }
-            if (first < 0) {
-                first = r;
+            if (via ? l.isRecipeViaIntermediates(r) : l.isRecipeCraftable(r)) {
+                best = r;
             }
         }
-        return first >= 0 ? first : l.member(e, 0);
+        return best >= 0 ? best : l.member(e, 0);
     }
 
     private static boolean usesItem(RecipeIndex idx, int recipe, int item) {
