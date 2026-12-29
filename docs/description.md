@@ -20,6 +20,7 @@ which recipes are touched by the few dozen item types you carry?
   play. It is cached on disk, so later starts load it in about two seconds, also in the background.
 - **Opening the book costs milliseconds.** Opening, paging and updating after an inventory change
   depend on what you carry, not on how many recipes the pack has.
+- **Always where you want it.** Move and resize the book per kind of screen; it adapts to the GUI scale and the window size.
 - **Search as you type** with the syntax of your recipe viewer: names, `@mod` (name or id),
   `#tag`, `$tooltip`, `-word` to exclude, `a|b` for either and `"quoted words"`.
 - **Quiet logs:** one line per index build, nothing per recipe. A separate debug log and a copyable diagnostics
@@ -68,7 +69,7 @@ which recipes are touched by the few dozen item types you carry?
 | | |
 |---|---|
 | Toggle the panel | **F8** or the book button |
-| Fullscreen | **Shift+F8** or the button in the panel header |
+| Fullscreen | **Shift+F8**, **Shift** + click on the book button, or the button in the panel header |
 | Transfer a recipe | left click, **Shift** + click for as many as possible (instant craft: one stack, configurable) |
 | Favorite / unfavorite | **A** or middle click over an entry |
 | Recipe / usages in the viewer | **R** / **U** over an entry |

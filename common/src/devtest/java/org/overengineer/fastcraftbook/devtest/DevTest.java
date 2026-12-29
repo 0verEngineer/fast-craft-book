@@ -78,6 +78,12 @@ public final class DevTest {
      */
     static final int GUI_SCALE = 2;
 
+    /** Like the video settings: the screen that is open is laid out again. */
+    static void setGuiScale(Minecraft mc, int scale) {
+        mc.options.guiScale().set(scale);
+        mc.resizeGui();
+    }
+
     private static void testOptions(Minecraft mc) {
         mc.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(0.0);
         if (mc.options.guiScale().get() != GUI_SCALE) {

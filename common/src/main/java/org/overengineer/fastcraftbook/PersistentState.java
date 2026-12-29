@@ -34,6 +34,10 @@ public final class PersistentState {
         public int offsetTop;
         public int offsetBottom;
         public int columns = 5;
+        /** Height of the screen the distances were set on, in GUI pixels; 0: unknown (written by a version before 0.2.27). */
+        public int refHeight;
+        /** Room beside the container on that screen ({@link org.overengineer.fastcraftbook.ui.PanelLayout#room}); 0: unknown. */
+        public int refRoom;
     }
 
     /** Layouts remembered at most (oldest first out). */
@@ -45,6 +49,11 @@ public final class PersistentState {
          * player gave it with the move and size buttons; a screen type without an entry uses the config's panel values.
          */
         public Map<String, Layout> layouts = new java.util.LinkedHashMap<>();
+        /**
+         * The config's panel values as the book last wrote them, with the screen size they belong to (the config has no
+         * place for it). Counts only while the config still has exactly these values.
+         */
+        public Layout defaultRef;
         public boolean open = true;
         public Map<String, Position> positions = new HashMap<>();
         /** Favorite items ("minecraft:stick"); older versions stored pinned recipes ("category|id") here. */

@@ -83,6 +83,7 @@ final class Scenarios {
         if (name.equals("layout")) { // -PdevtestScenario=layout: only the M34 move and size buttons at the crafting table
             phase0(s);
             LayoutTests.add(s);
+            GuiScaleTests.add(s);
             return s;
         }
         if (name.equals("input")) { // -PdevtestScenario=input: only the M28 input checks at the crafting table
@@ -347,6 +348,7 @@ final class Scenarios {
         RobustnessTests.add(s);
         InputTests.add(s);
         LayoutTests.add(s);
+        GuiScaleTests.add(s);
         int[] fullscreenFrom = {0};
         s.run("fullscreen", mc -> {
             fullscreenFrom[0] = panel().debugPanelWidth();

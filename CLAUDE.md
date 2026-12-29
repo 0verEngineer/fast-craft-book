@@ -467,7 +467,8 @@ prefixes per `Syntax`; REI swaps `#` and `$`). `SearchEngine` resolves every ter
 only on the result item (tag, tooltip, id, creative tab) once per query to an item bitmap through
 `ItemLookup`, a mod term to a set of mod ordinals; per recipe that leaves a bit test and, for
 words, the name comparison. Prefix reuse (filtering the previous result) only for monotone queries
-(no `-`, no `|`). `recipeModId` is the result item's namespace. Tooltips exist only on the client
+(no `-`, no `|`). Plain words after an unquoted mod term are also read as part of the mod's name (`SearchQuery.readings`,
+at most 16 readings per alternative; the readings are additional alternatives and keep a query monotone). `recipeModId` is the result item's namespace. Tooltips exist only on the client
 thread: `ItemSearch` reads them for all items in 3 ms slices per client tick on first use; until
 then a tooltip term matches nothing and `lastPending()` is true (the empty page says so).
 
@@ -497,6 +498,15 @@ then a tooltip term matches nothing and `lastPending()` is true (the empty page 
   fullscreen with the throttle reason: since 1.21.2 vanilla drops to 30 fps a minute after the
   last real input (the test lifts that), and a minimized window runs at 10 fps.
   `-PdevtestScenario=fps` runs only that measurement, `-Pjfr=<file>` records a flight recording.
+- Layout at other screen sizes (M39): the wanted values (screen type's layout, else the panel options) go through
+  `PanelLayout.adapt` (proportional to `refHeight`/`refRoom`, the screen they were made on; 0 = unknown, pixels) and `fit` (fewer
+  columns down to three, less distance down to `EDGE_LIST_W`, two columns, the place of the viewer's bookmarks, the other side) into `BookPanel.shown`. The results are never written: only a
+  drag, a reset or the command writes. The panel options have no place for the reference, it is `PersistentState.defaultRef`, valid
+  while the config has the same values. `BookPanel.ensureLayout` runs before every frame and input and compares the screen size and
+  the container's place, so nothing depends on an init event. The button (`PanelLayout.button`) is drawn and clickable whenever the
+  panel is not shown, also without an index. `fullscreenForced`: fullscreen for lack of room, ends when there is room. Panels of up
+  to three columns (`PanelLayout.narrow`) have rows of their own for the search field and the pager. In-game checks: `GuiScaleTests`
+  (scenario `layout`; `BookPanel.debugHostWidth` stands in for a very wide container).
 - Panel layout (M34): `ui/PanelLayout` (headless, `PanelLayoutTest`) computes the rectangle from the values (side, offsets,
   columns) and the result of a drag (`move`, `resize`, resets); `BookPanel.layout()` only calls it. The values come from
   the drag, else `PersistentState.layouts[StationResolver.screenKey(menu)]`, else the panel options. The drag is driven
