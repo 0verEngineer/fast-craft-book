@@ -26,6 +26,8 @@ public final class BookController {
     private static boolean pressConsumed;
     // frames the current panel's screen rendered (devtest: frames in which the book could have drawn)
     private static int hostFrames;
+    // for the diagnostics report: what the book did on the last container screen
+    private static String lastScreen = "no container screen yet";
 
     private BookController() {
     }
@@ -52,6 +54,8 @@ public final class BookController {
             if (!(screen instanceof AbstractContainerScreen<?>)) {
                 return; // e.g. JEI's recipe screen on top keeps the panel for when we come back
             }
+            lastScreen = screen.getClass().getName() + ": no book, "
+                    + (FastCraftBookConfig.bool(FastCraftBookConfig.ENABLE_BOOK) ? "creative inventory" : "enableBook=false");
             if (org.overengineer.fastcraftbook.Diagnostics.trace()) {
                 org.overengineer.fastcraftbook.Diagnostics.traceThrottled("screen " + screen.getClass().getName(),
                         "screen {} opened: no book ({})", screen.getClass().getName(),
@@ -64,6 +68,7 @@ public final class BookController {
         BookPanel p = panel;
         if (p != null && p.screen() == acs) {
             // resize, or back from JEI / the settings screen where options may have changed
+            p.ensureLayout();
             p.invalidate();
             return;
         }
@@ -78,7 +83,17 @@ public final class BookController {
     /** The panel of this screen, or null; also null where the book has nothing (no station): no drawing, no input. */
     private static @Nullable BookPanel current(Screen screen) {
         BookPanel p = panel;
-        return p != null && p.screen() == screen && p.hasStation() ? p : null;
+        if (p == null || p.screen() != screen || !p.hasStation()) {
+            return null;
+        }
+        p.ensureLayout();
+        return p;
+    }
+
+    /** For the diagnostics report: what is, or was, of the book on the last container screen and why. */
+    public static String describeLast() {
+        BookPanel p = panel;
+        return p != null ? p.describe() : lastScreen;
     }
 
     /**
@@ -95,6 +110,11 @@ public final class BookController {
     /** After the screen rendered: the fullscreen book draws here, above everything. */
     public static void onRender(Screen screen, GuiGraphics g, int mouseX, int mouseY) {
         BookPanel p = panel;
+        Minecraft mc = Minecraft.getInstance();
+        if ((p == null || p.screen() != screen) && mc.screen == screen && mc.player != null && applicable(screen)) {
+            onInit(screen); // a screen whose initialisation never reached us
+            p = panel;
+        }
         if (p != null && p.screen() == screen) {
             hostFrames++;
         }
@@ -179,7 +199,11 @@ public final class BookController {
 
     /** A screen is about to close. */
     public static void onClosing(Screen screen) {
-        BookPanel p = current(screen);
+        BookPanel p = panel;
+        if (p != null && p.screen() == screen) {
+            lastScreen = p.describe();
+        }
+        p = current(screen);
         if (p != null) {
             p.savePosition();
             GhostRecipeFiller.clear();
