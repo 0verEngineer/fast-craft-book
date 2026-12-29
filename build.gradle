@@ -397,6 +397,9 @@ ext.devtestWatchdog = { Project p ->
     }
     p.tasks.matching { it.name == 'runTestClient' }.configureEach { task ->
         task.finalizedBy(watchdogStop)
+        // the dev mod can contain common's jar besides its class folder (NeoForge 21.9+: the jar's classes win), and
+        // nothing else in a run rebuilds it: without this a run after a source change tests the last build's code
+        task.dependsOn(':common:jar')
         if (p.name == 'fabric') {
             // one test client at a time: the other loader's run (whichever it is on this branch) goes first
             task.mustRunAfter({
