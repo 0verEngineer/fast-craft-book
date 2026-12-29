@@ -135,6 +135,61 @@ class SearchEngineTest {
         assertEquals(List.of(), find("ae2"), "mod is REQUIRE_PREFIX by default");
     }
 
+    /** "Storage Delight" next to "Sophisticated Storage" and "Farmer's Delight" (M39). */
+    @Test
+    void modNamesWithSpacesNeedNoQuotes() {
+        RecipeIndexBuilder b = new RecipeIndexBuilder();
+        int c = b.category("crafting");
+        b.add(r(c, 1, "oak cabinet", "storagedelight"));          // 0
+        b.add(r(c, 2, "glass cabinet", "storagedelight"));        // 1
+        b.add(r(c, 3, "oak barrel", "sophisticatedstorage"));     // 2
+        b.add(r(c, 4, "turkish delight", "sophisticatedstorage")); // 3
+        b.add(r(c, 5, "cooking pot", "farmersdelight"));          // 4
+        idx = b.build(16);
+        universe = BookList.universe(idx, new int[]{c});
+        Map<String, String> names = Map.of("storagedelight", "storage delight", "sophisticatedstorage", "sophisticated storage",
+                "farmersdelight", "farmer's delight");
+        engine = new SearchEngine((field, text) -> null, (mod, text) -> names.get(mod).contains(text));
+        assertEquals(List.of(0, 1, 3), find("@storage delight"), "the mod, and as before the item of another storage mod");
+        assertEquals(List.of(0, 1), find("@\"storage delight\""), "quoted: only the mod");
+        assertEquals(List.of(0, 2), find("@storage oak"), "a word that is no part of a mod's name is an item name");
+        assertEquals(List.of(0), find("@storage delight oak"), "mod name with a space and an item name");
+        assertEquals(List.of(4), find("@farmer's delight"));
+        assertEquals(List.of(0, 1, 2, 3), find("@storage"));
+        assertEquals(List.of(), find("@delight storage"), "the words of a mod's name keep their order");
+        assertEquals(List.of(4), find("-@storage"), "an exclusion is only its own word");
+        assertEquals(List.of(), find("-@storage delight"));
+        assertEquals(List.of(0, 1), find("@storage delight -turkish"), "an exclusion ends the name");
+        assertEquals(List.of(0, 1, 3, 4), find("@storage delight|pot"));
+        assertEquals(List.of(0, 1), find("@storage @delight"));
+
+        // typed letter by letter (the previous result is filtered) = searched at once
+        for (String q : new String[]{"@storage delight oak", "@farmer's delight pot", "@storage oak barrel"}) {
+            engine.invalidate();
+            List<Integer> typed = List.of();
+            for (int i = 1; i <= q.length(); i++) {
+                typed = find(q.substring(0, i));
+            }
+            engine.invalidate();
+            assertEquals(find(q), typed, q);
+        }
+    }
+
+    @Test
+    void readingsOfModTerms() {
+        SearchQuery q = SearchQuery.parse("@a b c", Syntax.JEI, modes(Mode.REQUIRE_PREFIX));
+        assertEquals(3, q.alternatives.size());
+        assertArrayEquals(new Term[]{new Term(false, Field.MOD, "a"), new Term(false, null, "b"), new Term(false, null, "c")},
+                q.alternatives.get(0));
+        assertArrayEquals(new Term[]{new Term(false, Field.MOD, "a b"), new Term(false, null, "c")}, q.alternatives.get(1));
+        assertArrayEquals(new Term[]{new Term(false, Field.MOD, "a b c")}, q.alternatives.get(2));
+        assertTrue(q.monotone, "the readings are not alternatives of the text");
+        assertFalse(SearchQuery.parse("@a b|c", Syntax.JEI, modes(Mode.REQUIRE_PREFIX)).monotone);
+        assertEquals(1, SearchQuery.parse("@a #b c", Syntax.JEI, modes(Mode.REQUIRE_PREFIX)).alternatives.size(), "another prefix ends the name");
+        assertEquals(1, SearchQuery.parse("@a \"b c\"", Syntax.JEI, modes(Mode.REQUIRE_PREFIX)).alternatives.size(), "quotes too");
+        assertTrue(SearchQuery.parse("@a b c d e f ".repeat(20), Syntax.JEI, modes(Mode.REQUIRE_PREFIX)).alternatives.size() <= 16);
+    }
+
     @Test
     void exclusionAndAlternatives() {
         assertEquals(List.of(4), find("iron -#swords"));
@@ -215,7 +270,8 @@ class SearchEngineTest {
         long[] tagItems = RecipeIndex.newBitmap(syn.itemCount);
         for (int i = 0; i < syn.itemCount; i += 7) RecipeIndex.setBit(tagItems, i);
         SearchEngine e = new SearchEngine((field, text) -> tagItems, (mod, text) -> mod.endsWith("3"));
-        String[] queries = {"1", "12", "recipe 12", "-1", "1|2", "12 -#ingot", "@mod3 -recipe 1|#ingot 5", "\"recipe 1\" -2"};
+        String[] queries = {"1", "12", "recipe 12", "-1", "1|2", "12 -#ingot", "@mod3 -recipe 1|#ingot 5", "\"recipe 1\" -2",
+                "@mod3 recipe 1"};
         Map<String, Double> best = new HashMap<>();
         for (int round = 0; round < 8; round++) {
             for (String q : queries) {
