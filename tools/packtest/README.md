@@ -24,6 +24,9 @@ contain `packtest`, the scripts refuse other folders and only touch processes st
 - `PackScenario.java`, `PackDump.java`, `PackWindow.java`: the driver (`-Dfastcraftbook.devtest=pack`),
   built with the test harness of the copy. `PackDump` writes `fcb-pack-dump-*.txt` (cache key parts,
   per category hashes, timings) for cache investigations.
+- `PackLayout.java`: part of the driver, uses the instance's own options and layouts: the button while the recipes load, the
+  panel at the screen sizes of a 2560x1440 monitor at GUI scale 2 to 6 (it resizes the window), `@storage delight`,
+  Create's item vault. The last two need those mods in the pack. Run in ATM10 (1.21.1) only so far.
 - `WindowMixin.java` (NeoForge), `WindowMixin-forge.java` (Forge 1.20.1), `fcbpack.mixins.json`: the
   game window is created hidden and unfocused and placed on the secondary monitor. A mixin only in
   the driver, never in the mod. 26.3 (SDL3 windows, no GLFW) gets `PackWindow-sdl.java` and `WindowMixin-sdl.java`:
