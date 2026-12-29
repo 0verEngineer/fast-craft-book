@@ -117,8 +117,8 @@ the same features and gets every fix; each one is built from its own branch.
 
 | | |
 |---|---|
-| Toggle the side panel | book button at the top left, or **F8** |
-| Fullscreen mode | button in the panel header, or **Shift+F8**; a click transfers and closes |
+| Toggle the side panel | book button at the top left, or **F8**; right click on the button: position and size back to the defaults for this kind of screen |
+| Fullscreen mode | **Shift** + click on the book button, button in the panel header, or **Shift+F8**; a click transfers and closes |
 | Transfer a recipe | left click, **Shift** + click for as many as possible (with instant craft: one stack, see below) |
 | Favorite / unfavorite | **A** or middle click over an entry (see below) |
 | Show recipe / usages in the viewer | **R** / **U** over an entry |
@@ -176,7 +176,8 @@ prefix searches the name.
 | | finds |
 |---|---|
 | `iron sword` | names containing "iron" and "sword" |
-| `@applied` | recipes of a mod, by its name or id (`@ae2`, `@"applied energistics"`) |
+| `@applied` | recipes of a mod, by its name or id (`@ae2`) |
+| `@storage delight` | the mod "Storage Delight", and items named "delight" of mods named "storage"; `@"storage delight"` only the mod |
 | `#planks` | items with a tag whose id contains "planks" (REI: `$planks`) |
 | `$charge` | items whose tooltip contains "charge" (REI: `#charge`) |
 | `&minecraft:stick` | items by id (off by default, like in JEI) |
@@ -206,6 +207,7 @@ All keys can be rebound in the controls menu. All options are in the mod's confi
 `/fastcraftbook set pagesound <sound id>` changes the page flip sound (`default` restores it),
 `/fastcraftbook get pagesound` shows the current one.
 `/fastcraftbook diag` shows the diagnostics report (see below).
+`/fastcraftbook resetlayout` puts the book back to its default position and size on all screens.
 
 ## Update check
 
@@ -283,6 +285,10 @@ The book has two small buttons in the panel's corners (not in fullscreen): drag 
 diagonal arrow (bottom corner on the container's side) to resize it. The layout is kept per kind of screen (menu class and
 type, `layouts` in `fastcraftbook-state.json`, at most 64); Shift when letting go writes it into the panel settings as the
 default instead; a right click on a button resets that part for the screen; settings: "Book positions: Reset all".
+The layout remembers the screen size it was made on and is converted to the current GUI scale and window size, also while the
+screen is open; the converted layout is never saved. If it does not fit, the panel gets narrower, moves to the screen edge or to the
+other side of the container; the place of the viewer's bookmarks or favorites at the screen edge (60 px) stays free unless even two
+columns do not fit beside it. Only without room for two columns on either side the button alone is shown and opens fullscreen.
 While the recipe viewer is not ready (JEI, EMI or REI start after the world is joined, and JEI/EMI Optimizations adds
 recipes for a while longer) the book says "Waiting for JEI to finish loading recipes...", not "Building recipe index"; while JEI/EMI Optimizations is
 adding recipes the text carries the percentage of its own loading bar ("... 42 %", read from the mod's `Load.progress()`,

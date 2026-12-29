@@ -1,6 +1,35 @@
 # Changelog
 
-## [0.2.26] - 2026-12-28
+## [0.2.27] - 2026-12-29
+
+### The book and its button can no longer get lost
+
+- The panel's position was kept in pixels from the screen edge. At a larger GUI scale or in a smaller window the same distance
+  left no room beside the container, although there was plenty: the panel vanished (with the default options already at 1280x720
+  with the automatic scale), and the button then only opened fullscreen, with no way to move or reset the panel. The layout now
+  adapts to the GUI scale and the window size, also while the screen is open: the distances keep their proportion, and if that
+  does not fit the panel gets narrower, moves towards the screen edge or goes to the other side of the container. It stays
+  between the bookmarks or favorites of JEI, EMI and REI at the edge and the container; only in a window too small for both it
+  takes their place until the book is closed. Nothing of that is saved: back at the old scale the panel is exactly where it was.
+- The button was missing while the recipes were still loading and the book was closed (minutes in a large pack), and could be
+  off the screen. It is now always on the screen and works in every screen the book is for, with a tooltip.
+- Fullscreen opens only on request or when there really is no room beside the container; the button's tooltip says so then, and
+  the book moves back beside the container as soon as there is room. F8 in fullscreen closes it and no longer also switches the
+  side panel on or off behind it.
+- Shift + click on the book button opens fullscreen directly; a plain click opens and closes the side panel.
+- Ways back: a right click on the book button resets position and size for this kind of screen, `/fastcraftbook resetlayout`
+  puts everything back to the defaults, also when nothing is visible.
+- The layout follows when the container moves (the vanilla recipe book does that) and a click on a corner button without
+  dragging no longer remembers a layout.
+- In a panel of two or three columns the search field was covered by the buttons beside it and the pager by the switches.
+  They have rows of their own there.
+- The diagnostics report names the GUI scale and says what the book showed on the last container screen and why.
+
+### Mod names with spaces in the search
+
+- `@storage delight` only looked for mods with "storage" and items with "delight" in their names; the mod Storage Delight
+  needed quotes. Words after a mod term now also count as part of the mod's name, in addition to what was found before:
+  `@storage delight` finds the mod, `@create wheel` still the wheels of Create. With quotes only the mod is searched.
 
 ### The recipe that makes a new item comes before conversions
 

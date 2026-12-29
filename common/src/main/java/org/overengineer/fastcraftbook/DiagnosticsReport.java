@@ -76,6 +76,10 @@ public final class DiagnosticsReport {
         Minecraft mc = Minecraft.getInstance();
         sb.append("language: ").append(mc.options.languageCode)
                 .append("; screen: ").append(mc.screen == null ? "none" : mc.screen.getClass().getName()).append('\n');
+        sb.append("GUI scale: option ").append(mc.options.guiScale().get()).append(", used ").append(mc.getWindow().getGuiScale())
+                .append(" (").append(mc.getWindow().getGuiScaledWidth()).append('x').append(mc.getWindow().getGuiScaledHeight()).append(")\n");
+        sb.append("book on the last container screen: ")
+                .append(org.overengineer.fastcraftbook.ui.BookController.describeLast()).append('\n');
         Path log = DebugLog.path();
         sb.append("log level: ").append(Diagnostics.levelName(Diagnostics.level()))
                 .append(Diagnostics.debug() && log != null ? " (debug log: logs/" + DebugLog.FILE + ")" : "").append('\n');

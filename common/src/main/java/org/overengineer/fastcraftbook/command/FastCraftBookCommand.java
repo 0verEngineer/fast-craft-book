@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.overengineer.fastcraftbook.DiagnosticsReport;
 import org.overengineer.fastcraftbook.FastCraftBookConfig;
+import org.overengineer.fastcraftbook.ui.BookPanel;
 import org.overengineer.fastcraftbook.ui.PageAnimation;
 
 import java.util.function.BiConsumer;
@@ -21,6 +22,7 @@ import java.util.function.BiConsumer;
  * {@code /fastcraftbook set pagesound default} restores the default, {@code get pagesound} shows the
  * current one. {@code /fastcraftbook diag}
  * writes the diagnostics report ({@link DiagnosticsReport}) to the chat and the log.
+ * {@code /fastcraftbook resetlayout} puts the book back to where it is after the installation.
  *
  * <p>Generic over the command source: NeoForge's client commands use {@code CommandSourceStack},
  * Fabric's their own source; the loader module passes how to answer.
@@ -49,6 +51,11 @@ public final class FastCraftBookCommand {
                         success.accept(ctx.getSource(), Component.literal(line));
                     }
                     success.accept(ctx.getSource(), Component.translatable("fastcraftbook.command.diag.logged"));
+                    return 1;
+                }))
+                .then(LiteralArgumentBuilder.<S>literal("resetlayout").executes(ctx -> {
+                    BookPanel.resetToFactory();
+                    success.accept(ctx.getSource(), Component.translatable("fastcraftbook.command.resetlayout.done"));
                     return 1;
                 }))
                 .then(LiteralArgumentBuilder.<S>literal("get")
