@@ -23,12 +23,19 @@ dt = copy / 'common/src/devtest/java/org/overengineer/fastcraftbook/devtest'
 # the version's test harness decides which variant of the driver's few version-specific parts fits
 harness_window = (dt / 'BackgroundWindow.java').read_text(encoding='utf-8')
 sdl = 'org.lwjgl.sdl' in harness_window  # 26.3: SDL3 window, no GLFW
-scenario = (here / 'PackScenario.java').read_text(encoding='utf-8')
-if 'mc.gui.setScreen' in (dt / 'DevTest.java').read_text(encoding='utf-8'):
-    # 26.2 and newer: the screen lives in Minecraft.gui
-    scenario = re.sub(r'\bmc\.setScreen\(', 'mc.gui.setScreen(', scenario)
-    scenario = re.sub(r'\bmc\.screen\b', 'mc.gui.screen()', scenario)
-(dt / 'PackScenario.java').write_text(scenario, encoding='utf-8')
+for name in ('PackScenario.java', 'PackLayout.java'):
+    scenario = (here / name).read_text(encoding='utf-8')
+    if 'mc.gui.setScreen' in (dt / 'DevTest.java').read_text(encoding='utf-8'):
+        # 26.2 and newer: the screen lives in Minecraft.gui
+        scenario = re.sub(r'\b(mc|m)\.setScreen\(', r'\1.gui.setScreen(', scenario)
+        scenario = re.sub(r'\bmc\.screen\b', 'mc.gui.screen()', scenario)
+    # the window handle as the harness gets it, and SDL's call on 26.3
+    handle = re.search(r'long window = (mc\.getWindow\(\)\.\w+\(\));', harness_window).group(1)
+    scenario = scenario.replace('mc.getWindow().getWindow()', handle)
+    if sdl:
+        scenario = scenario.replace('import org.lwjgl.glfw.GLFW;', 'import org.lwjgl.sdl.SDLVideo;')
+        scenario = scenario.replace('GLFW.glfwSetWindowSize(', 'SDLVideo.SDL_SetWindowSize(')
+    (dt / name).write_text(scenario, encoding='utf-8')
 shutil.copy(here / ('PackWindow-sdl.java' if sdl else 'PackWindow.java'), dt / 'PackWindow.java')
 (dt / 'mixin').mkdir(exist_ok=True)
 mixin = 'WindowMixin-sdl.java' if sdl else 'WindowMixin-forge.java' if loader == 'forge' else 'WindowMixin.java'
