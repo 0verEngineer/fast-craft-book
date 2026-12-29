@@ -39,6 +39,136 @@ class PanelLayoutTest {
         assertTrue(low.y() >= 0 && low.y() + low.h() <= 150, low.toString());
     }
 
+    // ------------------------------------------------------------------ other screen sizes (M39)
+
+    /** A 2560 x 1440 window at a GUI scale, with a 176 wide container in the middle. */
+    private static Screen at(int scale) {
+        int w = (int) Math.ceil(2560 / (double) scale);
+        int h = (int) Math.ceil(1440 / (double) scale);
+        return new Screen(w, h, (w - 176) / 2, (w - 176) / 2 + 176, 0);
+    }
+
+    private static Values shown(Values v, Screen madeAt, Screen now) {
+        return PanelLayout.fit(madeAt == null ? PanelLayout.adapt(v, 0, 0, now)
+                : PanelLayout.adapt(v, madeAt.height(), PanelLayout.room(v.left(), madeAt), now), now);
+    }
+
+    @Test
+    void thePanelShowsAtEveryGuiScale() {
+        Values config = new Values(true, 64, 8, 8, 5); // the defaults
+        Values far = new Values(true, 220, 8, 8, 8);
+        Values wide = new Values(true, 195, 8, 8, 9);
+        for (int scale = 1; scale <= 6; scale++) {
+            for (Values v : new Values[]{config, far, wide}) {
+                Rect r = PanelLayout.compute(shown(v, null, at(scale)), at(scale));
+                assertTrue(r.sideAvailable() && r.columns() >= (scale < 6 ? 3 : 2), "scale " + scale + ", " + v + ": " + r);
+                assertTrue(r.x() >= PanelLayout.EDGE_LIST_W, "the viewer's bookmarks keep their place: scale " + scale + ", " + v + ": " + r);
+            }
+        }
+        // before M39 the last two had no panel from scale 4 on
+        assertFalse(PanelLayout.compute(far, at(4)).sideAvailable());
+        assertEquals(new Values(true, 145, 8, 8, 8), shown(far, null, at(4)));
+        // set at scale 3: the distance keeps its proportion
+        assertEquals(318, shown(wide, at(3), at(2)).offsetSide());
+        assertEquals(133, shown(wide, at(3), at(4)).offsetSide());
+    }
+
+    @Test
+    void theListAtTheEdgeKeepsItsPlaceWhileItCan() {
+        Values v = new Values(true, 100, 5, 5, 6);
+        // 145 px hold the edge list and three columns, 120 two columns; below that the book comes first
+        for (int room = 60; room <= 400; room++) {
+            Screen s = new Screen(2 * (room + 2) + 176, 300, room + 2, room + 178, 0);
+            Rect r = PanelLayout.compute(PanelLayout.fit(v, s), s);
+            assertTrue(r.sideAvailable(), "room " + room);
+            assertEquals(room >= 120, r.x() >= 60, "room " + room + ": " + r);
+            assertTrue(r.columns() >= (room >= 145 ? 3 : 2), "room " + room + ": " + r);
+        }
+        // made on a wide screen at 80 from the edge: the proportion would leave 40
+        Screen half = new Screen(500, 300, 162, 338, 0);
+        assertEquals(60, PanelLayout.adapt(new Values(true, 80, 5, 5, 3), 600, 320, half).offsetSide());
+        // put at the edge on purpose: stays at the edge
+        assertEquals(0, PanelLayout.fit(PanelLayout.adapt(new Values(true, 0, 5, 5, 6), 600, 320, half), half).offsetSide());
+        assertEquals(20, PanelLayout.fit(PanelLayout.adapt(new Values(true, 20, 5, 5, 3), 600, 320, half), half).offsetSide());
+    }
+
+    @Test
+    void whatFitsStaysAndTheOldSizeGivesTheOldLayout() {
+        for (int scale = 1; scale <= 6; scale++) {
+            Values v = PanelLayout.move(new Values(true, 10, 10, 20, 3), at(scale), 9, 4);
+            assertEquals(v, shown(v, at(scale), at(scale)), "scale " + scale);
+            Values r = PanelLayout.move(new Values(false, 10, 10, 20, 3), at(scale), -9, 4);
+            assertEquals(r, shown(r, at(scale), at(scale)), "scale " + scale);
+        }
+    }
+
+    @Test
+    void fittingGivesUpAsLittleAsPossible() {
+        Screen s = new Screen(400, 240, 112, 288, 0); // 110 px of room: 4 columns at the edge
+        assertEquals(new Values(true, 25, 5, 5, 4), PanelLayout.fit(new Values(true, 25, 5, 5, 4), s), "3 columns fit: the distance stays");
+        assertEquals(new Values(true, 25, 5, 5, 4), PanelLayout.fit(new Values(true, 60, 5, 5, 4), s), "less distance before two columns");
+        assertEquals(new Values(true, 50, 5, 5, 2), PanelLayout.fit(new Values(true, 60, 5, 5, 2), s), "two wanted: two are enough");
+        Screen narrow = new Screen(400, 240, 72, 328, 0); // 70 px on both sides: two columns
+        assertEquals(2, PanelLayout.compute(PanelLayout.fit(new Values(true, 60, 5, 5, 5), narrow), narrow).columns());
+        Screen right = new Screen(400, 240, 20, 200, 0); // no room on the left
+        Values other = PanelLayout.fit(new Values(true, 60, 5, 5, 5), right);
+        assertFalse(other.left(), "the other side of the container");
+        assertTrue(PanelLayout.compute(other, right).sideAvailable());
+        Values none = new Values(true, 60, 5, 5, 5);
+        assertSame(none, PanelLayout.fit(none, new Screen(300, 240, 20, 280, 0)), "neither side: unchanged, no panel");
+    }
+
+    @Test
+    void panelAndButtonAreAlwaysOnTheScreen() {
+        int none = 0;
+        for (int w = 320; w <= 2560; w += 53) {
+            for (int h : new int[]{200, 240, 271, 360, 720, 1440}) {
+                for (int host : new int[]{100, 176, 248, 320, 500}) {
+                    for (int tabs : new int[]{0, 22}) {
+                        for (int shift : new int[]{0, 77}) { // the vanilla recipe book moves the container
+                            int left = (w - host) / 2 + shift;
+                            Screen s = new Screen(w, h, left, left + host, tabs);
+                            int top = (h - 166) / 2;
+                            boolean room = Math.max(PanelLayout.room(true, s), PanelLayout.room(false, s)) >= 2 * 25 + 10 + tabs;
+                            for (boolean side : new boolean[]{true, false}) {
+                                for (int off : new int[]{0, 4, 64, 220, 1000}) {
+                                    for (int[] ref : new int[][]{{0, 0}, {480, 337}, {-5, -7}, {1, 1}}) {
+                                        Values v = PanelLayout.fit(PanelLayout.adapt(new Values(side, off, off, 1000 - off, 5), ref[0], ref[1], s), s);
+                                        Rect r = PanelLayout.compute(v, s);
+                                        String at = s + " " + v + " " + r;
+                                        assertEquals(room, r.sideAvailable(), at);
+                                        if (room) {
+                                            assertTrue(r.x() >= 0 && r.x() + r.w() <= w && r.y() >= 0 && r.y() + r.h() <= h, at);
+                                            assertTrue(r.x() + r.w() <= left || r.x() >= left + host, "beside the container: " + at);
+                                        } else {
+                                            none++;
+                                        }
+                                        int[] b = PanelLayout.button(v, s, top, h - top, 20, 18);
+                                        assertTrue(b[0] >= 0 && b[0] + 20 <= w && b[1] >= 0 && b[1] + 18 <= h, "button " + at);
+                                        if (room) {
+                                            assertArrayEquals(new int[]{r.x() + 5, r.y() + 5}, b, "where the open panel has it: " + at);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(none > 0, "the loop has screens without room");
+    }
+
+    @Test
+    void theButtonAvoidsTheContainerWhereItCan() {
+        Values v = new Values(true, 100, 100, 5, 5);
+        assertArrayEquals(new int[]{18, 100}, PanelLayout.button(v, new Screen(300, 240, 40, 260, 0), 37, 203, 20, 18), "beside it");
+        assertArrayEquals(new int[]{282, 100}, PanelLayout.button(v, new Screen(310, 240, 5, 280, 0), 37, 203, 20, 18), "the other side");
+        assertArrayEquals(new int[]{100, 17}, PanelLayout.button(v, new Screen(300, 240, 10, 290, 0), 37, 203, 20, 18), "above");
+        assertArrayEquals(new int[]{100, 205}, PanelLayout.button(v, new Screen(300, 240, 10, 290, 0), 10, 203, 20, 18), "below");
+        assertArrayEquals(new int[]{0, 0}, PanelLayout.button(v, new Screen(300, 240, 0, 300, 0), 0, 240, 20, 18), "nowhere: the corner");
+    }
+
     @Test
     void movingLeftSideFollowsTheMouse() {
         Values v = PanelLayout.move(LEFT, SCREEN, 8, 5); // 4 columns: 123 - 110 = 13 is the most it can be away from the edge
@@ -135,7 +265,8 @@ class PanelLayoutTest {
         assertEquals(0, big.offsetBottom(), "and at most to the bottom of the screen");
         Values small = PanelLayout.resize(LEFT, SCREEN, -5000, -5000);
         assertEquals(2, small.columns());
-        assertEquals(PanelLayout.minHeight(), PanelLayout.compute(small, SCREEN).h());
+        assertEquals(PanelLayout.minHeight(2, SCREEN), PanelLayout.compute(small, SCREEN).h());
+        assertTrue(PanelLayout.minHeight(3, SCREEN) > PanelLayout.minHeight(4, SCREEN), "a narrow panel has two rows more");
     }
 
     @Test
@@ -151,7 +282,7 @@ class PanelLayoutTest {
     @Test
     void rightClickResetsOnlyItsPart() {
         Values defaults = new Values(false, 3, 5, 7, 6);
-        Values moved = new Values(true, 20, 60, 20, 3);
+        Values moved = new Values(true, 20, 40, 10, 3);
         Values position = PanelLayout.resetPosition(moved, defaults, SCREEN);
         assertFalse(position.left());
         assertEquals(3, position.offsetSide());
@@ -161,7 +292,7 @@ class PanelLayoutTest {
         Values size = PanelLayout.resetSize(moved, defaults, SCREEN);
         assertTrue(size.left());
         assertEquals(20, size.offsetSide(), "the position is kept");
-        assertEquals(60, size.offsetTop());
+        assertEquals(40, size.offsetTop());
         assertEquals(6, size.columns());
         assertEquals(7, size.offsetBottom());
     }
