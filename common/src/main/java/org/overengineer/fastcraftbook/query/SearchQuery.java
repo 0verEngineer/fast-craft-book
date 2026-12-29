@@ -12,6 +12,8 @@ import java.util.Locale;
  *   <li>{@code |} separates alternatives: {@code iron sword|gold} is (iron AND sword) OR gold.</li>
  *   <li>{@code -term} excludes, {@code "two words"} is one term (also after a prefix:
  *       {@code @"applied energistics"}).</li>
+ *   <li>Words after a mod term may belong to the mod's name: {@code @storage delight} finds mod "storage" AND name
+ *       "delight" as well as everything of the mod "storage delight" ({@link #readings}). Not after an exclusion.</li>
  *   <li>A prefix character picks the field a term is matched against ({@link Field}); which
  *       character means which field depends on the viewer ({@link Syntax}). A prefix whose field is
  *       {@link Mode#DISABLED} is not a prefix: the term is a plain word then.</li>
@@ -70,14 +72,21 @@ public final class SearchQuery {
 
     /** OR of the alternatives; each alternative is an AND of its terms. Empty = matches everything. */
     public final List<Term[]> alternatives;
-    /** True if a longer query can only match fewer recipes (no exclusion, at most one alternative). */
+    /**
+     * True if a longer query can only match fewer recipes (no exclusion, no {@code |}). The readings of a mod term do not
+     * change that: each reading of the longer text matches a part of what a reading of the shorter one matches.
+     */
     public final boolean monotone;
     public final String normalized;
 
-    private SearchQuery(List<Term[]> alternatives, String normalized) {
+    /** Readings of one alternative at most; further mod terms are then only read as they are. */
+    private static final int MAX_READINGS = 16;
+
+    /** @param written the alternatives in the text, before mod terms were given their readings */
+    private SearchQuery(List<Term[]> alternatives, int written, String normalized) {
         this.alternatives = alternatives;
         this.normalized = normalized;
-        boolean mono = alternatives.size() <= 1;
+        boolean mono = written <= 1;
         for (Term[] alt : alternatives) {
             for (Term t : alt) {
                 mono &= !t.negated();
@@ -101,13 +110,17 @@ public final class SearchQuery {
         String s = normalize(raw);
         List<Term[]> alternatives = new ArrayList<>();
         List<Term> terms = new ArrayList<>();
+        List<Boolean> quoted = new ArrayList<>(); // per term; a quoted term is taken as it is
+        int written = 0;
         int i = 0;
         int n = s.length();
         while (i <= n) {
             if (i == n || s.charAt(i) == '|') {
                 if (!terms.isEmpty()) {
-                    alternatives.add(terms.toArray(new Term[0]));
+                    written++;
+                    alternatives.addAll(readings(terms, quoted));
                     terms.clear();
+                    quoted.clear();
                 }
                 i++;
                 continue;
@@ -131,7 +144,8 @@ public final class SearchQuery {
                 }
             }
             String text;
-            if (i < n && s.charAt(i) == '"') {
+            boolean quote = i < n && s.charAt(i) == '"';
+            if (quote) {
                 int end = s.indexOf('"', i + 1);
                 int stop = s.indexOf('|', i + 1);
                 if (end < 0 || (stop >= 0 && stop < end)) {
@@ -152,8 +166,47 @@ public final class SearchQuery {
             }
             if (!text.isEmpty()) {
                 terms.add(new Term(negated, field, text));
+                quoted.add(quote);
             }
         }
-        return new SearchQuery(alternatives, s);
+        return new SearchQuery(alternatives, written, s);
+    }
+
+    /**
+     * The terms as they are, plus the readings in which the plain words right after an unquoted mod term belong to the
+     * mod's name: {@code @a b c} is (mod "a", "b", "c") or (mod "a b", "c") or (mod "a b c").
+     */
+    private static List<Term[]> readings(List<Term> terms, List<Boolean> quoted) {
+        List<List<Term>> out = new ArrayList<>();
+        out.add(new ArrayList<>());
+        int i = 0;
+        while (i < terms.size()) {
+            Term t = terms.get(i);
+            int end = i + 1; // the words that may belong to the mod's name end here
+            if (t.field() == Field.MOD && !t.negated() && !quoted.get(i)) {
+                while (end < terms.size() && terms.get(end).field() == null && !terms.get(end).negated() && !quoted.get(end)
+                        && out.size() * (end - i + 1) <= MAX_READINGS) {
+                    end++;
+                }
+            }
+            List<List<Term>> next = new ArrayList<>();
+            StringBuilder name = new StringBuilder(t.text());
+            for (int last = i; last < end; last++) { // the mod's name is terms i..last
+                if (last > i) {
+                    name.append(' ').append(terms.get(last).text());
+                }
+                for (List<Term> before : out) {
+                    List<Term> reading = new ArrayList<>(before);
+                    reading.add(last == i ? t : new Term(false, Field.MOD, name.toString()));
+                    reading.addAll(terms.subList(last + 1, end));
+                    next.add(reading);
+                }
+            }
+            out = next;
+            i = end;
+        }
+        List<Term[]> arrays = new ArrayList<>();
+        out.forEach(r -> arrays.add(r.toArray(new Term[0])));
+        return arrays;
     }
 }
