@@ -532,7 +532,7 @@ final class StorageTests {
         int[] pos = {-1};
         int[] slot = {-1};
         boolean[] ready = {false};
-        boolean[] emptied = {false};
+        int[] emptyTicks = {0};
         ItemStack[] picked = {ItemStack.EMPTY};
         s.run(label + "search", mc -> {
             DevTest.cmd(mc, "clear @p minecraft:blaze_powder");
@@ -592,7 +592,11 @@ final class StorageTests {
             if (!ready[0]) {
                 return true;
             }
-            emptied[0] |= mc.player.containerMenu.getCarried().isEmpty();
+            // the server's answer to the craft's clicks can empty the client's cursor for a moment, before its answer to the
+            // pickup fills it again; what the book puts down is gone from the cursor for good
+            if (mc.player.containerMenu.getCarried().isEmpty()) {
+                emptyTicks[0]++;
+            }
             return ++waited[0] >= 50; // always the full time: the book may act late in its window
         });
         s.run(label + "check, put it back", mc -> {
@@ -600,9 +604,9 @@ final class StorageTests {
                 return;
             }
             AbstractContainerMenu menu = mc.player.containerMenu;
-            s.check(!emptied[0] && ItemStack.isSameItem(menu.getCarried(), picked[0]),
+            s.check(ItemStack.matches(menu.getCarried(), picked[0]),
                     label + "the stack the player picked up stays on the cursor (" + menu.getCarried() + ", picked " + picked[0]
-                            + ", cursor was emptied: " + emptied[0] + ")");
+                            + ", ticks with an empty cursor: " + emptyTicks[0] + ")");
             if (!menu.getCarried().isEmpty()) {
                 mc.player.closeContainer(); // puts the stack back; the next step reopens what it needs
             }
