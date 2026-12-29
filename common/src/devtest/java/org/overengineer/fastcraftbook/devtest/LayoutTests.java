@@ -317,7 +317,7 @@ final class LayoutTests {
         s.waitFrames(3);
     }
 
-    private static long stateFileTime() {
+    static long stateFileTime() {
         try {
             java.nio.file.Path f = Platform.get().configDir().resolve("fastcraftbook-state.json");
             return java.nio.file.Files.exists(f) ? java.nio.file.Files.getLastModifiedTime(f).toMillis() : 0;
