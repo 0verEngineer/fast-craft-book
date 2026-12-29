@@ -29,6 +29,7 @@ final class PackScenario {
         Scenario s = new Scenario();
         joined = System.nanoTime();
         s.log("scenario=pack");
+        PackLayout.loading(s);
         // big packs: JEI needs minutes after world join; wait up to 30 minutes
         s.step("wait for index", 20 * 60 * 30, mc -> BookRuntime.state() != null);
         s.run("index ready", mc -> {
@@ -42,6 +43,8 @@ final class PackScenario {
             return s; // cache investigation: quit right after the dump
         }
         s.sleep(20 * 30); // let JEI, chunk loading and the integrated server settle
+        PackLayout.sizes(s);
+        PackLayout.searchAndVault(s);
         s.run("reset", mc -> {
             DevTest.cmd(mc, "clear @p");
             FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
