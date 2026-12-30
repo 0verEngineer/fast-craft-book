@@ -71,6 +71,7 @@ which recipes are touched by the few dozen item types you carry?
 | Toggle the panel | **F8** or the book button |
 | Fullscreen | **Shift+F8**, **Shift** + click on the book button, or the button in the panel header |
 | Transfer a recipe | left click, **Shift** + click for as many as possible (instant craft: one stack, configurable) |
+| Craft a certain number | **Ctrl** + mouse wheel over a craftable recipe (**Shift**: steps of 16, both configurable), then click |
 | Favorite / unfavorite | **A** or middle click over an entry |
 | Recipe / usages in the viewer | **R** / **U** over an entry |
 | Choose another alternative | hold **Left Alt** and use the mouse wheel |
