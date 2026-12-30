@@ -40,6 +40,7 @@ public final class ChainCrafter {
     private static int countBefore;
     private static boolean takeLast;
     private static boolean maxLast;
+    private static int lastCrafts;
     private static int[] outputs = new int[0];
     private static @Nullable RecipeIndex chainIndex; // the plan's recipe ids belong to this index
 
@@ -55,6 +56,12 @@ public final class ChainCrafter {
      */
     public static void start(AbstractContainerScreen<?> host, List<IntermediatePlanner.Step> plan, boolean takeLast,
                              boolean maxLast, int[] outputSlots) {
+        start(host, plan, takeLast, maxLast, outputSlots, 0);
+    }
+
+    /** @param lastCrafts with {@code maxLast}: how often the last step is crafted, 0 = as the option says */
+    public static void start(AbstractContainerScreen<?> host, List<IntermediatePlanner.Step> plan, boolean takeLast,
+                             boolean maxLast, int[] outputSlots, int lastCrafts) {
         if (plan.isEmpty()) {
             return;
         }
@@ -67,7 +74,19 @@ public final class ChainCrafter {
         phase = outputSlots.length > 0 ? Phase.TAKE_OUTPUTS : Phase.TRANSFER;
         ChainCrafter.takeLast = takeLast;
         ChainCrafter.maxLast = maxLast;
+        ChainCrafter.lastCrafts = lastCrafts;
+        int crafts = 0;
+        for (IntermediatePlanner.Step step : plan.subList(0, plan.size() - 1)) {
+            crafts += step.times();
+        }
+        CraftProgress.begin(crafts + Math.max(1, takeLast ? lastStepCrafts(plan.get(plan.size() - 1).recipe()) : 1), System.nanoTime());
         InstantCraftManager.disarm();
+    }
+
+    /** How often {@link StackCrafter} makes the last step, 0 = it is taken once or by one shift click. */
+    private static int lastStepCrafts(int recipe) {
+        RecipeIndex idx = chainIndex;
+        return !maxLast || idx == null ? 0 : lastCrafts > 0 ? lastCrafts : FastCraftBookConfig.shiftCrafts(idx, recipe);
     }
 
     public static boolean running() {
@@ -76,6 +95,7 @@ public final class ChainCrafter {
 
     public static void stop() {
         steps = null;
+        CraftProgress.end();
         screen = null;
         chainIndex = null;
     }
@@ -148,10 +168,12 @@ public final class ChainCrafter {
                     stop(); // like a normal click: the recipe waits in the grid (or the machine works on it)
                     return;
                 }
-                int crafts = last && maxLast ? FastCraftBookConfig.shiftCrafts(idx, step.recipe()) : 0;
+                int crafts = last ? lastStepCrafts(step.recipe()) : 0;
                 if (crafts > 0) {
+                    CraftProgress before = CraftProgress.current();
                     stop();
                     StackCrafter.start(host, idx, step.recipe(), crafts);
+                    CraftProgress.precededBy(before); // one bar for the intermediates and the recipe itself
                     return;
                 }
                 phase = Phase.WAIT_RESULT;
@@ -178,6 +200,7 @@ public final class ChainCrafter {
             }
             case WAIT_TAKEN -> {
                 if (st.count(resultItem) > countBefore) {
+                    CraftProgress.advance(1);
                     if (++done < step.times() && !last) {
                         phase = Phase.TRANSFER; // the same step again
                     } else if (last) {

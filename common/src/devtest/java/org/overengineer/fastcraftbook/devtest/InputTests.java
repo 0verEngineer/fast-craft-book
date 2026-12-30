@@ -51,6 +51,7 @@ final class InputTests {
 
     static void add(Scenario s) {
         pages(s);
+        pagesOverCraftable(s);
         keys(s);
         searchRightClick(s);
         altWheel(s);
@@ -84,6 +85,30 @@ final class InputTests {
             s.check(p.debugPage() == 1, "input: the pager's right arrow turns to page 2 (" + p.debugPage() + ")");
             DevTest.click(mc, p.debugPagerArrow(-1)[0], p.debugPagerArrow(-1)[1], DevTest.LEFT);
             s.check(p.debugPage() == 0, "input: the pager's left arrow turns back (" + p.debugPage() + ")");
+            DevTest.hover(mc, -100, -100);
+        });
+        s.sleep(2);
+    }
+
+    /** The wheel without a key turns the pages also over a recipe that can be crafted (M40). */
+    private static void pagesOverCraftable(Scenario s) {
+        int[] at = new int[2];
+        s.run("input: hover a craftable recipe", mc -> {
+            BookPanel p = panel();
+            p.debugSetPage(0);
+            s.check(p.debugEntryCraftable(0), "input: the first recipe can be crafted");
+            at[0] = p.debugCellCenter(0)[0];
+            at[1] = p.debugCellCenter(0)[1];
+            DevTest.hover(mc, at[0], at[1]);
+        });
+        s.step("input: the book sees the craftable recipe", 60, mc -> panel().debugHoveredRecipe() >= 0);
+        s.run("input: wheel over a craftable recipe", mc -> {
+            BookPanel p = panel();
+            DevHooks.get().scroll(mc.screen, at[0], at[1], -1);
+            int down = p.debugPage();
+            DevHooks.get().scroll(mc.screen, at[0], at[1], 1);
+            s.check(down == 1 && p.debugPage() == 0 && p.debugAmount() == 0,
+                    "input: the wheel without a key turns the pages there in both directions (" + down + ", " + p.debugPage() + ")");
             DevTest.hover(mc, -100, -100);
         });
         s.sleep(2);
