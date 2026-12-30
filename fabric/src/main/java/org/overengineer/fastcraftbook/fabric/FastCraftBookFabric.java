@@ -62,7 +62,7 @@ public final class FastCraftBookFabric implements ClientModInitializer {
             ScreenMouseEvents.allowMouseRelease(screen).register((s, click) -> !BookController.onMouseReleased(s));
             ScreenMouseEvents.allowMouseDrag(screen).register((s, click, dx, dy) -> !BookController.onMouseDragged(s));
             ScreenMouseEvents.allowMouseScroll(screen).register((s, mouseX, mouseY, h, v) ->
-                    !BookController.onScroll(s, mouseX, mouseY, v));
+                    !BookController.onScroll(s, mouseX, mouseY, v != 0 ? v : h)); // macOS: Shift + wheel scrolls horizontally
             ScreenKeyboardEvents.allowKeyPress(screen).register((s, key) -> {
                 boolean consumed = BookController.onKey(s, key.key(), key.keycode(), key.modifiers());
                 if (BookController.searchFocused(s)) {

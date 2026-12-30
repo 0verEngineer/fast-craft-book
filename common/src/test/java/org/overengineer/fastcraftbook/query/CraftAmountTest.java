@@ -22,4 +22,20 @@ class CraftAmountTest {
         assertEquals(1, CraftAmount.batch(10, 1, 1, 64), "unstackable results one by one");
         assertEquals(1, CraftAmount.batch(10, 4, 64, 0));
     }
+
+    @Test
+    void theWheelCountsItemsButAtLeastOneCraft() {
+        assertEquals(2, CraftAmount.scrolled(1, 1, 1, true, 100));
+        assertEquals(3, CraftAmount.scrolled(2, 1, 4, true, 100), "one craft more, 4 planks");
+        assertEquals(1, CraftAmount.scrolled(2, 1, 1, false, 100));
+        assertEquals(1, CraftAmount.scrolled(1, 1, 1, false, 100), "never less than one");
+        assertEquals(16, CraftAmount.scrolled(1, 16, 1, true, 100), "the first large step goes to the step");
+        assertEquals(32, CraftAmount.scrolled(16, 16, 1, true, 100));
+        assertEquals(18, CraftAmount.scrolled(2, 16, 1, true, 100));
+        assertEquals(4, CraftAmount.scrolled(1, 16, 4, true, 100), "16 planks");
+        assertEquals(6, CraftAmount.scrolled(1, 16, 3, true, 100), "18 items: 16 cannot be made exactly");
+        assertEquals(1, CraftAmount.scrolled(16, 16, 1, false, 100));
+        assertEquals(20, CraftAmount.scrolled(16, 16, 1, true, 20), "no more than the ingredients are enough for");
+        assertEquals(1, CraftAmount.scrolled(1, 1, 1, true, 0));
+    }
 }

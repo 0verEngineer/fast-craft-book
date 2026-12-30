@@ -719,6 +719,67 @@ final class StorageTests {
                 server(mc, (p, level) -> net.extractAll(level, net.base(p), Items.BLAZE_POWDER));
             }
         }, had);
+        wheelCase(s, n, net, instant);
+    }
+
+    /** The mouse wheel over blaze powder in a terminal that refills its grid (M40): three crafts, no more. */
+    private static void wheelCase(Scenario s, String n, TestNetwork net, boolean[] instant) {
+        String label = n + ": wheel amount: ";
+        int[] at = {-1, -1};
+        int[] had = {0, 0};
+        s.run(label + "search", mc -> {
+            if (instant[0]) {
+                Scenarios.panel().debugSearch("blaze powder");
+            }
+        });
+        s.waitUpTo(label + "blaze powder listed", 40, mc -> !instant[0] || craftable(Scenarios.panel(), Items.BLAZE_POWDER));
+        s.run(label + "hover", mc -> {
+            BookPanel p = Scenarios.panel();
+            for (int i = 0; instant[0] && i < Math.min(p.debugListSize(), 10); i++) {
+                if (BookRuntime.index().recipeResultItem[p.debugDisplayedRecipe(i)] == BuiltInRegistries.ITEM.getId(Items.BLAZE_POWDER)
+                        && p.debugEntryCraftable(i)) {
+                    at[0] = p.debugCellCenter(i)[0];
+                    at[1] = p.debugCellCenter(i)[1];
+                    DevTest.hover(mc, at[0], at[1]);
+                    break;
+                }
+            }
+        });
+        s.waitUpTo(label + "the book sees the hover", 60, mc -> !instant[0] || Scenarios.panel().debugHoveredRecipe() >= 0);
+        s.run(label + "wheel and click", mc -> {
+            if (!instant[0]) {
+                return;
+            }
+            BookPanel.debugCtrl = true;
+            DevHooks.get().scroll(mc.gui.screen(), at[0], at[1], 1);
+            DevHooks.get().scroll(mc.gui.screen(), at[0], at[1], 1);
+            BookPanel.debugCtrl = null;
+            s.checkReal(Scenarios.panel().debugAmount() == 6, label + "two steps up are 3 crafts, 6 blaze powder (" + Scenarios.panel().debugAmount() + ")");
+            had[0] = BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BLAZE_POWDER));
+            had[1] = BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BLAZE_ROD));
+            DevTest.click(mc, at[0], at[1], DevTest.LEFT);
+        });
+        s.waitUpTo(label + "the craft is done", 100, mc -> !instant[0] || !ChainCrafter.running()
+                && !org.overengineer.fastcraftbook.feature.StackCrafter.running());
+        s.waitUpTo(label + "the rods are counted", 100, mc -> !instant[0]
+                || had[1] - BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BLAZE_ROD)) >= 3);
+        s.sleep(5); // more than asked for would arrive now
+        s.run(label + "result", mc -> {
+            DevTest.hover(mc, -100, -100);
+            if (!instant[0]) {
+                return;
+            }
+            int made = BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BLAZE_POWDER)) - had[0];
+            int used = had[1] - BookRuntime.state().count(BuiltInRegistries.ITEM.getId(Items.BLAZE_ROD));
+            s.checkReal(made == 6 && used == 3 && mc.player.containerMenu.getCarried().isEmpty(), label + "a click makes them, with instant craft off"
+                    + " (made " + made + ", rods used " + used + " of " + had[1] + ", cursor " + mc.player.containerMenu.getCarried() + ")");
+            DevTest.cmd(mc, "clear @p minecraft:blaze_powder");
+            if (net.resultsIntoStorage()) {
+                server(mc, (p, level) -> net.extractAll(level, net.base(p), Items.BLAZE_POWDER));
+            }
+            Scenarios.panel().debugSearch("");
+        });
+        s.sleep(3);
     }
 
     /** One instant craft of blaze powder: {@code prepare} sets up the stacks, {@code expect} checks where the result went. */
