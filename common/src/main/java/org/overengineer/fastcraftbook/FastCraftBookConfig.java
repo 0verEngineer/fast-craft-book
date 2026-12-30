@@ -64,6 +64,8 @@ public final class FastCraftBookConfig {
     public static final ModConfigSpec.BooleanValue ALTERNATIVE_MERGE_SAME_RESULT;
 
     public static final ModConfigSpec.BooleanValue SCROLL_AROUND;
+    public static final ModConfigSpec.IntValue AMOUNT_STEP_CTRL;
+    public static final ModConfigSpec.IntValue AMOUNT_STEP_SHIFT;
 
     public static final ModConfigSpec.BooleanValue PAGE_ANIMATION_ENABLED;
     public static final ModConfigSpec.DoubleValue PAGE_ANIMATION_DURATION;
@@ -224,6 +226,11 @@ public final class FastCraftBookConfig {
         b.push("scrolling");
         SCROLL_AROUND = b.comment("Wrap around from the last page to the first and vice versa.")
                 .define("scrollAround", false);
+        AMOUNT_STEP_CTRL = b.comment("Ctrl + mouse wheel over a recipe you can craft sets how many items a click on it crafts: up is more, down is",
+                        "less, by this many items per step (always at least one craft). 0: the wheel turns the pages then too.")
+                .defineInRange("amountStepCtrl", 1, 0, 2304);
+        AMOUNT_STEP_SHIFT = b.comment("The same for Shift + mouse wheel.")
+                .defineInRange("amountStepShift", 16, 0, 2304);
         b.pop();
 
         b.push("pageAnimation");
