@@ -59,6 +59,8 @@ public final class ExactMatcher {
     private int edges;
     // amounts to ignore during checkWithout, else null
     private int[] minus;
+    /** Crafts a check asks for at once ({@link #maxCrafts}), else 1. */
+    private int times = 1;
     // ingredient groups of the last check (assignment reads its graph)
     private int lastGroups;
 
@@ -118,6 +120,26 @@ public final class ExactMatcher {
         return out;
     }
 
+    /** How often the recipe can be crafted with what is there, up to {@code cap}. Uncached; meant for a single hovered recipe. */
+    public int maxCrafts(int recipe, int cap) {
+        int lo = 0;
+        int hi = cap;
+        try {
+            while (lo < hi) {
+                int mid = (lo + hi + 1) >>> 1;
+                times = mid;
+                if (check(recipe)) {
+                    lo = mid;
+                } else {
+                    hi = mid - 1;
+                }
+            }
+        } finally {
+            times = 1;
+        }
+        return lo;
+    }
+
     /** Uncached exact check, ignoring the candidate bitmap. */
     public boolean check(int recipe) {
         return check(recipe, false);
@@ -149,7 +171,7 @@ public final class ExactMatcher {
                 groupNeed[g] = 0;
                 groups++;
             }
-            groupNeed[g] += idx.recipeSlotAmount[s];
+            groupNeed[g] += idx.recipeSlotAmount[s] * times;
         }
         lastGroups = groups;
         if (groups == 0) {

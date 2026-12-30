@@ -94,4 +94,20 @@ class ExactMatcherMissingTest {
         assertEquals("1/1", of(PLATE));
         assertFalse(m.check(0), "the normal check still works after it");
     }
+
+    @Test
+    void howOftenARecipeCanBeCrafted() {
+        recipe(new int[][]{{PLATE}, {BARREL}, {PLATE}}, null, new int[]{1, 1, 3});
+        assertEquals(0, m.maxCrafts(0, 100));
+        inv(PLATE, 23, BARREL, 9);
+        assertEquals(5, m.maxCrafts(0, 100));
+        assertEquals(3, m.maxCrafts(0, 3), "not more than asked for");
+        assertTrue(m.check(0), "a check after it asks for one craft again");
+        inv(PLATE, 4, BARREL, 1);
+        assertEquals(1, m.maxCrafts(0, 100));
+        // two ingredients that compete for the same items
+        recipe(new int[][]{{OAK, BIRCH}, {OAK}}, null, new int[]{1, 1});
+        inv(OAK, 6, BIRCH, 2);
+        assertEquals(4, m.maxCrafts(0, 100), "4 oak for the second slot, 2 oak and 2 birch for the first");
+    }
 }

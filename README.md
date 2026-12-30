@@ -120,6 +120,7 @@ the same features and gets every fix; each one is built from its own branch.
 | Toggle the side panel | book button at the top left, or **F8**; right click on the button: position and size back to the defaults for this kind of screen |
 | Fullscreen mode | **Shift** + click on the book button, button in the panel header, or **Shift+F8**; a click transfers and closes |
 | Transfer a recipe | left click, **Shift** + click for as many as possible (with instant craft: one stack, see below) |
+| Craft a certain number | **Ctrl** + mouse wheel over a recipe you can craft (**Shift** + mouse wheel: in steps of 16), then click (see below) |
 | Favorite / unfavorite | **A** or middle click over an entry (see below) |
 | Show recipe / usages in the viewer | **R** / **U** over an entry |
 | Choose another alternative | hold **Left Alt**; the mouse wheel then steps through them |
@@ -155,6 +156,15 @@ crafts up to 64 items of the result (config `instantCraft.shiftAmount`, 0 to 230
 craft is always made; 0: as many as fit into the grid at once, in terminals and storages as many as the mod's own shift
 click makes). The limit also counts for the intermediates that are crafted; a click that only fills the grid still
 takes as many as possible. An older `instantCraft.enabled = true` becomes instant, false off.
+
+**Ctrl** + **mouse wheel** over a recipe you can craft sets how many items a click on it crafts, one by one, **Shift** + mouse
+wheel in steps of 16 (config `scrolling.amountStepCtrl` and `scrolling.amountStepShift`, 0 to 2304 items of the result, always
+at least one craft: a recipe that makes 4 goes 4, 8, 12; 0: the wheel turns the pages then too). The yellow number on the icon
+is what the click makes and moves into your inventory, in every state of the instant craft switch, with the intermediates it
+needs, and also when Shift is still held. It stops at what your ingredients are enough for (a tool that stays in the grid
+counts as used up) and ends when the mouse leaves the recipe. Only at crafting grids and in storage terminals. A craft that
+takes longer than half a second shows a **progress bar** above the footer.
+
 The switch next to it (hopper) shows **craftable only**: just the recipes you can make right now with
 your inventory.
 
