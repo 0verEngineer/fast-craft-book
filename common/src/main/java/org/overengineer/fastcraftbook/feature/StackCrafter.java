@@ -65,6 +65,7 @@ public final class StackCrafter {
         crafted = false;
         fruitless = false;
         wait = RESULT_TICKS;
+        CraftProgress.begin(crafts, System.nanoTime());
     }
 
     public static boolean running() {
@@ -82,11 +83,13 @@ public final class StackCrafter {
             return false;
         }
         remaining += crafts;
+        CraftProgress.extend(crafts);
         return true;
     }
 
     public static void stop() {
         screen = null;
+        CraftProgress.end();
         index = null;
         expected = ItemStack.EMPTY;
         onCursor = false;
@@ -196,7 +199,9 @@ public final class StackCrafter {
         for (int target : targets) {
             InstantCraftManager.pickup(mc, menu, target); // a left click puts down as much as the stack takes
         }
-        remaining -= Math.max(1, count / perCraft);
+        int made = Math.max(1, count / perCraft);
+        remaining -= made;
+        CraftProgress.advance(made);
         crafted = true;
         fruitless = false;
         if (remaining <= 0) {

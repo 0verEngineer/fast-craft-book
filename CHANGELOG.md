@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.28] - 2026-12-30
+
+### Choose how many a click crafts with the mouse wheel
+
+- To craft a certain number you had to click that often or change `instantCraft.shiftAmount`. Now Ctrl + mouse wheel over a
+  recipe you can craft sets the amount one by one, Shift + mouse wheel in steps of 16; down is less again. The number is shown
+  on the icon and in the tooltip, and a click crafts exactly that many, whatever the instant craft switch says and also with
+  Shift still held, intermediates included. It goes up to what your ingredients are enough for and ends when the mouse leaves
+  the recipe. Shift + click without a number works as before, and the mouse wheel without a key still turns the pages.
+- Both steps are options, `scrolling.amountStepCtrl` (1) and `scrolling.amountStepShift` (16). They count items of the result;
+  a recipe that makes 4 at once goes 4, 8, 12. 0 switches a step off. It works at crafting grids and in storage terminals.
+
+### A progress bar for long crafts
+
+- Crafting many items, above all with intermediates, can take some seconds, and the book did not show that it was still
+  working. A bar with the percentage above the footer now shows how far it is. It appears after half a second, so short crafts
+  do not make it flicker.
+
 ## [0.2.27] - 2026-12-29
 
 ### The book and its button can no longer get lost

@@ -413,6 +413,12 @@ equal to the stale grid from before the transfer is waited out. `ResultCheck.deb
 `feature/StackCrafter`: Shift + click with INSTANT and `instantCraft.shiftAmount` > 0 (items of the result, `query/CraftAmount`):
 one left click on the result per craft (never more crafts than clicks, whatever the client's copy of the grid says), up to a
 stack on the cursor, put down once the server's answer is there; refills a plain grid, 0 = the old single shift click.
+Ctrl or Shift + wheel over a recipe (M40, `BookPanel.scrollAmount`, steps in items `scrolling.amountStepCtrl`/`amountStepShift`):
+`amount` crafts for `amountRecipe`, only while that recipe is hovered (reset at the end of a frame), at most `possibleCrafts`
+(`ExactMatcher.maxCrafts`, exact, or the planner's `maxSets`). A click with an amount is made by `StackCrafter` in every mode, also
+with Shift held; for more than can be made directly `startChain` crafts the rest of the ingredients first. A wheel without a key
+always turns the page. `feature/CraftProgress` (headless): crafts done and to do of the running `ChainCrafter` or `StackCrafter`, one
+bar for both; shown after 500 ms in the four free pixels between the grid and the footer.
 What a click starts depends on `instantCraft.mode` (M32): OFF only transfers the clicked recipe, for a
 via-intermediates recipe a one-step chain with the first missing intermediate (`BookPanel.startChain`);
 INTERMEDIATES crafts the intermediates and only transfers the last recipe (`takeLast` false); INSTANT also takes the

@@ -39,6 +39,18 @@ final class IntermediatesTests {
         shiftAmount(s, "several grids", 40, "eye of ender", Items.ENDER_EYE, 40, Items.ENDER_PEARL, 8,
                 "minecraft:ender_pearl 48", "minecraft:blaze_powder 64");
         shiftAmount(s, "via intermediates", 8, "torch", Items.TORCH, 8, Items.COAL, 2, "minecraft:oak_log 4", "minecraft:coal 4");
+        // the mouse wheel over a recipe: 1 = Ctrl, 16 = Shift, negative = down, 0 = no key; the instant craft switch is off, except
+        // for "steps", which clicks with Shift still held
+        amount(s, "steps", 1, 16, "oak planks", Items.OAK_PLANKS, new int[]{1, 1, 16, -1, 0}, 24, 24, Items.OAK_LOG, 34, "minecraft:oak_log 40");
+        amount(s, "all there is", 1, 16, "oak planks", Items.OAK_PLANKS, new int[]{16, 16, 16}, 20, 20, Items.OAK_LOG, 0, "minecraft:oak_log 5");
+        amount(s, "other steps", 5, 10, "eye of ender", Items.ENDER_EYE, new int[]{1, 16}, 15, 15, Items.ENDER_PEARL, 5,
+                "minecraft:ender_pearl 20", "minecraft:blaze_powder 20");
+        amount(s, "via intermediates", 1, 16, "torch", Items.TORCH, new int[]{1}, 8, 8, Items.COAL, 2, "minecraft:oak_log 4", "minecraft:coal 4");
+        // enough planks for one chest, the planks for the second one are crafted
+        amount(s, "more than directly", 1, 16, "chest", Items.CHEST, new int[]{1}, 2, 2, Items.OAK_LOG, 2, "minecraft:oak_planks 8", "minecraft:oak_log 4");
+        amount(s, "long craft", 1, 16, "chest", Items.CHEST, new int[]{16}, 6, 6, Items.OAK_LOG, 0, "minecraft:oak_log 12");
+        amount(s, "back to normal", 1, 16, "oak planks", Items.OAK_PLANKS, new int[]{1, -1, -1}, 0, 0, Items.OAK_LOG, 5, "minecraft:oak_log 5");
+        amount(s, "switched off", 0, 0, "oak planks", Items.OAK_PLANKS, new int[]{1, 16}, 0, 0, Items.OAK_LOG, 5, "minecraft:oak_log 5");
         // many producers for the intermediate: five string recipes from wool (devtest data, in the
         // minecraft namespace, so they are tried first) that cannot work, and phantom membrane -> 2
         // string (devtest data, a stand-in for a modded silk -> string recipe) that can
@@ -203,6 +215,125 @@ final class IntermediatesTests {
         s.sleep(3);
     }
 
+    /** The mouse wheel over a recipe sets how many a click crafts (M40): the number shown is the number made. */
+    private static void amount(Scenario s, String label, int step, int shiftStep, String search, net.minecraft.world.item.Item target,
+                               int[] wheel, int shown, int made, net.minecraft.world.item.Item ingredient, int left, String... give) {
+        String n = "wheel amount (" + label + ")";
+        int targetId = BuiltInRegistries.ITEM.getId(target);
+        int[] at = new int[2];
+        s.run(n + ": reset", mc -> {
+            mc.player.closeContainer();
+            if (label.equals("steps")) {
+                s.check(FastCraftBookConfig.intValue(FastCraftBookConfig.AMOUNT_STEP_CTRL) == 1
+                        && FastCraftBookConfig.intValue(FastCraftBookConfig.AMOUNT_STEP_SHIFT) == 16, n + ": the default steps are 1 and 16");
+            }
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, label.equals("steps")
+                    ? FastCraftBookConfig.InstantCraftMode.INSTANT : FastCraftBookConfig.InstantCraftMode.OFF);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.AMOUNT_STEP_CTRL, step);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.AMOUNT_STEP_SHIFT, shiftStep);
+        });
+        s.step(n + ": screen closed", 40, mc -> mc.screen == null);
+        s.run(n + ": inventory", mc -> {
+            cmd(mc, "clear @p");
+            for (String g : give) {
+                cmd(mc, "give @p " + g);
+            }
+        });
+        s.step(n + ": inventory arrived", 40, mc -> inventoryHas(mc, give));
+        s.run(n + ": open crafting table", mc -> DevTest.openBlock(mc, Blocks.CRAFTING_TABLE, 2));
+        s.step(n + ": crafting screen", 100, mc -> mc.screen instanceof CraftingScreen && Scenarios.panel() != null
+                && Scenarios.panel().debugListSize() > 0);
+        s.run(n + ": search", mc -> Scenarios.panel().debugSearch(search));
+        s.step(n + ": the target is listed", 60, mc -> {
+            BookPanel p = Scenarios.panel();
+            int i = find(p, targetId);
+            return i >= 0 && i < p.debugPageSize() && (p.debugEntryCraftable(i) || p.debugEntryViaIntermediates(i));
+        });
+        s.run(n + ": hover", mc -> {
+            int[] c = Scenarios.panel().debugCellCenter(find(Scenarios.panel(), targetId));
+            at[0] = c[0];
+            at[1] = c[1];
+            DevTest.hover(mc, at[0], at[1]);
+        });
+        s.step(n + ": the book sees the hover", 60, mc -> {
+            int r = Scenarios.panel().debugHoveredRecipe();
+            return r >= 0 && BookRuntime.index().recipeResultItem[r] == targetId;
+        });
+        s.run(n + ": wheel", mc -> {
+            BookPanel p = Scenarios.panel();
+            int page = p.debugPage();
+            boolean consumed = true;
+            for (int w : wheel) {
+                BookPanel.debugShift = Math.abs(w) > 1;
+                BookPanel.debugCtrl = Math.abs(w) == 1;
+                consumed &= DevHooks.get().scroll(mc.screen, at[0], at[1], w > 0 ? 1 : -1);
+            }
+            BookPanel.debugShift = null;
+            BookPanel.debugCtrl = null;
+            s.checkReal(p.debugAmount() == shown && consumed && (shown == 0 || p.debugPage() == page), n + ": the wheel sets " + shown
+                    + " items and does not turn the page (" + p.debugAmount() + ", page " + page + " -> " + p.debugPage() + ")");
+        });
+        s.sleep(3);
+        if (shown > 0) {
+            s.run(n + ": tooltip and click", mc -> {
+                BookPanel p = Scenarios.panel();
+                String line = net.minecraft.network.chat.Component.translatable("fastcraftbook.tooltip.amount", shown).getString();
+                s.checkReal(p.debugTooltipText().contains(line), n + ": the tooltip says '" + line + "': "
+                        + p.debugTooltipText().replace("\n", " | "));
+                s.screenshot(mc, "wheel-amount-" + label.replace(' ', '-'));
+            });
+            s.sleep(2);
+            s.run(n + ": click", mc -> {
+                BookPanel.debugShift = label.equals("steps"); // Shift + click alone would make a stack
+                DevTest.click(mc, at[0], at[1], DevTest.LEFT);
+                BookPanel.debugShift = null;
+            });
+            java.util.List<Integer> bar = new java.util.ArrayList<>();
+            s.waitUpTo(n + ": the craft is done", 300, mc -> {
+                int percent = Scenarios.panel().debugCraftProgress();
+                if (percent >= 0 && (bar.isEmpty() || bar.get(bar.size() - 1) != percent)) {
+                    bar.add(percent);
+                    if (percent >= 40 && bar.stream().filter(b -> b >= 40).count() == 1) {
+                        s.screenshot(mc, "wheel-amount-progress");
+                    }
+                }
+                return !StackCrafter.running() && !ChainCrafter.running()
+                        && !InstantCraftManager.armed() && mc.player.getInventory().countItem(target) > 0;
+            });
+            if (label.equals("long craft")) {
+                s.run(n + ": bar", mc -> s.checkReal(bar.size() >= 4 && bar.get(0) < 60 && bar.stream().sorted().toList().equals(bar)
+                        && bar.get(bar.size() - 1) <= 100, n + ": a bar shows the progress of the 12 planks and 6 chests crafts, only upwards: " + bar));
+            }
+            s.sleep(5); // the server's answer to the last clicks
+        }
+        s.run(n + ": result", mc -> {
+            AbstractContainerMenu menu = mc.player.containerMenu;
+            int now = mc.player.getInventory().countItem(target);
+            int rest = mc.player.getInventory().countItem(ingredient);
+            int grid = 0;
+            for (int i = 1; i <= 9; i++) {
+                grid += menu.getSlot(i).getItem().getCount();
+            }
+            s.checkReal(now == made && rest == left && grid == 0 && menu.getCarried().isEmpty(), n + ": the click makes " + made
+                    + " and leaves " + left + " in the inventory" + (label.equals("steps") ? ", although Shift is held (made " : ", also with instant craft off (made ") + now + ", left " + rest + ", grid "
+                    + grid + ", cursor " + menu.getCarried() + ")");
+            DevTest.hover(mc, -100, -100);
+        });
+        s.sleep(5);
+        s.run(n + ": away and back", mc -> DevTest.hover(mc, at[0], at[1]));
+        s.sleep(5);
+        s.run(n + ": end", mc -> {
+            s.check(Scenarios.panel().debugAmount() == 0, n + ": leaving the recipe with the mouse ends the amount");
+            s.check(Scenarios.panel().debugCraftProgress() == -1, n + ": no progress bar when nothing is crafted");
+            FastCraftBookConfig.setValue(FastCraftBookConfig.INSTANT_CRAFT_MODE, FastCraftBookConfig.InstantCraftMode.OFF);
+            DevTest.hover(mc, -100, -100);
+            Scenarios.panel().debugSearch("");
+            FastCraftBookConfig.setValue(FastCraftBookConfig.AMOUNT_STEP_CTRL, 1);
+            FastCraftBookConfig.setValue(FastCraftBookConfig.AMOUNT_STEP_SHIFT, 16);
+        });
+        s.sleep(3);
+    }
+
     /** Instant craft on: the target is listed via intermediates and one click crafts it, string from membrane. */
     private static void manyProducers(Scenario s, String name, String target, String search, String... give) {
         String n = "intermediates (" + name + ")";
@@ -271,7 +402,7 @@ final class IntermediatesTests {
     /** The position of an entry whose displayed recipe makes the item, among the first ten, or -1. */
     private static int find(BookPanel p, int item) {
         RecipeIndex idx = BookRuntime.index();
-        for (int i = 0; i < Math.min(p.debugListSize(), 10); i++) {
+        for (int i = 0; i < Math.min(p.debugListSize(), p.debugPageSize()); i++) {
             if (idx.recipeResultItem[p.debugDisplayedRecipe(i)] == item) {
                 return i;
             }

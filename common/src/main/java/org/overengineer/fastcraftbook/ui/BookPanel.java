@@ -32,6 +32,7 @@ import org.overengineer.fastcraftbook.feature.ResultCheck;
 import org.overengineer.fastcraftbook.feature.FavoriteManager;
 import org.overengineer.fastcraftbook.index.RecipeIndex;
 import org.overengineer.fastcraftbook.feature.ChainCrafter;
+import org.overengineer.fastcraftbook.feature.CraftProgress;
 import org.overengineer.fastcraftbook.feature.StackCrafter;
 import org.overengineer.fastcraftbook.query.CraftAmount;
 import org.overengineer.fastcraftbook.query.BookList;
@@ -268,6 +269,11 @@ public final class BookPanel {
     // interaction
     private int hoveredEntry = -1;
     private int hoveredRecipe = -1;
+    /** Crafts set with the mouse wheel for the recipe under the mouse; it ends when the mouse leaves the recipe. */
+    private int amount;
+    private int amountRecipe = -1;
+    /** The craft progress the last frame drew in percent, -1 = no bar (in-game test). */
+    private int drawnProgress = -1;
     private int popupEntry = -1;
     private int popupX, popupY, popupCols;
     private final List<Component> tooltip = new ArrayList<>();
@@ -400,6 +406,7 @@ public final class BookPanel {
             index = idx;
             list = null;
             var variantsNow = BookRuntime.variants();
+            amountRecipe = -1; // an id of the old index
             // recipe ids of the old index mean nothing now; a replacement of the same categories keeps what was shown in place
             sticky = before != null && idx != null && variantsNow != null
                     ? BookList.StickyOrder.carryOver(sticky, before, idx, variantsNow.firstId()) : new BookList.StickyOrder();
@@ -1008,6 +1015,9 @@ public final class BookPanel {
             renderPopup(g, mx, my, step);
         }
 
+        if (hoveredRecipe != amountRecipe) {
+            amountRecipe = -1;
+        }
         if (hoveredRecipe < 0) {
             GhostRecipeFiller.clearHover();
         }
@@ -1647,7 +1657,7 @@ public final class BookPanel {
             int cy = gridY + (slot / cols) * CELL;
             int bob = cellBob[slot];
             int f = cellFlags[slot];
-            g.renderItemDecorations(font, cellStacks[slot], cx + 4, cy + 4 + bob);
+            g.renderItemDecorations(font, cellStacks[slot], cx + 4, cy + 4 + bob, (f & CELL_HOVER) != 0 ? amountText(hoveredRecipe) : null);
             if ((f & CELL_VIA) != 0) {
                 // craftable via intermediates: colored frame inside the slot
                 g.blitSprite(RenderPipelines.GUI_TEXTURED, VIA_FRAME, cx + 1, cy + 1 + bob, CELL - 2, CELL - 2, viaColor);
@@ -1835,7 +1845,7 @@ public final class BookPanel {
             tooltip.add(Component.translatable("fastcraftbook.tooltip.incompatible").withStyle(ChatFormatting.RED));
         } else if (!craftable && l.isRecipeViaIntermediates(recipe)) {
             tooltip.add(Component.translatable("fastcraftbook.tooltip.intermediates").withStyle(ChatFormatting.LIGHT_PURPLE));
-            List<IntermediatePlanner.Step> plan = planner == null ? null : planner.plan(recipe, 1);
+            List<IntermediatePlanner.Step> plan = planner == null ? null : planner.plan(recipe, Math.max(1, amountOf(recipe)));
             if (plan != null) {
                 for (int k = 0; k < plan.size() - 1; k++) {
                     IntermediatePlanner.Step s = plan.get(k);
@@ -1857,6 +1867,9 @@ public final class BookPanel {
         } else {
             tooltip.add(Component.translatable("fastcraftbook.tooltip.missing").withStyle(ChatFormatting.GRAY));
         }
+        if (amountOf(recipe) > 0) {
+            tooltip.add(Component.translatable("fastcraftbook.tooltip.amount", amountItems(recipe)).withStyle(ChatFormatting.YELLOW));
+        }
         if (l.entryLength(e) > 1) {
             tooltip.add(Component.translatable("fastcraftbook.tooltip.alternatives", l.entryLength(e)).withStyle(ChatFormatting.GRAY));
         }
@@ -1870,6 +1883,11 @@ public final class BookPanel {
             tooltip.add(Component.translatable("fastcraftbook.tooltip.favorite").withStyle(ChatFormatting.YELLOW));
         }
         if (Minecraft.getInstance().hasShiftDown()) {
+            int step = intValue(AMOUNT_STEP_CTRL);
+            int shiftStep = intValue(AMOUNT_STEP_SHIFT);
+            if (step + shiftStep > 0 && amountAllowed(idx, recipe)) {
+                tooltip.add(Component.translatable("fastcraftbook.tooltip.amountKeys", step, shiftStep).withStyle(ChatFormatting.DARK_GRAY));
+            }
             tooltip.add(Component.translatable("fastcraftbook.tooltip.keys", Keys.FAVORITE.getTranslatedKeyMessage(),
                     Keys.RECIPE_VIEW.getTranslatedKeyMessage(), Keys.USAGE_VIEW.getTranslatedKeyMessage(),
                     Keys.CYCLE_LOCK.getTranslatedKeyMessage()).withStyle(ChatFormatting.DARK_GRAY));
@@ -1939,7 +1957,8 @@ public final class BookPanel {
         for (int k = 0; k < len; k++) {
             int cx = r[0] + 4 + (k % popupCols) * CELL;
             int cy = r[1] + 4 + (k / popupCols) * CELL;
-            g.renderItemDecorations(font, ResultStacks.shown(idx, l.member(popupEntry, k)), cx + 4, cy + 4);
+            g.renderItemDecorations(font, ResultStacks.shown(idx, l.member(popupEntry, k)), cx + 4, cy + 4,
+                    k == hovered ? amountText(l.member(popupEntry, k)) : null);
             if (k == hovered) {
                 g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x40FFFFFF);
             }
@@ -2086,7 +2105,15 @@ public final class BookPanel {
      */
     private void renderVerifyHint(GuiGraphics g, int fy, int pages) {
         int[] spot = verifyHintSpot(pages);
-        Component text = verifyHint(spot[2]);
+        CraftProgress crafting = CraftProgress.visible(System.nanoTime());
+        drawnProgress = crafting == null ? -1 : crafting.percent();
+        if (crafting != null) {
+            // the four pixels between the last row and the footer's buttons are free in every layout
+            int bw = w - 2 * PAD;
+            g.fill(x + PAD, footerY - 2, x + PAD + bw, footerY + 2, 0xFF373737);
+            g.fill(x + PAD + 1, footerY - 1, x + PAD + 1 + (bw - 2) * drawnProgress / 100, footerY + 1, 0xFF5FBF3F);
+        }
+        Component text = crafting != null ? craftingText(spot[2]) : verifyHint(spot[2]);
         if (text != null) {
             g.drawString(font, text, spot[0], spot[1], 0xFF707070, false);
         }
@@ -2104,6 +2131,15 @@ public final class BookPanel {
         }
         int left = pages > 1 ? x + PAD + 16 + pagerTextWidth() + 4 + 12 + 6 : x + PAD;
         return new int[]{left, footerY + 2 + 5, pagerRight() - 4 - left};
+    }
+
+    /** What the progress bar of a longer craft shows, in words if they fit into {@code room} pixels, else the number, else null. */
+    private @Nullable Component craftingText(int room) {
+        Component text = Component.translatable("fastcraftbook.crafting", drawnProgress);
+        if (font.width(text) > room) {
+            text = Component.literal(drawnProgress + " %");
+        }
+        return font.width(text) <= room ? text : null;
     }
 
     /** The hint that fits into {@code room} pixels, or null: no check running, or no room. */
@@ -2479,13 +2515,18 @@ public final class BookPanel {
         }
         boolean max = debugShift != null ? debugShift : Minecraft.getInstance().hasShiftDown();
         boolean instant = instantMode() == InstantCraftMode.INSTANT;
-        int crafts = max && instant ? shiftCrafts(idx, recipe) : 0;
+        int chosen = amountOf(recipe);
+        if (chosen > 0 && !StackCrafter.running()) {
+            chosen = Math.min(chosen, Math.max(1, possibleCrafts(idx, recipe, chosen))); // some may be gone since
+        }
+        max |= chosen > 0;
+        int crafts = chosen > 0 ? chosen : max && instant ? shiftCrafts(idx, recipe) : 0;
         if (crafts > 0 && StackCrafter.more(idx, recipe, crafts) || StackCrafter.holding()) {
             return; // the same again is added; anything else waits the few ticks until the cursor is free
         }
         StackCrafter.stop();
         ChainCrafter.stop(); // a plain click replaces a running chain: its next step would overwrite this transfer
-        if (startChain(idx, recipe, max)) {
+        if (startChain(idx, recipe, max, chosen)) {
             return;
         }
         int[] outputs = outputsFor(idx, List.of(new IntermediatePlanner.Step(recipe, 1)));
@@ -2493,7 +2534,7 @@ public final class BookPanel {
             // the recipe needs items from the station's output slots: move them out first (M03)
             GhostRecipeFiller.clear();
             ChainCrafter.start(screen, List.of(new IntermediatePlanner.Step(recipe, 1)),
-                    instant, max, outputs);
+                    instant || chosen > 0, max, outputs, chosen);
             rememberPosition();
             return;
         }
@@ -2546,21 +2587,29 @@ public final class BookPanel {
      * A recipe craftable only via intermediates (M02). Instant craft OFF: only the first missing intermediate's
      * recipe goes into the grid, the player crafts it and clicks again (M32); INTERMEDIATES: the chain crafts
      * the intermediates and puts the recipe into the grid; INSTANT: the recipe is crafted and taken too.
+     *
+     * @param chosen crafts set with the mouse wheel (0: none): they are made like with INSTANT, also for a recipe that can be
+     *               crafted directly, but not that often
      */
-    private boolean startChain(RecipeIndex idx, int recipe, boolean max) {
+    private boolean startChain(RecipeIndex idx, int recipe, boolean max, int chosen) {
         BookList l = list;
         IntermediatePlanner pl = planner;
-        if (l == null || pl == null || l.isRecipeCraftable(recipe) || !l.isRecipeViaIntermediates(recipe)
-                || InstantCraftManager.findResultSlot(screen.getMenu()) < 0) {
+        if (l == null || pl == null || InstantCraftManager.findResultSlot(screen.getMenu()) < 0) {
             return false;
         }
-        InstantCraftMode mode = instantMode();
-        int limit = shiftCrafts(idx, recipe);
+        ExactMatcher matcher = BookRuntime.matcher();
+        boolean direct = l.isRecipeCraftable(recipe);
+        if (direct ? chosen == 0 || intValue(INTERMEDIATES_DEPTH) <= 0 || matcher == null || matcher.maxCrafts(recipe, chosen) >= chosen
+                : !l.isRecipeViaIntermediates(recipe)) {
+            return false;
+        }
+        InstantCraftMode mode = chosen > 0 ? InstantCraftMode.INSTANT : instantMode();
+        int limit = chosen > 0 ? chosen : shiftCrafts(idx, recipe);
         int cap = limit == 0 ? CraftAmount.GRID_SETS
                 : mode == InstantCraftMode.INSTANT ? limit : Math.min(limit, CraftAmount.GRID_SETS);
         int sets = max && mode != InstantCraftMode.OFF ? Math.max(1, pl.maxSets(recipe, cap)) : 1;
         List<IntermediatePlanner.Step> plan = pl.plan(recipe, sets);
-        if (plan == null) {
+        if (plan == null || direct && plan.size() == 1) {
             return false;
         }
         if (mode == InstantCraftMode.OFF) {
@@ -2568,7 +2617,7 @@ public final class BookPanel {
             plan = List.of(new IntermediatePlanner.Step(plan.get(0).recipe(), 1));
         }
         GhostRecipeFiller.clear();
-        ChainCrafter.start(screen, plan, mode == InstantCraftMode.INSTANT, max, outputsFor(idx, plan));
+        ChainCrafter.start(screen, plan, mode == InstantCraftMode.INSTANT, max, outputsFor(idx, plan), chosen > 0 ? sets : 0);
         if (fullscreen) {
             setFullscreen(false);
         }
@@ -2615,8 +2664,76 @@ public final class BookPanel {
             tabScroll = Math.max(0, tabScroll + dir);
             return true;
         }
+        if (scrollAmount(delta > 0)) {
+            return true;
+        }
         flip(dir, true);
         return true;
+    }
+
+    /**
+     * Ctrl or Shift + wheel over a recipe that can be crafted: how many a click makes, until the mouse leaves the recipe.
+     * False: the wheel turns the page.
+     */
+    private boolean scrollAmount(boolean up) {
+        RecipeIndex idx = index;
+        int recipe = hoveredRecipe;
+        if (idx == null || recipe < 0) {
+            return false;
+        }
+        boolean shift = debugShift != null ? debugShift : Minecraft.getInstance().hasShiftDown();
+        if (!shift && !(debugCtrl != null ? debugCtrl : Minecraft.getInstance().hasControlDown())) {
+            return false;
+        }
+        int now = amountOf(recipe);
+        int step = intValue(shift ? AMOUNT_STEP_SHIFT : AMOUNT_STEP_CTRL);
+        if (step <= 0 || !amountAllowed(idx, recipe)) {
+            return now > 0;
+        }
+        if (!up && now <= 1) {
+            amountRecipe = -1; // down from a single craft: a click does the usual again
+            return true;
+        }
+        int per = idx.recipeResultCount[recipe];
+        int most = possibleCrafts(idx, recipe, CraftAmount.crafts(CraftAmount.MAX_ITEMS, per));
+        amount = CraftAmount.scrolled(Math.max(1, now), step, per, up, most);
+        amountRecipe = recipe;
+        return true;
+    }
+
+    /** Crafts set with the wheel for this recipe, 0 = none. */
+    private int amountOf(int recipe) {
+        return recipe >= 0 && recipe == amountRecipe ? amount : 0;
+    }
+
+    private int amountItems(int recipe) {
+        return amountOf(recipe) * Math.max(1, index.recipeResultCount[recipe]);
+    }
+
+    /** The number on the icon instead of the count of one craft; null = the usual count. */
+    private @Nullable String amountText(int recipe) {
+        return amountOf(recipe) == 0 ? null : ChatFormatting.YELLOW.toString() + amountItems(recipe);
+    }
+
+    /** Only where the result can be taken again and again: a crafting grid or a storage terminal. */
+    private boolean amountAllowed(RecipeIndex idx, int recipe) {
+        BookList l = list;
+        if (l == null || !station.transfer() || !l.isRecipeCraftable(recipe) && !l.isRecipeViaIntermediates(recipe)
+                || isIncompatible(idx, recipe)) {
+            return false;
+        }
+        var menu = screen.getMenu();
+        int slot = InstantCraftManager.findResultSlot(menu);
+        return slot >= 0 && (menu.getSlot(slot) instanceof net.minecraft.world.inventory.ResultSlot
+                || org.overengineer.fastcraftbook.compat.StorageNetworks.isTerminal(menu));
+    }
+
+    /** How often the recipe can be crafted with what is there, with intermediates where they are on; at most {@code cap}. */
+    private int possibleCrafts(RecipeIndex idx, int recipe, int cap) {
+        ExactMatcher m = BookRuntime.matcher();
+        int direct = m == null ? 0 : m.maxCrafts(recipe, cap);
+        IntermediatePlanner pl = planner;
+        return direct >= cap || pl == null || intValue(INTERMEDIATES_DEPTH) <= 0 ? direct : Math.max(direct, pl.maxSets(recipe, cap));
     }
 
     private void flip(int dir, boolean wheel) {
@@ -2895,6 +3012,16 @@ public final class BookPanel {
         return hoveredRecipe;
     }
 
+    /** Percent of the craft progress bar in the last frame, -1 = no bar. */
+    public int debugCraftProgress() {
+        return drawnProgress;
+    }
+
+    /** Items a click on the recipe under the mouse makes as set with the wheel, 0 = nothing set. */
+    public int debugAmount() {
+        return amountOf(hoveredRecipe) == 0 ? 0 : amountItems(hoveredRecipe);
+    }
+
     public int debugPageSize() {
         return pageSize();
     }
@@ -3044,6 +3171,9 @@ public final class BookPanel {
 
     /** Test hook: pretends Shift is (not) held for the click that asks for as many sets as possible; null = the real key. */
     public static Boolean debugShift;
+
+    /** The same for Ctrl and the mouse wheel. */
+    public static Boolean debugCtrl;
 
     /** Centre of the pager's arrow (-1 previous, 1 next). */
     public int[] debugPagerArrow(int dir) {

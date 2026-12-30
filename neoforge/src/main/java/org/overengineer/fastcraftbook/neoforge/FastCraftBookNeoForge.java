@@ -66,7 +66,9 @@ public final class FastCraftBookNeoForge {
             }
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (ScreenEvent.MouseScrolled.Pre e) -> {
-            if (BookController.onScroll(e.getScreen(), e.getMouseX(), e.getMouseY(), e.getScrollDeltaY())) {
+            // macOS turns Shift + wheel into a horizontal scroll
+            double delta = e.getScrollDeltaY() != 0 ? e.getScrollDeltaY() : e.getScrollDeltaX();
+            if (BookController.onScroll(e.getScreen(), e.getMouseX(), e.getMouseY(), delta)) {
                 e.setCanceled(true);
             }
         });
